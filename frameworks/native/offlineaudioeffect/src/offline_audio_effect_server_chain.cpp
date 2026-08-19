@@ -301,7 +301,7 @@ int32_t OfflineAudioEffectServerChain::Process(uint32_t inSize, uint32_t outSize
 
     // frameCount equals insize when savedEncodingType_ is ENCODING_METADATA
     int32_t frameCount = (savedEncodingType_ == ENCODING_METADATA) ?
-        static_cast<int32_t>insize :
+        static_cast<int32_t>(inSize) :
         static_cast<int32_t>(inSize) / GetFormatByteSize(offlineConfig_.inputCfg.format);
     
     //input.rawDataLen equals larger of inSize and outSize when savedEncodingType_ is ENCODING_METADATA
