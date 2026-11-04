@@ -138,13 +138,15 @@ bool OH_AudioStreamManager_IsFastPlaybackSupported(
     return ohAudioStreamManager->IsFastPlaybackSupported(audioStreamInfo, streamUsage);
 }
 
-bool OH_AudioStreamManager_IsUltraFastPlaybackSupported(
-    OH_AudioStreamManager *streamManager, OH_AudioStreamInfo *streamInfo, OH_AudioStream_Usage usage)
+OH_AudioCommon_Result OH_AudioStreamManager_IsUltraFastPlaybackSupported(
+    OH_AudioStreamManager *streamManager, OH_AudioStreamInfo *streamInfo, OH_AudioStream_Usage usage,
+    bool *supported)
 {
     OHAudioStreamManager* ohAudioStreamManager = convertManager(streamManager);
-    if (ohAudioStreamManager == nullptr || streamInfo == nullptr || !VALID_OH_STREAM_USAGES.count(usage)) {
+    if (ohAudioStreamManager == nullptr || streamInfo == nullptr || supported == nullptr ||
+        !VALID_OH_STREAM_USAGES.count(usage)) {
         AUDIO_ERR_LOG("Invalid params!");
-        return false;
+        return AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM;
     }
 
     StreamUsage streamUsage = static_cast<StreamUsage>(usage);
@@ -155,7 +157,10 @@ bool OH_AudioStreamManager_IsUltraFastPlaybackSupported(
         AudioChannel::STEREO,
         (AudioChannelLayout)streamInfo->channelLayout
     };
-    return ohAudioStreamManager->IsUltraFastPlaybackSupported(audioStreamInfo, streamUsage);
+    bool isSupported = false;
+    int32_t ret = ohAudioStreamManager->IsUltraFastPlaybackSupported(audioStreamInfo, streamUsage, isSupported);
+    *supported = isSupported;
+    return ret == SUCCESS ? AUDIOCOMMON_RESULT_SUCCESS : AUDIOCOMMON_RESULT_ERROR_SERVICE_DIED;
 }
 
 bool OH_AudioStreamManager_IsFastRecordingSupported(
@@ -190,13 +195,21 @@ bool OH_AudioStreamManager_IsIntelligentNoiseReductionEnabledForCurrentDevice(
     return ohAudioStreamManager->IsIntelligentNoiseReductionEnabledForCurrentDevice(sourceType);
 }
 
-bool OH_AudioStreamManager_IsUltraFastRecordingSupported(
-    OH_AudioStreamManager *streamManager, OH_AudioStreamInfo *streamInfo, OH_AudioStream_SourceType source)
+OH_AudioCommon_Result OH_AudioStreamManager_IsUltraFastRecordingSupported(
+    OH_AudioStreamManager *streamManager, OH_AudioStreamInfo *streamInfo, OH_AudioStream_SourceType source,
+    bool *supported)
 {
     auto manager = convertManager(streamManager);
-    CHECK_AND_RETURN_RET(manager != nullptr && streamInfo != nullptr && VALID_OH_SOURCE_TYPES.count(source), false);
+    if (manager == nullptr || streamInfo == nullptr || supported == nullptr ||
+        !VALID_OH_SOURCE_TYPES.count(source)) {
+        AUDIO_ERR_LOG("Invalid params!");
+        return AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM;
+    }
     AudioStreamInfo info = convertStreamInfo(streamInfo);
-    return manager->IsUltraFastRecordingSupported(info, static_cast<SourceType>(source));
+    bool isSupported = false;
+    int32_t ret = manager->IsUltraFastRecordingSupported(info, static_cast<SourceType>(source), isSupported);
+    *supported = isSupported;
+    return ret == SUCCESS ? AUDIOCOMMON_RESULT_SUCCESS : AUDIOCOMMON_RESULT_ERROR_SERVICE_DIED;
 }
 
 bool OH_AudioStreamManager_IsMultichannelPlaybackSupported(
@@ -293,10 +306,11 @@ bool OHAudioStreamManager::IsFastPlaybackSupported(AudioStreamInfo &streamInfo, 
     return audioStreamManager_->IsFastPlaybackSupported(streamInfo, usage);
 }
 
-bool OHAudioStreamManager::IsUltraFastPlaybackSupported(AudioStreamInfo &streamInfo, StreamUsage usage)
+int32_t OHAudioStreamManager::IsUltraFastPlaybackSupported(AudioStreamInfo &streamInfo, StreamUsage usage,
+    bool &supported)
 {
-    CHECK_AND_RETURN_RET_LOG(audioStreamManager_ != nullptr, false, "failed, audioStreamManager_ is null");
-    return audioStreamManager_->IsUltraFastPlaybackSupported(streamInfo, usage);
+    CHECK_AND_RETURN_RET_LOG(audioStreamManager_ != nullptr, ERR_OPERATION_FAILED, "audioStreamManager_ is null");
+    return audioStreamManager_->IsUltraFastPlaybackSupported(streamInfo, usage, supported);
 }
 
 bool OHAudioStreamManager::IsFastRecordingSupported(AudioStreamInfo &streamInfo, SourceType source)
@@ -305,10 +319,11 @@ bool OHAudioStreamManager::IsFastRecordingSupported(AudioStreamInfo &streamInfo,
     return audioStreamManager_->IsFastRecordingSupported(streamInfo, source);
 }
 
-bool OHAudioStreamManager::IsUltraFastRecordingSupported(AudioStreamInfo &streamInfo, SourceType source)
+int32_t OHAudioStreamManager::IsUltraFastRecordingSupported(AudioStreamInfo &streamInfo, SourceType source,
+    bool &supported)
 {
-    CHECK_AND_RETURN_RET(audioStreamManager_ != nullptr, false);
-    return audioStreamManager_->IsUltraFastRecordingSupported(streamInfo, source);
+    CHECK_AND_RETURN_RET_LOG(audioStreamManager_ != nullptr, ERR_OPERATION_FAILED, "audioStreamManager_ is null");
+    return audioStreamManager_->IsUltraFastRecordingSupported(streamInfo, source, supported);
 }
 
 bool OHAudioStreamManager::IsIntelligentNoiseReductionEnabledForCurrentDevice(SourceType sourceType)

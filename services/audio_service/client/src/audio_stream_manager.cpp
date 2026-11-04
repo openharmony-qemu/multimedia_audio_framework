@@ -250,9 +250,10 @@ bool AudioStreamManager::IsFastPlaybackSupported(AudioStreamInfo &streamInfo, St
     return AudioPolicyManager::GetInstance().IsFastPlaybackSupported(streamInfo, usage);
 }
 
-bool AudioStreamManager::IsUltraFastPlaybackSupported(AudioStreamInfo &streamInfo, StreamUsage usage)
+int32_t AudioStreamManager::IsUltraFastPlaybackSupported(AudioStreamInfo &streamInfo, StreamUsage usage,
+    bool &supported)
 {
-    return AudioPolicyManager::GetInstance().IsUltraFastPlaybackSupported(streamInfo, usage);
+    return AudioPolicyManager::GetInstance().IsUltraFastPlaybackSupported(streamInfo, usage, supported);
 }
 
 bool AudioStreamManager::IsFastRecordingSupported(AudioStreamInfo &streamInfo, SourceType source)
@@ -260,9 +261,10 @@ bool AudioStreamManager::IsFastRecordingSupported(AudioStreamInfo &streamInfo, S
     return AudioPolicyManager::GetInstance().IsFastRecordingSupported(streamInfo, source);
 }
 
-bool AudioStreamManager::IsUltraFastRecordingSupported(AudioStreamInfo &streamInfo, SourceType source)
+int32_t AudioStreamManager::IsUltraFastRecordingSupported(AudioStreamInfo &streamInfo, SourceType source,
+    bool &supported)
 {
-    return AudioPolicyManager::GetInstance().IsUltraFastRecordingSupported(streamInfo, source);
+    return AudioPolicyManager::GetInstance().IsUltraFastRecordingSupported(streamInfo, source, supported);
 }
 
 bool AudioStreamManager::IsMultichannelPlaybackSupported(AudioStreamInfo &streamInfo, StreamUsage streamUsage)

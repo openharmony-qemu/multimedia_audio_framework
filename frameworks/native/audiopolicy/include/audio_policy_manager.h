@@ -123,10 +123,10 @@ public:
     bool IsStreamActiveByStreamUsage(StreamUsage streamUsage);
 
     bool IsFastPlaybackSupported(AudioStreamInfo &streamInfo, StreamUsage usage);
-    bool IsUltraFastPlaybackSupported(AudioStreamInfo &streamInfo, StreamUsage usage);
+    int32_t IsUltraFastPlaybackSupported(AudioStreamInfo &streamInfo, StreamUsage usage, bool &supported);
     bool IsDeviceSupportUltraFast();
     bool IsFastRecordingSupported(AudioStreamInfo &streamInfo, SourceType source);
-    bool IsUltraFastRecordingSupported(AudioStreamInfo &streamInfo, SourceType source);
+    int32_t IsUltraFastRecordingSupported(AudioStreamInfo &streamInfo, SourceType source, bool &supported);
     bool IsUltraFastRecordingPlatformSupported();
 
     bool IsMultichannelPlaybackSupported(AudioStreamInfo &streamInfo, StreamUsage usage);
