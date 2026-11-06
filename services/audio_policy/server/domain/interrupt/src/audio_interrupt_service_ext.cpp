@@ -212,6 +212,7 @@ int32_t AudioInterruptService::ProcessActiveStreamFocus(
         if (iterActive->second == AudioFocuState::STANDBY) {
             continue;
         }
+        CheckAndRecordStartMusicWhenCalling(iterActive, incomingInterrupt); //only for dfx
         activeInterrupt = iterActive;
         if (IsSameAppInShareMode(incomingInterrupt, iterActive->first)) { continue; }
         // if peeling is the incomming interrupt while at the momount there are already some existing recordings
@@ -253,6 +254,18 @@ int32_t AudioInterruptService::ProcessActiveStreamFocus(
         incomingState = GetNewIncomingState(focusEntry.hintType, incomingState);
     }
     return SUCCESS;
+}
+
+void AudioInterruptService::CheckAndRecordStartMusicWhenCalling(
+    std::list<std::pair<AudioInterrupt, AudioFocuState>>::iterator &activeItem,
+    const AudioInterrupt &incomingInterrupt)
+{
+    CHECK_AND_RETURN((activeItem->first.audioFocusType.streamType == STREAM_VOICE_CALL ||
+        activeItem->first.audioFocusType.streamType == STREAM_VOICE_COMMUNICATION) && activeItem->second == ACTIVE);
+    CHECK_AND_RETURN(!AudioInterruptUtils::GetWindowState(incomingInterrupt) &&
+        AudioInterruptUtils::IsMediaStream(incomingInterrupt.audioFocusType.streamType));
+    CHECK_AND_RETURN(interruptDfx_ != nullptr);
+    interruptDfx_->RecordStartMusicWhenCalling(incomingInterrupt);
 }
 
 bool AudioInterruptService::IsCapturerFocusAvailable(const int32_t zoneId, const AudioCapturerInfo &capturerInfo)
