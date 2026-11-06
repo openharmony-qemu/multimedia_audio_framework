@@ -331,7 +331,7 @@ bool AudioDefinitionPolicyUtils::FindHighestFormatStreamOnDevice(const std::stri
     }
     if (found) {
         AUDIO_INFO_LOG("FindHighestFormatStreamOnDevice: mac=%{public}s, rate=%{public}u, format=%{public}u",
-            macAddress.c_str(), highestRate, static_cast<uint32_t>(highestInfo.format));
+            GetEncryptAddr(macAddress.c_str()), highestRate, static_cast<uint32_t>(highestInfo.format));
     }
     return found;
 }
