@@ -95,6 +95,8 @@ bool SinkLatencyFetcherManager::TryGetCachedLatency(uint32_t renderId, uint32_t 
     if (it == fetcherMap_.end()) {
         return false;
     }
+    // Only read cached latency when halLatency was configured via xml; otherwise always fetch from HAL.
+    CHECK_AND_RETURN_RET(it->second.halLatency != LATENCY_UNCONFIG, false);
     if (!it->second.cache->cached.load()) {
         return false;
     }
