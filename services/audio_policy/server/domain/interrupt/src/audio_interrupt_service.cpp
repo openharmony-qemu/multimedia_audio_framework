@@ -1862,6 +1862,12 @@ AudioStreamType AudioInterruptService::GetStreamInFocusByUid(const int32_t uid, 
     return GetStreamInFocusInternal(uid, zoneId);
 }
 
+void AudioInterruptService::JudgeIsNeedModifyStreamType(int32_t uid, AudioStreamType &streamType)
+{
+    CHECK_AND_RETURN(streamType == STREAM_VOICE_ASSISTANT && !CheckoutSystemAppUtil::CheckoutSystemApp(uid));
+    streamType = STREAM_MUSIC;
+}
+
 AudioStreamType AudioInterruptService::GetStreamInFocusInternal(const int32_t uid, const int32_t zoneId,
     bool returnDefault)
 {
@@ -1886,25 +1892,24 @@ AudioStreamType AudioInterruptService::GetStreamInFocusInternal(const int32_t ui
         CHECK_AND_CONTINUE(!((iter->second != ACTIVE && iter->second != DUCK) ||
             (iter->first).audioFocusType.sourceType != SOURCE_TYPE_INVALID));
         CHECK_AND_CONTINUE(!(uid != 0 && (iter->first).uid != uid));
-        if ((iter->first).audioFocusType.streamType == STREAM_VOICE_ASSISTANT &&
-            !CheckoutSystemAppUtil::CheckoutSystemApp((iter->first).uid)) {
-            (iter->first).audioFocusType.streamType = STREAM_MUSIC;
-        }
         if (iter->first.isAudioSessionInterrupt) {
             const auto &sessionStreams = sessionService_.GetStreams(iter->first.pid);
             for (const auto &[stream, state] : sessionStreams) {
                 if (state == AudioFocuState::STANDBY) {
                     continue;
                 }
-                int32_t curPriority = GetStreamTypePriority(stream.audioFocusType.streamType);
+                AudioStreamType sessionStreamType = stream.audioFocusType.streamType;
+                JudgeIsNeedModifyStreamType((iter->first).uid, sessionStreamType);
+                int32_t curPriority = GetStreamTypePriority(sessionStreamType);
                 if (curPriority < focusPriority) {
                     focusPriority = curPriority;
-                    streamInFocus = stream.audioFocusType.streamType;
+                    streamInFocus = sessionStreamType;
                     focusSession = (iter->first).streamId;
                     deviceTag = (iter->first).deviceTag;
                 }
             }
         } else {
+            JudgeIsNeedModifyStreamType((iter->first).uid, (iter->first).audioFocusType.streamType);
             int32_t curPriority = GetStreamTypePriority((iter->first).audioFocusType.streamType);
             if (curPriority < focusPriority) {
                 focusPriority = curPriority;
