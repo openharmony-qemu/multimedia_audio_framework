@@ -38,7 +38,7 @@ constexpr auto MAX_INTERRUPT_DURATION = std::chrono::milliseconds(3000);
 
 namespace {
 constexpr int PERM_NUM = 10;
-const char *perms[PERM_NUM] = {
+const char *g_perms[PERM_NUM] = {
     "ohos.permission.MICROPHONE",
     "ohos.permission.MANAGE_INTELLIGENT_VOICE",
     "ohos.permission.MANAGE_AUDIO_CONFIG",
@@ -60,7 +60,7 @@ void GetPermission()
         .permsNum = PERM_NUM,
         .aclsNum = 0,
         .dcaps = nullptr,
-        .perms = perms,
+        .perms = g_perms,
         .acls = nullptr,
         .processName = "audio_unit_test",
         .aplStr = "system_basic",
