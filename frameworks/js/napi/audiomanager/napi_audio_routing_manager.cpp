@@ -350,10 +350,6 @@ napi_value NapiAudioRoutingManager::SelectOutputDeviceByFilter(napi_env env, nap
             NAPI_CHECK_ARGS_RETURN_VOID(context, status == napi_ok, "invalid audioDeviceSelectMode",
                 NAPI_ERR_INVALID_PARAM);
         }
-#if defined(IOS_PLATFORM) || defined(ANDROID_PLATFORM)
-        NAPI_CHECK_ARGS_RETURN_VOID(context, context->audioDeviceSelectMode != SELECT_STRATEGY_SPLIT,
-            "Stream splitting is not supported on this platform", NAPI_ERR_UNSUPPORTED);
-#endif
     };
     context->GetCbInfo(env, info, inputParser);
 

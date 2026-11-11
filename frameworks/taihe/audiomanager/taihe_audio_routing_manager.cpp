@@ -305,12 +305,6 @@ void AudioRoutingManagerImpl::SelectOutputDeviceByFilterWithStrategySync(AudioRe
 {
     bool bArgTransFlag = true;
     int32_t audioDeviceSelectMode = strategy.get_value();
-#if defined(IOS_PLATFORM) || defined(ANDROID_PLATFORM)
-    if (audioDeviceSelectMode == OHOS::AudioStandard::SELECT_STRATEGY_SPLIT) {
-        TaiheAudioError::ThrowError(TAIHE_ERR_UNSUPPORTED);
-        return;
-    }
-#endif
 
     OHOS::sptr<OHOS::AudioStandard::AudioRendererFilter> audioRendererFilter;
     TaiheParamUtils::GetAudioRendererFilter(audioRendererFilter, bArgTransFlag, filter);

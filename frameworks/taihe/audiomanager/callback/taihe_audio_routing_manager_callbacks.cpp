@@ -17,25 +17,15 @@
 #endif
 
 #include "taihe_audio_routing_manager_callbacks.h"
-#if !defined(IOS_PLATFORM) && !defined(ANDROID_PLATFORM)
 #include "audio_policy_manager.h"
-#endif
 
 namespace ANI::Audio {
 int32_t QueryPreferredOutputDeviceExt(const OHOS::sptr<OHOS::AudioStandard::AudioRendererFilter> &filter,
     std::vector<std::shared_ptr<OHOS::AudioStandard::AudioDeviceDescriptor>> &devices,
     bool &isInSplitCastMode, int32_t &splitCastAppUid)
 {
-#if !defined(IOS_PLATFORM) && !defined(ANDROID_PLATFORM)
     return OHOS::AudioStandard::AudioPolicyManager::GetInstance().GetPreferredOutputDeviceExtByFilter(
         filter, devices, isInSplitCastMode, splitCastAppUid);
-#else
-    static_cast<void>(filter);
-    devices.clear();
-    isInSplitCastMode = false;
-    splitCastAppUid = -1;
-    return OHOS::AudioStandard::ERR_NOT_SUPPORTED;
-#endif
 }
 
 TaiheAudioPreferredInputDeviceChangeCallback::TaiheAudioPreferredInputDeviceChangeCallback()

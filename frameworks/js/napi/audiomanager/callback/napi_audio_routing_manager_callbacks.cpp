@@ -24,25 +24,15 @@
 #include "audio_errors.h"
 #include "audio_manager_log.h"
 #include "napi_audio_manager_callbacks.h"
-#if !defined(IOS_PLATFORM) && !defined(ANDROID_PLATFORM)
 #include "audio_policy_manager.h"
-#endif
 
 namespace OHOS {
 namespace AudioStandard {
 int32_t QueryPreferredOutputDeviceExt(const sptr<AudioRendererFilter> &filter,
     std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices, bool &isInSplitCastMode, int32_t &splitCastAppUid)
 {
-#if !defined(IOS_PLATFORM) && !defined(ANDROID_PLATFORM)
     return AudioPolicyManager::GetInstance().GetPreferredOutputDeviceExtByFilter(filter,
         devices, isInSplitCastMode, splitCastAppUid);
-#else
-    static_cast<void>(filter);
-    devices.clear();
-    isInSplitCastMode = false;
-    splitCastAppUid = INVALID_UID;
-    return ERR_NOT_SUPPORTED;
-#endif
 }
 
 napi_value CreatePreferredDeviceInfo(napi_env env,
