@@ -975,6 +975,7 @@ private:
     void SubscribePowerStateChangeEvents();
     void SubscribeCommonEvent(const std::string event);
     void ProcessSimStateChangeTimeout();
+    void StartRingtoneInitThread();
     void StopWorkerThreads();
     void OnReceiveEvent(const EventFwk::CommonEventData &eventData);
     void UnlockEvent();

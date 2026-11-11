@@ -1108,20 +1108,24 @@ void AudioPolicyServer::SubscribeCommonEvent(const std::string event)
     EventFwk::CommonEventManager::SubscribeCommonEvent(commonSubscribePtr);
 }
 
+void AudioPolicyServer::StartRingtoneInitThread()
+{
+    // The thread is joined in StopWorkerThreads() (OnStop()/dtor); on shutdown it skips
+    // CallRingtoneLibrary so it never touches process-level statics after shutdown began.
+    CHECK_AND_RETURN_LOG(!isWorkerThreadsShuttingDown_.load(), "worker threads shutting down, skip");
+    std::lock_guard<std::mutex> threadLock(workerThreadsMutex_);
+    CHECK_AND_RETURN_LOG(!ringtoneInitThread_.joinable(), "ringtone init thread already running");
+    ringtoneInitThread_ = std::thread([this]() {
+        if (!isWorkerThreadsShuttingDown_.load()) {
+            CallRingtoneLibrary();
+        }
+    });
+}
+
 void AudioPolicyServer::HandleDataShareReadyEvent()
 {
     if (isInitRingtoneReady_ == false) {
-        // The thread is joined in StopWorkerThreads() (OnStop()/dtor); on shutdown it skips
-        // CallRingtoneLibrary so it never touches process-level statics after shutdown began.
-        if (!isWorkerThreadsShuttingDown_.load()) {
-            std::lock_guard<std::mutex> threadLock(workerThreadsMutex_);
-            CHECK_AND_RETURN_LOG(!ringtoneInitThread_.joinable(), "ringtone init thread already running");
-            ringtoneInitThread_ = std::thread([this]() {
-                if (!isWorkerThreadsShuttingDown_.load()) {
-                    CallRingtoneLibrary();
-                }
-            });
-        }
+        StartRingtoneInitThread();
         isInitRingtoneReady_ = true;
     }
     AUDIO_INFO_LOG("DATA_SHARE_READY event received");
