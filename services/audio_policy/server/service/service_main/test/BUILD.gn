@@ -225,6 +225,7 @@ ohos_unittest("audio_policy_server_methods_test") {
 
   sources = [
     "./unittest/audio_policy_server_unit_test/src/audio_policy_server_methods_test.cpp",
+    "./unittest/audio_policy_server_unit_test/src/audio_policy_server_worker_threads_test.cpp",
   ]
 
   deps = [

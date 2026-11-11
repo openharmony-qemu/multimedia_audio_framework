@@ -17,8 +17,10 @@
 #define ST_AUDIO_POLICY_SERVER_H
 
 #include <atomic>
+#include <condition_variable>
 #include <mutex>
 #include <pthread.h>
+#include <thread>
 
 #include "singleton.h"
 #include "system_ability_definition.h"
@@ -972,6 +974,8 @@ private:
     void SubscribeOsAccountSubProfileChangeEvents();
     void SubscribePowerStateChangeEvents();
     void SubscribeCommonEvent(const std::string event);
+    void ProcessSimStateChangeTimeout();
+    void StopWorkerThreads();
     void OnReceiveEvent(const EventFwk::CommonEventData &eventData);
     void UnlockEvent();
     void HandleKvDataShareEvent();
@@ -1121,6 +1125,16 @@ private:
     bool isPublishCalled_ = false;
     sptr<IStandardAudioPolicyManagerListener> queryBundleNameListCallback_ = nullptr;
     bool isAlreadyRegisterCommonEventListener_ = false;
+    std::mutex registerMutex_;
+    bool isSimStateChangeProcessing_ = false;
+    std::mutex simStateChangeMutex_;
+    // Worker threads are joined in StopWorkerThreads() (called from OnStop() and dtor) so that
+    // detached threads never outlive the server or race with process-static destruction.
+    std::thread simStateChangeThread_;
+    std::thread ringtoneInitThread_;
+    std::mutex workerThreadsMutex_;
+    std::condition_variable workerThreadsCv_;
+    std::atomic<bool> isWorkerThreadsShuttingDown_ = false;
     std::mutex distributeDeviceMutex_;
     std::condition_variable distributeDeviceCond_;
     std::mutex focusUpdateMutex_;

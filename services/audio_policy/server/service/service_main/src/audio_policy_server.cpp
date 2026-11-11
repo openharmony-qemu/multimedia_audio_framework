@@ -239,6 +239,12 @@ static std::string TranslateKeyEvent(const int32_t keyType)
     return event;
 }
 
+AudioPolicyServer::~AudioPolicyServer()
+{
+    AUDIO_WARNING_LOG("dtor should not happen");
+    StopWorkerThreads();
+};
+
 static bool HasUsbDevice(const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices)
 {
     for (auto &item : devices) {
@@ -402,6 +408,7 @@ void AudioPolicyServer::AddSystemAbilityListenerAfterAudioServerStart()
 
 void AudioPolicyServer::OnStop()
 {
+    StopWorkerThreads();
     audioPolicyService_.Deinit();
     coreService_->DeInit();
 #ifdef USB_ENABLE
@@ -1104,7 +1111,17 @@ void AudioPolicyServer::SubscribeCommonEvent(const std::string event)
 void AudioPolicyServer::HandleDataShareReadyEvent()
 {
     if (isInitRingtoneReady_ == false) {
-        std::thread([&]() { CallRingtoneLibrary(); }).detach();
+        // The thread is joined in StopWorkerThreads() (OnStop()/dtor); on shutdown it skips
+        // CallRingtoneLibrary so it never touches process-level statics after shutdown began.
+        if (!isWorkerThreadsShuttingDown_.load()) {
+            std::lock_guard<std::mutex> threadLock(workerThreadsMutex_);
+            CHECK_AND_RETURN_LOG(!ringtoneInitThread_.joinable(), "ringtone init thread already running");
+            ringtoneInitThread_ = std::thread([this]() {
+                if (!isWorkerThreadsShuttingDown_.load()) {
+                    CallRingtoneLibrary();
+                }
+            });
+        }
         isInitRingtoneReady_ = true;
     }
     AUDIO_INFO_LOG("DATA_SHARE_READY event received");
@@ -1168,6 +1185,72 @@ void AudioPolicyServer::OnReceiveEvent(const EventFwk::CommonEventData &eventDat
             // cast plug out
             audioPolicyManager_.HandleCastingDisconnection();
         }
+    } else if (action == "usual.event.SIM_STATE_CHANGED") {
+        HandleSimStateChange();
+    }
+}
+
+void AudioPolicyServer::HandleSimStateChange()
+{
+    AUDIO_INFO_LOG("on receive usual.event.SIM_STATE_CHANGED");
+    {
+        std::lock_guard<std::mutex> lock(simStateChangeMutex_);
+        if (isSimStateChangeProcessing_) {
+            AUDIO_INFO_LOG("SIM_STATE_CHANGED processing, ignored");
+            return;
+        }
+        isSimStateChangeProcessing_ = true;
+    }
+    // The thread is joined in StopWorkerThreads() (OnStop()/dtor) and its wait is interruptible,
+    // so it never touches process-level statics after shutdown has begun.
+    std::lock_guard<std::mutex> threadLock(workerThreadsMutex_);
+    CHECK_AND_RETURN_LOG(!isWorkerThreadsShuttingDown_.load(), "worker threads shutting down, skip");
+    CHECK_AND_RETURN_LOG(!simStateChangeThread_.joinable(), "sim state thread already running");
+    simStateChangeThread_ = std::thread(&AudioPolicyServer::ProcessSimStateChangeTimeout, this);
+}
+
+void AudioPolicyServer::ProcessSimStateChangeTimeout()
+{
+    {
+        // Interruptible wait: on shutdown the thread wakes up early and skips the ringtone
+        // refresh below, so it never touches process-level statics after shutdown began.
+        std::unique_lock<std::mutex> lock(workerThreadsMutex_);
+        bool interruptedByShutdown = workerThreadsCv_.wait_for(lock,
+            std::chrono::seconds(DATASHARE_SERVICE_TIMEOUT_SECONDS),
+            [this]() { return isWorkerThreadsShuttingDown_.load(); });
+        if (interruptedByShutdown) {
+            AUDIO_INFO_LOG("sim state worker interrupted by shutdown, skip CallRingtoneLibrary");
+        }
+    }
+    if (!isWorkerThreadsShuttingDown_.load()) {
+        CallRingtoneLibrary(true);
+    }
+    {
+        std::lock_guard<std::mutex> lock(simStateChangeMutex_);
+        isSimStateChangeProcessing_ = false;
+    }
+}
+
+void AudioPolicyServer::StopWorkerThreads()
+{
+    // Idempotent: safe to call from both OnStop() and ~AudioPolicyServer().
+    std::thread simStateThread;
+    std::thread ringtoneThread;
+    {
+        std::lock_guard<std::mutex> lock(workerThreadsMutex_);
+        if (isWorkerThreadsShuttingDown_.exchange(true)) {
+            return; // already stopped or stopping
+        }
+        workerThreadsCv_.notify_all();
+        simStateThread = std::move(simStateChangeThread_);
+        ringtoneThread = std::move(ringtoneInitThread_);
+    }
+    // Join outside the lock: the workers briefly take workerThreadsMutex_ while exiting.
+    if (simStateThread.joinable()) {
+        simStateThread.join();
+    }
+    if (ringtoneThread.joinable()) {
+        ringtoneThread.join();
     }
 }
 
