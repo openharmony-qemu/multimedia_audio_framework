@@ -35,8 +35,8 @@ enum ActionTarget {
  */
 enum AudioFocuState {
     ACTIVE = 0,
-    MUTED,
     DUCK,
+    MUTED,
     PAUSE,
     STOP,
     PLACEHOLDER,
