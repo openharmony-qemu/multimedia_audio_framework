@@ -6693,7 +6693,7 @@ int32_t AudioPolicyServer::IsCollaborativePlaybackEnabledForDevice(
     return SUCCESS;
 }
 
-int32_t AudioPolicyServer::CallRingtoneLibrary()
+int32_t AudioPolicyServer::CallRingtoneLibrary(bool isUpdateSimCard)
 {
     Trace trace("AudioPolicyServer::CallRingtoneLibrary");
     AUDIO_INFO_LOG("Enter CallRingtoneLibrary");
@@ -6712,6 +6712,16 @@ int32_t AudioPolicyServer::CallRingtoneLibrary()
     auto dataShareHelper = DataShare::DataShareHelper::Creator(remoteObj, "datashare:///ringtone", "",
         DATASHARE_SERVICE_TIMEOUT_SECONDS);
     CHECK_AND_RETURN_RET_LOG(dataShareHelper != nullptr, ret, "Create dataShare failed, datashare or library error.");
+    if (isUpdateSimCard) {
+        AUDIO_WARNING_LOG("isUpdateSimCard");
+        std::string uri = "datashare:///ringtone/SimCardSetting";
+        Uri updateUri(uri);
+        DataShare::DataSharePredicates predicates;
+        const std::string selection = "isUpdateSimCard";
+        predicates.SetWhereClause(selection);
+        DataShare::DataShareValuesBucket valuesBucket;
+        dataShareHelper->Update(updateUri, predicates, valuesBucket);
+    }
     dataShareHelper->Release();
     char paramValue[RINGTONEPARA_SIZE] = {0};
     GetParameter(RINGTONE_PARAMETER_SCANNER_FIRST_KEY, "", paramValue, RINGTONEPARA_SIZE);
