@@ -2683,6 +2683,7 @@ bool AudioRendererPrivate::SetSwitchInfo(IAudioStream::SwitchInfo info, std::sha
     SetSwitchInfoCallbacks(info, audioStream);
 
     audioStream->SetSwitchInfoTimestamp(info.lastFramePosAndTimePair, info.lastFramePosAndTimePairWithSpeed);
+    audioStream->SetStandby(info.isStandby);
     return true;
 }
 

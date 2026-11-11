@@ -2052,6 +2052,7 @@ void RendererInClientInner::GetSwitchInfo(IAudioStream::SwitchInfo& info)
     info.lastFramePosAndTimePair = lastFramePosAndTimePair_;
     info.lastFramePosAndTimePairWithSpeed = lastFramePosAndTimePairWithSpeed_;
     info.target = renderTarget_;
+    info.isStandby = isStandby_.load(std::memory_order_acquire);
 
     GetStreamSwitchInfo(info);
 
