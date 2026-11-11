@@ -282,13 +282,11 @@ int32_t AudioSelectInterfaceService::SelectOutputDevice(sptr<AudioRendererFilter
     SelectOutputDeviceLog(audioRendererFilter, selectedDesc, audioDeviceSelectMode);
     CHECK_AND_RETURN_RET_LOG(selectedDesc.size() == 1 && selectedDesc[0] &&
         selectedDesc[0]->deviceRole_ == DeviceRole::OUTPUT_DEVICE, ERR_INVALID_OPERATION, "DeviceCheck no success");
-    CHECK_AND_RETURN_RET(audioDeviceSelectMode >= SELECT_STRATEGY_DEFAULT &&
-        audioDeviceSelectMode <= SELECT_STRATEGY_SPLIT, ERR_INVALID_PARAM);
-    if (audioDeviceSelectMode != SELECT_STRATEGY_DEFAULT) {
+    if (audioDeviceSelectMode == SELECT_STRATEGY_SPLIT) {
         CHECK_AND_RETURN_RET(audioRendererFilter->uid > 0, ERR_INVALID_PARAM);
+        CHECK_AND_RETURN_RET(std::find(AUDIO_SUPPORTED_STREAM_USAGES.begin(), AUDIO_SUPPORTED_STREAM_USAGES.end(),
+            audioRendererFilter->rendererInfo.streamUsage) != AUDIO_SUPPORTED_STREAM_USAGES.end(), ERR_INVALID_PARAM);
     }
-    CHECK_AND_RETURN_RET(std::find(AUDIO_SUPPORTED_STREAM_USAGES.begin(), AUDIO_SUPPORTED_STREAM_USAGES.end(),
-        audioRendererFilter->rendererInfo.streamUsage) != AUDIO_SUPPORTED_STREAM_USAGES.end(), ERR_INVALID_PARAM);
 
     StreamUsage strUsage = audioRendererFilter->rendererInfo.streamUsage;
     auto &splitManager = AudioStreamSplitManager::GetInstance();

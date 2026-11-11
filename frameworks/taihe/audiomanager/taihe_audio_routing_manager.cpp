@@ -41,14 +41,6 @@ AudioRoutingManagerImpl::AudioRoutingManagerImpl(std::shared_ptr<AudioRoutingMan
 
 AudioRoutingManagerImpl::~AudioRoutingManagerImpl()
 {
-    if (audioRoutingMngr_ != nullptr) {
-        for (auto &entry : preferredOutputDeviceCallbackList_) {
-            entry.first->DisableExtendedCallback();
-            OHOS::AudioStandard::AudioRendererInfo info;
-            info.streamUsage = entry.second.streamUsage;
-            audioRoutingMngr_->UnsetPreferredOutputDeviceChangeCallback(entry.first, info, entry.second.uid);
-        }
-    }
     AUDIO_DEBUG_LOG("AudioRoutingManagerImpl::~AudioRoutingManagerImpl()");
 }
 

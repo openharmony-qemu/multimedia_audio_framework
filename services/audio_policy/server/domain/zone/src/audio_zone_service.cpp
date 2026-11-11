@@ -88,7 +88,6 @@ int32_t AudioZoneService::CreateAudioZone(const std::string &name, const AudioZo
         std::lock_guard<std::mutex> lock(zoneMutex_);
         CHECK_AND_RETURN_RET_LOG(zoneMaps_.find(zoneId) == zoneMaps_.end(),
             ERROR, "zone id %{public}d is duplicate", zoneId);
-        CHECK_AND_RETURN_RET(zoneClientManager_ != nullptr && interruptService_ != nullptr, ERR_OPERATION_FAILED);
 
         zoneMaps_[zoneId] = zone;
 
@@ -101,7 +100,7 @@ int32_t AudioZoneService::CreateAudioZone(const std::string &name, const AudioZo
     CHECK_AND_CALL_FUNC_RETURN_RET(tmp != nullptr, ERROR,
         HILOG_COMM_ERROR("[CreateAudioZone]interruptService_ tmp is nullptr"));
     int32_t createResult = tmp->CreateAudioInterruptZone(zoneId, context);
-    if (createResult != SUCCESS) {
+    if (isInternal && createResult != SUCCESS) {
         ReleaseAudioZone(zoneId, true);
         return createResult;
     }
@@ -523,7 +522,7 @@ int32_t AudioZoneService::AddKeyToAudioZone(int32_t zoneId, int32_t uid, const s
     for (auto &report : reporter) {
         report->ReportInterrupt();
     }
-    return result;
+    return isInternal ? result : SUCCESS;
 }
 
 int32_t AudioZoneService::FindAudioZoneByUid(int32_t uid, DeviceRole deviceRole)

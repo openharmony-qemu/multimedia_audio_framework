@@ -2065,8 +2065,6 @@ int32_t AudioPolicyServer::SelectOutputDevice(const sptr<AudioRendererFilter> &a
     const int32_t audioDeviceSelectMode)
 {
     CHECK_AND_RETURN_RET_LOG(audioRendererFilter != nullptr, ERROR, "SelectOutputDevice: ptr exception");
-    CHECK_AND_RETURN_RET(audioDeviceSelectMode >= SELECT_STRATEGY_DEFAULT &&
-        audioDeviceSelectMode <= SELECT_STRATEGY_SPLIT, ERR_INVALID_PARAM);
     if (audioDeviceSelectMode == SELECT_STRATEGY_SPLIT) {
         CHECK_AND_RETURN_RET(PermissionUtil::VerifySystemPermission(), ERR_SYSTEM_PERMISSION_DENIED);
         CHECK_AND_RETURN_RET(PermissionUtil::VerifyBluetoothPermission(), ERR_PERMISSION_DENIED);

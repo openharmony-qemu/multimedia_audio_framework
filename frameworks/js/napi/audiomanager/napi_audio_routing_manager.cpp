@@ -42,17 +42,7 @@ static __thread napi_ref g_routingManagerConstructor = nullptr;
 NapiAudioRoutingManager::NapiAudioRoutingManager()
     : audioMngr_(nullptr), env_(nullptr) {}
 
-NapiAudioRoutingManager::~NapiAudioRoutingManager()
-{
-    if (audioRoutingMngr_ != nullptr) {
-        for (auto &entry : preferredOutputDeviceCallbackList_) {
-            entry.first->DisableExtendedCallback();
-            AudioRendererInfo info;
-            info.streamUsage = entry.second.streamUsage;
-            audioRoutingMngr_->UnsetPreferredOutputDeviceChangeCallback(entry.first, info, entry.second.uid);
-        }
-    }
-}
+NapiAudioRoutingManager::~NapiAudioRoutingManager() = default;
 
 void NapiAudioRoutingManager::Destructor(napi_env env, void *nativeObject, void *finalizeHint)
 {
