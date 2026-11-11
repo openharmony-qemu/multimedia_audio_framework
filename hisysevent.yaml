@@ -381,6 +381,16 @@ TONE_PLAYBACK_FAILED:
   ERROR_CODE: {type: INT32, desc: error code}
   ERROR_REASON: {type: STRING, desc: Detailed description of error type}
 
+AUDIO_STREAM_SPLIT:
+  __BASE: {type: STATISTIC, level: MINOR, desc: audio stream split lifecycle}
+  EVENT_TYPE: {type: STRING, desc: split start or end}
+  DEVICE_TYPE: {type: INT32, desc: local output device type}
+  APP_NAME: {type: STRING, desc: masked application name}
+  APP_UID: {type: STRING, desc: masked application uid}
+  SPLIT_TYPE: {type: STRING, desc: media or voip call}
+  DURATION_MS: {type: INT64, desc: elapsed time measured with a monotonic clock}
+  EXIT_REASON: {type: INT32, desc: split exit reason}
+
 LOOPBACK_EXCEPTION:
   __BASE: {type: STATISTIC, level: CRITICAL, desc: loopback exception}
   APP_UID: {type: INT32, desc: app uid}

@@ -46,6 +46,8 @@ private:
         bool isTrue;
         bool bArgTransFlag = true;
         bool supported = false;
+        bool isInSplitCastMode = false;
+        int32_t splitCastAppUid = INVALID_UID;
         AudioRendererInfo rendererInfo;
         AudioCapturerInfo captureInfo;
         AudioDeviceUsage audioDevUsage;
@@ -81,6 +83,9 @@ private:
     static napi_value GetPreferOutputDeviceForRendererInfo(napi_env env, napi_callback_info info);
     static napi_value GetPreferredOutputDeviceForRendererInfoSync(napi_env env, napi_callback_info info);
     static napi_value GetPreferredOutputDeviceByFilter(napi_env env, napi_callback_info info);
+    static napi_value GetPreferredOutputDeviceExtByFilter(napi_env env, napi_callback_info info);
+    static napi_value OnPreferredOutputDeviceChangeExtByFilter(napi_env env, napi_callback_info info);
+    static napi_value OffPreferredOutputDeviceChangeExtByFilter(napi_env env, napi_callback_info info);
     static napi_value DeclareDeviceTypesCompatibility(napi_env env, napi_callback_info info);
     static napi_value GetPreferredInputDeviceForCapturerInfo(napi_env env, napi_callback_info info);
     static napi_value GetPreferredInputDeviceForCapturerInfoSync(napi_env env, napi_callback_info info);

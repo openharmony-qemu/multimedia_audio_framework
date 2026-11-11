@@ -776,6 +776,9 @@ public:
     int32_t UnsetAudioSceneChangeCallback(const std::shared_ptr<AudioManagerAudioSceneChangedCallback> &callback);
 
     int32_t SetSplitModeReady();
+    int32_t GetPreferredOutputDeviceExtByFilter(const sptr<AudioRendererFilter> &filter,
+        std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices, bool &isInSplitCastMode,
+        int32_t &splitCastAppUid);
 
     int32_t SetSupportReload(bool isSupportReload, const std::string &networkId);
 

@@ -42,7 +42,9 @@ enum AudioErrors: i32 {
   ERROR_SYSTEM = 6800301,
   ERROR_SERVICE_DIED = 6800302,
   ERROR_NETWORK_CONDITION_NOT_MET = 6800501,
-  ERROR_STORAGE_NOT_ENOUGH = 6800502
+  ERROR_STORAGE_NOT_ENOUGH = 6800502,
+  DEVICE_CONFLICT_WITH_STREAM_SPLIT = 6800401,
+  DEVICE_CONFLICT_WITH_CALL_SPLIT = 6800402,
 }
 
 enum AudioState: i32 {
@@ -133,6 +135,7 @@ enum CommunicationDeviceType: i32 {
 enum AudioDevcieSelectStrategy: i32 {
   SELECT_STRATEGY_DEFAULT = 0,
   SELECT_STRATEGY_INDEPENDENT = 1,
+  SELECT_STRATEGY_SPLIT = 3,
 }
 
 enum AudioRingMode: i32 {
@@ -414,6 +417,12 @@ struct DeviceBlockStatusInfo {
   devices: Array<AudioDeviceDescriptor>;
 }
 
+struct AudioPreferredDeviceInfo {
+  preferredDevice: AudioDeviceDescriptor;
+  isInSplitCastMode: bool;
+  splitCastAppUid: i32;
+}
+
 interface AudioRoutingManager {
   @gen_async("getDevices")
   @gen_promise("getDevices")
@@ -463,6 +472,12 @@ interface AudioRoutingManager {
   GetPreferredInputDeviceByFilter(filter: AudioCapturerFilter): Array<AudioDeviceDescriptor>;
 
   GetPreferredOutputDeviceByFilter(filter: AudioRendererFilter): Array<AudioDeviceDescriptor>;
+
+  @gen_promise("getPreferredOutputDeviceExtByFilter")
+  GetPreferredOutputDeviceExtByFilterSync(filter: AudioRendererFilter): AudioPreferredDeviceInfo;
+  OnPreferredOutputDeviceChangeExtByFilter(filter: AudioRendererFilter,
+    callback: (info: AudioPreferredDeviceInfo) => void): void;
+  OffPreferredOutputDeviceChangeExtByFilter(callback: Optional<(info: AudioPreferredDeviceInfo) => void>): void;
 
   DeclareDeviceTypesCompatibility(deviceTypes: Array<DeviceType>): void;
 

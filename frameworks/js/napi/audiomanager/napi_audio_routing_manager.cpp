@@ -42,7 +42,17 @@ static __thread napi_ref g_routingManagerConstructor = nullptr;
 NapiAudioRoutingManager::NapiAudioRoutingManager()
     : audioMngr_(nullptr), env_(nullptr) {}
 
-NapiAudioRoutingManager::~NapiAudioRoutingManager() = default;
+NapiAudioRoutingManager::~NapiAudioRoutingManager()
+{
+    if (audioRoutingMngr_ != nullptr) {
+        for (auto &entry : preferredOutputDeviceCallbackList_) {
+            entry.first->DisableExtendedCallback();
+            AudioRendererInfo info;
+            info.streamUsage = entry.second.streamUsage;
+            audioRoutingMngr_->UnsetPreferredOutputDeviceChangeCallback(entry.first, info, entry.second.uid);
+        }
+    }
+}
 
 void NapiAudioRoutingManager::Destructor(napi_env env, void *nativeObject, void *finalizeHint)
 {
@@ -110,6 +120,9 @@ napi_value NapiAudioRoutingManager::Init(napi_env env, napi_value exports)
         DECLARE_NAPI_FUNCTION("getPreferredOutputDeviceForRendererInfoSync",
             GetPreferredOutputDeviceForRendererInfoSync),
         DECLARE_NAPI_FUNCTION("getPreferredOutputDeviceByFilter", GetPreferredOutputDeviceByFilter),
+        DECLARE_NAPI_FUNCTION("getPreferredOutputDeviceExtByFilter", GetPreferredOutputDeviceExtByFilter),
+        DECLARE_NAPI_FUNCTION("onPreferredOutputDeviceChangeExtByFilter", OnPreferredOutputDeviceChangeExtByFilter),
+        DECLARE_NAPI_FUNCTION("offPreferredOutputDeviceChangeExtByFilter", OffPreferredOutputDeviceChangeExtByFilter),
         DECLARE_NAPI_FUNCTION("declareDeviceTypesCompatibility", DeclareDeviceTypesCompatibility),
         DECLARE_NAPI_FUNCTION("getPreferredInputDeviceForCapturerInfo", GetPreferredInputDeviceForCapturerInfo),
         DECLARE_NAPI_FUNCTION("getPreferredInputDeviceForCapturerInfoSync", GetPreferredInputDeviceForCapturerInfoSync),
@@ -326,6 +339,8 @@ napi_value NapiAudioRoutingManager::SelectOutputDeviceByFilter(napi_env env, nap
         NapiParamUtils::GetAudioDeviceDescriptorVector(env, context->deviceDescriptors,
             context->bArgTransFlag, argv[PARAM1]);
 
+        NAPI_CHECK_ARGS_RETURN_VOID(context, context->bArgTransFlag && context->audioRendererFilter != nullptr,
+            "Invalid filter or device descriptors", NAPI_ERR_INVALID_PARAM);
         if (context->audioRendererFilter->uid > INVALID_UID) {
             context->audioDeviceSelectMode = 1;
         }
@@ -335,6 +350,10 @@ napi_value NapiAudioRoutingManager::SelectOutputDeviceByFilter(napi_env env, nap
             NAPI_CHECK_ARGS_RETURN_VOID(context, status == napi_ok, "invalid audioDeviceSelectMode",
                 NAPI_ERR_INVALID_PARAM);
         }
+#if defined(IOS_PLATFORM) || defined(ANDROID_PLATFORM)
+        NAPI_CHECK_ARGS_RETURN_VOID(context, context->audioDeviceSelectMode != SELECT_STRATEGY_SPLIT,
+            "Stream splitting is not supported on this platform", NAPI_ERR_UNSUPPORTED);
+#endif
     };
     context->GetCbInfo(env, info, inputParser);
 
@@ -347,11 +366,15 @@ napi_value NapiAudioRoutingManager::SelectOutputDeviceByFilter(napi_env env, nap
             "context object state is error.");
         if (!context->bArgTransFlag) {
             context->SignError(NAPI_ERR_UNSUPPORTED);
+            return;
         }
         context->intValue = napiAudioRoutingManager->audioMngr_->SelectOutputDevice(context->audioRendererFilter,
             context->deviceDescriptors, context->audioDeviceSelectMode);
-        NAPI_CHECK_ARGS_RETURN_VOID(context, context->intValue == SUCCESS, "SelectOutputDeviceByFilter failed",
-            NAPI_ERR_SYSTEM);
+        if (context->intValue != SUCCESS) {
+            int32_t code = context->intValue;
+            std::string message = NapiAudioError::GetMessageByCode(code);
+            context->SignError(code, message);
+        }
     };
 
     auto complete = [env](napi_value &output) {
@@ -851,6 +874,90 @@ napi_value NapiAudioRoutingManager::GetPreferredOutputDeviceByFilter(napi_env en
     return result;
 }
 
+napi_value NapiAudioRoutingManager::GetPreferredOutputDeviceExtByFilter(napi_env env, napi_callback_info info)
+{
+    auto context = std::make_shared<AudioRoutingManagerAsyncContext>();
+    auto parser = [env, context](size_t argc, napi_value *argv) {
+        NAPI_CHECK_ARGS_RETURN_VOID(context, argc == ARGS_ONE, "Expected an AudioRendererFilter",
+            NAPI_ERR_INVALID_PARAM);
+        napi_status status = NapiParamUtils::GetAudioRendererFilter(env, context->audioRendererFilter,
+            context->bArgTransFlag, argv[PARAM0]);
+        NAPI_CHECK_ARGS_RETURN_VOID(context, status == napi_ok && context->bArgTransFlag &&
+            context->audioRendererFilter != nullptr, "Invalid AudioRendererFilter", NAPI_ERR_INVALID_PARAM);
+    };
+    context->GetCbInfo(env, info, parser);
+    auto executor = [context]() {
+        CHECK_AND_RETURN(CheckContextStatus(context));
+        int32_t ret = QueryPreferredOutputDeviceExt(
+            context->audioRendererFilter, context->outDeviceDescriptors,
+            context->isInSplitCastMode, context->splitCastAppUid);
+        if (ret != SUCCESS) {
+            std::string message = NapiAudioError::GetMessageByCode(ret);
+            context->SignError(ret, message);
+        }
+    };
+    auto complete = [env, context](napi_value &output) {
+        output = CreatePreferredDeviceInfo(env, context->outDeviceDescriptors,
+            context->isInSplitCastMode, context->splitCastAppUid);
+    };
+    return NapiAsyncWork::Enqueue(env, context, "GetPreferredOutputDeviceExtByFilter", executor, complete);
+}
+
+napi_value NapiAudioRoutingManager::OnPreferredOutputDeviceChangeExtByFilter(napi_env env, napi_callback_info info)
+{
+    size_t argc = ARGS_TWO;
+    napi_value args[ARGS_TWO] = {};
+    auto obj = GetParamWithSync(env, info, argc, args);
+    CHECK_AND_RETURN_RET(obj != nullptr && argc == ARGS_TWO,
+        NapiAudioError::ThrowErrorAndReturn(env, "Expected filter and callback", NAPI_ERR_INVALID_PARAM));
+    sptr<AudioRendererFilter> filter;
+    bool valid = true;
+    napi_status status = NapiParamUtils::GetAudioRendererFilter(env, filter, valid, args[0]);
+    CHECK_AND_RETURN_RET(status == napi_ok && valid && filter != nullptr &&
+        NapiParamUtils::CheckArgType(env, args[1], napi_function),
+        NapiAudioError::ThrowErrorAndReturn(env, "Invalid filter or callback", NAPI_ERR_INVALID_PARAM));
+    // Validate access at registration, and again when each notification is read.
+    std::vector<std::shared_ptr<AudioDeviceDescriptor>> devices;
+    bool split = false;
+    int32_t uid = INVALID_UID;
+    int32_t ret = QueryPreferredOutputDeviceExt(filter, devices, split, uid);
+    CHECK_AND_RETURN_RET(ret == SUCCESS, NapiAudioError::ThrowErrorAndReturnDoNotUse(env, ret));
+    napi_value callbackArgs[ARGS_THREE] = {nullptr, args[0], args[1]};
+    RegisterPreferredOutputDeviceByFilterChangeCallback(env, ARGS_THREE, callbackArgs,
+        PREFER_OUTPUT_DEVICE_EXT_CALLBACK_NAME, obj);
+    return NapiParamUtils::GetUndefinedValue(env);
+}
+
+napi_value NapiAudioRoutingManager::OffPreferredOutputDeviceChangeExtByFilter(napi_env env, napi_callback_info info)
+{
+    size_t argc = ARGS_ONE;
+    napi_value args[ARGS_ONE] = {};
+    auto obj = GetParamWithSync(env, info, argc, args);
+    CHECK_AND_RETURN_RET(obj != nullptr, NapiParamUtils::GetUndefinedValue(env));
+    CHECK_AND_RETURN_RET(argc <= ARGS_ONE,
+        NapiAudioError::ThrowErrorAndReturn(env, "Expected at most one callback", NAPI_ERR_INVALID_PARAM));
+    if (argc == ARGS_ONE) {
+        CHECK_AND_RETURN_RET(NapiParamUtils::CheckArgType(env, args[0], napi_function),
+            NapiAudioError::ThrowErrorAndReturn(env, "Invalid callback", NAPI_ERR_INVALID_PARAM));
+    }
+    std::lock_guard<std::mutex> lock(obj->preferredOutputDeviceMutex_);
+    auto &callbacks = obj->preferredOutputDeviceCallbackList_;
+    for (auto it = callbacks.begin(); it != callbacks.end();) {
+        if (!it->first->IsExtendedCallback() || (argc != 0 && !it->first->ContainSameJsCallback(args[0]))) {
+            ++it;
+            continue;
+        }
+        AudioRendererInfo rendererInfo;
+        rendererInfo.streamUsage = it->second.streamUsage;
+        int32_t ret = obj->audioRoutingMngr_->UnsetPreferredOutputDeviceChangeCallback(
+            it->first, rendererInfo, it->second.uid);
+        CHECK_AND_RETURN_RET(ret == SUCCESS, NapiAudioError::ThrowErrorAndReturnDoNotUse(env, ret));
+        it->first->DisableExtendedCallback();
+        it = callbacks.erase(it);
+    }
+    return NapiParamUtils::GetUndefinedValue(env);
+}
+
 napi_value NapiAudioRoutingManager::GetPreferredInputDeviceForCapturerInfo(napi_env env, napi_callback_info info)
 {
     auto context = std::make_shared<AudioRoutingManagerAsyncContext>();
@@ -1172,7 +1279,7 @@ void NapiAudioRoutingManager::RegisterPreferredOutputDeviceChangeCallback(napi_e
 
     cb->SaveCallbackReference(args[PARAM2]);
     cb->CreatePreferredOutTsfn(env);
-    
+
     int32_t appUid = static_cast<int32_t>(getuid());
     int32_t ret = napiRoutingMgr->audioRoutingMngr_->SetPreferredOutputDeviceChangeCallback(
         rendererInfo, cb, appUid);
@@ -1209,6 +1316,9 @@ void NapiAudioRoutingManager::RegisterPreferredOutputDeviceByFilterChangeCallbac
         std::make_shared<NapiAudioPreferredOutputDeviceChangeCallback>(env);
     CHECK_AND_RETURN_LOG(cb != nullptr, "Memory allocation failed!!");
 
+    if (cbName == PREFER_OUTPUT_DEVICE_EXT_CALLBACK_NAME) {
+        cb->SetExtendedFilter(audioRendererFilter);
+    }
     cb->SaveCallbackReference(args[PARAM2]);
     cb->CreatePreferredOutTsfn(env);
     
@@ -1461,6 +1571,7 @@ void NapiAudioRoutingManager::RemoveAllPrefOutputDeviceChangeCallback(napi_env e
             pair.first, rendererInfo, pair.second.uid);
         CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, NapiAudioError::ThrowErrorDoNotUse(env, ret),
             "Unset preferred output device change callback failed!");
+        pair.first->DisableExtendedCallback();
     }
     napiRoutingMgr->preferredOutputDeviceCallbackList_.clear();
 }
@@ -1488,6 +1599,7 @@ void NapiAudioRoutingManager::UnregisterPreferredOutputDeviceChangeCallback(napi
         int32_t ret = napiRoutingMgr->audioRoutingMngr_->UnsetPreferredOutputDeviceChangeCallback(
             cb, rendererInfo, it->second.uid);
         CHECK_AND_RETURN_LOG(ret == SUCCESS, "UnsetPreferredOutputDeviceChangeCallback failed");
+        cb->DisableExtendedCallback();
         napiRoutingMgr->preferredOutputDeviceCallbackList_.erase(it);
     }
 }

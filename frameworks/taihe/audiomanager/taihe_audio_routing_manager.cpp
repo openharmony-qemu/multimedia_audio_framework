@@ -41,6 +41,14 @@ AudioRoutingManagerImpl::AudioRoutingManagerImpl(std::shared_ptr<AudioRoutingMan
 
 AudioRoutingManagerImpl::~AudioRoutingManagerImpl()
 {
+    if (audioRoutingMngr_ != nullptr) {
+        for (auto &entry : preferredOutputDeviceCallbackList_) {
+            entry.first->DisableExtendedCallback();
+            OHOS::AudioStandard::AudioRendererInfo info;
+            info.streamUsage = entry.second.streamUsage;
+            audioRoutingMngr_->UnsetPreferredOutputDeviceChangeCallback(entry.first, info, entry.second.uid);
+        }
+    }
     AUDIO_DEBUG_LOG("AudioRoutingManagerImpl::~AudioRoutingManagerImpl()");
 }
 
@@ -297,6 +305,12 @@ void AudioRoutingManagerImpl::SelectOutputDeviceByFilterWithStrategySync(AudioRe
 {
     bool bArgTransFlag = true;
     int32_t audioDeviceSelectMode = strategy.get_value();
+#if defined(IOS_PLATFORM) || defined(ANDROID_PLATFORM)
+    if (audioDeviceSelectMode == OHOS::AudioStandard::SELECT_STRATEGY_SPLIT) {
+        TaiheAudioError::ThrowError(TAIHE_ERR_UNSUPPORTED);
+        return;
+    }
+#endif
 
     OHOS::sptr<OHOS::AudioStandard::AudioRendererFilter> audioRendererFilter;
     TaiheParamUtils::GetAudioRendererFilter(audioRendererFilter, bArgTransFlag, filter);
@@ -313,9 +327,9 @@ void AudioRoutingManagerImpl::SelectOutputDeviceByFilterWithStrategySync(AudioRe
         TaiheAudioError::ThrowErrorAndReturn(TAIHE_ERR_SYSTEM, "audioMngr_ is nullptr");
         return;
     }
-    if (audioMngr_->SelectOutputDevice(audioRendererFilter, deviceDescriptors, audioDeviceSelectMode) !=
-        OHOS::AudioStandard::SUCCESS) {
-        TaiheAudioError::ThrowErrorAndReturn(TAIHE_ERR_SYSTEM, "SelectOutputDeviceByFilterWithStrategySync failed");
+    int32_t ret = audioMngr_->SelectOutputDevice(audioRendererFilter, deviceDescriptors, audioDeviceSelectMode);
+    if (ret != OHOS::AudioStandard::SUCCESS) {
+        TaiheAudioError::ThrowErrorAndReturn(ret);
     }
 }
 
@@ -406,6 +420,77 @@ void AudioRoutingManagerImpl::SelectInputDeviceByFilterSync(AudioCapturerFilter 
         return;
     }
     return;
+}
+
+AudioPreferredDeviceInfo AudioRoutingManagerImpl::GetPreferredOutputDeviceExtByFilterSync(
+    AudioRendererFilter const &filter)
+{
+    AudioPreferredDeviceInfo result = {
+        TaiheParamUtils::SetDeviceDescriptor(OHOS::AudioStandard::AudioDeviceDescriptor()), false, -1};
+    OHOS::sptr<OHOS::AudioStandard::AudioRendererFilter> innerFilter;
+    bool valid = true;
+    int32_t status = TaiheParamUtils::GetAudioRendererFilter(innerFilter, valid, filter);
+    if (status != AUDIO_OK || !valid || innerFilter == nullptr) {
+        TaiheAudioError::ThrowError(TAIHE_ERR_INVALID_PARAM);
+        return result;
+    }
+    std::vector<std::shared_ptr<OHOS::AudioStandard::AudioDeviceDescriptor>> devices;
+    int32_t ret = QueryPreferredOutputDeviceExt(
+        innerFilter, devices, result.isInSplitCastMode, result.splitCastAppUid);
+    if (ret != OHOS::AudioStandard::SUCCESS || devices.empty() || devices[0] == nullptr) {
+        TaiheAudioError::ThrowError(ret == OHOS::AudioStandard::SUCCESS ? TAIHE_ERR_SYSTEM : ret);
+        return result;
+    }
+    result.preferredDevice = TaiheParamUtils::SetDeviceDescriptor(*devices[0]);
+    return result;
+}
+
+void AudioRoutingManagerImpl::OnPreferredOutputDeviceChangeExtByFilter(AudioRendererFilter const &filter,
+    callback_view<void(AudioPreferredDeviceInfo const&)> callback)
+{
+    OHOS::sptr<OHOS::AudioStandard::AudioRendererFilter> innerFilter;
+    bool valid = true;
+    int32_t status = TaiheParamUtils::GetAudioRendererFilter(innerFilter, valid, filter);
+    if (status != AUDIO_OK || !valid || innerFilter == nullptr) {
+        TaiheAudioError::ThrowError(TAIHE_ERR_INVALID_PARAM);
+        return;
+    }
+    std::vector<std::shared_ptr<OHOS::AudioStandard::AudioDeviceDescriptor>> devices;
+    bool split = false;
+    int32_t uid = -1;
+    int32_t ret = QueryPreferredOutputDeviceExt(
+        innerFilter, devices, split, uid);
+    if (ret != OHOS::AudioStandard::SUCCESS) {
+        TaiheAudioError::ThrowError(ret);
+        return;
+    }
+    auto cache = TaiheParamUtils::TypeCallback(callback);
+    RegisterPreferredOutputDeviceChangeByFilterCallback(filter, cache, PREFER_OUTPUT_DEVICE_EXT_CALLBACK_NAME, this);
+}
+
+void AudioRoutingManagerImpl::OffPreferredOutputDeviceChangeExtByFilter(
+    optional_view<callback<void(AudioPreferredDeviceInfo const&)>> callback)
+{
+    std::shared_ptr<uintptr_t> cache;
+    if (callback.has_value()) {
+        cache = TaiheParamUtils::TypeCallback(callback.value());
+    }
+    std::lock_guard<std::mutex> lock(preferredOutputDeviceMutex_);
+    for (auto it = preferredOutputDeviceCallbackList_.begin(); it != preferredOutputDeviceCallbackList_.end();) {
+        if (!it->first->IsExtendedCallback() || (cache != nullptr && !it->first->ContainSameJsCallback(cache))) {
+            ++it;
+            continue;
+        }
+        OHOS::AudioStandard::AudioRendererInfo info;
+        info.streamUsage = it->second.streamUsage;
+        int32_t ret = audioRoutingMngr_->UnsetPreferredOutputDeviceChangeCallback(it->first, info, it->second.uid);
+        if (ret != OHOS::AudioStandard::SUCCESS) {
+            TaiheAudioError::ThrowError(ret);
+            return;
+        }
+        it->first->DisableExtendedCallback();
+        it = preferredOutputDeviceCallbackList_.erase(it);
+    }
 }
 
 #if !defined(IOS_PLATFORM) && !defined(ANDROID_PLATFORM)
@@ -597,6 +682,9 @@ void AudioRoutingManagerImpl::RegisterPreferredOutputDeviceChangeByFilterCallbac
         std::make_shared<TaiheAudioPreferredOutputDeviceChangeCallback>();
     CHECK_AND_RETURN_LOG(cb != nullptr, "Memory allocation failed!!");
 
+    if (cbName == PREFER_OUTPUT_DEVICE_EXT_CALLBACK_NAME) {
+        cb->SetExtendedFilter(audioRendererFilter);
+    }
     cb->SaveCallbackReference(callback);
 
     int32_t filterUid = audioRendererFilter->uid;
@@ -712,6 +800,7 @@ void AudioRoutingManagerImpl::UnregisterPreferredOutputDeviceChangeCallback(std:
                 cb, rendererInfo, uid);
             CHECK_AND_RETURN_LOG(ret == OHOS::AudioStandard::SUCCESS,
                 "UnsetPreferredOutputDeviceChangeCallback Failed");
+            cb->DisableExtendedCallback();
             audioRoutingManagerImpl->preferredOutputDeviceCallbackList_.erase(it);
         }
 
@@ -771,6 +860,7 @@ void AudioRoutingManagerImpl::RemoveAllPrefOutputDeviceChangeCallback(AudioRouti
             pair.first, rendererInfo, uid);
         CHECK_AND_RETURN_RET_LOG(ret == OHOS::AudioStandard::SUCCESS, TaiheAudioError::ThrowError(ret),
             "Unset one of preferred output device change callback failed!");
+        pair.first->DisableExtendedCallback();
     }
     audioRoutingManagerImpl->preferredOutputDeviceCallbackList_.clear();
 }

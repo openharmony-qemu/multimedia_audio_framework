@@ -80,6 +80,10 @@ std::string TaiheAudioError::GetMessageByCode(int32_t &code)
 {
     std::string errMessage;
     switch (code) {
+        case OHOS::AudioStandard::DEVICE_CONFLICT_WITH_STREAM_SPLIT:
+            return "The media split ended because the selected device conflicts with it.";
+        case OHOS::AudioStandard::DEVICE_CONFLICT_WITH_CALL_SPLIT:
+            return "A call is using a conflicting device. The selected device was not changed.";
         case TAIHE_ERR_INVALID_PARAM:
         case OHOS::AudioStandard::ERR_INVALID_PARAM:
             errMessage = TAIHE_ERR_INVALID_PARAM_INFO;

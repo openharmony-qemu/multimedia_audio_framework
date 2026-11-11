@@ -17,6 +17,7 @@
 #endif
 
 #include "audio_core_service.h"
+#include "audio_stream_split_manager.h"
 #include "audio_device_factory.h"
 #include "system_ability.h"
 #include "audio_server_proxy.h"
@@ -521,6 +522,13 @@ void AudioCoreService::SetAsyncActionHandler(std::shared_ptr<AsyncActionHandler>
 std::shared_ptr<AsyncActionHandler> AudioCoreService::GetAsyncActionHandler() const
 {
     return asyncHandler_;
+}
+
+void AudioCoreService::NotifyStreamSplitStateChanged()
+{
+    if (audioPolicyServerHandler_ != nullptr) {
+        audioPolicyServerHandler_->SendPreferredOutputDeviceUpdated();
+    }
 }
 
 std::shared_ptr<AudioPipeManager> AudioCoreService::GetPipeManager() const
@@ -1584,6 +1592,8 @@ int32_t AudioCoreService::StartClientForPlayback(uint32_t sessionId,
     std::shared_ptr<AudioStreamDescriptor> &streamDesc,
     std::shared_ptr<AudioDeviceDescriptor> &deviceDesc, SessionOperationMsg opMsg)
 {
+    AudioStreamSplitManager::GetInstance().HandleStreamState(GetRealUid(streamDesc), sessionId,
+        streamDesc->rendererInfo_.streamUsage, RENDERER_RUNNING);
     AudioRouterInfra::GetInstance().UpdateOutputStreamState(GetRealUid(streamDesc), sessionId,
         streamDesc->rendererInfo_.streamUsage, RendererState::RENDERER_RUNNING);
     CheckFastToNormalForPlayback(streamDesc, opMsg);
@@ -1889,6 +1899,10 @@ void NotifyDataTransSilentStateAction::Exec()
 int32_t AudioCoreService::StopClient(uint32_t sessionId)
 {
     std::shared_ptr<AudioStreamDescriptor> streamDesc = pipeManager_->GetStreamDescById(sessionId);
+    if (streamDesc != nullptr && streamDesc->audioMode_ == AUDIO_MODE_PLAYBACK) {
+        AudioStreamSplitManager::GetInstance().HandleStreamState(GetRealUid(streamDesc), sessionId,
+            streamDesc->rendererInfo_.streamUsage, RENDERER_STOPPED);
+    }
     if (streamDesc != nullptr && streamDesc->audioMode_ == AUDIO_MODE_RECORD) {
         ReloadCaptureSession(sessionId, SESSION_OPERATION_STOP);
     }
@@ -1970,6 +1984,10 @@ int32_t AudioCoreService::ReleaseClient(uint32_t sessionId, SessionOperationMsg 
 void AudioCoreService::UpdateReleaseStreamState(std::shared_ptr<AudioStreamDescriptor> streamDesc,
     uint32_t sessionId)
 {
+    if (streamDesc != nullptr && streamDesc->audioMode_ == AUDIO_MODE_PLAYBACK) {
+        AudioStreamSplitManager::GetInstance().HandleStreamState(GetRealUid(streamDesc), sessionId,
+            streamDesc->rendererInfo_.streamUsage, RENDERER_RELEASED);
+    }
     if (streamDesc != nullptr && streamDesc->audioMode_ == AUDIO_MODE_RECORD) {
         AudioRouterInfra::GetInstance().UpdateInputStreamState(GetRealUid(streamDesc), sessionId,
             streamDesc->capturerInfo_.sourceType, CapturerState::CAPTURER_RELEASED);

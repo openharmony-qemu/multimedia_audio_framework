@@ -3489,6 +3489,18 @@ int32_t AudioPolicyManager::SetSplitModeReady()
     return gsp->SetSplitModeReady();
 }
 
+int32_t AudioPolicyManager::GetPreferredOutputDeviceExtByFilter(const sptr<AudioRendererFilter> &filter,
+    std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices, bool &isInSplitCastMode, int32_t &splitCastAppUid)
+{
+    devices.clear();
+    isInSplitCastMode = false;
+    splitCastAppUid = INVALID_UID;
+    CHECK_AND_RETURN_RET(filter != nullptr, ERR_INVALID_PARAM);
+    const sptr<IAudioPolicy> proxy = GetAudioPolicyManagerProxy();
+    CHECK_AND_RETURN_RET(proxy != nullptr, ERR_OPERATION_FAILED);
+    return proxy->GetPreferredOutputDeviceExtByFilter(*filter, devices, isInSplitCastMode, splitCastAppUid);
+}
+
 int32_t AudioPolicyManager::LoadSplitModule(const std::string &splitArgs, const std::string &networkId)
 {
     const sptr<IAudioPolicy> gsp = GetAudioPolicyManagerProxy();

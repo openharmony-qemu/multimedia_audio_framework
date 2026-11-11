@@ -22,6 +22,8 @@
 #include "audio_utils.h"
 #include "audio_server_proxy.h"
 #include "audio_select_interface_service.h"
+#include "audio_stream_split_manager.h"
+#include "audio_zone_service.h"
 #ifdef USB_ENABLE
 #include "audio_usb_manager.h"
 #endif
@@ -30,6 +32,59 @@
 
 namespace OHOS {
 namespace AudioStandard {
+void AudioCoreService::EventEntry::HandleStreamSplitTimeout(uint64_t generation)
+{
+    std::lock_guard<std::shared_mutex> lock(eventMutex_);
+    auto state = AudioStreamSplitManager::GetInstance().GetSplitStatus();
+    CHECK_AND_RETURN(state.device != nullptr && state.unworn && state.generation == generation);
+    AudioStreamSplitManager::GetInstance().HandleWearTimeout(generation);
+    coreService_->TriggerFetchDevice(AudioStreamDeviceChangeReason::UNKNOWN);
+}
+
+int32_t AudioCoreService::EventEntry::GetPreferredOutputDeviceExtByFilter(const AudioRendererFilter &filter,
+    std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices, bool &isInSplitCastMode, int32_t &splitCastAppUid)
+{
+    std::lock_guard<std::shared_mutex> lock(eventMutex_);
+    CHECK_AND_RETURN_RET(coreService_ != nullptr, ERR_OPERATION_FAILED);
+    auto split = AudioStreamSplitManager::GetInstance().GetSplitStatus();
+    isInSplitCastMode = split.device != nullptr && split.uid == filter.uid &&
+        (!AudioStreamSplitManager::IsCallUsage(split.usage) || filter.streamId == -1 ||
+        static_cast<uint32_t>(filter.streamId) == split.callStreamId) &&
+        (filter.rendererInfo.streamUsage == STREAM_USAGE_UNKNOWN ||
+        AudioZoneService::GetInstance().FindAudioZone(filter.uid, filter.rendererInfo.streamUsage,
+            OUTPUT_DEVICE, static_cast<uint32_t>(filter.streamId)) == split.zoneId);
+    splitCastAppUid = isInSplitCastMode ? split.uid : INVALID_UID;
+    if (isInSplitCastMode) {
+        devices = {split.device};
+    } else {
+        devices = coreService_->GetPreferredOutputDeviceDescInner(filter.rendererInfo, LOCAL_NETWORK_ID, filter.uid);
+    }
+    return SUCCESS;
+}
+
+void AudioCoreService::EventEntry::HandleStreamSplitAppExit(int32_t uid)
+{
+    std::lock_guard<std::shared_mutex> lock(eventMutex_);
+    if (AudioStreamSplitManager::GetInstance().GetSplitStatus().uid != uid) {
+        return;
+    }
+    AudioStreamSplitManager::GetInstance().HandleAppExit(uid);
+    coreService_->TriggerFetchDevice(AudioStreamDeviceChangeReason::UNKNOWN);
+}
+
+void AudioCoreService::EventEntry::HandleStreamSplitCallState(int32_t uid, uint32_t streamId,
+    StreamUsage usage, bool active)
+{
+    std::lock_guard<std::shared_mutex> lock(eventMutex_);
+    auto &manager = AudioStreamSplitManager::GetInstance();
+    CHECK_AND_RETURN(manager.IsCallSplit());
+    auto previous = manager.GetSplitStatus();
+    manager.HandleStreamState(uid, streamId, usage, active ? RENDERER_RUNNING : RENDERER_RELEASED);
+    if (manager.GetSplitStatus().zoneId != previous.zoneId) {
+        coreService_->TriggerFetchDevice(AudioStreamDeviceChangeReason::UNKNOWN);
+    }
+}
+
 namespace {
 static constexpr int64_t WAIT_LOAD_DEFAULT_DEVICE_TIME_MS = 200; // 200ms
 static constexpr int32_t RETRY_TIMES = 25;
@@ -562,7 +617,9 @@ int32_t AudioCoreService::EventEntry::SelectOutputDevice(sptr<AudioRendererFilte
 {
     Trace trace("KeyAction AudioCoreService::SelectOutputDevice");
     if (!selectedDesc.empty() && selectedDesc[0] && coreService_ &&
-        audioRendererFilter && audioRendererFilter->rendererInfo.streamUsage == STREAM_USAGE_UNKNOWN) {
+        audioRendererFilter && audioRendererFilter->rendererInfo.streamUsage == STREAM_USAGE_UNKNOWN &&
+        audioDeviceSelectMode != SELECT_STRATEGY_SPLIT &&
+        AudioStreamSplitManager::GetInstance().GetSplitStatus().device == nullptr) {
         coreService_->NotifyDistributedOutputChange(selectedDesc[0]);
     }
     std::lock_guard<std::shared_mutex> lock(eventMutex_);

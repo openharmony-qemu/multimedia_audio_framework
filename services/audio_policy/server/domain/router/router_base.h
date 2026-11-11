@@ -24,6 +24,7 @@
 #include "audio_router_select_strategy.h"
 #include "conflict_handler.h"
 #include "audio_bluetooth_manager.h"
+#include "audio_stream_split_manager.h"
 
 namespace OHOS {
 namespace AudioStandard {
@@ -204,6 +205,10 @@ public:
     void ClearConflictDevice(std::vector<std::shared_ptr<AudioDeviceDescriptor>> &deviceList, RouterType routerType)
     {
         for (auto iter = deviceList.begin(); iter != deviceList.end();) {
+            if (*iter == nullptr || AudioStreamSplitManager::GetInstance().IsDeviceConflict(**iter)) {
+                iter = deviceList.erase(iter);
+                continue;
+            }
             bool hasConflict = false;
             for (auto &handler : handlers) {
                 CHECK_AND_CONTINUE(handler != nullptr);

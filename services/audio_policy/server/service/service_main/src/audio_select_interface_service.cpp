@@ -37,6 +37,7 @@
 #include "audio_scene_manager.h"
 #include "hisysevent.h"
 #include "stream_dfx_manager.h"
+#include "audio_stream_split_manager.h"
 
 namespace OHOS {
 namespace AudioStandard {
@@ -281,8 +282,50 @@ int32_t AudioSelectInterfaceService::SelectOutputDevice(sptr<AudioRendererFilter
     SelectOutputDeviceLog(audioRendererFilter, selectedDesc, audioDeviceSelectMode);
     CHECK_AND_RETURN_RET_LOG(selectedDesc.size() == 1 && selectedDesc[0] &&
         selectedDesc[0]->deviceRole_ == DeviceRole::OUTPUT_DEVICE, ERR_INVALID_OPERATION, "DeviceCheck no success");
+    CHECK_AND_RETURN_RET(audioDeviceSelectMode >= SELECT_STRATEGY_DEFAULT &&
+        audioDeviceSelectMode <= SELECT_STRATEGY_SPLIT, ERR_INVALID_PARAM);
+    if (audioDeviceSelectMode != SELECT_STRATEGY_DEFAULT) {
+        CHECK_AND_RETURN_RET(audioRendererFilter->uid > 0, ERR_INVALID_PARAM);
+    }
+    CHECK_AND_RETURN_RET(std::find(AUDIO_SUPPORTED_STREAM_USAGES.begin(), AUDIO_SUPPORTED_STREAM_USAGES.end(),
+        audioRendererFilter->rendererInfo.streamUsage) != AUDIO_SUPPORTED_STREAM_USAGES.end(), ERR_INVALID_PARAM);
 
     StreamUsage strUsage = audioRendererFilter->rendererInfo.streamUsage;
+    auto &splitManager = AudioStreamSplitManager::GetInstance();
+    auto split = splitManager.GetSplitStatus();
+    if (audioDeviceSelectMode == SELECT_STRATEGY_SPLIT) {
+        auto core = AudioCoreService::GetCoreService();
+        CHECK_AND_RETURN_RET(core != nullptr, ERR_OPERATION_FAILED);
+        auto device = split.device != nullptr && split.device->IsSameDeviceDesc(*selectedDesc[0]) ?
+            split.device : AudioDeviceManager::GetAudioDeviceManager().GetExistedDevice(selectedDesc[0]);
+        CHECK_AND_RETURN_RET(device != nullptr && device->deviceType_ != DEVICE_TYPE_NONE &&
+            device->isEnable_ && !device->exceptionFlag_ && device->connectState_ == CONNECTED &&
+            device->deviceCategory_ != BT_UNWEAR_HEADPHONE, ERR_INVALID_PARAM);
+        int32_t ret = splitManager.StartSplit(audioRendererFilter->uid, strUsage,
+            static_cast<uint32_t>(audioRendererFilter->streamId), device);
+        CHECK_AND_RETURN_RET(ret == SUCCESS, ret);
+        if (isNeedNotifyBt) {
+            NotifyBtForOutputDeviceSelection(device, splitManager.GetSplitStatus().usage);
+        }
+        core->TriggerFetchDevice(AudioStreamDeviceChangeReason::OVERRODE);
+        return SUCCESS;
+    }
+    if (split.device != nullptr && selectedDesc[0]->deviceType_ != DEVICE_TYPE_NONE) {
+        auto candidate = split.device->IsSameDeviceDesc(*selectedDesc[0]) ? split.device :
+            AudioDeviceManager::GetAudioDeviceManager().GetExistedDevice(selectedDesc[0]);
+        CHECK_AND_RETURN_RET(candidate != nullptr && candidate->deviceType_ != DEVICE_TYPE_NONE &&
+            candidate->deviceRole_ == OUTPUT_DEVICE, ERR_INVALID_PARAM);
+        selectedDesc[0] = std::make_shared<AudioDeviceDescriptor>(*candidate);
+    }
+    int32_t splitResult = SUCCESS;
+    if (split.device != nullptr && selectedDesc[0]->deviceType_ == DEVICE_TYPE_NONE &&
+        audioRendererFilter->uid == split.uid) {
+        splitManager.StopSplit(SplitExitReason::USER_EXIT);
+    } else if (splitManager.IsDeviceConflict(*selectedDesc[0])) {
+        CHECK_AND_RETURN_RET(!splitManager.IsCallSplit(), DEVICE_CONFLICT_WITH_CALL_SPLIT);
+        splitManager.StopSplit(SplitExitReason::CONFLICT);
+        splitResult = DEVICE_CONFLICT_WITH_STREAM_SPLIT;
+    }
     int32_t prepareRes = SelectOutputDevicePrepare(selectedDesc, strUsage);
     CHECK_AND_RETURN_RET_LOG(prepareRes == SUCCESS, prepareRes, "SelectOutputDevicePrepare fail");
 
@@ -299,7 +342,8 @@ int32_t AudioSelectInterfaceService::SelectOutputDevice(sptr<AudioRendererFilter
         AudioRollbackManager::GetInstance().SetMediaOutputDevice(audioRendererFilter->uid,
             audioRendererFilter->streamId, selectedDesc[0]);
     } else if (audioRendererFilter->rendererInfo.rendererFlags == STREAM_FLAG_FAST) {
-        return SelectOutputDeviceForFastInner(audioRendererFilter, selectedDesc);
+        int32_t ret = SelectOutputDeviceForFastInner(audioRendererFilter, selectedDesc);
+        return ret == SUCCESS ? splitResult : ret;
     } else {
         int32_t res = SetRenderDeviceForUsage(strUsage, selectedDesc[0], audioRendererFilter->uid);
         CHECK_AND_CALL_FUNC_RETURN_RET(res == SUCCESS, res,
@@ -325,7 +369,7 @@ int32_t AudioSelectInterfaceService::SelectOutputDevice(sptr<AudioRendererFilter
     CHECK_AND_RETURN_RET_LOG(coreService != nullptr, ERR_NULL_POINTER, "coreService is null");
     coreService->OnPreferredOutputDeviceUpdated(AudioRouterSelectStrategy::GetInstance()
         .Get1stCurrentOutputDevice(audioRendererFilter->uid), AudioStreamDeviceChangeReason::OVERRODE);
-    return SUCCESS;
+    return splitResult;
 }
 
 void AudioSelectInterfaceService::SetBlockFirstOverrode(bool blockFirstOverrode)

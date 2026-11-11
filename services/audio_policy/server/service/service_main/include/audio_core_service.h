@@ -126,6 +126,12 @@ public:
         EventEntry(std::shared_ptr<AudioCoreService> coreService,
             const MultiConditionNotifier &readyConditionNotifier);
         void RegistCoreService();
+        void HandleStreamSplitTimeout(uint64_t generation);
+        void HandleStreamSplitAppExit(int32_t uid);
+        void HandleStreamSplitCallState(int32_t uid, uint32_t streamId, StreamUsage usage, bool active);
+        int32_t GetPreferredOutputDeviceExtByFilter(const AudioRendererFilter &filter,
+            std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices, bool &isInSplitCastMode,
+            int32_t &splitCastAppUid);
 
         // Stream operations
         int32_t CreateRendererClient(
@@ -300,6 +306,7 @@ public:
     std::shared_ptr<EventEntry> GetEventEntry();
     void SetAsyncActionHandler(std::shared_ptr<AsyncActionHandler> &handler);
     std::shared_ptr<AsyncActionHandler> GetAsyncActionHandler() const;
+    void NotifyStreamSplitStateChanged();
     std::shared_ptr<AudioPipeManager> GetPipeManager() const;
     void SetConfigParserFlag();
     // Pipe capability pass-through interfaces. Synchronization is managed in pipe/domain modules.

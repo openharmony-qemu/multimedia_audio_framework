@@ -21,6 +21,7 @@
 
 #include "audio_select_interface_service.h"
 #include "audio_stream_types.h"
+#include "audio_stream_split_manager.h"
 
 namespace OHOS {
 namespace AudioStandard {
@@ -86,10 +87,11 @@ const std::array<StreamUsage, 9> STREAM_USAGES = {
     STREAM_USAGE_MAX,
 };
 
-const std::array<int32_t, 4> AUDIO_DEVICE_SELECT_MODES = {
+const std::array<int32_t, 5> AUDIO_DEVICE_SELECT_MODES = {
     0,
     SELECT_STRATEGY_STREAM,
     SELECT_STRATEGY_INDEPENDENT,
+    SELECT_STRATEGY_SPLIT,
     -1,
 };
 
@@ -312,6 +314,10 @@ void FuzzSetDeviceEnableAndUsage(FuzzedDataProvider &fdp)
 
 void FuzzTest(FuzzedDataProvider &fdp)
 {
+    auto first = MakeDevice(fdp);
+    auto second = MakeDevice(fdp);
+    AudioStreamSplitManager::DevicesConflict(*first, *second);
+    AudioStreamSplitManager::IsCallUsage(Pick(fdp, STREAM_USAGES));
     auto func = fdp.PickValueInArray({
         FuzzSetDeviceActive,
         FuzzSelectOutputDevice,

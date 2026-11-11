@@ -16,6 +16,7 @@
 #define LOG_TAG "AudioZoneService"
 
 #include "audio_zone_service.h"
+#include "audio_stream_split_manager.h"
 #include "audio_log.h"
 #include "audio_info.h"
 #include "audio_errors.h"
@@ -61,6 +62,7 @@ void AudioZoneService::Init(std::shared_ptr<AudioPolicyServerHandler> handler,
 
 void AudioZoneService::DeInit()
 {
+    AudioStreamSplitManager::GetInstance().StopSplit(SplitExitReason::USER_EXIT);
     std::lock_guard<std::mutex> lock(zoneMutex_);
     zoneMaps_.clear();
     zoneReportClientList_.clear();
@@ -72,6 +74,12 @@ void AudioZoneService::DeInit()
 
 int32_t AudioZoneService::CreateAudioZone(const std::string &name, const AudioZoneContext &context, pid_t clientPid)
 {
+    return CreateAudioZone(name, context, clientPid, false);
+}
+
+int32_t AudioZoneService::CreateAudioZone(const std::string &name, const AudioZoneContext &context, pid_t clientPid,
+    bool isInternal)
+{
     std::shared_ptr<AudioZone> zone = std::make_shared<AudioZone>(zoneClientManager_, name, context, clientPid);
     CHECK_AND_RETURN_RET_LOG(zone != nullptr, ERROR, "zone is nullptr");
     int32_t zoneId = zone->GetId();
@@ -80,6 +88,7 @@ int32_t AudioZoneService::CreateAudioZone(const std::string &name, const AudioZo
         std::lock_guard<std::mutex> lock(zoneMutex_);
         CHECK_AND_RETURN_RET_LOG(zoneMaps_.find(zoneId) == zoneMaps_.end(),
             ERROR, "zone id %{public}d is duplicate", zoneId);
+        CHECK_AND_RETURN_RET(zoneClientManager_ != nullptr && interruptService_ != nullptr, ERR_OPERATION_FAILED);
 
         zoneMaps_[zoneId] = zone;
 
@@ -91,7 +100,11 @@ int32_t AudioZoneService::CreateAudioZone(const std::string &name, const AudioZo
     }
     CHECK_AND_CALL_FUNC_RETURN_RET(tmp != nullptr, ERROR,
         HILOG_COMM_ERROR("[CreateAudioZone]interruptService_ tmp is nullptr"));
-    tmp->CreateAudioInterruptZone(zoneId, context);
+    int32_t createResult = tmp->CreateAudioInterruptZone(zoneId, context);
+    if (createResult != SUCCESS) {
+        ReleaseAudioZone(zoneId, true);
+        return createResult;
+    }
     AUDIO_INFO_LOG("create zone id %{public}d, name %{public}s, supportType: %{public}d, userId: %{public}d", zoneId,
         name.c_str(), context.supportType_, context.userId_);
 
@@ -102,7 +115,7 @@ int32_t AudioZoneService::CreateAudioZone(const std::string &name, const AudioZo
         [this](int32_t uid, const std::string &deviceTag, uint32_t streamId,
             const StreamUsage &usage, DeviceRole deviceRole)->int32_t {
             return this->FindAudioZoneByKey(uid, deviceTag, streamId, usage, deviceRole);
-    });
+    }, isInternal);
     for (auto &report : reporters) {
         report->ReportInterrupt();
     }
@@ -218,6 +231,12 @@ std::string AudioZoneService::GetZoneNameById(int32_t zoneId)
 int32_t AudioZoneService::BindDeviceToAudioZone(int32_t zoneId,
     std::vector<std::shared_ptr<AudioDeviceDescriptor>> devices)
 {
+    return BindDeviceToAudioZone(zoneId, devices, true);
+}
+
+int32_t AudioZoneService::BindDeviceToAudioZone(int32_t zoneId,
+    std::vector<std::shared_ptr<AudioDeviceDescriptor>> devices, bool isNeedFetch)
+{
     std::shared_ptr<AudioZone> zonePtr;
     {
         std::lock_guard<std::mutex> lock(zoneMutex_);
@@ -252,7 +271,7 @@ int32_t AudioZoneService::BindDeviceToAudioZone(int32_t zoneId,
         visibleDesc->visibleMode_ = ZONE_VISIBLE;
         AudioDeviceManager::GetAudioDeviceManager().UpdateDeviceVisibleMode(visibleDesc);
 #endif
-        RemoveDeviceFromGlobal(device, zoneId);
+        RemoveDeviceFromGlobal(device, zoneId, isNeedFetch);
     }
     WriteZoneDeviceChange(zonePtr->GetName(), true, devices);
     return SUCCESS;
@@ -260,12 +279,18 @@ int32_t AudioZoneService::BindDeviceToAudioZone(int32_t zoneId,
 
 void AudioZoneService::RemoveDeviceFromGlobal(std::shared_ptr<AudioDeviceDescriptor> device, const int32_t zoneId)
 {
+    RemoveDeviceFromGlobal(device, zoneId, true);
+}
+
+void AudioZoneService::RemoveDeviceFromGlobal(std::shared_ptr<AudioDeviceDescriptor> device, const int32_t zoneId,
+    bool isNeedFetch)
+{
     CHECK_AND_RETURN_LOG(device != nullptr, "device is nullptr");
     std::vector<std::shared_ptr<AudioDeviceDescriptor>> connectDevices;
     AudioConnectedDevice::GetInstance().GetAllConnectedDeviceByType(device->networkId_,
         device->deviceType_, device->macAddress_, device->deviceRole_, connectDevices);
     CHECK_AND_RETURN_LOG(connectDevices.size() != 0, "connectDevices is empty.");
-    AudioDeviceStatus::GetInstance().RemoveDeviceFromGlobalOnly(device, zoneId);
+    AudioDeviceStatus::GetInstance().RemoveDeviceFromGlobalOnly(device, zoneId, isNeedFetch);
 }
 
 int32_t AudioZoneService::UnBindDeviceToAudioZone(int32_t zoneId,
@@ -330,6 +355,19 @@ void AudioZoneService::MoveDeviceToGlobalFromZones(std::shared_ptr<AudioDeviceDe
     CHECK_AND_RETURN(findDeviceInZone);
     AudioDeviceManager::GetAudioDeviceManager().AddNewDevice(device);
     AudioConnectedDevice::GetInstance().AddConnectedDevice(device);
+}
+
+int32_t AudioZoneService::SetAudioZoneDevicesAvailable(int32_t zoneId,
+    const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices, bool available)
+{
+    std::lock_guard<std::mutex> lock(zoneMutex_);
+    auto zone = FindZone(zoneId);
+    CHECK_AND_RETURN_RET(zone != nullptr, ERR_INVALID_PARAM);
+    for (auto &device : devices) {
+        int32_t ret = available ? zone->EnableDeviceDescriptor(device) : zone->DisableDeviceDescriptor(device);
+        CHECK_AND_RETURN_RET(ret == SUCCESS, ret);
+    }
+    return SUCCESS;
 }
 
 int32_t AudioZoneService::RegisterAudioZoneClient(pid_t clientPid, sptr<IStandardAudioZoneClient> client)
@@ -450,7 +488,7 @@ bool AudioZoneService::IsZoneDeviceVisible()
 }
 
 int32_t AudioZoneService::AddKeyToAudioZone(int32_t zoneId, int32_t uid, const std::string &deviceTag,
-    uint32_t streamId, const StreamUsage &usage)
+    uint32_t streamId, const StreamUsage &usage, bool isInternal)
 {
     std::shared_ptr<AudioInterruptService> tmp = nullptr;
     int32_t srcZoneId;
@@ -477,15 +515,15 @@ int32_t AudioZoneService::AddKeyToAudioZone(int32_t zoneId, int32_t uid, const s
 
     auto reporter = AudioZoneInterruptReporter::CreateReporter(tmp,
         zoneClientManager_, AudioZoneInterruptReason::BIND_APP_TO_ZONE);
-    tmp->MigrateAudioInterruptZone(srcZoneId,
+    int32_t result = tmp->MigrateAudioInterruptZone(srcZoneId,
         [this](int32_t uid, const std::string &deviceTag, uint32_t streamId,
             const StreamUsage &usage, DeviceRole deviceRole)->int32_t {
             return this->FindAudioZoneByKey(uid, deviceTag, streamId, usage, deviceRole);
-    });
+    }, isInternal);
     for (auto &report : reporter) {
         report->ReportInterrupt();
     }
-    return SUCCESS;
+    return result;
 }
 
 int32_t AudioZoneService::FindAudioZoneByUid(int32_t uid, DeviceRole deviceRole)
@@ -619,9 +657,15 @@ int32_t AudioZoneService::RemoveUidFromAudioZone(int32_t zoneId, int32_t uid, bo
 
 int32_t AudioZoneService::AddUidUsagesToAudioZone(int32_t zoneId, int32_t uid, const std::set<StreamUsage> &usages)
 {
+    return AddUidUsagesToAudioZone(zoneId, uid, usages, false);
+}
+
+int32_t AudioZoneService::AddUidUsagesToAudioZone(int32_t zoneId, int32_t uid, const std::set<StreamUsage> &usages,
+    bool isInternal)
+{
     int32_t ret = SUCCESS;
     for (const auto usage : usages) {
-        const int32_t r = AddKeyToAudioZone(zoneId, uid, "", INVALID_STREAM_ID, usage);
+        const int32_t r = AddKeyToAudioZone(zoneId, uid, "", INVALID_STREAM_ID, usage, isInternal);
         if (r != SUCCESS) {
             AUDIO_WARNING_LOG("AddKeyToAudioZone failed, uid %{public}d, usage %{public}d: %{public}d", uid, usage, r);
             ret = r;
@@ -1122,8 +1166,14 @@ bool AudioZoneService::UpdateDevicesListInfo(const std::shared_ptr<AudioDeviceDe
         isStatusUpdated = isStatusUpdated || UpdateDevicesListInfoForZone(zoneId, devDesc, updateCommand, reason);
     }
     return isStatusUpdated;
+#else
+    // Stream splitting also uses zones when multi-user zones are disabled.
+    auto split = AudioStreamSplitManager::GetInstance().GetSplitStatus();
+    CHECK_AND_RETURN_RET(split.device != nullptr, false);
+    std::lock_guard<std::mutex> lock(zoneMutex_);
+    auto zone = FindZone(split.zoneId);
+    return zone != nullptr && zone->UpdateDevicesListInfo(devDesc, updateCommand, reason);
 #endif
-    return false;
 }
 
 #ifdef MULTI_USER_ZONE
@@ -1140,6 +1190,9 @@ bool AudioZoneService::UpdateDevicesListInfoForZone(int32_t zoneId,
     }
 
     CHECK_AND_RETURN_RET(updateCommand == ENABLE_UPDATE && !devDesc->isEnable_, true);
+
+    // A temporary loss of availability retains the split zone for recovery.
+    CHECK_AND_RETURN_RET(AudioStreamSplitManager::GetInstance().GetSplitStatus().zoneId != zoneId, true);
 
     UnBindDeviceToAudioZone(zoneId, { devDesc }, false);
     CHECK_AND_RETURN_RET(GetAllOutputDevices(zoneId).empty(), true);

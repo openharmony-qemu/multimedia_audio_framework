@@ -20,6 +20,7 @@
 #include "audio_router_center.h"
 #include "audio_policy_service.h"
 #include "audio_zone_service.h"
+#include "audio_stream_split_manager.h"
 #include "audio_scene_manager.h"
 #include "audio_utils.h"
 #ifdef FEATURE_DEVICE_MANAGER
@@ -51,7 +52,8 @@ shared_ptr<AudioDeviceDescriptor> AudioRouterCenter::FetchMediaRenderDevice(
             continue;
         }
         shared_ptr<AudioDeviceDescriptor> desc = router->GetMediaRenderDevice(streamUsage, clientUID, streamId);
-        if ((desc != nullptr) && (desc->deviceType_ != DEVICE_TYPE_NONE)) {
+        if ((desc != nullptr) && (desc->deviceType_ != DEVICE_TYPE_NONE) &&
+            !AudioStreamSplitManager::GetInstance().IsDeviceConflict(*desc)) {
             routerType = usedType;
             return desc;
         }
@@ -106,7 +108,11 @@ shared_ptr<AudioDeviceDescriptor> AudioRouterCenter::FetchMediaRenderDevice(Stre
         return router->GetRouterType() == routerType;
     });
     CHECK_AND_RETURN_RET_LOG(it != routers.end(), std::make_shared<AudioDeviceDescriptor>(), "miss target router");
-    return (*it)->GetMediaRenderDevice(streamUsage, clientUID, streamId);
+    auto device = (*it)->GetMediaRenderDevice(streamUsage, clientUID, streamId);
+    if (device != nullptr && AudioStreamSplitManager::GetInstance().IsDeviceConflict(*device)) {
+        return make_shared<AudioDeviceDescriptor>();
+    }
+    return device;
 }
 
 shared_ptr<AudioDeviceDescriptor> AudioRouterCenter::FetchCallRenderDevice(StreamUsage streamUsage, int32_t clientUID,
@@ -121,6 +127,7 @@ shared_ptr<AudioDeviceDescriptor> AudioRouterCenter::FetchCallRenderDevice(Strea
             continue;
         }
         shared_ptr<AudioDeviceDescriptor> desc = router->GetCallRenderDevice(streamUsage, clientUID);
+        CHECK_AND_CONTINUE(desc == nullptr || !AudioStreamSplitManager::GetInstance().IsDeviceConflict(*desc));
         if ((desc != nullptr) && (desc->deviceType_ != DEVICE_TYPE_NONE)) {
             if (isTransferCall && IsBlockedDeviceForTransferCall(desc)) {
                 AUDIO_INFO_LOG("Transfer call blocked device type: %{public}d", desc->deviceType_);
@@ -257,6 +264,7 @@ std::shared_ptr<AudioDeviceDescriptor> AudioRouterCenter::MediaFollowRingStrateg
 
 bool AudioRouterCenter::IsMediaFollowCallStrategy(AudioScene audioScene)
 {
+    CHECK_AND_RETURN_RET(!AudioStreamSplitManager::GetInstance().IsCallSplit(), false);
     if (Util::IsEnhancedRoutingSupported()) {
         return false;
     }
@@ -357,6 +365,21 @@ std::vector<std::shared_ptr<AudioDeviceDescriptor>> AudioRouterCenter::FetchOutp
     }
     info.routerType = routerType;
     PostProcessOutPutDeviceLog(descs, bak, routerType, info);
+    auto &splitManager = AudioStreamSplitManager::GetInstance();
+    auto split = splitManager.GetSplitStatus();
+    if (split.device != nullptr) {
+        descs.erase(std::remove_if(descs.begin(), descs.end(), [&](const auto &desc) {
+            return desc == nullptr || splitManager.IsDeviceConflict(*desc);
+        }), descs.end());
+        if (descs.empty()) {
+            auto fallback = AudioDeviceManager::GetAudioDeviceManager().GetRenderDefaultDevice();
+            descs.push_back(fallback != nullptr && !splitManager.IsDeviceConflict(*fallback) ?
+                fallback : make_shared<AudioDeviceDescriptor>());
+        }
+        if (Util::IsRingerOrAlarmerStreamUsage(streamUsage) && descs.size() > 1) {
+            descs.resize(1);
+        }
+    }
     AudioPolicyDump::GetInstance().RecordBootStateTime(BootAnimationState::FETCH_OUTPUT_DEVICES, clientUID,
         ClockTime::GetCurMilli());
     return descs;
@@ -401,6 +424,10 @@ std::vector<std::shared_ptr<AudioDeviceDescriptor>> AudioRouterCenter::PreFetchO
     int32_t zoneId = AudioZoneService::GetInstance().FindAudioZone(info.clientUID, info.streamUsage, OUTPUT_DEVICE,
         info.streamId);
     if (zoneId != 0) {
+        auto split = AudioStreamSplitManager::GetInstance().GetSplitStatus();
+        if (split.zoneId == zoneId && (split.suspended || split.unworn)) {
+            return {make_shared<AudioDeviceDescriptor>()};
+        }
         vector<shared_ptr<AudioDeviceDescriptor>> zoneDescs =
             AudioZoneService::GetInstance().FetchOutputDevices(zoneId, info.streamUsage,
                 info.clientUID, ROUTER_TYPE_NONE);

@@ -53,6 +53,11 @@ public:
     void RestoreOutputDeviceByFilterSync(AudioRendererFilter const &filter);
     array<AudioDeviceDescriptor> GetPreferredInputDeviceByFilter(AudioCapturerFilter const &filter);
     array<AudioDeviceDescriptor> GetPreferredOutputDeviceByFilter(AudioRendererFilter const &filter);
+    AudioPreferredDeviceInfo GetPreferredOutputDeviceExtByFilterSync(AudioRendererFilter const &filter);
+    void OnPreferredOutputDeviceChangeExtByFilter(AudioRendererFilter const &filter,
+        callback_view<void(AudioPreferredDeviceInfo const&)> callback);
+    void OffPreferredOutputDeviceChangeExtByFilter(
+        optional_view<callback<void(AudioPreferredDeviceInfo const&)>> callback);
     void SelectInputDeviceByFilterSync(AudioCapturerFilter const &filter,
         array_view<AudioDeviceDescriptor> inputAudioDevices);
     void SelectInputDeviceSync(array_view<AudioDeviceDescriptor> inputAudioDevices);

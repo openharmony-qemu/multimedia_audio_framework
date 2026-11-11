@@ -24,9 +24,47 @@
 #include "audio_errors.h"
 #include "audio_manager_log.h"
 #include "napi_audio_manager_callbacks.h"
+#if !defined(IOS_PLATFORM) && !defined(ANDROID_PLATFORM)
+#include "audio_policy_manager.h"
+#endif
 
 namespace OHOS {
 namespace AudioStandard {
+int32_t QueryPreferredOutputDeviceExt(const sptr<AudioRendererFilter> &filter,
+    std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices, bool &isInSplitCastMode, int32_t &splitCastAppUid)
+{
+#if !defined(IOS_PLATFORM) && !defined(ANDROID_PLATFORM)
+    return AudioPolicyManager::GetInstance().GetPreferredOutputDeviceExtByFilter(filter,
+        devices, isInSplitCastMode, splitCastAppUid);
+#else
+    static_cast<void>(filter);
+    devices.clear();
+    isInSplitCastMode = false;
+    splitCastAppUid = INVALID_UID;
+    return ERR_NOT_SUPPORTED;
+#endif
+}
+
+napi_value CreatePreferredDeviceInfo(napi_env env,
+    const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices, bool isInSplitCastMode, int32_t splitCastAppUid)
+{
+    napi_value result = nullptr;
+    napi_value descriptors = nullptr;
+    napi_value device = nullptr;
+    napi_value split = nullptr;
+    napi_value uid = nullptr;
+    NapiParamUtils::SetDeviceDescriptors(env, devices, descriptors);
+    CHECK_AND_RETURN_RET(descriptors != nullptr && !devices.empty(), nullptr);
+    CHECK_AND_RETURN_RET(napi_get_element(env, descriptors, 0, &device) == napi_ok, nullptr);
+    napi_create_object(env, &result);
+    napi_get_boolean(env, isInSplitCastMode, &split);
+    napi_create_int32(env, splitCastAppUid, &uid);
+    napi_set_named_property(env, result, "preferredDevice", device);
+    napi_set_named_property(env, result, "isInSplitCastMode", split);
+    napi_set_named_property(env, result, "splitCastAppUid", uid);
+    return result;
+}
+
 NapiAudioPreferredOutputDeviceChangeCallback::NapiAudioPreferredOutputDeviceChangeCallback(napi_env env)
     : env_(env)
 {
@@ -43,13 +81,13 @@ NapiAudioPreferredOutputDeviceChangeCallback::~NapiAudioPreferredOutputDeviceCha
 
 void NapiAudioPreferredOutputDeviceChangeCallback::CreatePreferredOutTsfn(napi_env env)
 {
-    regAmOutputDevChgTsfn_ = true;
     napi_value cbName;
     std::string callbackName = "PreferredOutputDeviceChange";
     napi_create_string_utf8(env, callbackName.c_str(), callbackName.length(), &cbName);
-    napi_create_threadsafe_function(env, nullptr, nullptr, cbName, 0, 1, nullptr,
+    napi_status status = napi_create_threadsafe_function(env, nullptr, nullptr, cbName, 0, 1, nullptr,
         ActiveOutputDeviceChangeTsfnFinalize, nullptr, SafeJsCallbackActiveOutputDeviceChangeWork,
         &amOutputDevChgTsfn_);
+    regAmOutputDevChgTsfn_ = status == napi_ok;
 }
 
 bool NapiAudioPreferredOutputDeviceChangeCallback::GetPreferredOutTsfnFlag()
@@ -78,6 +116,14 @@ void NapiAudioPreferredOutputDeviceChangeCallback::OnPreferredOutputDeviceUpdate
     cb->callback = callback_;
     cb->callbackName = PREFERRED_OUTPUT_DEVICE_CALLBACK_NAME;
     cb->desc = desc;
+    if (extendedFilter_ != nullptr) {
+        CHECK_AND_RETURN(extendedActive_->load());
+        cb->extended = true;
+        cb->active = extendedActive_;
+        int32_t ret = QueryPreferredOutputDeviceExt(extendedFilter_,
+            cb->desc, cb->isInSplitCastMode, cb->splitCastAppUid);
+        CHECK_AND_RETURN(ret == SUCCESS);
+    }
     OnJsCallbackActiveOutputDeviceChange(cb);
     return;
 }
@@ -86,14 +132,15 @@ void NapiAudioPreferredOutputDeviceChangeCallback::SafeJsCallbackActiveOutputDev
     napi_env env, napi_value js_cb, void *context, void *data)
 {
     AudioActiveOutputDeviceChangeJsCallback *event = reinterpret_cast<AudioActiveOutputDeviceChangeJsCallback *>(data);
-    CHECK_AND_RETURN_LOG((event != nullptr) && (event->callback != nullptr),
-        "OnJsCallbackActiveOutputDeviceChange: no memory");
+    CHECK_AND_RETURN_LOG(event != nullptr, "OnJsCallbackActiveOutputDeviceChange: no memory");
     std::shared_ptr<AudioActiveOutputDeviceChangeJsCallback> safeContext(
         static_cast<AudioActiveOutputDeviceChangeJsCallback*>(data),
         [](AudioActiveOutputDeviceChangeJsCallback *ptr) {
             delete ptr;
             ptr = nullptr;
     });
+    CHECK_AND_RETURN(env != nullptr && event->callback != nullptr &&
+        (!event->extended || (event->active != nullptr && event->active->load())));
     std::string request = event->callbackName;
     napi_ref callback = event->callback->cb_;
     napi_handle_scope scope = nullptr;
@@ -109,7 +156,12 @@ void NapiAudioPreferredOutputDeviceChangeCallback::SafeJsCallbackActiveOutputDev
 
         // Call back function
         napi_value args[ARGS_ONE] = { nullptr };
-        NapiParamUtils::SetDeviceDescriptors(env, event->desc, args[PARAM0]);
+        if (event->extended) {
+            args[PARAM0] = CreatePreferredDeviceInfo(env, event->desc,
+                event->isInSplitCastMode, event->splitCastAppUid);
+        } else {
+            NapiParamUtils::SetDeviceDescriptors(env, event->desc, args[PARAM0]);
+        }
         CHECK_AND_BREAK_LOG(nstatus == napi_ok && args[PARAM0] != nullptr,
             "%{public}s fail to create ringer mode callback", request.c_str());
 
@@ -136,10 +188,20 @@ void NapiAudioPreferredOutputDeviceChangeCallback::OnJsCallbackActiveOutputDevic
     }
 
     AudioActiveOutputDeviceChangeJsCallback *event = jsCb.release();
-    CHECK_AND_RETURN_LOG((event != nullptr) && (event->callback != nullptr), "event is nullptr.");
+    if (event == nullptr || event->callback == nullptr) {
+        delete event;
+        return;
+    }
 
-    napi_acquire_threadsafe_function(amOutputDevChgTsfn_);
-    napi_call_threadsafe_function(amOutputDevChgTsfn_, event, napi_tsfn_blocking);
+    if (!regAmOutputDevChgTsfn_ || napi_acquire_threadsafe_function(amOutputDevChgTsfn_) != napi_ok) {
+        delete event;
+        return;
+    }
+    napi_status status = napi_call_threadsafe_function(amOutputDevChgTsfn_, event, napi_tsfn_nonblocking);
+    napi_release_threadsafe_function(amOutputDevChgTsfn_, napi_tsfn_release);
+    if (status != napi_ok) {
+        delete event;
+    }
 }
 
 bool NapiAudioPreferredOutputDeviceChangeCallback::ContainSameJsCallback(napi_value args)

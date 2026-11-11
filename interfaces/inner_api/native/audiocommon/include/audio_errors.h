@@ -65,6 +65,10 @@ constexpr int32_t BASE_AUDIO_ERR_OFFSET = -ErrCodeOffset(SUBSYS_AUDIO, MODULE_AU
 /** Success */
 const int32_t  SUCCESS = 0;
 
+// System routing API errors. Keep existing error values unchanged.
+constexpr int32_t DEVICE_CONFLICT_WITH_STREAM_SPLIT = 6800401;
+constexpr int32_t DEVICE_CONFLICT_WITH_CALL_SPLIT = 6800402;
+
 /** Fail */
 const int32_t  ERROR = BASE_AUDIO_ERR_OFFSET; // base is -62980096
 

@@ -17,6 +17,7 @@
 #endif
 
 #include "audio_policy_server.h"
+#include "audio_stream_split_manager.h"
 
 #ifdef FEATURE_MULTIMODALINPUT_INPUT
 #include "input_manager.h"
@@ -2064,6 +2065,12 @@ int32_t AudioPolicyServer::SelectOutputDevice(const sptr<AudioRendererFilter> &a
     const int32_t audioDeviceSelectMode)
 {
     CHECK_AND_RETURN_RET_LOG(audioRendererFilter != nullptr, ERROR, "SelectOutputDevice: ptr exception");
+    CHECK_AND_RETURN_RET(audioDeviceSelectMode >= SELECT_STRATEGY_DEFAULT &&
+        audioDeviceSelectMode <= SELECT_STRATEGY_SPLIT, ERR_INVALID_PARAM);
+    if (audioDeviceSelectMode == SELECT_STRATEGY_SPLIT) {
+        CHECK_AND_RETURN_RET(PermissionUtil::VerifySystemPermission(), ERR_SYSTEM_PERMISSION_DENIED);
+        CHECK_AND_RETURN_RET(PermissionUtil::VerifyBluetoothPermission(), ERR_PERMISSION_DENIED);
+    }
     if (!(IsEnhancedRoutingAvailableForSelectMode(audioDeviceSelectMode) &&
         audioRendererFilter->uid == IPCSkeleton::GetCallingUid())) {
         CHECK_AND_CALL_FUNC_RETURN_RET_LOG(PermissionUtil::VerifySystemPermission(), ERR_SYSTEM_PERMISSION_DENIED,
@@ -2076,6 +2083,7 @@ int32_t AudioPolicyServer::SelectOutputDevice(const sptr<AudioRendererFilter> &a
         StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
             ERR_PLAY_DEVICE_SWITCH_NULL_POINTER, "SelectOutputDevice: null filter or selectedDesc", false),
         "SelectOutputDevice null filter or selectedDesc");
+    CHECK_AND_RETURN_RET(eventEntry_ != nullptr, ERR_OPERATION_FAILED);
 
     std::vector<std::shared_ptr<AudioDeviceDescriptor>> targetOutputDevice;
     for (auto desc : audioDeviceDescriptors) {
@@ -2086,13 +2094,21 @@ int32_t AudioPolicyServer::SelectOutputDevice(const sptr<AudioRendererFilter> &a
         targetOutputDevice.push_back(newDeviceDescriptor);
     }
 
-    return eventEntry_->SelectOutputDevice(audioRendererFilter, targetOutputDevice, audioDeviceSelectMode);
+    int32_t result = eventEntry_->SelectOutputDevice(audioRendererFilter, targetOutputDevice, audioDeviceSelectMode);
+    if (result == SUCCESS && audioDeviceSelectMode == SELECT_STRATEGY_SPLIT &&
+        AudioStreamSplitManager::GetInstance().IsCallSplit()) {
+        SetAudioSceneInternal(AudioZoneService::GetInstance().GetAudioSceneFromAllZones(),
+            audioRendererFilter->uid, IPCSkeleton::GetCallingPid());
+    }
+    return result;
 }
 
 int32_t AudioPolicyServer::RestoreOutputDevice(const sptr<AudioRendererFilter> &audioRendererFilter)
 {
     CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifySystemPermission(), ERR_SYSTEM_PERMISSION_DENIED,
         "No system permission");
+    CHECK_AND_RETURN_RET(audioRendererFilter != nullptr, ERR_INVALID_PARAM);
+    CHECK_AND_RETURN_RET(eventEntry_ != nullptr, ERR_OPERATION_FAILED);
     std::vector<std::shared_ptr<AudioDeviceDescriptor>> restoreDescs;
     restoreDescs.push_back(std::make_shared<AudioDeviceDescriptor>(DeviceType::DEVICE_TYPE_NONE,
         DeviceRole::OUTPUT_DEVICE));
@@ -3363,6 +3379,16 @@ int32_t AudioPolicyServer::UpdateAudioSceneAfterActivateInterrupt(int32_t zoneId
     std::lock_guard<std::mutex> lock(focusUpdateMutex_);
     AudioInterruptResult result =
         AudioZoneService::GetInstance().ActivateAudioInterrupt(zoneId, audioInterrupt, isUpdatedAudioStrategy);
+    if (result.retCode == SUCCESS && audioInterrupt.audioFocusType.isPlay &&
+        (AudioStreamSplitManager::IsCallUsage(audioInterrupt.streamUsage) ||
+        audioInterrupt.streamUsage == STREAM_USAGE_VOICE_MODEM_COMMUNICATION) && eventEntry_ != nullptr) {
+        eventEntry_->HandleStreamSplitCallState(audioInterrupt.uid, audioInterrupt.streamId,
+            audioInterrupt.streamUsage, true);
+    }
+    if (result.retCode == SUCCESS && AudioStreamSplitManager::GetInstance().IsCallSplit()) {
+        result.targetAudioScene = AudioZoneService::GetInstance().GetAudioSceneFromAllZones();
+        result.needSetAudioScene = true;
+    }
     CHECK_AND_RETURN_RET(result.needSetAudioScene, result.retCode);
     SetAudioSceneInternal(result.targetAudioScene, result.ownerUid, result.ownerPid);
     return result.retCode;
@@ -3424,6 +3450,14 @@ int32_t AudioPolicyServer::UpdateAudioSceneAfterDeactivateInterrupt(int32_t zone
     std::lock_guard<std::mutex> lock(focusUpdateMutex_);
     AudioInterruptResult result = AudioZoneService::GetInstance().DeactivateAudioInterrupt(zoneId, audioInterrupt,
         isRemoveFocusHis);
+    if (result.retCode == SUCCESS && audioInterrupt.audioFocusType.isPlay && eventEntry_ != nullptr) {
+        eventEntry_->HandleStreamSplitCallState(audioInterrupt.uid, audioInterrupt.streamId,
+            audioInterrupt.streamUsage, false);
+    }
+    if (result.retCode == SUCCESS && AudioStreamSplitManager::GetInstance().IsCallSplit()) {
+        result.targetAudioScene = AudioZoneService::GetInstance().GetAudioSceneFromAllZones();
+        result.needSetAudioScene = true;
+    }
     CHECK_AND_RETURN_RET(result.needSetAudioScene, result.retCode);
     SetAudioSceneInternal(result.targetAudioScene, result.ownerUid, result.ownerPid);
     return result.retCode;
@@ -6052,6 +6086,33 @@ int32_t AudioPolicyServer::SetSplitModeReady()
     CHECK_AND_RETURN_RET_LOG(callerUid == UID_CAR_DISTRIBUTED_ENGINE_SA, ERR_PERMISSION_DENIED,
         "callerUid %{public}d is not allow SetSplitModeReady", callerUid);
     return eventEntry_->SetSplitModeReady();
+}
+
+int32_t AudioPolicyServer::GetPreferredOutputDeviceExtByFilter(const AudioRendererFilter &filter,
+    std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices, bool &isInSplitCastMode, int32_t &splitCastAppUid)
+{
+    devices.clear();
+    isInSplitCastMode = false;
+    splitCastAppUid = INVALID_UID;
+    CHECK_AND_RETURN_RET(PermissionUtil::VerifySystemPermission(), ERR_SYSTEM_PERMISSION_DENIED);
+    CHECK_AND_RETURN_RET(PermissionUtil::VerifyBluetoothPermission(), ERR_PERMISSION_DENIED);
+    CHECK_AND_RETURN_RET(filter.uid > 0 && filter.streamId >= -1 &&
+        std::find(AUDIO_SUPPORTED_STREAM_USAGES.begin(), AUDIO_SUPPORTED_STREAM_USAGES.end(),
+            filter.rendererInfo.streamUsage) != AUDIO_SUPPORTED_STREAM_USAGES.end(), ERR_INVALID_PARAM);
+    CHECK_AND_RETURN_RET(eventEntry_ != nullptr, ERR_OPERATION_FAILED);
+    int32_t ret = eventEntry_->GetPreferredOutputDeviceExtByFilter(filter, devices,
+        isInSplitCastMode, splitCastAppUid);
+    CHECK_AND_RETURN_RET(ret == SUCCESS, ret);
+    AudioPolicyUtils::GetInstance().FilterDevicesByTokenId(devices);
+    CHECK_AND_RETURN_RET(!devices.empty(), ERR_OPERATION_FAILED);
+    int32_t apiVersion = CheckAndGetApiVersion(devices, true);
+    for (auto &device : devices) {
+        CHECK_AND_RETURN_RET(device != nullptr, ERR_OPERATION_FAILED);
+        device->descriptorType_ = AudioDeviceDescriptor::AUDIO_DEVICE_DESCRIPTOR;
+        device->SetClientInfo(AudioDeviceDescriptor::ClientInfo {true, true, apiVersion});
+        device->deviceType_ = device->MapInternalToExternalDeviceType(apiVersion);
+    }
+    return SUCCESS;
 }
 
 int32_t AudioPolicyServer::SetSupportReload(bool isSupportReload, const std::string &networkId)

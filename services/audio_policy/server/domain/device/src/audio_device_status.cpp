@@ -18,6 +18,7 @@
 #endif
 
 #include "audio_device_status.h"
+#include "audio_stream_split_manager.h"
 #include <ability_manager_client.h>
 #include "iservice_registry.h"
 #include "parameter.h"
@@ -1544,6 +1545,7 @@ void AudioDeviceStatus::OnDeviceInfoUpdated(AudioDeviceDescriptor &desc, const D
     bool isZoneUpdated = AudioZoneService::GetInstance().UpdateDevicesListInfo(audioDescriptor, command, reason);
     bool isManagerUpdated = audioDeviceManager_.UpdateDevicesListInfo(audioDescriptor, command, reason);
     bool isStatusUpdated = isZoneUpdated || isManagerUpdated;
+    AudioStreamSplitManager::GetInstance().HandleDeviceInfoUpdated(desc, command);
     CheckForA2dpSuspend(desc);
     if (isStatusUpdated) {
         OnPreferredStateUpdated(desc, command, reason);
@@ -1761,6 +1763,12 @@ bool AudioDeviceStatus::NeedClearPreferredWhenCategoryUpdated(const AudioDeviceD
 
 void AudioDeviceStatus::RemoveDeviceFromGlobalOnly(std::shared_ptr<AudioDeviceDescriptor> desc, const int32_t zoneId)
 {
+    RemoveDeviceFromGlobalOnly(desc, zoneId, true);
+}
+
+void AudioDeviceStatus::RemoveDeviceFromGlobalOnly(std::shared_ptr<AudioDeviceDescriptor> desc, const int32_t zoneId,
+    bool isNeedFetch)
+{
     CHECK_AND_RETURN_LOG(desc != nullptr, "desc is nullptr");
     AUDIO_INFO_LOG("remove device from global list only");
     std::vector<std::shared_ptr<AudioDeviceDescriptor>> descForCb = {};
@@ -1770,6 +1778,7 @@ void AudioDeviceStatus::RemoveDeviceFromGlobalOnly(std::shared_ptr<AudioDeviceDe
     TriggerAvailableDeviceChangedCallback(descForCb, true, zoneId);
     AudioRouterSelectStrategy::GetInstance().UnexcludeDevices(descForCb, D_ALL_DEVICES);
 #endif
+    CHECK_AND_RETURN(isNeedFetch);
     AudioCoreService::GetCoreService()->GetEventEntry()->FetchOutputDeviceAndRoute("RemoveDeviceFromGlobalOnly");
     AudioCoreService::GetCoreService()->GetEventEntry()->FetchInputDeviceAndRoute("RemoveDeviceFromGlobalOnly");
 }

@@ -21,6 +21,7 @@
 
 #include "audio_common_log.h"
 #include "app_state_listener.h"
+#include "audio_core_service.h"
 #include "dfx_msg_manager.h"
 #include "audio_utils.h"
 #include "system_ability_definition.h"
@@ -125,6 +126,10 @@ void AppStateListener::HandleBackgroundAppStateChange(int32_t pid, int32_t uid, 
 
 void AppStateObserver::OnAppStopped(const AppExecFwk::AppStateData &appStateData)
 {
+    auto core = AudioCoreService::GetCoreService();
+    if (core != nullptr && core->GetEventEntry() != nullptr) {
+        core->GetEventEntry()->HandleStreamSplitAppExit(appStateData.uid);
+    }
     AudioRouterInfra::GetInstance().OnAppDied(appStateData.uid);
 }
 }

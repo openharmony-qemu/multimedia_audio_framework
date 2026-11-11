@@ -17,8 +17,27 @@
 #endif
 
 #include "taihe_audio_routing_manager_callbacks.h"
+#if !defined(IOS_PLATFORM) && !defined(ANDROID_PLATFORM)
+#include "audio_policy_manager.h"
+#endif
 
 namespace ANI::Audio {
+int32_t QueryPreferredOutputDeviceExt(const OHOS::sptr<OHOS::AudioStandard::AudioRendererFilter> &filter,
+    std::vector<std::shared_ptr<OHOS::AudioStandard::AudioDeviceDescriptor>> &devices,
+    bool &isInSplitCastMode, int32_t &splitCastAppUid)
+{
+#if !defined(IOS_PLATFORM) && !defined(ANDROID_PLATFORM)
+    return OHOS::AudioStandard::AudioPolicyManager::GetInstance().GetPreferredOutputDeviceExtByFilter(
+        filter, devices, isInSplitCastMode, splitCastAppUid);
+#else
+    static_cast<void>(filter);
+    devices.clear();
+    isInSplitCastMode = false;
+    splitCastAppUid = -1;
+    return OHOS::AudioStandard::ERR_NOT_SUPPORTED;
+#endif
+}
+
 TaiheAudioPreferredInputDeviceChangeCallback::TaiheAudioPreferredInputDeviceChangeCallback()
 {
     AUDIO_DEBUG_LOG("TaiheAudioPreferredInputDeviceChangeCallback: instance create");
@@ -153,6 +172,14 @@ void TaiheAudioPreferredOutputDeviceChangeCallback::OnPreferredOutputDeviceUpdat
     cb->callback = callback_;
     cb->callbackName = PREFERRED_INPUT_DEVICE_CALLBACK_NAME;
     cb->desc = desc;
+    if (extendedFilter_ != nullptr) {
+        CHECK_AND_RETURN(extendedActive_->load());
+        cb->extended = true;
+        cb->active = extendedActive_;
+        int32_t ret = QueryPreferredOutputDeviceExt(
+            extendedFilter_, cb->desc, cb->isInSplitCastMode, cb->splitCastAppUid);
+        CHECK_AND_RETURN(ret == OHOS::AudioStandard::SUCCESS);
+    }
     OnJsCallbackActiveOutputDeviceChange(cb);
     return;
 }
@@ -166,15 +193,20 @@ void TaiheAudioPreferredOutputDeviceChangeCallback::OnJsCallbackActiveOutputDevi
     }
     CHECK_AND_RETURN_LOG(mainHandler_ != nullptr, "mainHandler_ is nullptr");
     AudioActiveOutputDeviceChangeJsCallback *event = jsCb.release();
-    CHECK_AND_RETURN_LOG((event != nullptr) && (event->callback != nullptr), "event is nullptr.");
+    if (event == nullptr || event->callback == nullptr) {
+        delete event;
+        return;
+    }
     auto sharePtr = shared_from_this();
     auto task = [event, sharePtr]() {
         if (sharePtr != nullptr) {
             sharePtr->SafeJsCallbackActiveOutputDeviceChangeWork(event);
         }
     };
-    mainHandler_->PostTask(task, "OnPreferredInputDeviceChangeForCapturerInfo", 0,
-        OHOS::AppExecFwk::EventQueue::Priority::IMMEDIATE, {});
+    if (!mainHandler_->PostTask(task, "OnPreferredOutputDeviceChange", 0,
+        OHOS::AppExecFwk::EventQueue::Priority::IMMEDIATE, {})) {
+        delete event;
+    }
 }
 
 void TaiheAudioPreferredOutputDeviceChangeCallback::SafeJsCallbackActiveOutputDeviceChangeWork(
@@ -192,6 +224,16 @@ void TaiheAudioPreferredOutputDeviceChangeCallback::SafeJsCallbackActiveOutputDe
     });
     std::string request = event->callbackName;
 
+    if (event->extended) {
+        CHECK_AND_RETURN(event->active != nullptr && event->active->load());
+        auto callback = std::reinterpret_pointer_cast<taihe::callback<void(AudioPreferredDeviceInfo const&)>>(
+            event->callback->cb_);
+        CHECK_AND_RETURN(callback != nullptr && !event->desc.empty() && event->desc[0] != nullptr);
+        AudioPreferredDeviceInfo info = {TaiheParamUtils::SetDeviceDescriptor(*event->desc[0]),
+            event->isInSplitCastMode, event->splitCastAppUid};
+        (*callback)(info);
+        return;
+    }
     do {
         std::shared_ptr<taihe::callback<void(array_view<AudioDeviceDescriptor>)>> cacheCallback =
             std::reinterpret_pointer_cast<taihe::callback<void(array_view<AudioDeviceDescriptor>)>>(
