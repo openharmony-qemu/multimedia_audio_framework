@@ -23,6 +23,7 @@
 #include "parameters.h"
 #include "audio_utils.h"
 #include "audio_log.h"
+#include "audio_policy_utils.h"
 
 namespace OHOS {
 namespace AudioStandard {
@@ -331,7 +332,8 @@ bool AudioDefinitionPolicyUtils::FindHighestFormatStreamOnDevice(const std::stri
     }
     if (found) {
         AUDIO_INFO_LOG("FindHighestFormatStreamOnDevice: mac=%{public}s, rate=%{public}u, format=%{public}u",
-            GetEncryptAddr(macAddress.c_str()), highestRate, static_cast<uint32_t>(highestInfo.format));
+            AudioPolicyUtils::GetInstance().GetEncryptAddr(macAddress).c_str(),
+            highestRate, static_cast<uint32_t>(highestInfo.format));
     }
     return found;
 }
