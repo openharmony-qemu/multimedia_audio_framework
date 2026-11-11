@@ -71,13 +71,13 @@ NapiAudioPreferredOutputDeviceChangeCallback::~NapiAudioPreferredOutputDeviceCha
 
 void NapiAudioPreferredOutputDeviceChangeCallback::CreatePreferredOutTsfn(napi_env env)
 {
+    regAmOutputDevChgTsfn_ = true;
     napi_value cbName;
     std::string callbackName = "PreferredOutputDeviceChange";
     napi_create_string_utf8(env, callbackName.c_str(), callbackName.length(), &cbName);
-    napi_status status = napi_create_threadsafe_function(env, nullptr, nullptr, cbName, 0, 1, nullptr,
+    napi_create_threadsafe_function(env, nullptr, nullptr, cbName, 0, 1, nullptr,
         ActiveOutputDeviceChangeTsfnFinalize, nullptr, SafeJsCallbackActiveOutputDeviceChangeWork,
         &amOutputDevChgTsfn_);
-    regAmOutputDevChgTsfn_ = status == napi_ok;
 }
 
 bool NapiAudioPreferredOutputDeviceChangeCallback::GetPreferredOutTsfnFlag()
@@ -122,15 +122,17 @@ void NapiAudioPreferredOutputDeviceChangeCallback::SafeJsCallbackActiveOutputDev
     napi_env env, napi_value js_cb, void *context, void *data)
 {
     AudioActiveOutputDeviceChangeJsCallback *event = reinterpret_cast<AudioActiveOutputDeviceChangeJsCallback *>(data);
-    CHECK_AND_RETURN_LOG(event != nullptr, "OnJsCallbackActiveOutputDeviceChange: no memory");
+    CHECK_AND_RETURN_LOG((event != nullptr) && (event->callback != nullptr),
+        "OnJsCallbackActiveOutputDeviceChange: no memory");
     std::shared_ptr<AudioActiveOutputDeviceChangeJsCallback> safeContext(
         static_cast<AudioActiveOutputDeviceChangeJsCallback*>(data),
         [](AudioActiveOutputDeviceChangeJsCallback *ptr) {
             delete ptr;
             ptr = nullptr;
     });
-    CHECK_AND_RETURN(env != nullptr && event->callback != nullptr &&
-        (!event->extended || (event->active != nullptr && event->active->load())));
+    if (event->extended) {
+        CHECK_AND_RETURN(event->active != nullptr && event->active->load());
+    }
     std::string request = event->callbackName;
     napi_ref callback = event->callback->cb_;
     napi_handle_scope scope = nullptr;
@@ -178,20 +180,10 @@ void NapiAudioPreferredOutputDeviceChangeCallback::OnJsCallbackActiveOutputDevic
     }
 
     AudioActiveOutputDeviceChangeJsCallback *event = jsCb.release();
-    if (event == nullptr || event->callback == nullptr) {
-        delete event;
-        return;
-    }
+    CHECK_AND_RETURN_LOG((event != nullptr) && (event->callback != nullptr), "event is nullptr.");
 
-    if (!regAmOutputDevChgTsfn_ || napi_acquire_threadsafe_function(amOutputDevChgTsfn_) != napi_ok) {
-        delete event;
-        return;
-    }
-    napi_status status = napi_call_threadsafe_function(amOutputDevChgTsfn_, event, napi_tsfn_nonblocking);
-    napi_release_threadsafe_function(amOutputDevChgTsfn_, napi_tsfn_release);
-    if (status != napi_ok) {
-        delete event;
-    }
+    napi_acquire_threadsafe_function(amOutputDevChgTsfn_);
+    napi_call_threadsafe_function(amOutputDevChgTsfn_, event, napi_tsfn_blocking);
 }
 
 bool NapiAudioPreferredOutputDeviceChangeCallback::ContainSameJsCallback(napi_value args)

@@ -183,20 +183,15 @@ void TaiheAudioPreferredOutputDeviceChangeCallback::OnJsCallbackActiveOutputDevi
     }
     CHECK_AND_RETURN_LOG(mainHandler_ != nullptr, "mainHandler_ is nullptr");
     AudioActiveOutputDeviceChangeJsCallback *event = jsCb.release();
-    if (event == nullptr || event->callback == nullptr) {
-        delete event;
-        return;
-    }
+    CHECK_AND_RETURN_LOG((event != nullptr) && (event->callback != nullptr), "event is nullptr.");
     auto sharePtr = shared_from_this();
     auto task = [event, sharePtr]() {
         if (sharePtr != nullptr) {
             sharePtr->SafeJsCallbackActiveOutputDeviceChangeWork(event);
         }
     };
-    if (!mainHandler_->PostTask(task, "OnPreferredOutputDeviceChange", 0,
-        OHOS::AppExecFwk::EventQueue::Priority::IMMEDIATE, {})) {
-        delete event;
-    }
+    mainHandler_->PostTask(task, "OnPreferredInputDeviceChangeForCapturerInfo", 0,
+        OHOS::AppExecFwk::EventQueue::Priority::IMMEDIATE, {});
 }
 
 void TaiheAudioPreferredOutputDeviceChangeCallback::SafeJsCallbackActiveOutputDeviceChangeWork(
