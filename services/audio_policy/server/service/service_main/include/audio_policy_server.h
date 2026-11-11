@@ -39,14 +39,12 @@
 #include "bundle_mgr_interface.h"
 #include "bundle_mgr_proxy.h"
 
-#include "audio_collaborative_recording_configuration.h"
 #include "audio_policy_service.h"
 #include "audio_policy_utils.h"
 #include "audio_stream_removed_callback.h"
 #include "audio_interrupt_callback.h"
 #include "audio_policy_stub.h"
 #include "audio_server_death_recipient.h"
-#include "audio_capture_effect_service.h"
 #include "audio_collaborative_service.h"
 #include "audio_spatialization_service.h"
 #include "audio_policy_server_handler.h"
@@ -54,7 +52,6 @@
 #include "audio_policy_manager_listener.h"
 #include "audio_device_manager.h"
 #include "audio_policy_dump.h"
-#include "audio_accompany_decision.h"
 #include "audio_anco_playback_info.h"
 #include "app_state_listener.h"
 #include "audio_core_service.h"
@@ -62,16 +59,12 @@
 #ifdef FEATURE_MULTIMODALINPUT_INPUT
 #include "audio_loud_volume_manager.h"
 #endif
-#ifdef USB_ENABLE
-#include "audio_usb_manager.h"
-#endif
 #include "audio_pipe_selector.h"
 #include "boot_animation_state_info.h"
 #include "audio_loopback_manager.h"
-#include "stream_flag_info.h"
 #include "os_account_subprofile_client.h"
 #include "os_account_sub_profile_subscribe_callback.h"
-#include "iloopback_device_selector.h"
+#include "stream_flag_info.h"
 
 namespace OHOS {
 namespace AudioStandard {
@@ -82,11 +75,13 @@ class AudioPolicyServerHandler;
 class AudioSessionService;
 class BluetoothEventSubscriber;
 class AudioSubProfileObserver;
+#ifdef USB_ENABLE
+class AudioUsbManager;
+#endif
 
 class AudioPolicyServer : public SystemAbility,
                           public AudioPolicyStub,
-                          public AudioStreamRemovedCallback,
-                          public ILoopbackDeviceSelector {
+                          public AudioStreamRemovedCallback {
     DECLARE_SYSTEM_ABILITY(AudioPolicyServer);
 
 public:
@@ -181,11 +176,16 @@ public:
     int32_t IsUltraFastPlaybackSupported(const AudioStreamInfo &streamInfo, int32_t usage, bool &support) override;
     int32_t IsDeviceSupportUltraFast(bool &support) override;
     int32_t IsFastRecordingSupported(const AudioStreamInfo &streamInfo, int32_t source, bool &support) override;
+    int32_t IsUltraFastRecordingSupported(const AudioStreamInfo &streamInfo, int32_t source, bool &support) override;
+    int32_t IsUltraFastRecordingPlatformSupported(bool &support) override;
     int32_t IsMultichannelPlaybackSupported(const AudioStreamInfo &streamInfo, int32_t streamUsage,
         bool &support) override;
     int32_t IsDirectPlaybackSupported(const AudioStreamInfo &streamInfo, int32_t streamUsage,
         bool &support) override;
     int32_t IsOffloadPlaybackSupported(const AudioStreamInfo &streamInfo, int32_t streamUsage,
+        bool &support) override;
+
+    int32_t CheckAudioRendererStreamInfoSupport(const AudioStreamInfo &streamInfo,
         bool &support) override;
 
     int32_t IsVolumeUnadjustable(bool &unadjustable) override;
@@ -226,10 +226,6 @@ public:
     int32_t GetSelectedInputDevice(std::shared_ptr<AudioDeviceDescriptor> &AudioDeviceDescriptor) override;
 
     int32_t ClearSelectedInputDevice() override;
-
-    void SelectInputDeviceByLoopback() override;
-
-    void ClearSelectInputDeviceByLoopback() override;
 
     int32_t PreferBluetoothAndNearlinkRecord(uint32_t category) override;
 
@@ -351,6 +347,8 @@ public:
 
     int32_t SetDuckFactor(int32_t duckFactor) override;
 
+    int32_t StartVoipStreamByUid(const int32_t appUid) override;
+
     int32_t SetAudioManagerInterruptCallback(int32_t clientId, const sptr<IRemoteObject> &object) override;
 
     int32_t UnsetAudioManagerInterruptCallback(int32_t clientId) override;
@@ -389,8 +387,8 @@ public:
     int32_t CreateRendererClient(std::shared_ptr<AudioStreamDescriptor> &streamDesc,
         StreamFlagInfo &flagInfo, uint32_t &sessionId, std::string &networkId) override;
 
-    int32_t CreateCapturerClient(const std::shared_ptr<AudioStreamDescriptor> &streamDesc, uint32_t &flag,
-        uint32_t &sessionId, const sptr<IRemoteObject> &object = nullptr) override;
+    int32_t CreateCapturerClient(
+        const std::shared_ptr<AudioStreamDescriptor> &streamDesc, uint32_t &flag, uint32_t &sessionId) override;
 
     int32_t RegisterTracker(int32_t mode, const AudioStreamChangeInfo &streamChangeInfo,
         const sptr<IRemoteObject> &object) override;
@@ -442,17 +440,6 @@ public:
         std::shared_ptr<AudioDeviceDescriptor> &inputDevice,
         std::shared_ptr<AudioDeviceDescriptor> &outputDevice, int32_t &ret) override;
     int32_t IsIntelligentNoiseReductionEnabledForCurrentDevice(int32_t sourceType, bool &ret) override;
-    int32_t SetNoiseReductionMode(int32_t clientUid, const std::shared_ptr<AudioDeviceDescriptor> &device,
-        int32_t noiseReductionMode) override;
-    int32_t GetNoiseReductionMode(int32_t clientUid, const std::shared_ptr<AudioDeviceDescriptor> &device,
-        int32_t &noiseReductionMode) override;
-    int32_t GetSupportedNoiseReductionModes(const std::shared_ptr<AudioDeviceDescriptor> &device,
-        std::vector<int32_t> &modes) override;
-    int32_t UpdateDeviceNoiseReductionCapability(const NoiseReductionCapability &capability) override;
-    int32_t UpdateVoicePrimaryHalDeviceList(const std::vector<int32_t> &deviceTypes) override;
-    int32_t NotifyVirtualCaptureStreamStart(uint32_t sessionId, int32_t uid, int32_t pid, int32_t sourceType) override;
-    int32_t NotifyVirtualCaptureStreamStop(uint32_t sessionId, int32_t uid, int32_t pid, int32_t sourceType) override;
-    int32_t SetVoiceNoiseReductionMode(int32_t noiseReductionMode) override;
     int32_t SetKaraokeParameters(int32_t deviceType, int32_t paramType, int32_t value, bool &ret) override;
     int32_t SetLoopbackVolume(float volume, bool &ret) override;
     int32_t GetLoopbackVolume(float &volume, bool &ret) override;
@@ -502,14 +489,17 @@ public:
 
     int32_t GetMaxRendererInstances(int32_t &ret) override;
 
-    void GetStreamVolumeInfoMap(StreamVolumeInfoMap& streamVolumeInfos);
-
     int32_t IsSupportInnerCaptureOffload(bool &ret) override;
+
+    void GetStreamVolumeInfoMap(StreamVolumeInfoMap &streamVolumeInfos);
 
     int32_t QueryEffectSceneMode(SupportedEffectConfig &supportedEffectConfig) override;
 
     int32_t GetHardwareOutputSamplingRate(const std::shared_ptr<AudioDeviceDescriptor> &desc,
         int32_t &ret) override;
+
+    int32_t GetRealStreamInfoByDevice(const std::shared_ptr<AudioDeviceDescriptor> &device, int32_t uid,
+        AudioStreamInfo &streamInfo, bool &hasStream) override;
 
     int32_t GetAudioCapturerMicrophoneDescriptors(int32_t sessionId,
         std::vector<sptr<MicrophoneDescriptor>> &micDescs) override;
@@ -522,8 +512,6 @@ public:
 
     int32_t SetDeviceAbsVolumeSupported(const std::string &macAddress, const bool support,
         const int32_t volume = 0) override;
-
-    int32_t IsVgsVolumeSupported(bool &ret) override;
 
     int32_t SetA2dpDeviceVolume(const std::string &macAddress, int32_t volume, bool updateUi) override;
 
@@ -541,6 +529,8 @@ public:
         const sptr<IRemoteObject> &object) override;
 
     int32_t UnsetAvailableDeviceChangeCallback(int32_t clientId, int32_t usage) override;
+
+    int32_t NotifyDistributedDeviceOnline() override;
 
     int32_t IsSpatializationEnabled(bool &ret) override;
 
@@ -600,15 +590,7 @@ public:
 
     int32_t RegisterPolicyCallbackClient(const sptr<IRemoteObject> &object, int32_t zoneId) override;
 
-    int32_t CreateAudioInterruptZone(const std::set<int32_t> &pids, int32_t zoneId) override;
-
-    int32_t AddAudioInterruptZonePids(const std::set<int32_t> &pids, int32_t zoneId) override;
-
-    int32_t RemoveAudioInterruptZonePids(const std::set<int32_t> &pids, int32_t zoneId) override;
-
-    int32_t ReleaseAudioInterruptZone(int32_t zoneId) override;
-
-    int32_t RegisterAudioZoneClient(const sptr<IRemoteObject>& object) override;
+    int32_t RegisterAudioZoneClient(const sptr<IRemoteObject> &object) override;
 
     int32_t CreateAudioZone(const std::string &name, const AudioZoneContext &context, int32_t &zoneId,
         int32_t pid) override;
@@ -654,6 +636,8 @@ public:
     int32_t RemoveStreamsFromAudioZone(int32_t zoneId, const std::vector<AudioZoneStream> &streams) override;
 
     int32_t AddStreamIdToAudioZone(int32_t zoneId, uint32_t streamId) override;
+
+    int32_t AddDeviceTagToAudioZone(int32_t zoneId, const std::string &deviceTag) override;
 
     int32_t RemoveStreamIdFromAudioZone(int32_t zoneId, uint32_t streamId) override;
 
@@ -726,6 +710,8 @@ public:
 
     int32_t SetSplitModeReady() override;
 
+    int32_t SetSupportReload(bool isSupportReload, const std::string &networkId) override;
+
     int32_t LoadSplitModule(const std::string &splitArgs, const std::string &networkId) override;
 
     int32_t IsAllowedPlayback(int32_t uid, int32_t pid, uint32_t sessionId, int32_t streamUsageIn, bool &isAllowed,
@@ -761,11 +747,12 @@ public:
 
     int32_t GetStreamMuteByUsage(int32_t streamUsage, bool &isMute) override;
 
-    int32_t GetVolumeInDbByStream(int32_t streamUsage, int32_t volumeLevel, int32_t deviceType, float &ret) override;
+    int32_t GetVolumeInDbByStream(int32_t streamUsage, int32_t volumeLevel,
+        int32_t deviceType, float &ret) override;
 
     int32_t GetSupportedAudioVolumeTypes(std::vector<int32_t> &ret) override;
 
-    int32_t GetAudioVolumeTypeByStreamUsage(int32_t streamUsage, int32_t &ret) override;
+    int32_t GetAudioVolumeTypeByStreamUsage(int32_t streamUsage, int32_t &volumeType) override;
 
     int32_t GetStreamUsagesByVolumeType(int32_t audioVolumeType, std::vector<int32_t> &ret) override;
 
@@ -775,19 +762,12 @@ public:
 
     int32_t IsCapturerFocusAvailable(const AudioCapturerInfo &capturerInfo, bool &ret) override;
 
-    int32_t SetCollaborativePlaybackEnabledForDevice(
-        const std::shared_ptr<AudioDeviceDescriptor> &selectedAudioDevice, bool enabled) override;
-
-    int32_t IsCollaborativePlaybackEnabledForDevice(
-        const std::shared_ptr<AudioDeviceDescriptor> &selectedAudioDevice, bool &isEnabled) override;
-
-    int32_t IsCollaborativePlaybackSupported(bool &isSupported) override;
-
-    int32_t ForceVolumeKeyControlType(int32_t volumeType, int32_t duration) override;
+    int32_t ForceVolumeKeyControlType(int32_t volumeType, int32_t duration, int32_t &ret) override;
 
     int32_t GetVADeviceBroker(sptr<IRemoteObject> &client) override;
 
     int32_t GetVADeviceController(const std::string &macAddress, sptr<IRemoteObject> &controller) override;
+    int32_t GetUsbHeadsetType(const std::string &macAddress, int32_t deviceRole, int32_t &usbHeadsetType) override;
     int32_t SetVADeviceExceptionFlag(const std::string &macAddress, bool exceptionFlag) override;
 
     void ProcessRemoteInterrupt(std::set<int32_t> sessionIds, InterruptEventInternal interruptEvent);
@@ -796,16 +776,16 @@ public:
 
     uint32_t TranslateErrorCode(int32_t result);
 
+    int32_t SetCollaborativePlaybackEnabledForDevice(
+        const std::shared_ptr<AudioDeviceDescriptor> &selectedAudioDevice, bool enabled) override;
+
+    int32_t IsCollaborativePlaybackEnabledForDevice(
+        const std::shared_ptr<AudioDeviceDescriptor> &selectedAudioDevice, bool &enabled) override;
+
+    int32_t IsCollaborativePlaybackSupported(bool &ret) override;
+
     int32_t IsCollaborativePlaybackSupportedForDevice(
         const std::shared_ptr<AudioDeviceDescriptor> &selectedAudioDevice, bool &isSupported) override;
-
-    int32_t IsCollaborativeRecordingEnabled(bool &isEnable) override;
-    int32_t GetSupportedCollaborativeRecordingDevices(
-        std::vector<std::shared_ptr<AudioDeviceDescriptor>> &deviceDescriptors) override;
-    int32_t GetCurrentCollaborativeRecordingConfiguration(
-        CollaborativeRecordingConfiguration &configuration) override;
-    int32_t SetCollaborativeRecordingEnabledForDevices(bool enable,
-        const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &deviceDescriptors) override;
 
     int32_t RestoreDistributedDeviceInfo() override;
 
@@ -818,14 +798,14 @@ public:
     public:
         RemoteParameterCallback(sptr<AudioPolicyServer> server);
         // AudioParameterCallback
-        void OnAudioParameterChange(const std::string networkId, const AudioParamKey key, const std::string& condition,
-            const std::string& value) override;
+        void OnAudioParameterChange(const std::string networkId, const AudioParamKey key, const std::string &condition,
+            const std::string &value) override;
         void OnHdiRouteStateChange(const std::string &networkId, bool enable) override;
     private:
         sptr<AudioPolicyServer> server_;
-        void VolumeOnChange(const std::string networkId, const std::string& condition);
-        void InterruptOnChange(const std::string networkId, const std::string& condition);
-        void StateOnChange(const std::string networkId, const std::string& condition, const std::string& value);
+        void VolumeOnChange(const std::string networkId, const std::string &condition);
+        void InterruptOnChange(const std::string networkId, const std::string &condition);
+        void StateOnChange(const std::string networkId, const std::string &condition, const std::string &value);
     };
 
     std::shared_ptr<RemoteParameterCallback> remoteParameterCallback_;
@@ -837,7 +817,7 @@ public:
             ready_(false), server_(server) {}
         ~PerStateChangeCbCustomizeCallback() {}
 
-        void PermStateChangeCallback(Security::AccessToken::PermStateChangeInfo& result);
+        void PermStateChangeCallback(Security::AccessToken::PermStateChangeInfo &result);
         void UpdateMicPrivacyByCapturerState(bool targetMuteState, uint32_t targetTokenId, int32_t appUid);
 
         bool ready_;
@@ -868,7 +848,6 @@ public:
     void AudioPipeManagerDump(std::string &dumpString);
     void SelectDeviceDump(std::string &dumpString);
     void AudioPolicyBootDump(std::string &dumpString);
-    void KaraokeDump(std::string &dumpString);
     void IdHandlerInfoDump(std::string &dumpString);
     void RecordBootStateTime(AudioPolicyServerBootState state, int64_t curTime);
     void RecordBootStateTime(BootAnimationState state, int32_t uid, int64_t curTime);
@@ -888,10 +867,8 @@ public:
 
     int32_t UpdateDeviceInfo(const std::shared_ptr<AudioDeviceDescriptor> &deviceDesc, int32_t command) override;
     int32_t SetSleAudioOperationCallback(const sptr<IRemoteObject> &object) override;
-    int32_t CallRingtoneLibrary(bool isUpdateSimCard = false);
+    int32_t CallRingtoneLibrary();
     int32_t ReloadLoudVolumeMode(const int32_t streamInFocus, const int32_t setVolMode, bool &ret) override;
-    void HandleDataShareReadyEvent();
-    void HandleSimStateChange();
     int32_t SetSystemVolumeDegree(int32_t streamType, int32_t volumeDegree, int32_t volumeFlag, int32_t uid,
         int32_t zoneId = INVALID_ZONEID) override;
     int32_t GetSystemVolumeDegree(int32_t streamType, int32_t uid, int32_t &volumeDegree,
@@ -900,30 +877,27 @@ public:
         const std::string &networkId, int32_t &volumeDegree) override;
     int32_t GetMinVolumeDegree(int32_t volumeType, int32_t deviceType, int32_t &volumeDegree) override;
     int32_t UpdateSafeVolumeByStrMode() override;
+    void HandleDataShareReadyEvent();
     int32_t GetAudioSceneFromAllZones(int32_t &audioScene) override;
     int32_t SetCustomAudioMix(const std::string &zoneName, const std::vector<AudioZoneMix> &audioMixes) override;
     int32_t SetAudioSessionBehavior(const uint32_t behavior) override;
     int32_t GetActiveStreamsVolumeInfo(std::vector<ActiveStreamVolumeInfo> &activeStreamsVolumeInfo) override;
+    int32_t SetAudioZoneVolumeConfig(const std::string &zoneName,
+        const std::vector<AudioZoneVolumeConfig> &configs) override;
+    int32_t TriggerAudioZoneVolumeSync() override;
 
     int32_t IsAudioSeparationEffectSupported(bool &ret) override;
     int32_t SetAudioSeparationEffectEnabled(bool enabled, int32_t uid, int64_t streamId) override;
-    int32_t GetAudioSeparationEffectEnabled(bool &enabled) override;
-    int32_t GetAudioSeparationEffectAvailableStatus(bool &available, int32_t &appUid) override;
-    int32_t SetKaraokeDelayStopStatus(bool isDelayStop) override;
-    int32_t SetKaraokeTopSessionInfo(int32_t uid) override;
     int32_t SetAudioSeparationEffectVolume(int32_t type, double volume) override;
     int32_t GetAppBackGroundState(int32_t pid, bool &isBack) override;
     int32_t EnableSystemRecordController(bool show, const SystemRecordControllerConfig &config,
         const sptr<IRemoteObject> &object) override;
 
-    int32_t SetAudioZoneVolumeConfig(const std::string &zoneName,
-        const std::vector<AudioZoneVolumeConfig> &configs) override;
-    int32_t TriggerAudioZoneVolumeSync() override;
 protected:
-    void OnAddSystemAbility(int32_t systemAbilityId, const std::string& deviceId) override;
+    void OnAddSystemAbility(int32_t systemAbilityId, const std::string &deviceId) override;
     void RegisterParamCallback();
 
-    void OnRemoveSystemAbility(int32_t systemAbilityId, const std::string& deviceId) override;
+    void OnRemoveSystemAbility(int32_t systemAbilityId, const std::string &deviceId) override;
     int32_t GetApiTargetVersion();
 
 private:
@@ -974,9 +948,8 @@ private:
     int32_t SetSingleStreamMute(AudioStreamType streamType, bool mute, bool isUpdateUi,
         const DeviceType &deviceType = DEVICE_TYPE_NONE, int32_t zoneId = 0);
 
-    virtual bool HasNoiseReductionPermission();
-    bool IsEnhancedRoutingAvailableForSelectMode(int32_t audioDeviceSelectMode);
     int32_t GetAncoActiveStreamsVolumeInfo(std::vector<ActiveStreamVolumeInfo> &activeStreamsVolumeInfo);
+    bool IsEnhancedRoutingAvailableForSelectMode(int32_t audioDeviceSelectMode);
 
     // Permission and privacy
     bool VerifyPermission(const std::string &permissionName, uint32_t tokenId = 0, bool isRecording = false);
@@ -996,6 +969,8 @@ private:
     bool IsContinueAddVol();
     void TriggerMuteCheck();
     int32_t ProcessVolumeKeyEvents(const int32_t keyType);
+    void GetActiveAudioInterruptZone(int32_t &zoneId, AudioStreamType &streamType);
+    std::shared_ptr<LoudVolumeManager> loudVolumeManager_;
 #endif
     void AddAudioServiceOnStart();
     void SubscribeOsAccountChangeEvents();
@@ -1025,9 +1000,8 @@ private:
     void AddRemoteDevstatusCallback();
     void OnDistributedRoutingRoleChange(const std::shared_ptr<AudioDeviceDescriptor> descriptor, const CastType type);
     void SubscribeCommonEventExecute();
-    void SendMonitortEvent(const int32_t keyType, int32_t resultOfVolumeKey);
     void SubscribeBackgroundTask();
-    void SendMonitrtEvent(const int32_t keyType, int32_t resultOfVolumeKey);
+    void SendMonitortEvent(const int32_t keyType, int32_t resultOfVolumeKey);
     void RegisterDefaultVolumeTypeListener();
     void RegisterAccessibilityDuckFactorListener();
     void RegisterPCModeListener();
@@ -1049,8 +1023,6 @@ private:
 
     void ChangeVolumeOnVoiceAssistant(AudioStreamType &streamInFocus);
     AudioStreamType GetCurrentStreamInFocus(int32_t zoneId = 0);
-    void GetActiveAudioInterruptZone(int32_t &zoneId, AudioStreamType &streamType);
-    void WritePulishErrorMsg();
     int32_t UpdateAudioSceneAfterActivateInterrupt(int32_t zoneId, const AudioInterrupt &audioInterrupt,
         bool isUpdatedAudioStrategy);
     int32_t UpdateAudioSceneAfterDeactivateInterrupt(int32_t zoneId, const AudioInterrupt &audioInterrupt,
@@ -1061,6 +1033,7 @@ private:
     bool IsScreenOnAdjustVolume();
     bool ShouldNotifyForLegacyVolume(int32_t volumeLevel);
     int32_t VerifyUidAndPid(const int32_t uid, const int32_t pid);
+    bool VerifySystemStreamPermission(const AudioInterrupt &audioInterrupt);
     void FillDeviceTokenId(std::shared_ptr<AudioDeviceDescriptor> device);
     std::vector<std::shared_ptr<AudioDeviceDescriptor>> GetAvailableDevicesInner(AudioDeviceUsage usage);
 
@@ -1084,7 +1057,6 @@ private:
     AudioDeviceManager &audioDeviceManager_;
     AudioSpatializationService &audioSpatializationService_;
     AudioCollaborativeService &audioCollaborativeService_;
-    AudioCaptureEffectService &audioCaptureEffectService_;
     AudioRouterCenter &audioRouterCenter_;
     AudioPolicyDump &audioPolicyDump_;
 #ifdef USB_ENABLE
@@ -1135,15 +1107,15 @@ private:
     std::mutex subscribeVolumeKey_;
 
     std::shared_ptr<AudioPolicyServerHandler> audioPolicyServerHandler_;
-    bool isAvSessionSetVoipStart_ = false;
     bool volumeApplyToAll_ = false;
     bool screenOffAdjustVolumeEnable_ = false;
 #ifdef FEATURE_MULTIMODALINPUT_INPUT
     int32_t loudVolumeSupportMode_ = 0;
 #endif
     bool isHighResolutionExist_ = false;
+    std::atomic<bool> sleVoiceFlagFromNearlink_ {false};
+    std::atomic<float> loopbackVolume_ = 0.0f;
     std::mutex descLock_;
-    std::atomic<float> loopbackVolume_ = 0.5f;
 
     using DumpFunc = void(AudioPolicyServer::*)(std::string &dumpString);
     std::map<std::u16string, DumpFunc> dumpFuncMap;
@@ -1153,15 +1125,10 @@ private:
 
     int32_t micRefEnableState_ = 0;
     int32_t sessionIdByRemote_ = -1;
-    std::mutex onStartLock_;
-    bool isOnStart = false;
     bool isNeedPublished_ = false;
     bool isPublishCalled_ = false;
     sptr<IStandardAudioPolicyManagerListener> queryBundleNameListCallback_ = nullptr;
     bool isAlreadyRegisterCommonEventListener_ = false;
-    std::mutex registerMutex_;
-    bool isSimStateChangeProcessing_ = false;
-    std::mutex simStateChangeMutex_;
     // Worker threads are joined in StopWorkerThreads() (called from OnStop() and dtor) so that
     // detached threads never outlive the server or race with process-static destruction.
     std::thread simStateChangeThread_;
