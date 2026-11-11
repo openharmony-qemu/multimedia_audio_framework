@@ -226,6 +226,8 @@ AudioDeviceDescriptor::AudioDeviceDescriptor(DeviceType type, DeviceRole role)
     isSupportRemoteMultichannel_ = true;
     deviceTokenId_ = 0;
     isSupportMultiZone_ = false;
+    isSupportSplit_ = false;
+    isSplitDevice_ = false;
     visibleMode_ = GLOBAL_VISIBLE;
     sinkLatencyMs_ = 0;
     sinkLatencyValid_ = false;
@@ -274,6 +276,8 @@ AudioDeviceDescriptor::AudioDeviceDescriptor(DeviceType type, DeviceRole role, i
     isSupportRemoteMultichannel_ = true;
     deviceTokenId_ = 0;
     isSupportMultiZone_ = false;
+    isSupportSplit_ = false;
+    isSplitDevice_ = false;
     visibleMode_ = GLOBAL_VISIBLE;
     sinkLatencyMs_ = 0;
     sinkLatencyValid_ = false;
@@ -332,6 +336,8 @@ void AudioDeviceDescriptor::CopyExtendedFields(const AudioDeviceDescriptor &devi
     privacyType_ = deviceDescriptor.GetDevicePrivacyType();
     isSilent_ = deviceDescriptor.isSilent_;
     isSupportMultiZone_ = deviceDescriptor.isSupportMultiZone_;
+    isSupportSplit_ = deviceDescriptor.isSupportSplit_;
+    isSplitDevice_ = deviceDescriptor.isSplitDevice_;
     visibleMode_ = deviceDescriptor.visibleMode_;
     sinkLatencyMs_ = deviceDescriptor.sinkLatencyMs_;
     sinkLatencyValid_ = deviceDescriptor.sinkLatencyValid_;
@@ -671,7 +677,8 @@ bool AudioDeviceDescriptor::MarshallingExt(Parcel &parcel) const
         parcel.WriteBool(isSilent_) && parcel.WriteBool(isSupportMultiZone_) &&
         parcel.WriteInt32(static_cast<int32_t>(visibleMode_)) && parcel.WriteUint32(sinkLatencyMs_) &&
         parcel.WriteBool(sinkLatencyValid_) && parcel.WriteBool(isSupportReload_) &&
-        parcel.WriteBool(isPriorityReduced_) && parcel.WriteInt32(isSupportCommunicationSharing_);
+        parcel.WriteBool(isPriorityReduced_) && parcel.WriteInt32(isSupportCommunicationSharing_) &&
+        parcel.WriteBool(isSupportSplit_) && parcel.WriteBool(isSplitDevice_);
 }
 
 void AudioDeviceDescriptor::UnmarshallingSelf(Parcel &parcel)
@@ -730,6 +737,8 @@ void AudioDeviceDescriptor::UnmarshallingSelfExt(Parcel &parcel)
     isSupportReload_ = parcel.ReadBool();
     isPriorityReduced_ = parcel.ReadBool();
     isSupportCommunicationSharing_ = parcel.ReadInt32();
+    isSupportSplit_ = parcel.ReadBool();
+    isSplitDevice_ = parcel.ReadBool();
 }
 
 AudioDeviceDescriptor *AudioDeviceDescriptor::Unmarshalling(Parcel &parcel)
@@ -882,6 +891,15 @@ bool AudioDeviceDescriptor::IsDistributedSpeaker() const
 bool AudioDeviceDescriptor::IsA2dpOffload() const
 {
     return deviceType_ == DEVICE_TYPE_BLUETOOTH_A2DP && a2dpOffloadFlag_ == A2DP_OFFLOAD;
+}
+
+bool AudioDeviceDescriptor::IsSplitSupported() const
+{
+    return networkId_ == LOCAL_NETWORK_ID && deviceRole_ == OUTPUT_DEVICE &&
+        OUTPUT_DEVICE_TYPE_SET.count(deviceType_) != 0 &&
+        deviceType_ != DEVICE_TYPE_REMOTE_CAST && deviceType_ != DEVICE_TYPE_REMOTE_DAUDIO &&
+        deviceType_ != DEVICE_TYPE_FILE_SINK && deviceCategory_ != BT_CAR &&
+        deviceCategory_ != BT_UNWEAR_HEADPHONE;
 }
 
 bool AudioDeviceDescriptor::IsSystemVisibility() const

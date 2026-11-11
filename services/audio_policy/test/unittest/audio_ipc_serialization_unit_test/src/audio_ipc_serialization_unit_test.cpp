@@ -207,7 +207,9 @@ static bool IsAudioDeviceDescriptorEqual(const AudioDeviceDescriptor &a, const A
         a.isVrSupported_ == b.isVrSupported_ &&
         a.sinkLatencyMs_ == b.sinkLatencyMs_ &&
         a.sinkLatencyValid_ == b.sinkLatencyValid_ &&
-        a.isPriorityReduced_ == b.isPriorityReduced_;
+        a.isPriorityReduced_ == b.isPriorityReduced_ &&
+        a.isSupportSplit_ == b.isSupportSplit_ &&
+        a.isSplitDevice_ == b.isSplitDevice_;
 }
 
 static bool IsAudioProcessConfigEqual(const AudioProcessConfig &a, const AudioProcessConfig &b)
@@ -330,6 +332,7 @@ HWTEST(AudioIpcSerializationUnitTest, AudioStreamDescriptor_001, TestSize.Level1
     descriptor.oldDeviceDescs_.push_back(device);
     descriptor.newDeviceDescs_.push_back(device);
     descriptor.newDeviceDescs_.push_back(device);
+    descriptor.isSplitStream_ = true;
 
     EXPECT_TRUE(descriptor.Marshalling(parcel));
     auto newDescriptor = std::shared_ptr<AudioStreamDescriptor>(AudioStreamDescriptor::Unmarshalling(parcel));
@@ -349,6 +352,7 @@ HWTEST(AudioIpcSerializationUnitTest, AudioStreamDescriptor_001, TestSize.Level1
     EXPECT_EQ(newDescriptor->streamAction_, descriptor.streamAction_);
     EXPECT_EQ(newDescriptor->oldDeviceDescs_.size(), descriptor.oldDeviceDescs_.size());
     EXPECT_EQ(newDescriptor->newDeviceDescs_.size(), descriptor.newDeviceDescs_.size());
+    EXPECT_TRUE(newDescriptor->IsSplitStream());
 }
 
 /**
@@ -577,6 +581,8 @@ HWTEST(AudioIpcSerializationUnitTest, AudioDeviceDescriptor_001, TestSize.Level1
     descriptor.sinkLatencyMs_ = TEST_VALUE_4 * 10;
     descriptor.sinkLatencyValid_ = true;
     descriptor.isPriorityReduced_ = true;
+    descriptor.isSupportSplit_ = true;
+    descriptor.isSplitDevice_ = true;
 
     EXPECT_TRUE(descriptor.Marshalling(parcel));
     auto newDescriptor = std::shared_ptr<AudioDeviceDescriptor>(AudioDeviceDescriptor::Unmarshalling(parcel));

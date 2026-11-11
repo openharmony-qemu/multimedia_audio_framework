@@ -25,6 +25,7 @@
 #include "audio_errors.h"
 #include "audio_stream_collector.h"
 #include "audio_zone_service.h"
+#include "audio_device_manager.h"
 #include "hisysevent.h"
 #include "ipc_skeleton.h"
 
@@ -102,6 +103,18 @@ bool AudioStreamSplitManager::IsCallSplit() const
 {
     std::lock_guard<std::mutex> lock(stateMutex_);
     return state_.device != nullptr && IsCallUsage(state_.usage);
+}
+
+bool AudioStreamSplitManager::IsStreamSplit(int32_t uid, uint32_t streamId, StreamUsage usage) const
+{
+    std::lock_guard<std::mutex> lock(stateMutex_);
+    if (state_.device == nullptr || state_.uid != uid) {
+        return false;
+    }
+    if (IsCallUsage(state_.usage)) {
+        return state_.callStreamId == streamId;
+    }
+    return MEDIA_SPLIT_USAGES.count(usage) != 0;
 }
 
 bool AudioStreamSplitManager::DevicesConflict(const AudioDeviceDescriptor &first,
@@ -223,6 +236,9 @@ int32_t AudioStreamSplitManager::StartSplit(int32_t uid, StreamUsage usage, uint
         // endpoint. Do not put it back into the global device list.
         DestroySplitZone(previous, false, boundDevices);
         RecordSplitEvent(previous, false, SplitExitReason::PREEMPTED);
+        for (const auto &oldBound : previous.boundDevices) {
+            AudioDeviceManager::GetAudioDeviceManager().SetSplitDevice(oldBound, false);
+        }
     }
     AudioStreamSplitState next;
     next.uid = uid;
@@ -230,8 +246,14 @@ int32_t AudioStreamSplitManager::StartSplit(int32_t uid, StreamUsage usage, uint
     next.usage = usage;
     next.callStreamId = IsCallUsage(usage) ? streamId : INVALID_STREAM_ID;
     next.device = CloneSplitDevice(device);
+    next.device->isSupportSplit_ = next.device->IsSplitSupported();
+    next.device->isSplitDevice_ = true;
     for (const auto &bound : boundDevices) {
-        next.boundDevices.push_back(CloneSplitDevice(bound));
+        auto clone = CloneSplitDevice(bound);
+        CHECK_AND_CONTINUE(clone != nullptr);
+        clone->isSupportSplit_ = clone->IsSplitSupported();
+        clone->isSplitDevice_ = true;
+        next.boundDevices.push_back(clone);
     }
     next.startTimeMs = GetSplitTimeMs();
     next.generation = generation_;
@@ -239,7 +261,14 @@ int32_t AudioStreamSplitManager::StartSplit(int32_t uid, StreamUsage usage, uint
         std::lock_guard<std::mutex> lock(stateMutex_);
         state_ = next;
     }
+    for (const auto &bound : boundDevices) {
+        AudioDeviceManager::GetAudioDeviceManager().SetSplitDevice(bound, true);
+    }
     RecordSplitEvent(next, true, SplitExitReason::USER_EXIT);
+    auto core = AudioCoreService::GetCoreService();
+    if (core != nullptr) {
+        core->UpdateStreamSplitFlags();
+    }
     return SUCCESS;
 }
 
@@ -276,6 +305,9 @@ void AudioStreamSplitManager::StopSplit(SplitExitReason reason, const AudioDevic
         state_ = {};
     }
     CHECK_AND_RETURN(previous.device != nullptr);
+    for (const auto &bound : previous.boundDevices) {
+        AudioDeviceManager::GetAudioDeviceManager().SetSplitDevice(bound, false);
+    }
     if (offlineDevice != nullptr) {
         DestroySplitZone(previous, false, {std::make_shared<AudioDeviceDescriptor>(*offlineDevice)});
     } else {
@@ -331,6 +363,7 @@ void AudioStreamSplitManager::HandleDeviceInfoUpdated(const AudioDeviceDescripto
         CHECK_AND_RETURN(target != nullptr && target->IsSameDeviceDesc(device));
         if (command == CATEGORY_UPDATE) {
             target->deviceCategory_ = device.deviceCategory_;
+            target->isSupportSplit_ = target->IsSplitSupported();
         } else if (command == CONNECTSTATE_UPDATE) {
             target->connectState_ = device.connectState_;
         } else if (command == ENABLE_UPDATE) {

@@ -550,6 +550,31 @@ HWTEST_F(AudioDeviceStatusExtendedTest, AudioDeviceStatus_029, TestSize.Level4)
 #endif
 
 /**
+ * @tc.name  : Test AudioDeviceDescriptor split capability.
+ * @tc.number: AudioDeviceDescriptor_SplitSupport_001
+ * @tc.desc  : Test IsSplitSupported for local output devices.
+ */
+HWTEST_F(AudioDeviceStatusExtendedTest, AudioDeviceDescriptor_SplitSupport_001, TestSize.Level4)
+{
+    AudioDeviceDescriptor a2dp(DEVICE_TYPE_BLUETOOTH_A2DP, OUTPUT_DEVICE);
+    EXPECT_TRUE(a2dp.IsSplitSupported());
+
+    AudioDeviceDescriptor input(DEVICE_TYPE_BLUETOOTH_A2DP, INPUT_DEVICE);
+    EXPECT_FALSE(input.IsSplitSupported());
+
+    AudioDeviceDescriptor remote(DEVICE_TYPE_BLUETOOTH_A2DP, OUTPUT_DEVICE);
+    remote.networkId_ = "remote";
+    EXPECT_FALSE(remote.IsSplitSupported());
+
+    AudioDeviceDescriptor fileSink(DEVICE_TYPE_FILE_SINK, OUTPUT_DEVICE);
+    EXPECT_FALSE(fileSink.IsSplitSupported());
+
+    AudioDeviceDescriptor car(DEVICE_TYPE_BLUETOOTH_A2DP, OUTPUT_DEVICE);
+    car.deviceCategory_ = BT_CAR;
+    EXPECT_FALSE(car.IsSplitSupported());
+}
+
+/**
  * @tc.name  : Test AudioDeviceStatus.
  * @tc.number: CheckNeedExclude_001
  * @tc.desc  : Test OnDeviceStatusUpdated bluetooth disconnect, isNeedExclude==false.

@@ -95,6 +95,7 @@ AudioStreamDescriptor::AudioStreamDescriptor(const std::shared_ptr<AudioStreamDe
     isMuteSilent_ = streamDescriptor->isMuteSilent_.load();
     isDataTransSilent_ = streamDescriptor->isDataTransSilent_.load();
     isSilent_ = streamDescriptor->isSilent_.load();
+    isSplitStream_ = streamDescriptor->isSplitStream_.load();
 }
 
 void AudioStreamDescriptor::CopyToStruct(AudioStreamDescriptor &streamDesc)
@@ -124,6 +125,7 @@ void AudioStreamDescriptor::CopyToStruct(AudioStreamDescriptor &streamDesc)
     streamDesc.isMuteSilent_ = isMuteSilent_.load();
     streamDesc.isDataTransSilent_ = isDataTransSilent_.load();
     streamDesc.isSilent_ = isSilent_.load();
+    streamDesc.isSplitStream_ = isSplitStream_.load();
 }
 
 bool AudioStreamDescriptor::Marshalling(Parcel &parcel) const
@@ -153,7 +155,8 @@ bool AudioStreamDescriptor::Marshalling(Parcel &parcel) const
         parcel.WriteInt32(oldOriginalFlag_) &&
         micInStreamInfo_.Marshalling(parcel) &&
         ecStreamInfo_.Marshalling(parcel) &&
-        parcel.WriteUint8(ultraFastFlag_);
+        parcel.WriteUint8(ultraFastFlag_) &&
+        parcel.WriteBool(isSplitStream_.load());
 }
 
 AudioStreamDescriptor *AudioStreamDescriptor::Unmarshalling(Parcel &parcel)
@@ -188,6 +191,7 @@ AudioStreamDescriptor *AudioStreamDescriptor::Unmarshalling(Parcel &parcel)
     info->micInStreamInfo_.UnmarshallingSelf(parcel);
     info->ecStreamInfo_.UnmarshallingSelf(parcel);
     info->ultraFastFlag_ = parcel.ReadUint8();
+    info->isSplitStream_ = parcel.ReadBool();
 
     return info;
 }
@@ -262,6 +266,7 @@ void AudioStreamDescriptor::DumpCommonAttrs(std::string &dumpString)
     AppendFormat(dumpString, "    - CreateTimestamp: %" PRId64"\n", createTimeStamp_);
     AppendFormat(dumpString, "    - StartTimestamp: %" PRId64"\n", startTimeStamp_);
     AppendFormat(dumpString, "    - StateStartTimestamp: %" PRId64"\n", stateStartTimeStamp_);
+    AppendFormat(dumpString, "    - IsSplitStream: %d\n", isSplitStream_.load());
 }
 
 void AudioStreamDescriptor::DumpRendererStreamAttrs(std::string &dumpString)

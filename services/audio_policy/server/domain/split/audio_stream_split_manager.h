@@ -54,6 +54,7 @@ public:
     void StopSplit(SplitExitReason reason, const AudioDeviceDescriptor *offlineDevice = nullptr);
     AudioStreamSplitState GetSplitStatus() const;
     bool IsCallSplit() const;
+    bool IsStreamSplit(int32_t uid, uint32_t streamId, StreamUsage usage) const;
     bool IsDeviceConflict(const AudioDeviceDescriptor &device, int32_t uid = INVALID_UID) const;
     static bool DevicesConflict(const AudioDeviceDescriptor &first, const AudioDeviceDescriptor &second);
     static bool IsCallUsage(StreamUsage usage);

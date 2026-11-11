@@ -47,6 +47,8 @@ public:
     void ParseDeviceXml();
     bool UpdateDevicesListInfo(const std::shared_ptr<AudioDeviceDescriptor> &devDesc,
         const DeviceInfoUpdateCommand updateCommand, AudioStreamDeviceChangeReasonExt &reason);
+    // Mark the matching connected devices as bound/unbound to an audio stream split zone.
+    void SetSplitDevice(const std::shared_ptr<AudioDeviceDescriptor> &devDesc, bool isSplitDevice);
 
     vector<shared_ptr<AudioDeviceDescriptor>> GetRemoteRenderDevices();
     vector<shared_ptr<AudioDeviceDescriptor>> GetRemoteCaptureDevices();

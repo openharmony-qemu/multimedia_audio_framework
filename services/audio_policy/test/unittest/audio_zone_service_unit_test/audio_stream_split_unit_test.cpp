@@ -120,6 +120,36 @@ HWTEST_F(AudioStreamSplitUnitTest, InvalidReplacementPreservesSplit, TestSize.Le
     EXPECT_EQ(manager.GetSplitStatus().uid, SPLIT_TEST_UID);
 }
 
+HWTEST_F(AudioStreamSplitUnitTest, SplitFlagsFollowLifecycle, TestSize.Level1)
+{
+    auto &manager = AudioStreamSplitManager::GetInstance();
+    auto device = SplitDevice(DEVICE_TYPE_BLUETOOTH_A2DP);
+    ASSERT_EQ(manager.StartSplit(SPLIT_TEST_UID, STREAM_USAGE_MEDIA, INVALID_STREAM_ID, device), SUCCESS);
+    auto state = manager.GetSplitStatus();
+    ASSERT_NE(state.device, nullptr);
+    EXPECT_TRUE(state.device->isSupportSplit_);
+    EXPECT_TRUE(state.device->isSplitDevice_);
+    EXPECT_TRUE(manager.IsStreamSplit(SPLIT_TEST_UID, INVALID_STREAM_ID, STREAM_USAGE_MEDIA));
+    EXPECT_FALSE(manager.IsStreamSplit(SECOND_TEST_UID, INVALID_STREAM_ID, STREAM_USAGE_MEDIA));
+    EXPECT_FALSE(manager.IsStreamSplit(SPLIT_TEST_UID, INVALID_STREAM_ID, STREAM_USAGE_NOTIFICATION));
+    manager.StopSplit(SplitExitReason::USER_EXIT);
+    EXPECT_EQ(manager.GetSplitStatus().device, nullptr);
+    EXPECT_FALSE(manager.IsStreamSplit(SPLIT_TEST_UID, INVALID_STREAM_ID, STREAM_USAGE_MEDIA));
+}
+
+HWTEST_F(AudioStreamSplitUnitTest, CallSplitMatchesOnlyItsStream, TestSize.Level1)
+{
+    auto &manager = AudioStreamSplitManager::GetInstance();
+    StartCall();
+    EXPECT_TRUE(manager.IsStreamSplit(SPLIT_TEST_UID, CALL_STREAM_ID, STREAM_USAGE_VOICE_COMMUNICATION));
+    EXPECT_FALSE(manager.IsStreamSplit(SPLIT_TEST_UID, CALL_STREAM_ID + 1, STREAM_USAGE_VOICE_COMMUNICATION));
+    EXPECT_FALSE(manager.IsStreamSplit(SPLIT_TEST_UID, CALL_STREAM_ID, STREAM_USAGE_MEDIA));
+    auto state = manager.GetSplitStatus();
+    ASSERT_EQ(state.boundDevices.size(), 2);
+    EXPECT_TRUE(state.boundDevices[0]->isSplitDevice_);
+    EXPECT_TRUE(state.boundDevices[1]->isSplitDevice_);
+}
+
 HWTEST_F(AudioStreamSplitUnitTest, PauseRetainsBindingAndAppExitReclaimsIt, TestSize.Level1)
 {
     auto &manager = AudioStreamSplitManager::GetInstance();

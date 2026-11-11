@@ -307,6 +307,8 @@ public:
     void SetAsyncActionHandler(std::shared_ptr<AsyncActionHandler> &handler);
     std::shared_ptr<AsyncActionHandler> GetAsyncActionHandler() const;
     void NotifyStreamSplitStateChanged();
+    // Refresh the split flag carried by every output stream descriptor.
+    void UpdateStreamSplitFlags();
     std::shared_ptr<AudioPipeManager> GetPipeManager() const;
     void SetConfigParserFlag();
     // Pipe capability pass-through interfaces. Synchronization is managed in pipe/domain modules.

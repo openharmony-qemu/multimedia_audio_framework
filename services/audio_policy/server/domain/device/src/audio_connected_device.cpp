@@ -267,8 +267,19 @@ void AudioConnectedDevice::AddConnectedDevice(std::shared_ptr<AudioDeviceDescrip
 {
     std::unique_lock<std::shared_mutex> lock(mutex_);
     UpdateDeviceDesc4DmDevice(*remoteDeviceDescriptor);
+    remoteDeviceDescriptor->isSupportSplit_ = remoteDeviceDescriptor->IsSplitSupported();
     connectedDevices_.insert(connectedDevices_.begin(), remoteDeviceDescriptor);
     return;
+}
+
+void AudioConnectedDevice::SetSplitDevice(const std::shared_ptr<AudioDeviceDescriptor> &devDesc, bool isSplitDevice)
+{
+    CHECK_AND_RETURN_LOG(devDesc != nullptr, "desc is nullptr");
+    std::unique_lock<std::shared_mutex> lock(mutex_);
+    for (const auto &desc : connectedDevices_) {
+        CHECK_AND_CONTINUE(desc != nullptr && desc->IsSameDeviceDesc(*devDesc));
+        desc->isSplitDevice_ = isSplitDevice;
+    }
 }
 
 bool AudioConnectedDevice::CheckDeviceConnected(std::string selectedDevice)

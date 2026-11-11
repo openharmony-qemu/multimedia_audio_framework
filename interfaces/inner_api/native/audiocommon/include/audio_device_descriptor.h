@@ -172,6 +172,10 @@ public:
 
     bool IsA2dpOffload() const;
 
+    // Whether this device is capable of being an audio stream split target. This only
+    // checks static capability, runtime availability must be checked separately.
+    bool IsSplitSupported() const;
+
     bool IsSystemVisibility() const;
 
     bool IsSpeakerOrEarpiece() const;
@@ -296,6 +300,10 @@ public:
     uint32_t deviceTokenId_ = 0;
     bool isSupportWearDetectionEnable_ = false;
     bool isSupportMultiZone_ = false;
+    // Whether this device can be selected as an audio stream split target.
+    bool isSupportSplit_ = false;
+    // Whether this device is currently bound to an audio stream split zone.
+    bool isSplitDevice_ = false;
     bool isSupportReload_ = true;
     VisibleMode visibleMode_ = GLOBAL_VISIBLE;
     int32_t isSupportCommunicationSharing_ = 0;

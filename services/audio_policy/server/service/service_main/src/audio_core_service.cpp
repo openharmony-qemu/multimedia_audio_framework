@@ -526,8 +526,21 @@ std::shared_ptr<AsyncActionHandler> AudioCoreService::GetAsyncActionHandler() co
 
 void AudioCoreService::NotifyStreamSplitStateChanged()
 {
+    UpdateStreamSplitFlags();
     if (audioPolicyServerHandler_ != nullptr) {
         audioPolicyServerHandler_->SendPreferredOutputDeviceUpdated();
+    }
+}
+
+void AudioCoreService::UpdateStreamSplitFlags()
+{
+    CHECK_AND_RETURN_LOG(pipeManager_ != nullptr, "pipeManager_ is nullptr");
+    auto &splitManager = AudioStreamSplitManager::GetInstance();
+    auto streamDescs = pipeManager_->GetAllOutputStreamDescs();
+    for (const auto &streamDesc : streamDescs) {
+        CHECK_AND_CONTINUE(streamDesc != nullptr);
+        streamDesc->SetSplitStream(splitManager.IsStreamSplit(GetRealUid(streamDesc),
+            streamDesc->sessionId_, streamDesc->rendererInfo_.streamUsage));
     }
 }
 
@@ -746,6 +759,8 @@ int32_t AudioCoreService::CreateRendererClient(std::shared_ptr<AudioStreamDescri
         sessionId = streamDesc->sessionId_;
         AUDIO_INFO_LOG("Generate session id %{public}u for stream", sessionId);
     }
+    streamDesc->SetSplitStream(AudioStreamSplitManager::GetInstance().IsStreamSplit(
+        GetRealUid(streamDesc), streamDesc->sessionId_, streamDesc->rendererInfo_.streamUsage));
 
     ClientTypeManager::GetInstance()->GetAndSaveClientType(GetRealUid(streamDesc),
         AudioBundleManager::GetBundleNameFromUid(GetRealUid(streamDesc)));
