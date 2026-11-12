@@ -32,6 +32,19 @@ const std::string TAIHE_ERR_NETWORK_CONDITION_NOT_MET_INFO = "required network c
 const std::string TAIHE_ERR_STORAGE_NOT_ENOUGH_INFO = "insufficient storage space";
 const std::string TAIHE_ERR_NO_PERMISSION_INFO = "permission denied";
 
+namespace {
+const std::string DEVICE_CONFLICT_WITH_STREAM_SPLIT_INFO =
+    "The media split ended because the selected device conflicts with it.";
+const std::string DEVICE_CONFLICT_WITH_CALL_SPLIT_INFO =
+    "A call is using a conflicting device. The selected device was not changed.";
+
+std::string GetDeviceConflictMessage(int32_t code)
+{
+    return code == OHOS::AudioStandard::DEVICE_CONFLICT_WITH_STREAM_SPLIT ?
+        DEVICE_CONFLICT_WITH_STREAM_SPLIT_INFO : DEVICE_CONFLICT_WITH_CALL_SPLIT_INFO;
+}
+} // namespace
+
 void TaiheAudioError::ThrowError(int32_t code)
 {
     std::string messageValue = GetMessageByCode(code);
@@ -70,6 +83,9 @@ static std::string GetExtendedErrorMessage(int32_t &code)
             return TAIHE_ERR_NETWORK_CONDITION_NOT_MET_INFO;
         case TAIHE_ERR_STORAGE_NOT_ENOUGH:
             return TAIHE_ERR_STORAGE_NOT_ENOUGH_INFO;
+        case OHOS::AudioStandard::DEVICE_CONFLICT_WITH_STREAM_SPLIT:
+        case OHOS::AudioStandard::DEVICE_CONFLICT_WITH_CALL_SPLIT:
+            return GetDeviceConflictMessage(code);
         default:
             code = TAIHE_ERR_SYSTEM;
             return TAIHE_ERR_SYSTEM_INFO;
@@ -80,10 +96,6 @@ std::string TaiheAudioError::GetMessageByCode(int32_t &code)
 {
     std::string errMessage;
     switch (code) {
-        case OHOS::AudioStandard::DEVICE_CONFLICT_WITH_STREAM_SPLIT:
-            return "The media split ended because the selected device conflicts with it.";
-        case OHOS::AudioStandard::DEVICE_CONFLICT_WITH_CALL_SPLIT:
-            return "A call is using a conflicting device. The selected device was not changed.";
         case TAIHE_ERR_INVALID_PARAM:
         case OHOS::AudioStandard::ERR_INVALID_PARAM:
             errMessage = TAIHE_ERR_INVALID_PARAM_INFO;

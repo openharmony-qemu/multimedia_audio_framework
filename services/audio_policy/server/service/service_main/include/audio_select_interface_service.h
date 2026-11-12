@@ -120,6 +120,14 @@ private:
     void HandleActiveBtOriginalLogic(DeviceType deviceType, const std::string &macAddress);
     int32_t SelectOutputDevicePrepare(std::vector<std::shared_ptr<AudioDeviceDescriptor>> &selectedDesc,
         StreamUsage strUsage);
+    int32_t SelectOutputDeviceForSplit(sptr<AudioRendererFilter> audioRendererFilter,
+        std::vector<std::shared_ptr<AudioDeviceDescriptor>> &selectedDesc, StreamUsage strUsage,
+        const bool isNeedNotifyBt);
+    int32_t RefreshSelectedDeviceForSplit(sptr<AudioRendererFilter> audioRendererFilter,
+        std::vector<std::shared_ptr<AudioDeviceDescriptor>> &selectedDesc, int32_t &splitResult);
+    int32_t FinalizeOutputDeviceSelection(sptr<AudioRendererFilter> audioRendererFilter,
+        std::vector<std::shared_ptr<AudioDeviceDescriptor>> &selectedDesc, StreamUsage strUsage, int32_t splitResult,
+        const bool isNeedNotifyBt);
 
     std::shared_ptr<AudioA2dpOffloadManager> audioA2dpOffloadManager_ = nullptr;
     sptr<IStandardAudioPolicyManagerListener> audioClientInfoMgrCallback_ = nullptr;

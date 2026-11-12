@@ -6094,9 +6094,9 @@ int32_t AudioPolicyServer::GetPreferredOutputDeviceExtByFilter(const AudioRender
     splitCastAppUid = INVALID_UID;
     CHECK_AND_RETURN_RET(PermissionUtil::VerifySystemPermission(), ERR_SYSTEM_PERMISSION_DENIED);
     CHECK_AND_RETURN_RET(PermissionUtil::VerifyBluetoothPermission(), ERR_PERMISSION_DENIED);
-    CHECK_AND_RETURN_RET(filter.uid > 0 && filter.streamId >= -1 &&
-        std::find(AUDIO_SUPPORTED_STREAM_USAGES.begin(), AUDIO_SUPPORTED_STREAM_USAGES.end(),
-            filter.rendererInfo.streamUsage) != AUDIO_SUPPORTED_STREAM_USAGES.end(), ERR_INVALID_PARAM);
+    bool isSupportedUsage = std::find(AUDIO_SUPPORTED_STREAM_USAGES.begin(), AUDIO_SUPPORTED_STREAM_USAGES.end(),
+        filter.rendererInfo.streamUsage) != AUDIO_SUPPORTED_STREAM_USAGES.end();
+    CHECK_AND_RETURN_RET(filter.uid > 0 && filter.streamId >= -1 && isSupportedUsage, ERR_INVALID_PARAM);
     CHECK_AND_RETURN_RET(eventEntry_ != nullptr, ERR_OPERATION_FAILED);
     int32_t ret = eventEntry_->GetPreferredOutputDeviceExtByFilter(filter, devices,
         isInSplitCastMode, splitCastAppUid);

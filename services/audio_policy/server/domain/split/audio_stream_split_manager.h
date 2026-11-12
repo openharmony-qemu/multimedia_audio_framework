@@ -66,6 +66,27 @@ public:
 
 private:
     AudioStreamSplitManager() = default;
+    static int32_t ValidateSplitDevice(const std::shared_ptr<AudioDeviceDescriptor> &device);
+    static void ResolveSplitUsage(int32_t uid, StreamUsage &usage, uint32_t streamId);
+    static int32_t ResolveCallStreamId(int32_t uid, StreamUsage usage, uint32_t &streamId);
+    static bool IsSameSplit(const AudioStreamSplitState &previous, int32_t uid, StreamUsage usage,
+        uint32_t streamId, const std::shared_ptr<AudioDeviceDescriptor> &device);
+    static void UpdateSplitDeviceInfo(const std::shared_ptr<AudioDeviceDescriptor> &target,
+        const AudioDeviceDescriptor &device, DeviceInfoUpdateCommand command);
+    int32_t CheckSplitZoneAvailable(int32_t uid, StreamUsage usage, uint32_t streamId, int32_t splitZoneId) const;
+    int32_t CreateSplitZone(int32_t uid, StreamUsage usage, const std::shared_ptr<AudioDeviceDescriptor> &device,
+        const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &boundDevices,
+        const AudioStreamSplitState &previous, int32_t &zoneId);
+    void RestoreSplitZoneBinding(int32_t uid, const AudioStreamSplitState &previous, int32_t zoneId,
+        const std::shared_ptr<AudioDeviceDescriptor> &device,
+        const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &boundDevices);
+    void PreemptPreviousSplit(const AudioStreamSplitState &previous,
+        const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &boundDevices);
+    void CommitSplitState(int32_t uid, StreamUsage usage, uint32_t streamId, int32_t zoneId,
+        const std::shared_ptr<AudioDeviceDescriptor> &device,
+        const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &boundDevices);
+    void HandleSplitCategoryUpdated(AudioStreamSplitState &state, const AudioDeviceDescriptor &device);
+    void HandleSplitSuspendUpdated(AudioStreamSplitState &state);
     void DestroySplitZone(const AudioStreamSplitState &state, bool deviceOffline,
         const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &reservedDevices = {});
     void RecordSplitEvent(const AudioStreamSplitState &state, bool start, SplitExitReason reason);

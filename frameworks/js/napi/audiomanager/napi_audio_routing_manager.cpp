@@ -85,10 +85,7 @@ napi_value NapiAudioRoutingManager::Construct(napi_env env, napi_callback_info i
 
 napi_value NapiAudioRoutingManager::Init(napi_env env, napi_value exports)
 {
-    napi_status status;
-    napi_value constructor;
     napi_value result = nullptr;
-    const int32_t refCount = ARGS_ONE;
     napi_get_undefined(env, &result);
 
     napi_property_descriptor audio_routing_manager_properties[] = {
@@ -129,15 +126,21 @@ napi_value NapiAudioRoutingManager::Init(napi_env env, napi_value exports)
 #endif
     };
 
-    status = napi_define_class(env, NAPI_AUDIO_ROUTING_MANAGER_CLASS_NAME.c_str(), NAPI_AUTO_LENGTH, Construct,
-        nullptr, sizeof(audio_routing_manager_properties) / sizeof(audio_routing_manager_properties[PARAM0]),
-        audio_routing_manager_properties, &constructor);
-    CHECK_AND_RETURN_RET_LOG(status == napi_ok, result, "napi_define_class fail");
+    return CreateRoutingManagerClass(env, exports, result, audio_routing_manager_properties,
+        sizeof(audio_routing_manager_properties) / sizeof(audio_routing_manager_properties[PARAM0]));
+}
 
-    status = napi_create_reference(env, constructor, refCount, &g_routingManagerConstructor);
-    CHECK_AND_RETURN_RET_LOG(status == napi_ok, result, "napi_create_reference fail");
+napi_value NapiAudioRoutingManager::CreateRoutingManagerClass(napi_env env, napi_value exports,
+    napi_value errorValue, napi_property_descriptor *properties, size_t propertyCount)
+{
+    napi_value constructor = nullptr;
+    napi_status status = napi_define_class(env, NAPI_AUDIO_ROUTING_MANAGER_CLASS_NAME.c_str(), NAPI_AUTO_LENGTH,
+        Construct, nullptr, propertyCount, properties, &constructor);
+    CHECK_AND_RETURN_RET_LOG(status == napi_ok, errorValue, "napi_define_class fail");
+    status = napi_create_reference(env, constructor, ARGS_ONE, &g_routingManagerConstructor);
+    CHECK_AND_RETURN_RET_LOG(status == napi_ok, errorValue, "napi_create_reference fail");
     status = napi_set_named_property(env, exports, NAPI_AUDIO_ROUTING_MANAGER_CLASS_NAME.c_str(), constructor);
-    CHECK_AND_RETURN_RET_LOG(status == napi_ok, result, "napi_set_named_property fail");
+    CHECK_AND_RETURN_RET_LOG(status == napi_ok, errorValue, "napi_set_named_property fail");
     return exports;
 }
 

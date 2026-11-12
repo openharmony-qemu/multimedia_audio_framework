@@ -365,24 +365,31 @@ std::vector<std::shared_ptr<AudioDeviceDescriptor>> AudioRouterCenter::FetchOutp
     }
     info.routerType = routerType;
     PostProcessOutPutDeviceLog(descs, bak, routerType, info);
-    auto &splitManager = AudioStreamSplitManager::GetInstance();
-    auto split = splitManager.GetSplitStatus();
-    if (split.device != nullptr) {
-        descs.erase(std::remove_if(descs.begin(), descs.end(), [&](const auto &desc) {
-            return desc == nullptr || splitManager.IsDeviceConflict(*desc);
-        }), descs.end());
-        if (descs.empty()) {
-            auto fallback = AudioDeviceManager::GetAudioDeviceManager().GetRenderDefaultDevice();
-            descs.push_back(fallback != nullptr && !splitManager.IsDeviceConflict(*fallback) ?
-                fallback : make_shared<AudioDeviceDescriptor>());
-        }
-        if (Util::IsRingerOrAlarmerStreamUsage(streamUsage) && descs.size() > 1) {
-            descs.resize(1);
-        }
-    }
+    FilterSplitConflictDevices(descs, streamUsage);
     AudioPolicyDump::GetInstance().RecordBootStateTime(BootAnimationState::FETCH_OUTPUT_DEVICES, clientUID,
         ClockTime::GetCurMilli());
     return descs;
+}
+
+void AudioRouterCenter::FilterSplitConflictDevices(std::vector<std::shared_ptr<AudioDeviceDescriptor>> &descs,
+    StreamUsage streamUsage)
+{
+    auto &splitManager = AudioStreamSplitManager::GetInstance();
+    if (splitManager.GetSplitStatus().device == nullptr) {
+        return;
+    }
+    auto isConflict = [&splitManager](const std::shared_ptr<AudioDeviceDescriptor> &desc) {
+        return desc == nullptr || splitManager.IsDeviceConflict(*desc);
+    };
+    descs.erase(std::remove_if(descs.begin(), descs.end(), isConflict), descs.end());
+    if (descs.empty()) {
+        auto fallback = AudioDeviceManager::GetAudioDeviceManager().GetRenderDefaultDevice();
+        descs.push_back(fallback != nullptr && !splitManager.IsDeviceConflict(*fallback) ?
+            fallback : make_shared<AudioDeviceDescriptor>());
+    }
+    if (Util::IsRingerOrAlarmerStreamUsage(streamUsage) && descs.size() > 1) {
+        descs.resize(1);
+    }
 }
 
 std::vector<std::shared_ptr<AudioDeviceDescriptor>> AudioRouterCenter::FetchOutputDevicesNoArbiter(

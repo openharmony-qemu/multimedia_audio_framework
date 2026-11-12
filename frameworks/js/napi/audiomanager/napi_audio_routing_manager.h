@@ -116,6 +116,8 @@ private:
     static napi_value UnregisterCallback(napi_env env, napi_value jsThis, const std::string &callbackName,
         napi_value callback);
     static napi_value Construct(napi_env env, napi_callback_info info);
+    static napi_value CreateRoutingManagerClass(napi_env env, napi_value exports, napi_value errorValue,
+        napi_property_descriptor *properties, size_t propertyCount);
     static void Destructor(napi_env env, void *nativeObject, void *finalizeHint);
 
     static bool CheckContextStatus(std::shared_ptr<AudioRoutingManagerAsyncContext> context);

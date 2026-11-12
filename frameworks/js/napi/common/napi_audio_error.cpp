@@ -31,6 +31,19 @@ const std::string NAPI_ERR_SYSTEM_INFO = "system error";
 const std::string NAPI_ERR_NO_PERMISSION_INFO = "permission denied";
 const std::string NAPI_ERR_UNAVAILABLE_ON_DEVICE_INFO = "unavailable on device";
 
+namespace {
+const std::string DEVICE_CONFLICT_WITH_STREAM_SPLIT_INFO =
+    "The media split ended because the selected device conflicts with it.";
+const std::string DEVICE_CONFLICT_WITH_CALL_SPLIT_INFO =
+    "A call is using a conflicting device. The selected device was not changed.";
+
+std::string GetDeviceConflictMessage(int32_t code)
+{
+    return code == DEVICE_CONFLICT_WITH_STREAM_SPLIT ?
+        DEVICE_CONFLICT_WITH_STREAM_SPLIT_INFO : DEVICE_CONFLICT_WITH_CALL_SPLIT_INFO;
+}
+} // namespace
+
 napi_status NapiAudioError::ThrowError(napi_env env, const char *napiMessage, int32_t napiCode)
 {
     napi_value message = nullptr;
@@ -86,6 +99,10 @@ static std::string GetMessageByCodeSubOne(int32_t &code)
         case NAPI_ERR_UNAVAILABLE_ON_DEVICE:
             errMessage = NAPI_ERR_UNAVAILABLE_ON_DEVICE_INFO;
             break;
+        case DEVICE_CONFLICT_WITH_STREAM_SPLIT:
+        case DEVICE_CONFLICT_WITH_CALL_SPLIT:
+            errMessage = GetDeviceConflictMessage(code);
+            break;
         default:
             errMessage = NAPI_ERR_SYSTEM_INFO;
             code = NAPI_ERR_SYSTEM;
@@ -98,10 +115,6 @@ std::string NapiAudioError::GetMessageByCode(int32_t &code)
 {
     std::string errMessage;
     switch (code) {
-        case DEVICE_CONFLICT_WITH_STREAM_SPLIT:
-            return "The media split ended because the selected device conflicts with it.";
-        case DEVICE_CONFLICT_WITH_CALL_SPLIT:
-            return "A call is using a conflicting device. The selected device was not changed.";
         case NAPI_ERR_INVALID_PARAM:
         case ERR_INVALID_PARAM:
             errMessage = NAPI_ERR_INVALID_PARAM_INFO;
