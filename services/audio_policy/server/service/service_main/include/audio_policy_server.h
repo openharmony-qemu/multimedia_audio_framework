@@ -94,10 +94,7 @@ public:
 
     explicit AudioPolicyServer(int32_t systemAbilityId, bool runOnCreate = true);
 
-    virtual ~AudioPolicyServer()
-    {
-        AUDIO_WARNING_LOG("dtor should not happen");
-    };
+    virtual ~AudioPolicyServer();
 
     void OnDump() override;
     void OnStart() override;
@@ -864,8 +861,10 @@ public:
 
     int32_t UpdateDeviceInfo(const std::shared_ptr<AudioDeviceDescriptor> &deviceDesc, int32_t command) override;
     int32_t SetSleAudioOperationCallback(const sptr<IRemoteObject> &object) override;
-    int32_t CallRingtoneLibrary();
+    int32_t CallRingtoneLibrary(bool isUpdateSimCard = false);
     int32_t ReloadLoudVolumeMode(const int32_t streamInFocus, const int32_t setVolMode, bool &ret) override;
+    void HandleDataShareReadyEvent();
+    void HandleSimStateChange();
     int32_t SetSystemVolumeDegree(int32_t streamType, int32_t volumeDegree, int32_t volumeFlag, int32_t uid,
         int32_t zoneId = INVALID_ZONEID) override;
     int32_t GetSystemVolumeDegree(int32_t streamType, int32_t uid, int32_t &volumeDegree,
@@ -874,7 +873,6 @@ public:
         const std::string &networkId, int32_t &volumeDegree) override;
     int32_t GetMinVolumeDegree(int32_t volumeType, int32_t deviceType, int32_t &volumeDegree) override;
     int32_t UpdateSafeVolumeByStrMode() override;
-    void HandleDataShareReadyEvent();
     int32_t GetAudioSceneFromAllZones(int32_t &audioScene) override;
     int32_t SetCustomAudioMix(const std::string &zoneName, const std::vector<AudioZoneMix> &audioMixes) override;
     int32_t SetAudioSessionBehavior(const uint32_t behavior) override;
@@ -1126,6 +1124,9 @@ private:
     bool isPublishCalled_ = false;
     sptr<IStandardAudioPolicyManagerListener> queryBundleNameListCallback_ = nullptr;
     bool isAlreadyRegisterCommonEventListener_ = false;
+    std::mutex registerMutex_;
+    bool isSimStateChangeProcessing_ = false;
+    std::mutex simStateChangeMutex_;
     // Worker threads are joined in StopWorkerThreads() (called from OnStop() and dtor) so that
     // detached threads never outlive the server or race with process-static destruction.
     std::thread simStateChangeThread_;
