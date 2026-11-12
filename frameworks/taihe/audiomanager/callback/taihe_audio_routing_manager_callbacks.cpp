@@ -111,8 +111,9 @@ void TaiheAudioPreferredInputDeviceChangeCallback::SafeJsCallbackActiveInputDevi
     std::string request = event->callbackName;
 
     do {
-        std::shared_ptr<taihe::callback<void(array_view<AudioDeviceDescriptor>)>> cacheCallback =
-            std::reinterpret_pointer_cast<taihe::callback<void(array_view<AudioDeviceDescriptor>)>>(
+        std::shared_ptr<taihe::callback<void(array_view<ohos::multimedia::audio::AudioDeviceDescriptor>)>>
+            cacheCallback = std::reinterpret_pointer_cast<
+                taihe::callback<void(array_view<ohos::multimedia::audio::AudioDeviceDescriptor>)>>(
                 event->callback->cb_);
         CHECK_AND_BREAK_LOG(cacheCallback != nullptr, "%{public}s get reference value fail", request.c_str());
         (*cacheCallback)(TaiheParamUtils::SetDeviceDescriptors(event->desc));
@@ -220,8 +221,9 @@ void TaiheAudioPreferredOutputDeviceChangeCallback::SafeJsCallbackActiveOutputDe
         return;
     }
     do {
-        std::shared_ptr<taihe::callback<void(array_view<AudioDeviceDescriptor>)>> cacheCallback =
-            std::reinterpret_pointer_cast<taihe::callback<void(array_view<AudioDeviceDescriptor>)>>(
+        std::shared_ptr<taihe::callback<void(array_view<ohos::multimedia::audio::AudioDeviceDescriptor>)>>
+            cacheCallback = std::reinterpret_pointer_cast<
+                taihe::callback<void(array_view<ohos::multimedia::audio::AudioDeviceDescriptor>)>>(
                 event->callback->cb_);
         CHECK_AND_BREAK_LOG(cacheCallback != nullptr, "%{public}s get reference value fail", request.c_str());
         (*cacheCallback)(TaiheParamUtils::SetDeviceDescriptors(event->desc));
