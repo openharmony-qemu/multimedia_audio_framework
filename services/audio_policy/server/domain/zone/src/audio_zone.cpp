@@ -695,6 +695,7 @@ std::shared_ptr<AudioDeviceDescriptor> AudioZone::GetDeviceDescriptor(DeviceType
     return nullptr;
 }
 
+#ifdef MULTI_USER_ZONE
 bool AudioZone::UpdateDevicesListInfo(const std::shared_ptr<AudioDeviceDescriptor> &devDesc,
     DeviceInfoUpdateCommand updateCommand, AudioStreamDeviceChangeReasonExt &reason)
 {
@@ -711,6 +712,7 @@ bool AudioZone::UpdateDevicesListInfo(const std::shared_ptr<AudioDeviceDescripto
     }
     return ret;
 }
+#endif
 
 void AudioZone::UpdatePreferDevice(AudioZoneChangeReason reason)
 {

@@ -113,8 +113,10 @@ public:
 
     int32_t UpdateDeviceDescriptor(const std::shared_ptr<AudioDeviceDescriptor> device);
 
+#ifdef MULTI_USER_ZONE
     bool UpdateDevicesListInfo(const std::shared_ptr<AudioDeviceDescriptor> &devDesc,
         DeviceInfoUpdateCommand updateCommand, AudioStreamDeviceChangeReasonExt &reason);
+#endif
 
     pid_t GetClientPid();
 

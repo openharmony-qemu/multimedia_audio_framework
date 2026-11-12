@@ -1171,7 +1171,20 @@ bool AudioZoneService::UpdateDevicesListInfo(const std::shared_ptr<AudioDeviceDe
     CHECK_AND_RETURN_RET(split.device != nullptr, false);
     std::lock_guard<std::mutex> lock(zoneMutex_);
     auto zone = FindZone(split.zoneId);
-    return zone != nullptr && zone->UpdateDevicesListInfo(devDesc, updateCommand, reason);
+    CHECK_AND_RETURN_RET(zone != nullptr, false);
+    auto devices = zone->GetAllOutputDevices();
+    bool isStatusUpdated = AudioPolicyUtils::GetInstance().UpdateDevicesListInfo(devices, devDesc,
+        updateCommand, reason);
+    CHECK_AND_RETURN_RET(updateCommand == ENABLE_UPDATE, isStatusUpdated);
+    bool isDeviceInZone = std::any_of(devices.begin(), devices.end(), [&devDesc](const auto &device) {
+        return device != nullptr && device->IsSameDeviceDesc(*devDesc);
+    });
+    CHECK_AND_RETURN_RET(isDeviceInZone, isStatusUpdated);
+    int32_t ret = devDesc->isEnable_ ? zone->EnableDeviceDescriptor(devDesc) :
+        zone->DisableDeviceDescriptor(devDesc);
+    AUDIO_INFO_LOG("split zone %{public}d, deviceType %{public}d, enable %{public}d, ret %{public}d",
+        split.zoneId, devDesc->deviceType_, devDesc->isEnable_, ret);
+    return isStatusUpdated;
 #endif
 }
 
@@ -1189,9 +1202,6 @@ bool AudioZoneService::UpdateDevicesListInfoForZone(int32_t zoneId,
     }
 
     CHECK_AND_RETURN_RET(updateCommand == ENABLE_UPDATE && !devDesc->isEnable_, true);
-
-    // A temporary loss of availability retains the split zone for recovery.
-    CHECK_AND_RETURN_RET(AudioStreamSplitManager::GetInstance().GetSplitStatus().zoneId != zoneId, true);
 
     UnBindDeviceToAudioZone(zoneId, { devDesc }, false);
     CHECK_AND_RETURN_RET(GetAllOutputDevices(zoneId).empty(), true);
