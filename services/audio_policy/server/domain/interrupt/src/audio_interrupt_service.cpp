@@ -1971,15 +1971,18 @@ int32_t AudioInterruptService::NotifyStreamStandby(int32_t pid, uint32_t streamI
     AudioStreamType streamType = STREAM_DEFAULT;
     bool hasFakeFocus = false;
     GetStreamInfoForStandby(pid, streamId, streamType, hasFakeFocus);
-    CHECK_AND_RETURN_RET(IsStandbyStreamType(streamType) || hasFakeFocus, SUCCESS);
+    CHECK_AND_RETURN_RET_LOG(IsStandbyStreamType(streamType) || hasFakeFocus, SUCCESS,
+        "pid %{public}d has no fake focus and streamId %{public}u is not standby stream type", pid, streamId);
     // For System Ability, GetAppState returns CREATE state, notify standby directly.
     bool isForeground = (static_cast<AppExecFwk::AppProcessState>(AudioInterruptUtils::GetAppState(pid)) ==
         AppExecFwk::AppProcessState::APP_STATE_FOREGROUND);
     if (isForeground) {
         CleanInvalidPendingStandby(pid);
         std::lock_guard<std::mutex> lock(pendingStandbyMutex_);
+        auto it = pendingStandbyMap_.find(pid);
+        size_t setSize = (it != pendingStandbyMap_.end()) ? it->second.size() : 0;
         AUDIO_INFO_LOG("pending standby pid=%{public}d streamId=%{public}u setSize=%{public}zu mapSize=%{public}zu",
-            pid, streamId, pendingStandbyMap_[pid].size(), pendingStandbyMap_.size());
+            pid, streamId, setSize, pendingStandbyMap_.size());
         pendingStandbyMap_[pid].insert(streamId);
         return SUCCESS;
     }
