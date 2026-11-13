@@ -528,6 +528,18 @@ std::shared_ptr<AudioPipeManager> AudioCoreService::GetPipeManager() const
     return pipeManager_;
 }
 
+int32_t AudioCoreService::GetRealStreamInfoByDevice(const std::shared_ptr<AudioDeviceDescriptor> &device,
+    int32_t uid, AudioStreamInfo &streamInfo, bool &hasStream)
+{
+    auto connectedDevice = audioConnectedDevice_.GetConnectedDeviceByType(device->networkId_, device->deviceType_);
+    connectedDevice = connectedDevice != nullptr ? connectedDevice :
+        AudioZoneService::GetInstance().GetDeviceDescriptor(device->deviceType_, device->networkId_);
+    CHECK_AND_RETURN_RET_LOG(connectedDevice != nullptr, ERR_INVALID_PARAM, "The specified device does not exist");
+    CHECK_AND_RETURN_RET_LOG(pipeManager_ != nullptr, ERR_OPERATION_FAILED, "Pipe manager is null");
+    hasStream = pipeManager_->GetRealStreamInfoByDevice(connectedDevice, uid, streamInfo);
+    return SUCCESS;
+}
+
 void AudioCoreService::DumpPipeManager(std::string &dumpString)
 {
     if (pipeManager_ != nullptr) {
@@ -1302,6 +1314,7 @@ void AudioCoreService::UpdateRecordStreamInfo(std::shared_ptr<AudioStreamDescrip
             streamDesc->appInfo_.appTokenId));
         const auto &info = streamDesc->streamInfo_;
         CHECK_AND_RETURN(info.encoding == ENCODING_PCM);
+        CHECK_AND_RETURN_LOG(RecordIsForcedNormal(streamDesc) == false, "Forced normal");
         if (IsStreamSupportMmap(streamDesc)) {
             streamDesc->audioFlag_ = AUDIO_INPUT_FLAG_FAST;
         }
@@ -2280,6 +2293,14 @@ int32_t AudioCoreService::SkipDeviceTypes(bool skipped, const std::vector<Device
 void AudioCoreService::OnDeviceInfoUpdated(AudioDeviceDescriptor &desc, const DeviceInfoUpdateCommand command)
 {
     audioDeviceStatus_.OnDeviceInfoUpdated(desc, command);
+    if (interruptService_ != nullptr && command == ENABLE_UPDATE && desc.isEnable_ &&
+        desc.deviceType_ == DEVICE_TYPE_BLUETOOTH_A2DP) {
+        auto interruptService = interruptService_;
+        auto task = [interruptService]() {
+            interruptService->NotifyBtDeviceAvailable();
+        };
+        audioPolicyServerHandler_->PostTask(task, "NotifyBtDeviceAvailable");
+    }
 }
 
 void AudioCoreService::OnDeviceStateChange(const std::string &networkId, DeviceRole role, bool isAvailable)

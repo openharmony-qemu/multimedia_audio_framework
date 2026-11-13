@@ -496,6 +496,9 @@ public:
     int32_t GetHardwareOutputSamplingRate(const std::shared_ptr<AudioDeviceDescriptor> &desc,
         int32_t &ret) override;
 
+    int32_t GetRealStreamInfoByDevice(const std::shared_ptr<AudioDeviceDescriptor> &device, int32_t uid,
+        AudioStreamInfo &streamInfo, bool &hasStream) override;
+
     int32_t GetAudioCapturerMicrophoneDescriptors(int32_t sessionId,
         std::vector<sptr<MicrophoneDescriptor>> &micDescs) override;
 
@@ -1017,6 +1020,7 @@ private:
     AudioStreamType GetCurrentStreamInFocus(int32_t zoneId = 0);
     int32_t UpdateAudioSceneAfterActivateInterrupt(int32_t zoneId, const AudioInterrupt &audioInterrupt,
         bool isUpdatedAudioStrategy);
+    std::shared_ptr<AudioDeviceDescriptor> GetMediaOutputDeviceWithoutFollowCall();
     int32_t UpdateAudioSceneAfterDeactivateInterrupt(int32_t zoneId, const AudioInterrupt &audioInterrupt,
         bool isRemoveFocusHis = false);
     int32_t UpdateAudioSceneAfterActivateSession(const int32_t zoneId, const int32_t callerPid,
