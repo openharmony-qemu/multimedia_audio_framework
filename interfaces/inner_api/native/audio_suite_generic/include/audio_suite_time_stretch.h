@@ -78,11 +78,18 @@ public:
     virtual float GetPitch() const = 0;
 
     /**
-     * @brief Get algorithmic delay frames
-     * @return Returns the number of frames the algorithm buffers before first output.
-     *         Returns 0 if the processor is not initialized.
+     * @brief Get the minimum work buffer size (algorithmic startup frames)
+     * @return Returns the minimum number of frames required for the algorithm to produce
+     *         its first output. Returns 0 if the processor is not initialized.
      */
-    virtual int32_t GetDelayFrames() const = 0;
+    virtual int32_t GetMinWorkBufferSize() const = 0;
+
+    /**
+     * @brief Get the number of unprocessed input frames still pending in the algorithm
+     * @return Returns the number of input frames that have been written to the algorithm
+     *         but not yet consumed. Returns 0 if the processor is not initialized.
+     */
+    virtual int32_t GetUnprocessedDataSizes() const = 0;
 
     /**
      * @brief Process audio data (single input, single output)

@@ -67,6 +67,7 @@ int32_t TimeStretchSetPitch(TimeStretchHandle handle, float pitch);
 int32_t TimeStretchWriteFloat(TimeStretchHandle handle, const float *data, int32_t numFrames);
 int32_t TimeStretchReadFloat(TimeStretchHandle handle, float *data, int32_t maxFrames);
 int32_t TimeStretchSamplesAvailable(TimeStretchHandle handle);
+int32_t TimeStretchInputPending(TimeStretchHandle handle);
 float TimeStretchGetSpeed(TimeStretchHandle handle);
 float TimeStretchGetPitch(TimeStretchHandle handle);
 int32_t TimeStretchReset(TimeStretchHandle handle);
