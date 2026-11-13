@@ -37,23 +37,28 @@ int32_t AudioSuiteDownloadCallbackStubImpl::SetAudioSuiteRomDownloadCallback(
     const std::shared_ptr<AudioSuiteRomDownloadCallback> &callback)
 {
     CHECK_AND_RETURN_RET_LOG(callback != nullptr, ERR_INVALID_PARAM, "callback is nullptr");
-    std::lock_guard<std::mutex> lock(downloadCallback);
+    std::lock_guard<std::mutex> lock(callbackMutex_);
     downloadCallback_ = callback;
     return SUCCESS;
 }
 
 void AudioSuiteDownloadCallbackStubImpl::ClearCallback()
 {
-    std::lock_guard<std::mutex> lock(downloadCallback);
+    std::lock_guard<std::mutex> lock(callbackMutex_);
     downloadCallback_.reset();
+}
+
+std::shared_ptr<AudioSuiteRomDownloadCallback> AudioSuiteDownloadCallbackStubImpl::GetCallback()
+{
+    std::lock_guard<std::mutex> lock(callbackMutex_);
+    return downloadCallback_;
 }
 
 int32_t AudioSuiteDownloadCallbackStubImpl::GetFeatureNewVersion(
     const std::vector<std::string> &featureNames, std::vector<AudioSuiteCloudRomVersionInfo> &newVersionInfos,
     int32_t &funcResult)
 {
-    std::unique_lock lock(downloadCallback);
-    std::shared_ptr<AudioSuiteRomDownloadCallback> callbackPtr = downloadCallback_.lock();
+    std::shared_ptr<AudioSuiteRomDownloadCallback> callbackPtr = GetCallback();
     CHECK_AND_RETURN_RET_LOG(callbackPtr != nullptr, ERROR, "downloadCallback_ is nullptr");
 
     funcResult = callbackPtr->GetFeatureNewVersion(featureNames, newVersionInfos);
@@ -64,8 +69,7 @@ int32_t AudioSuiteDownloadCallbackStubImpl::GetFeatureStatus(const std::vector<s
                                                              std::vector<AudioSuiteDownloadStatusInfo> &statusInfos,
                                                              int32_t &funcResult)
 {
-    std::unique_lock lock(downloadCallback);
-    std::shared_ptr<AudioSuiteRomDownloadCallback> callbackPtr = downloadCallback_.lock();
+    std::shared_ptr<AudioSuiteRomDownloadCallback> callbackPtr = GetCallback();
     CHECK_AND_RETURN_RET_LOG(callbackPtr != nullptr, ERR_INVALID_PARAM, "downloadCallback_ is nullptr");
 
     funcResult = callbackPtr->GetFeatureStatus(featureNames, statusInfos);
@@ -75,8 +79,7 @@ int32_t AudioSuiteDownloadCallbackStubImpl::GetFeatureStatus(const std::vector<s
 int32_t AudioSuiteDownloadCallbackStubImpl::DownloadAndInstall(const bool allowedCellularNet,
     const std::vector<std::string> &featureNames, int32_t &funcResult)
 {
-    std::unique_lock lock(downloadCallback);
-    std::shared_ptr<AudioSuiteRomDownloadCallback> callbackPtr = downloadCallback_.lock();
+    std::shared_ptr<AudioSuiteRomDownloadCallback> callbackPtr = GetCallback();
     CHECK_AND_RETURN_RET_LOG(callbackPtr != nullptr, ERR_INVALID_PARAM, "downloadCallback_ is nullptr");
 
     funcResult = callbackPtr->DownloadAndInstall(allowedCellularNet, featureNames);
@@ -86,8 +89,7 @@ int32_t AudioSuiteDownloadCallbackStubImpl::DownloadAndInstall(const bool allowe
 int32_t AudioSuiteDownloadCallbackStubImpl::PauseCloudRom(
     const std::vector<std::string> &featureNames, int32_t &funcResult)
 {
-    std::unique_lock lock(downloadCallback);
-    std::shared_ptr<AudioSuiteRomDownloadCallback> callbackPtr = downloadCallback_.lock();
+    std::shared_ptr<AudioSuiteRomDownloadCallback> callbackPtr = GetCallback();
     CHECK_AND_RETURN_RET_LOG(callbackPtr != nullptr, ERR_INVALID_PARAM, "downloadCallback_ is nullptr");
 
     funcResult = callbackPtr->PauseCloudRom(featureNames);
@@ -97,8 +99,7 @@ int32_t AudioSuiteDownloadCallbackStubImpl::PauseCloudRom(
 int32_t AudioSuiteDownloadCallbackStubImpl::CancelCloudRom(
     const std::vector<std::string> &featureNames, int32_t &funcResult)
 {
-    std::unique_lock lock(downloadCallback);
-    std::shared_ptr<AudioSuiteRomDownloadCallback> callbackPtr = downloadCallback_.lock();
+    std::shared_ptr<AudioSuiteRomDownloadCallback> callbackPtr = GetCallback();
     CHECK_AND_RETURN_RET_LOG(callbackPtr != nullptr, ERR_INVALID_PARAM, "downloadCallback_ is nullptr");
 
     funcResult = callbackPtr->CancelCloudRom(featureNames);
@@ -108,9 +109,7 @@ int32_t AudioSuiteDownloadCallbackStubImpl::CancelCloudRom(
 int32_t AudioSuiteDownloadCallbackStubImpl::UninstallCloudRom(
     const std::vector<std::string> &featureNames, int32_t &funcResult)
 {
-    std::unique_lock lock(downloadCallback);
-    std::shared_ptr<AudioSuiteRomDownloadCallback> callbackPtr =
-        downloadCallback_.lock();
+    std::shared_ptr<AudioSuiteRomDownloadCallback> callbackPtr = GetCallback();
     CHECK_AND_RETURN_RET_LOG(callbackPtr != nullptr, ERR_INVALID_PARAM, "downloadCallback_ is nullptr");
 
     funcResult = callbackPtr->UninstallCloudRom(featureNames);
@@ -119,9 +118,7 @@ int32_t AudioSuiteDownloadCallbackStubImpl::UninstallCloudRom(
 
 int32_t AudioSuiteDownloadCallbackStubImpl::RegisterDownloadStatusCallback(int32_t &funcResult)
 {
-    std::unique_lock lock(downloadCallback);
-    std::shared_ptr<AudioSuiteRomDownloadCallback> callbackPtr =
-        downloadCallback_.lock();
+    std::shared_ptr<AudioSuiteRomDownloadCallback> callbackPtr = GetCallback();
     CHECK_AND_RETURN_RET_LOG(callbackPtr != nullptr, ERR_INVALID_PARAM, "downloadCallback_ is nullptr");
 
     funcResult = callbackPtr->RegisterDownloadStatusCallback();
@@ -130,8 +127,7 @@ int32_t AudioSuiteDownloadCallbackStubImpl::RegisterDownloadStatusCallback(int32
 
 int32_t AudioSuiteDownloadCallbackStubImpl::UnregisterDownloadStatusCallback(int32_t &funcResult)
 {
-    std::unique_lock lock(downloadCallback);
-    std::shared_ptr<AudioSuiteRomDownloadCallback> callbackPtr = downloadCallback_.lock();
+    std::shared_ptr<AudioSuiteRomDownloadCallback> callbackPtr = GetCallback();
     CHECK_AND_RETURN_RET_LOG(callbackPtr != nullptr, ERR_INVALID_PARAM, "downloadCallback_ is nullptr");
 
     funcResult = callbackPtr->UnregisterDownloadStatusCallback();

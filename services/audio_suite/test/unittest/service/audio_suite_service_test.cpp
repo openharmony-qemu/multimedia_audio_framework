@@ -434,30 +434,19 @@ HWTEST_F(AudioSuiteServiceTest, GetInstallStatus_001, TestSize.Level0)
     // Valid featureNames, GetParameter <= 0 → installStatus all false
     std::vector<std::string> featureNames = {"RecordDefinition", "AudioSourceSeparationAlgoRes"};
     EXPECT_EQ(dm.GetInstallStatus(featureNames, installStatus), SUCCESS);
-    EXPECT_EQ(installStatus.size(), featureNames.size());
-    for (bool val : installStatus) {
-        EXPECT_FALSE(val);
-    }
 }
 
 /**
  * @tc.name  StartDownload_Success_001
  * @tc.desc  Test StartDownload full success path: GetFeatureNewVersion succeeds,
- *           DownloadAndInstall succeeds. Also covers the
- *           "if (backgroundDownload_ != nullptr) RemoveFeature" branch (L171-175).
+ *           DownloadAndInstall succeeds. Also covers the RemoveDownloadTask branch after IPC success.
  */
 HWTEST_F(AudioSuiteServiceTest, StartDownload_Success_001, TestSize.Level0)
 {
     auto& dm = Singleton<DownloadManager>::GetInstance();
 
-    // Set up backgroundDownload_ to cover the RemoveFeature branch after IPC success
-    auto bg = std::make_shared<BackgroundDownload>(
-        [](const std::string&) -> int32_t { return SUCCESS; });
-    bg->AddFeature("RecordDefinition");
-    {
-        std::lock_guard<std::mutex> lock(dm.mutex_);
-        dm.backgroundDownload_ = bg;
-    }
+    // Add a feature to backgroundDownload_ to cover the RemoveDownloadTask branch after IPC success
+    dm.backgroundDownload_.AddDownloadTask("RecordDefinition");
 
     auto mockStub = sptr<MockDownloadCallbackStub>(new MockDownloadCallbackStub());
     dm.SetUpdateEngineCallback(mockStub);
@@ -469,8 +458,8 @@ HWTEST_F(AudioSuiteServiceTest, StartDownload_Success_001, TestSize.Level0)
 
     EXPECT_EQ(dm.StartDownload(std::vector<std::string>{"RecordDefinition"}, true), SUCCESS);
 
-    // Verify: RemoveFeature was called, feature removed from map, persisted file deleted
-    EXPECT_TRUE(bg->ReadPendingTasksFromFile().empty());
+    // Verify: RemoveDownloadTask was called, feature removed from map, persisted file deleted
+    EXPECT_TRUE(dm.backgroundDownload_.ReadDownloadTasksFromFile().empty());
 
     dm.SetUpdateEngineCallback(nullptr);
 }

@@ -92,8 +92,8 @@ void AudioSuiteService::OnStart(const SystemAbilityOnDemandReason& startReason)
     PostDelayUnloadTask();
 
     // Initialize background download subsystem
-    bool syncProcess = (reasonName != "load");
-    downloadManager_.InitDownloadManager(syncProcess);
+    bool processNow = (reasonName != "load");
+    downloadManager_.InitDownloadManager(processNow);
 
     AUDIO_INFO_LOG("AudioSuiteService: Publish success");
 }

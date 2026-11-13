@@ -19,13 +19,10 @@
 #include <string>
 #include <memory>
 #include <mutex>
-#include <atomic>
 #include <functional>
 #include <cstdint>
 #include <unordered_map>
 #include <vector>
-#include <chrono>
-#include <thread>
 #include "common_event_manager.h"
 #include "common_event_subscriber.h"
 
@@ -40,20 +37,22 @@ struct DownloadConditionConfig {
     bool requireScreenLocked = true;
 };
 
+struct DownloadTask {
+    int32_t retryCount = 0;
+    bool downloading = false;
+};
+
 class BackgroundDownload {
 public:
-    explicit BackgroundDownload(std::function<int32_t(const std::string&)> downloadFunction);
+    BackgroundDownload() = default;
     ~BackgroundDownload();
 
-    int32_t Init();
-    static bool AreConditionsMet(const std::string& featureName);
-    int32_t AddFeature(const std::string& featureName);
-    int32_t RemoveFeature(const std::string& featureName);
-    void RestorePendingFeatures(const std::string& featureList);
-    void RestoreFromFile(std::shared_ptr<BackgroundDownload> selfPtr = nullptr,
-        bool syncProcess = true);
-    void PersistOnExit();
-    static void ClearPersistedData();
+    void SetDownloadCallback(std::function<int32_t(const std::string&)> downloadFunction);
+    void AddDownloadTask(const std::string& featureName);
+    void RemoveDownloadTask(const std::string& featureName);
+    void LoadDownloadTasks(bool processNow = true);
+    void SaveDownloadTasks();
+    bool IsDownloadConditionMet(const std::string& featureName);
 
 private:
     class EventSubscriber : public EventFwk::CommonEventSubscriber {
@@ -65,25 +64,38 @@ private:
         BackgroundDownload& monitor_;
     };
 
-    static const DownloadConditionConfig& GetFeatureConfig(const std::string& featureName);
-    static bool IsWifiConnected();
-    static bool IsCharging();
-    static bool IsBatteryLevelMet();
-    static bool IsScreenLocked();
-    void ProcessPendingDownloads();
-    void Release();
-    void UpdateDownloadStatusPara(const std::string& featureList);
-    void PersistPendingQueueLocked();
+    // task processing
+    void ProcessDownloadTasks();
+    std::vector<std::pair<std::string, int32_t>> CollectReadyTasks(
+        std::function<int32_t(const std::string&)>& outCallback);
+    void ExecuteTaskDownloads(const std::vector<std::pair<std::string, int32_t>>& tasks,
+        const std::function<int32_t(const std::string&)>& callback);
+
+    // event subscription
+    void SubscribeDownloadConditionEvent();
+    void UnsubscribeDownloadConditionEvent();
+
+    // persistence
+    void SaveTasks();
+    void ParseTasks(const std::string& taskList);
+    std::string SerializeTasks();
+    void ClearDownloadRestoreMark();
     std::string BuildXmlContent(const std::string& value);
-    std::string ReadPendingTasksFromFile();
-    void WritePendingTasksFile(const std::string& featureList);
-    static void DeletePendingTasksFile();
+    std::string ReadDownloadTasksFromFile();
+    void UpdateDownloadRestoreMark();
+    bool WriteDownloadTasksToFile(const std::string& taskList);
+
+    // condition check
+    DownloadConditionConfig GetDownloadConditionConfig(const std::string& featureName);
+    bool IsWifiConnected();
+    bool IsCharging();
+    bool IsBatteryLevelMet();
+    bool IsScreenLocked();
 
     std::mutex mutex_;
-    std::unordered_map<std::string, int32_t> processDownloadMap_;
+    std::unordered_map<std::string, DownloadTask> downloadTaskMap_;
     std::shared_ptr<EventSubscriber> subscriber_ = nullptr;
     std::function<int32_t(const std::string&)> downloadCallback_ = nullptr;
-    std::atomic<bool> stopped_{false};
 };
 
 } // namespace AudioSuite

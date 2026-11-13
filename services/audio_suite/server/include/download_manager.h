@@ -61,13 +61,12 @@ public:
     int32_t OnDownloadStatusChanged(const std::vector<AudioSuiteDownloadStatusInfo>& status);
 
     int32_t HasDownloadingTask();
-    void InitDownloadManager(bool syncProcess);
+    void InitDownloadManager(bool processNow);
     void DeInitDownloadManager();
 
 private:
-    bool WaitForCallbackRegistration();
+    sptr<IAudioSuiteDownloadCallback> AcquireDownloadProxy();
     bool ValidateFeatureNames(const std::vector<std::string>& featureNames);
-    int32_t QueuePendingFeatures(const std::vector<std::string>& pendingFeatures);
     int32_t SearchAndDownload(const std::vector<std::string>& featureNames);
     bool IsFeatureReady(const std::string& featureName);
     int32_t StartBackgroundDownloadTask(const std::string& featureName);
@@ -90,20 +89,19 @@ private:
         void OnRemoteDied(const wptr<IRemoteObject> &remote);
     };
 
-    std::mutex mutex_;
-    // for download status notice
+    // for download status notice: protects statusCallbacks_, deathRecipients_, registerStatusCallback_
     std::mutex statusCallbacksMutex_;
     std::unordered_map<int32_t, sptr<IAudioSuiteStatusCallback>> statusCallbacks_;
     std::unordered_map<int32_t, sptr<AudioSuiteClientDeathRecipient>> deathRecipients_;
     bool registerStatusCallback_ = false;
 
-    // for background download;
-    std::shared_ptr<BackgroundDownload> backgroundDownload_ = nullptr;
+    // for background download (value member, owns its own internal mutex)
+    BackgroundDownload backgroundDownload_;
 
-    // for download Interface
-    std::mutex downloadInterfaceMutex_;
-    sptr<IAudioSuiteDownloadCallback> downloadCallback_ = nullptr;
-    std::atomic<bool> isDownloadCallbackRegistered_ = false;
+    // for download proxy (IPC agent to the closed-source download service)
+    std::mutex downloadProxyMutex_;
+    sptr<IAudioSuiteDownloadCallback> downloadProxy_ = nullptr;
+    std::atomic<bool> isDownloadProxyRegistered_ = false;
     std::condition_variable callbackRegisteredCond_;
     sptr<AudioServerDeathRecipient> audioServerdeathRecipient_ = nullptr;
 

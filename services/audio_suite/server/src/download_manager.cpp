@@ -47,9 +47,6 @@ static constexpr int32_t CLOUD_ROM_INSTALLING = 30;
 static constexpr int32_t CLOUD_ROM_WAIT_REBOOT_THEN_INSTALL = 31;
 static constexpr int32_t CLOUD_ROM_WAIT_UPGRADE_THEN_INSTALL = 32;
 
-static const std::string DOWNLOAD_STATUS_PARA_KEY = "persist.multimedia.audiosuite.download";
-static const std::string DOWNLOAD_STATUS_PARA_KEY_WIFI = "persist.multimedia.audiosuite.download.wifi";
-
 const std::unordered_set<std::string> DownloadManager::ALLOWED_FEATURE_NAMES_ = {
     "AudioSourceSeparationAlgoRes",
     "RecordDefinition",
@@ -97,24 +94,23 @@ static int32_t ConvertToApiState(int32_t state)
 
 DownloadManager::DownloadManager()
 {
+    backgroundDownload_.SetDownloadCallback(
+        std::bind(&DownloadManager::StartBackgroundDownloadTask, this, std::placeholders::_1));
     AUDIO_INFO_LOG("DownloadManager constructor");
 }
 
 DownloadManager::~DownloadManager()
 {
-    std::unique_lock<std::mutex> lock(mutex_);
     AUDIO_INFO_LOG("DownloadManager destructor");
-    if (backgroundDownload_ != nullptr) {
-        backgroundDownload_ = nullptr;
-    }
-
     {
         std::unique_lock<std::mutex> statusCallbacksLock(statusCallbacksMutex_);
         statusCallbacks_.clear();
+        deathRecipients_.clear();
+        registerStatusCallback_ = false;
     }
-    std::unique_lock<std::mutex> downloadLock(downloadInterfaceMutex_);
-    downloadCallback_ = nullptr;
-    isDownloadCallbackRegistered_ = false;
+    std::unique_lock<std::mutex> downloadProxyLock(downloadProxyMutex_);
+    downloadProxy_ = nullptr;
+    isDownloadProxyRegistered_ = false;
 }
 
 bool DownloadManager::ValidateFeatureNames(const std::vector<std::string>& featureNames)
@@ -143,7 +139,6 @@ bool DownloadManager::ValidateFeatureNames(const std::vector<std::string>& featu
 int32_t DownloadManager::GetInstallStatus(
     const std::vector<std::string>& featureNames, std::vector<bool>& installStatus)
 {
-    std::lock_guard<std::mutex> lock(mutex_);
     AUDIO_INFO_LOG("GetInstallStatus: featureNames size=%{public}zu", featureNames.size());
 
     CHECK_AND_RETURN_RET_LOG(ValidateFeatureNames(featureNames), ERR_INVALID_PARAM,
@@ -169,29 +164,23 @@ int32_t DownloadManager::GetInstallStatus(
 
 int32_t DownloadManager::StartDownload(const std::vector<std::string>& featureNames, bool allowedCellularNet)
 {
-    std::lock_guard<std::mutex> lock(mutex_);
     AUDIO_INFO_LOG("StartDownload: featureNames size=%{public}zu", featureNames.size());
 
     CHECK_AND_RETURN_RET_LOG(ValidateFeatureNames(featureNames), ERR_INVALID_PARAM,
         "StartDownload featureNames validation failed");
-    CHECK_AND_RETURN_RET_LOG(WaitForCallbackRegistration(), ERR_CALLBACK_NOT_REGISTERED, "download callback not reg");
 
-    {
-        std::unique_lock<std::mutex> downloadLock(downloadInterfaceMutex_);
-        CHECK_AND_RETURN_RET_LOG(
-            downloadCallback_ != nullptr, ERR_CALLBACK_NOT_REGISTERED, "download callback is null");
+    sptr<IAudioSuiteDownloadCallback> proxy = AcquireDownloadProxy();
+    CHECK_AND_RETURN_RET_LOG(proxy != nullptr, ERR_CALLBACK_NOT_REGISTERED, "download proxy not reg");
 
-        int32_t funcResult = SUCCESS;
-        AUDIO_INFO_LOG("DownloadAndInstall: featureNames size=%{public}zu", featureNames.size());
-        int32_t ret = downloadCallback_->DownloadAndInstall(allowedCellularNet, featureNames, funcResult);
-        CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, ret, "DownloadAndInstall IPC failed, ret=%{public}d", ret);
-        CHECK_AND_RETURN_RET_LOG(
-            funcResult == SUCCESS, funcResult, "DownloadAndInstall failed, funcResult=%{public}d", funcResult);
-    }
-    if (backgroundDownload_ != nullptr) {
-        for (const auto &featureName : featureNames) {
-            backgroundDownload_->RemoveFeature(featureName);
-        }
+    int32_t funcResult = SUCCESS;
+    AUDIO_INFO_LOG("DownloadAndInstall: featureNames size=%{public}zu", featureNames.size());
+    int32_t ret = proxy->DownloadAndInstall(allowedCellularNet, featureNames, funcResult);
+    CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, ret, "DownloadAndInstall IPC failed, ret=%{public}d", ret);
+    CHECK_AND_RETURN_RET_LOG(
+        funcResult == SUCCESS, funcResult, "DownloadAndInstall failed, funcResult=%{public}d", funcResult);
+
+    for (const auto &featureName : featureNames) {
+        backgroundDownload_.RemoveDownloadTask(featureName);
     }
     AUDIO_INFO_LOG("StartDownload success");
     return SUCCESS;
@@ -199,18 +188,16 @@ int32_t DownloadManager::StartDownload(const std::vector<std::string>& featureNa
 
 int32_t DownloadManager::PauseDownload(const std::vector<std::string>& featureNames)
 {
-    std::lock_guard<std::mutex> lock(mutex_);
     AUDIO_INFO_LOG("PauseDownload: featureNames size=%{public}zu", featureNames.size());
 
     CHECK_AND_RETURN_RET_LOG(ValidateFeatureNames(featureNames), ERR_INVALID_PARAM,
         "PauseDownload featureNames validation failed");
-    CHECK_AND_RETURN_RET_LOG(WaitForCallbackRegistration(), ERR_CALLBACK_NOT_REGISTERED, "download callback not reg");
 
-    std::unique_lock<std::mutex> downloadLock(downloadInterfaceMutex_);
-    CHECK_AND_RETURN_RET_LOG(downloadCallback_ != nullptr, ERR_CALLBACK_NOT_REGISTERED, "download callback is null");
+    sptr<IAudioSuiteDownloadCallback> proxy = AcquireDownloadProxy();
+    CHECK_AND_RETURN_RET_LOG(proxy != nullptr, ERR_CALLBACK_NOT_REGISTERED, "download proxy not reg");
 
     int32_t funcResult = SUCCESS;
-    int32_t ret = downloadCallback_->PauseCloudRom(featureNames, funcResult);
+    int32_t ret = proxy->PauseCloudRom(featureNames, funcResult);
     CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, ret, "PauseCloudRom IPC failed, ret=%{public}d", ret);
     CHECK_AND_RETURN_RET_LOG(funcResult == SUCCESS, funcResult,
         "PauseCloudRom failed, funcResult=%{public}d", funcResult);
@@ -220,41 +207,35 @@ int32_t DownloadManager::PauseDownload(const std::vector<std::string>& featureNa
 
 int32_t DownloadManager::CancelDownload(const std::vector<std::string>& featureNames)
 {
-    std::lock_guard<std::mutex> lock(mutex_);
     AUDIO_INFO_LOG("CancelDownload: featureNames size=%{public}zu", featureNames.size());
 
     CHECK_AND_RETURN_RET_LOG(ValidateFeatureNames(featureNames), ERR_INVALID_PARAM,
         "CancelDownload featureNames validation failed");
-    CHECK_AND_RETURN_RET_LOG(WaitForCallbackRegistration(), ERR_CALLBACK_NOT_REGISTERED, "download callback not reg");
 
-    {
-        std::unique_lock<std::mutex> downloadLock(downloadInterfaceMutex_);
-        CHECK_AND_RETURN_RET_LOG(
-            downloadCallback_ != nullptr, ERR_CALLBACK_NOT_REGISTERED, "donwload callback is null");
+    sptr<IAudioSuiteDownloadCallback> proxy = AcquireDownloadProxy();
+    CHECK_AND_RETURN_RET_LOG(proxy != nullptr, ERR_CALLBACK_NOT_REGISTERED, "download proxy not reg");
 
-        int32_t funcResult = SUCCESS;
-        int32_t ret = downloadCallback_->CancelCloudRom(featureNames, funcResult);
-        CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, ret, "CancelCloudRom IPC failed, ret=%{public}d", ret);
-        CHECK_AND_RETURN_RET_LOG(
-            funcResult == SUCCESS, funcResult, "CancelCloudRom failed, funcResult=%{public}d", funcResult);
-        AUDIO_INFO_LOG("CancelDownload success");
-    }
+    int32_t funcResult = SUCCESS;
+    int32_t ret = proxy->CancelCloudRom(featureNames, funcResult);
+    CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, ret, "CancelCloudRom IPC failed, ret=%{public}d", ret);
+    CHECK_AND_RETURN_RET_LOG(
+        funcResult == SUCCESS, funcResult, "CancelCloudRom failed, funcResult=%{public}d", funcResult);
+    AUDIO_INFO_LOG("CancelDownload success");
 
-    if (backgroundDownload_ != nullptr) {
-        for (const auto& featureName : featureNames) {
-            backgroundDownload_->RemoveFeature(featureName);
-        }
+    for (const auto& featureName : featureNames) {
+        backgroundDownload_.RemoveDownloadTask(featureName);
     }
     return SUCCESS;
 }
 
 int32_t DownloadManager::StartBackgroundDownload(const std::vector<std::string>& featureNames)
 {
-    std::lock_guard<std::mutex> lock(mutex_);
     AUDIO_INFO_LOG("StartBackgroundDownload: featureNames size=%{public}zu", featureNames.size());
     CHECK_AND_RETURN_RET_LOG(ValidateFeatureNames(featureNames), ERR_INVALID_PARAM,
         "StartBackgroundDownload featureNames validation failed");
-    CHECK_AND_RETURN_RET_LOG(WaitForCallbackRegistration(), ERR_CALLBACK_NOT_REGISTERED, "download callback not reg");
+
+    sptr<IAudioSuiteDownloadCallback> proxy = AcquireDownloadProxy();
+    CHECK_AND_RETURN_RET_LOG(proxy != nullptr, ERR_CALLBACK_NOT_REGISTERED, "download proxy not reg");
 
     std::vector<std::string> readyFeatures;
     std::vector<std::string> pendingFeatures;
@@ -262,19 +243,15 @@ int32_t DownloadManager::StartBackgroundDownload(const std::vector<std::string>&
         if (IsFeatureReady(featureName)) {
             continue;
         }
-        if (BackgroundDownload::AreConditionsMet(featureName)) {
+        if (backgroundDownload_.IsDownloadConditionMet(featureName)) {
             readyFeatures.push_back(featureName);
-            if (backgroundDownload_ != nullptr) {
-                backgroundDownload_->RemoveFeature(featureName);
-            }
         } else {
             pendingFeatures.push_back(featureName);
         }
     }
 
-    if (!pendingFeatures.empty()) {
-        CHECK_AND_RETURN_RET_LOG(QueuePendingFeatures(pendingFeatures) == SUCCESS, ERROR,
-            "QueuePendingFeatures failed");
+    for (const auto& featureName : pendingFeatures) {
+        backgroundDownload_.AddDownloadTask(featureName);
     }
 
     if (readyFeatures.empty()) {
@@ -283,38 +260,23 @@ int32_t DownloadManager::StartBackgroundDownload(const std::vector<std::string>&
     }
 
     AUDIO_INFO_LOG("Download conditions met, start download, count=%{public}zu", readyFeatures.size());
-    return SearchAndDownload(readyFeatures);
-}
-
-int32_t DownloadManager::QueuePendingFeatures(const std::vector<std::string>& pendingFeatures)
-{
-    if (backgroundDownload_ == nullptr) {
-        AUDIO_INFO_LOG("BackgroundDownload start init backgroundDownload.");
-        auto boundFunc = std::bind(&DownloadManager::StartBackgroundDownloadTask, this, std::placeholders::_1);
-        backgroundDownload_ = std::make_shared<BackgroundDownload>(boundFunc);
-        int32_t bgInitRet = backgroundDownload_->Init();
-        if (bgInitRet != 0) {
-            backgroundDownload_ = nullptr;
-            AUDIO_ERR_LOG("backgroundDownload_ init failed, ret=%{public}d", bgInitRet);
-            return ERROR;
+    int32_t ret = SearchAndDownload(readyFeatures);
+    if (ret == SUCCESS) {
+        for (const auto& featureName : readyFeatures) {
+            backgroundDownload_.RemoveDownloadTask(featureName);
         }
     }
-    for (const auto& featureName : pendingFeatures) {
-        CHECK_AND_RETURN_RET_LOG(backgroundDownload_->AddFeature(featureName) == SUCCESS, ERROR,
-            "Download conditions not met, adding to queue task failed");
-    }
-    AUDIO_INFO_LOG("BackgroundDownload conditions not met, adding to queue task, count=%{public}zu",
-        pendingFeatures.size());
-    return SUCCESS;
+    return ret;
 }
 
 int32_t DownloadManager::SearchAndDownload(const std::vector<std::string>& featureNames)
 {
+    sptr<IAudioSuiteDownloadCallback> proxy = AcquireDownloadProxy();
+    CHECK_AND_RETURN_RET_LOG(proxy != nullptr, ERR_CALLBACK_NOT_REGISTERED, "download proxy not reg");
+
     int32_t funcResult = SUCCESS;
     std::vector<AudioSuiteCloudRomVersionInfo> newVersionInfos;
-    std::unique_lock<std::mutex> downloadLock(downloadInterfaceMutex_);
-    CHECK_AND_RETURN_RET_LOG(downloadCallback_ != nullptr, ERR_CALLBACK_NOT_REGISTERED, "download callback is null");
-    int32_t ret = downloadCallback_->GetFeatureNewVersion(featureNames, newVersionInfos, funcResult);
+    int32_t ret = proxy->GetFeatureNewVersion(featureNames, newVersionInfos, funcResult);
     CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, ret, "GetFeatureNewVersion IPC failed, ret=%{public}d", ret);
     CHECK_AND_RETURN_RET_LOG(funcResult == SUCCESS, funcResult,
         "GetFeatureNewVersion failed, funcResult=%{public}d", funcResult);
@@ -323,7 +285,7 @@ int32_t DownloadManager::SearchAndDownload(const std::vector<std::string>& featu
             "GetFeatureNewVersion failed, errorCode=%{public}d", info.errorCode);
     }
 
-    ret = downloadCallback_->DownloadAndInstall(false, featureNames, funcResult);
+    ret = proxy->DownloadAndInstall(false, featureNames, funcResult);
     CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, ret, "DownloadAndInstall IPC failed, ret=%{public}d", ret);
     CHECK_AND_RETURN_RET_LOG(funcResult == SUCCESS, funcResult,
         "DownloadAndInstall failed, funcResult=%{public}d", funcResult);
@@ -334,18 +296,16 @@ int32_t DownloadManager::SearchAndDownload(const std::vector<std::string>& featu
 int32_t DownloadManager::GetDownloadStatus(
     const std::vector<std::string>& featureNames, std::vector<AudioSuiteDownloadStatusInfo>& status)
 {
-    std::lock_guard<std::mutex> lock(mutex_);
     AUDIO_INFO_LOG("GetDownloadStatus: featureNames size=%{public}zu", featureNames.size());
 
     CHECK_AND_RETURN_RET_LOG(ValidateFeatureNames(featureNames), ERR_INVALID_PARAM,
         "GetDownloadStatus featureNames validation failed");
-    CHECK_AND_RETURN_RET_LOG(WaitForCallbackRegistration(), ERR_CALLBACK_NOT_REGISTERED, "download callback not reg");
 
-    std::unique_lock<std::mutex> downloadLock(downloadInterfaceMutex_);
-    CHECK_AND_RETURN_RET_LOG(downloadCallback_ != nullptr, ERR_CALLBACK_NOT_REGISTERED, "download callback is null");
+    sptr<IAudioSuiteDownloadCallback> proxy = AcquireDownloadProxy();
+    CHECK_AND_RETURN_RET_LOG(proxy != nullptr, ERR_CALLBACK_NOT_REGISTERED, "download proxy not reg");
 
     int32_t funcResult = SUCCESS;
-    int32_t ret = downloadCallback_->GetFeatureStatus(featureNames, status, funcResult);
+    int32_t ret = proxy->GetFeatureStatus(featureNames, status, funcResult);
     CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, ret, "GetFeatureStatus IPC failed, ret=%{public}d", ret);
     CHECK_AND_RETURN_RET_LOG(funcResult == SUCCESS, funcResult,
         "GetFeatureStatus failed, funcResult=%{public}d", funcResult);
@@ -363,7 +323,7 @@ int32_t DownloadManager::GetDownloadStatus(
     CHECK_AND_RETURN_RET_LOG(!needSizeFeatures.empty(), SUCCESS,
         "GetDownloadStatus success, status count=%{public}zu", status.size());
     std::vector<AudioSuiteCloudRomVersionInfo> newVersionInfos;
-    ret = downloadCallback_->GetFeatureNewVersion(needSizeFeatures, newVersionInfos, funcResult);
+    ret = proxy->GetFeatureNewVersion(needSizeFeatures, newVersionInfos, funcResult);
     CHECK_AND_RETURN_RET_LOG(ret == SUCCESS && funcResult == SUCCESS, SUCCESS,
         "Failed to search for versions, ret=%{public}d, funcResult=%{public}d", ret, funcResult);
 
@@ -385,18 +345,16 @@ int32_t DownloadManager::GetDownloadStatus(
 int32_t DownloadManager::GetFeatureStatus(
     const std::vector<std::string>& featureNames, std::vector<AudioSuiteDownloadStatusInfo>& status)
 {
-    std::lock_guard<std::mutex> lock(mutex_);
     AUDIO_INFO_LOG("GetFeatureStatus: featureNames size=%{public}zu", featureNames.size());
 
     CHECK_AND_RETURN_RET_LOG(ValidateFeatureNames(featureNames), ERR_INVALID_PARAM,
         "GetFeatureStatus featureNames validation failed");
-    CHECK_AND_RETURN_RET_LOG(WaitForCallbackRegistration(), ERR_CALLBACK_NOT_REGISTERED, "donwload callback not reg");
 
-    std::unique_lock<std::mutex> downloadLock(downloadInterfaceMutex_);
-    CHECK_AND_RETURN_RET_LOG(downloadCallback_ != nullptr, ERR_CALLBACK_NOT_REGISTERED, "donwload callback is null");
+    sptr<IAudioSuiteDownloadCallback> proxy = AcquireDownloadProxy();
+    CHECK_AND_RETURN_RET_LOG(proxy != nullptr, ERR_CALLBACK_NOT_REGISTERED, "download proxy not reg");
 
     int32_t funcResult = SUCCESS;
-    int32_t ret = downloadCallback_->GetFeatureStatus(featureNames, status, funcResult);
+    int32_t ret = proxy->GetFeatureStatus(featureNames, status, funcResult);
     CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, ret, "GetFeatureStatus IPC failed, ret=%{public}d", ret);
     CHECK_AND_RETURN_RET_LOG(funcResult == SUCCESS, funcResult,
         "GetFeatureStatus failed, funcResult=%{public}d", funcResult);
@@ -414,20 +372,17 @@ int32_t DownloadManager::GetFeatureStatus(
 int32_t DownloadManager::GetFeatureNewVersion(
     const std::vector<std::string>& featureNames, std::vector<AudioSuiteCloudRomVersionInfo>& versionInfos)
 {
-    std::lock_guard<std::mutex> lock(mutex_);
     AUDIO_INFO_LOG("GetFeatureNewVersion: featureNames size=%{public}zu", featureNames.size());
 
     CHECK_AND_RETURN_RET_LOG(ValidateFeatureNames(featureNames), ERR_INVALID_PARAM,
         "GetFeatureNewVersion featureNames validation failed");
-    CHECK_AND_RETURN_RET_LOG(WaitForCallbackRegistration(), ERR_CALLBACK_NOT_REGISTERED,
-        "GetFeatureNewVersion callback not reg");
 
-    std::unique_lock<std::mutex> downloadLock(downloadInterfaceMutex_);
-    CHECK_AND_RETURN_RET_LOG(downloadCallback_ != nullptr, ERR_CALLBACK_NOT_REGISTERED,
-        "GetFeatureNewVersion callback is null");
+    sptr<IAudioSuiteDownloadCallback> proxy = AcquireDownloadProxy();
+    CHECK_AND_RETURN_RET_LOG(proxy != nullptr, ERR_CALLBACK_NOT_REGISTERED,
+        "GetFeatureNewVersion proxy not reg");
 
     int32_t funcResult = SUCCESS;
-    int32_t ret = downloadCallback_->GetFeatureNewVersion(featureNames, versionInfos, funcResult);
+    int32_t ret = proxy->GetFeatureNewVersion(featureNames, versionInfos, funcResult);
     CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, ret, "GetFeatureNewVersion IPC failed, ret=%{public}d", ret);
     CHECK_AND_RETURN_RET_LOG(funcResult == SUCCESS, funcResult,
         "GetFeatureNewVersion failed, funcResult=%{public}d", funcResult);
@@ -441,18 +396,16 @@ int32_t DownloadManager::GetFeatureNewVersion(
 
 int32_t DownloadManager::UninstallCloudRom(const std::vector<std::string>& featureNames)
 {
-    std::lock_guard<std::mutex> lock(mutex_);
     AUDIO_INFO_LOG("UninstallCloudRom: featureNames size=%{public}zu", featureNames.size());
 
     CHECK_AND_RETURN_RET_LOG(ValidateFeatureNames(featureNames), ERR_INVALID_PARAM,
         "UninstallCloudRom featureNames validation failed");
-    CHECK_AND_RETURN_RET_LOG(WaitForCallbackRegistration(), ERR_CALLBACK_NOT_REGISTERED, "download callback not reg");
 
-    std::unique_lock<std::mutex> downloadLock(downloadInterfaceMutex_);
-    CHECK_AND_RETURN_RET_LOG(downloadCallback_ != nullptr, ERR_CALLBACK_NOT_REGISTERED, "download callback is null");
+    sptr<IAudioSuiteDownloadCallback> proxy = AcquireDownloadProxy();
+    CHECK_AND_RETURN_RET_LOG(proxy != nullptr, ERR_CALLBACK_NOT_REGISTERED, "download proxy not reg");
 
     int32_t funcResult = SUCCESS;
-    int32_t ret = downloadCallback_->UninstallCloudRom(featureNames, funcResult);
+    int32_t ret = proxy->UninstallCloudRom(featureNames, funcResult);
     CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, ret, "UninstallCloudRom IPC failed, ret=%{public}d", ret);
     CHECK_AND_RETURN_RET_LOG(funcResult == SUCCESS, funcResult,
         "UninstallCloudRom failed, funcResult=%{public}d", funcResult);
@@ -462,18 +415,18 @@ int32_t DownloadManager::UninstallCloudRom(const std::vector<std::string>& featu
 
 int32_t DownloadManager::RegisterDownloadStatusCallback(const int32_t callerPid, const sptr<IRemoteObject>& object)
 {
-    std::lock_guard<std::mutex> lock(mutex_);
     AUDIO_INFO_LOG("RegisterDownloadStatusCallback start");
-    CHECK_AND_RETURN_RET_LOG(WaitForCallbackRegistration(), ERR_CALLBACK_NOT_REGISTERED, "Download callback not reg.");
 
     sptr<IAudioSuiteStatusCallback> statusCallback = iface_cast<IAudioSuiteStatusCallback>(object);
     CHECK_AND_RETURN_RET_LOG(statusCallback != nullptr, ERR_INVALID_PARAM, "statusCallback is nullptr");
 
-    std::unique_lock<std::mutex> downloadLock(downloadInterfaceMutex_);
-    CHECK_AND_RETURN_RET_LOG(downloadCallback_ != nullptr, ERR_CALLBACK_NOT_REGISTERED, "downloadCallback_ is null.");
+    sptr<IAudioSuiteDownloadCallback> proxy = AcquireDownloadProxy();
+    CHECK_AND_RETURN_RET_LOG(proxy != nullptr, ERR_CALLBACK_NOT_REGISTERED, "download proxy not reg");
+
+    std::unique_lock<std::mutex> statusCallbacksLock(statusCallbacksMutex_);
     if (!registerStatusCallback_) {
         int32_t funcResult = 0;
-        int32_t ret = downloadCallback_->RegisterDownloadStatusCallback(funcResult);
+        int32_t ret = proxy->RegisterDownloadStatusCallback(funcResult);
         CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, ret, "RegisterDownloadStatusCallback IPC failed, ret=%{public}d", ret);
         CHECK_AND_RETURN_RET_LOG(funcResult == SUCCESS, funcResult,
                                  "RegisterDownloadStatusCallback failed, funcResult=%{public}d", funcResult);
@@ -488,44 +441,37 @@ int32_t DownloadManager::RegisterDownloadStatusCallback(const int32_t callerPid,
             AUDIO_INFO_LOG("RegisterDownloadStatusCallback AddDeathRecipient success");
         }
     }
-    {
-        std::unique_lock<std::mutex> statusCallbacksLock(statusCallbacksMutex_);
-        statusCallbacks_[callerPid] = statusCallback;
-        AUDIO_INFO_LOG("RegisterDownloadStatusCallback success, "
-            "statusCallbacks Size:%{public}zu", statusCallbacks_.size());
-    }
+    statusCallbacks_[callerPid] = statusCallback;
+    AUDIO_INFO_LOG("RegisterDownloadStatusCallback success, "
+        "statusCallbacks Size:%{public}zu", statusCallbacks_.size());
     return SUCCESS;
 }
 
 int32_t DownloadManager::UnregisterDownloadStatusCallback(int32_t callerPid)
 {
-    std::lock_guard<std::mutex> lock(mutex_);
     AUDIO_INFO_LOG("UnregisterDownloadStatusCallback start");
-    CHECK_AND_RETURN_RET_LOG(WaitForCallbackRegistration(), ERR_CALLBACK_NOT_REGISTERED, "Download callback not reg.");
 
+    sptr<IAudioSuiteDownloadCallback> proxy = AcquireDownloadProxy();
+    CHECK_AND_RETURN_RET_LOG(proxy != nullptr, ERR_CALLBACK_NOT_REGISTERED, "download proxy not reg");
+
+    std::unique_lock<std::mutex> statusCallbacksLock(statusCallbacksMutex_);
     if (deathRecipients_.find(callerPid) != deathRecipients_.end()) {
         deathRecipients_.erase(callerPid);
     }
-
-    std::unique_lock<std::mutex> downloadLock(downloadInterfaceMutex_);
-    CHECK_AND_RETURN_RET_LOG(downloadCallback_ != nullptr, ERR_CALLBACK_NOT_REGISTERED, "downloadCallback_ is null.");
-
-    std::unique_lock<std::mutex> statusCallbacksLock(statusCallbacksMutex_);
     if (statusCallbacks_.find(callerPid) != statusCallbacks_.end()) {
         statusCallbacks_.erase(callerPid);
     }
 
     if (statusCallbacks_.empty()) {
         int32_t funcResult = 0;
-        int32_t ret = downloadCallback_->UnregisterDownloadStatusCallback(funcResult);
+        int32_t ret = proxy->UnregisterDownloadStatusCallback(funcResult);
         if (ret != 0 || funcResult != 0) {
             AUDIO_ERR_LOG("UnRegisterCloudRomDownloadCallback failed, ret=%{public}d, funcResult=%{public}d",
                 ret, funcResult);
             return ERROR;
         }
         registerStatusCallback_ = false;
-        AUDIO_INFO_LOG("UnRegisterCloudRomDownloadCallback success, "
-            "statusCallbacks Size:%{public}zu", statusCallbacks_.size());
+        AUDIO_INFO_LOG("UnRegisterCloudRomDownloadCallback success");
     }
 
     return SUCCESS;
@@ -533,16 +479,16 @@ int32_t DownloadManager::UnregisterDownloadStatusCallback(int32_t callerPid)
 
 int32_t DownloadManager::SetUpdateEngineCallback(const sptr<IRemoteObject> object)
 {
-    std::unique_lock<std::mutex> downloadLock(downloadInterfaceMutex_);
+    std::unique_lock<std::mutex> downloadProxyLock(downloadProxyMutex_);
 
-    // Remove old death recipient from old remote object before overwriting callback
-    if (audioServerdeathRecipient_ != nullptr && downloadCallback_ != nullptr) {
-        downloadCallback_->AsObject()->RemoveDeathRecipient(audioServerdeathRecipient_);
+    // Remove old death recipient from old remote object before overwriting proxy
+    if (audioServerdeathRecipient_ != nullptr && downloadProxy_ != nullptr) {
+        downloadProxy_->AsObject()->RemoveDeathRecipient(audioServerdeathRecipient_);
     }
     audioServerdeathRecipient_ = nullptr;
 
-    downloadCallback_ = iface_cast<IAudioSuiteDownloadCallback>(object);
-    isDownloadCallbackRegistered_ = downloadCallback_ != nullptr;
+    downloadProxy_ = iface_cast<IAudioSuiteDownloadCallback>(object);
+    isDownloadProxyRegistered_ = downloadProxy_ != nullptr;
 
     if (object != nullptr) {
         sptr<AudioServerDeathRecipient> audioServerdeathRecipient = new(std::nothrow) AudioServerDeathRecipient();
@@ -552,7 +498,7 @@ int32_t DownloadManager::SetUpdateEngineCallback(const sptr<IRemoteObject> objec
         }
     }
     callbackRegisteredCond_.notify_all();
-    AUDIO_INFO_LOG("SetUpdateEngineCallback: %{public}s", downloadCallback_ != nullptr ? "set" : "cleared");
+    AUDIO_INFO_LOG("SetUpdateEngineCallback: %{public}s", downloadProxy_ != nullptr ? "set" : "cleared");
     return SUCCESS;
 }
 
@@ -573,25 +519,22 @@ int32_t DownloadManager::OnDownloadStatusChanged(const std::vector<AudioSuiteDow
     return SUCCESS;
 }
 
-bool DownloadManager::WaitForCallbackRegistration()
+sptr<IAudioSuiteDownloadCallback> DownloadManager::AcquireDownloadProxy()
 {
+    std::unique_lock<std::mutex> downloadProxyLock(downloadProxyMutex_);
 #ifndef AUDIOSUITE_SA_UT
-    std::unique_lock<std::mutex> downloadLock(downloadInterfaceMutex_);
-    if (isDownloadCallbackRegistered_) {
-        return true;
-    }
-
-    AUDIO_INFO_LOG("Waiting for download callback registration.");
-    auto status = callbackRegisteredCond_.wait_for(
-        downloadLock, std::chrono::milliseconds(DOWNLOAD_REGISTER_TIMEOUT_MS),
-        [this] { return isDownloadCallbackRegistered_.load(); });
-    if (!status) {
-        AUDIO_ERR_LOG("WaitForCallbackRegistration timeout after %{public}d ms", DOWNLOAD_REGISTER_TIMEOUT_MS);
-        return false;
+    if (!isDownloadProxyRegistered_.load()) {
+        AUDIO_INFO_LOG("Waiting for download proxy registration.");
+        auto status = callbackRegisteredCond_.wait_for(
+            downloadProxyLock, std::chrono::milliseconds(DOWNLOAD_REGISTER_TIMEOUT_MS),
+            [this] { return isDownloadProxyRegistered_.load(); });
+        if (!status) {
+            AUDIO_ERR_LOG("AcquireDownloadProxy timeout after %{public}d ms", DOWNLOAD_REGISTER_TIMEOUT_MS);
+            return nullptr;
+        }
     }
 #endif
-    AUDIO_INFO_LOG("WaitForCallbackRegistration success");
-    return true;
+    return downloadProxy_;
 }
 
 int32_t DownloadManager::HasDownloadingTask()
@@ -619,48 +562,20 @@ void DownloadManager::AudioServerDeathRecipient::OnRemoteDied(const wptr<IRemote
     AUDIO_INFO_LOG("AudioServerDeathRecipient::OnRemoteDied.");
 }
 
-void DownloadManager::InitDownloadManager(bool syncProcess)
+void DownloadManager::InitDownloadManager(bool processNow)
 {
-    int32_t paraFull = 0;
-    int32_t paraWifi = 0;
-    bool retFull = GetSysPara(DOWNLOAD_STATUS_PARA_KEY.c_str(), paraFull);
-    bool retWifi = GetSysPara(DOWNLOAD_STATUS_PARA_KEY_WIFI.c_str(), paraWifi);
-    if (!retFull || !retWifi) {
-        AUDIO_ERR_LOG("GetSysPara API call failed, cleaning persisted data.");
-        BackgroundDownload::ClearPersistedData();
-        return;
-    }
-    AUDIO_INFO_LOG(
-        "InitDownloadManager: syspara full=%{public}d, wifi=%{public}d, retFull=%{public}d, retWifi=%{public}d",
-        paraFull, paraWifi, retFull, retWifi);
-    CHECK_AND_RETURN_LOG(paraFull == 1 || paraWifi == 1,
-                         "No pending background download tasks (syspara=0), skip init.");
-
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
-        if (backgroundDownload_ == nullptr) {
-            auto boundFunc = std::bind(&DownloadManager::StartBackgroundDownloadTask, this, std::placeholders::_1);
-            backgroundDownload_ = std::make_shared<BackgroundDownload>(boundFunc);
-            if (backgroundDownload_->Init() != 0) {
-                AUDIO_ERR_LOG("BackgroundDownload init failed during restore");
-                backgroundDownload_ = nullptr;
-                BackgroundDownload::ClearPersistedData();
-                return;
-            }
-        }
-        backgroundDownload_->RestoreFromFile(backgroundDownload_, syncProcess);
-    }
-    AUDIO_INFO_LOG("background download tasks RestoreFromFile done, syncProcess=%{public}d", syncProcess);
+    backgroundDownload_.LoadDownloadTasks(processNow);
+    AUDIO_INFO_LOG("InitDownloadManager done, processNow=%{public}d", processNow);
 }
 
 bool DownloadManager::IsFeatureReady(const std::string& featureName)
 {
-    std::unique_lock<std::mutex> downloadLock(downloadInterfaceMutex_);
-    CHECK_AND_RETURN_RET_LOG(downloadCallback_ != nullptr, false, "downloadCallback_ is null");
+    sptr<IAudioSuiteDownloadCallback> proxy = AcquireDownloadProxy();
+    CHECK_AND_RETURN_RET_LOG(proxy != nullptr, false, "download proxy not reg");
 
     std::vector<AudioSuiteDownloadStatusInfo> status;
     int32_t funcResult = SUCCESS;
-    int32_t ret = downloadCallback_->GetFeatureStatus(std::vector<std::string>{featureName}, status, funcResult);
+    int32_t ret = proxy->GetFeatureStatus(std::vector<std::string>{featureName}, status, funcResult);
     if (ret == SUCCESS && funcResult == SUCCESS && !status.empty() && status.at(0).errorCode == 0) {
         if (status.at(0).state == FEATURE_INSTALL_SUCCESS || IsCloudRomInProgress(status.at(0).state)) {
             AUDIO_INFO_LOG(
@@ -675,12 +590,13 @@ int32_t DownloadManager::StartBackgroundDownloadTask(const std::string& featureN
 {
     CHECK_AND_RETURN_RET_LOG(ValidateFeatureNames(std::vector<std::string>{featureName}), ERR_INVALID_PARAM,
         "StartBackgroundDownloadTask: featureName %{public}s validation failed", featureName.c_str());
-    std::unique_lock<std::mutex> downloadLock(downloadInterfaceMutex_);
-    CHECK_AND_RETURN_RET_LOG(downloadCallback_ != nullptr, ERR_CALLBACK_NOT_REGISTERED, "download callback is null");
+
+    sptr<IAudioSuiteDownloadCallback> proxy = AcquireDownloadProxy();
+    CHECK_AND_RETURN_RET_LOG(proxy != nullptr, ERR_CALLBACK_NOT_REGISTERED, "download proxy not reg");
 
     std::vector<AudioSuiteDownloadStatusInfo> status;
     int32_t funcResult = SUCCESS;
-    int32_t ret = downloadCallback_->GetFeatureStatus(std::vector<std::string>{featureName}, status, funcResult);
+    int32_t ret = proxy->GetFeatureStatus(std::vector<std::string>{featureName}, status, funcResult);
     CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, ret, "GetFeatureStatus IPC failed for %{public}s, ret=%{public}d",
         featureName.c_str(), ret);
     CHECK_AND_RETURN_RET_LOG(funcResult == SUCCESS, funcResult,
@@ -699,7 +615,7 @@ int32_t DownloadManager::StartBackgroundDownloadTask(const std::string& featureN
     // Version check completed previously — skip version query, download directly.
     if (status.at(0).state == CLOUD_ROM_CHECK_VERSION_SUCCESS) {
         AUDIO_INFO_LOG("Feature %{public}s state=%{public}d, skip search.", featureName.c_str(), status.at(0).state);
-        ret = downloadCallback_->DownloadAndInstall(false, std::vector<std::string>{featureName}, funcResult);
+        ret = proxy->DownloadAndInstall(false, std::vector<std::string>{featureName}, funcResult);
         CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, ret, "DownloadAndInstall failed, ret=%{public}d", ret);
         CHECK_AND_RETURN_RET_LOG(funcResult == SUCCESS, funcResult,
             "DownloadAndInstall failed, funcResult=%{public}d", funcResult);
@@ -708,9 +624,9 @@ int32_t DownloadManager::StartBackgroundDownloadTask(const std::string& featureN
     // Feature not ready — query cloud version and download.
     AUDIO_INFO_LOG("Feature %{public}s state=%{public}d, proceed with full download flow",
         featureName.c_str(), status.at(0).state);
-    
+
     std::vector<AudioSuiteCloudRomVersionInfo> newVersionInfo;
-    ret = downloadCallback_->GetFeatureNewVersion(std::vector<std::string>{featureName}, newVersionInfo, funcResult);
+    ret = proxy->GetFeatureNewVersion(std::vector<std::string>{featureName}, newVersionInfo, funcResult);
     CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, ret, "GetFeatureNewVersion failed, ret=%{public}d", ret);
     CHECK_AND_RETURN_RET_LOG(funcResult == SUCCESS, funcResult,
         "GetFeatureNewVersion failed, funcResult=%{public}d", funcResult);
@@ -723,7 +639,7 @@ int32_t DownloadManager::StartBackgroundDownloadTask(const std::string& featureN
                              newVersionInfo.at(0).featureName.c_str());
 
     AUDIO_INFO_LOG("StartBackgroundDownloadTask: featureName=%{public}s", featureName.c_str());
-    ret = downloadCallback_->DownloadAndInstall(false, std::vector<std::string>{featureName}, funcResult);
+    ret = proxy->DownloadAndInstall(false, std::vector<std::string>{featureName}, funcResult);
     CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, ret, "DownloadAndInstall failed, ret=%{public}d", ret);
     CHECK_AND_RETURN_RET_LOG(funcResult == SUCCESS, funcResult,
         "DownloadAndInstall failed, funcResult=%{public}d", funcResult);
@@ -732,10 +648,7 @@ int32_t DownloadManager::StartBackgroundDownloadTask(const std::string& featureN
 
 void DownloadManager::DeInitDownloadManager()
 {
-    std::lock_guard<std::mutex> lock(mutex_);
-    if (backgroundDownload_ != nullptr) {
-        backgroundDownload_->PersistOnExit();
-    }
+    backgroundDownload_.SaveDownloadTasks();
 }
 
 } // namespace AudioSuite
