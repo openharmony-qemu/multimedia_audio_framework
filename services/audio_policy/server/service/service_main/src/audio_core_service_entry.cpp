@@ -57,7 +57,8 @@ int32_t AudioCoreService::EventEntry::GetPreferredOutputDeviceExtByFilter(const 
     if (isInSplitCastMode) {
         devices = {split.device};
     } else {
-        devices = coreService_->GetPreferredOutputDeviceDescInner(filter.rendererInfo, LOCAL_NETWORK_ID, filter.uid);
+        AudioRendererInfo rendererInfo = filter.rendererInfo;
+        devices = coreService_->GetPreferredOutputDeviceDescInner(rendererInfo, LOCAL_NETWORK_ID, filter.uid);
     }
     return SUCCESS;
 }
