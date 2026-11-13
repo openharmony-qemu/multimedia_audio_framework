@@ -16,7 +16,6 @@
 #include <iostream>
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include "audio_info.h"
 #include "audio_policy_server.h"
 #include "audio_policy_service.h"
@@ -35,56 +34,24 @@
 #include "audio_limiter_manager.h"
 #include "dfx_msg_manager.h"
 #include "hpae_manager.h"
-#include "audio_info.h"
 #include "bluetooth_host.h"
 #include <fuzzer/FuzzedDataProvider.h>
-#include "securec.h"
 namespace OHOS {
 namespace AudioStandard {
 using namespace std;
 
-static const uint8_t* RAW_DATA = nullptr;
-static size_t g_dataSize = 0;
-static size_t g_pos;
 const size_t THRESHOLD = 10;
-static int32_t NUM_2 = 2;
+constexpr size_t MAX_MAC_ADDRESS_LENGTH = 17;
 std::shared_ptr<AudioActiveDevice> audioActiveDevice;
-typedef void (*TestFuncs)();
 
-template<class T>
-T GetData()
-{
-    T object {};
-    size_t objectSize = sizeof(object);
-    if (RAW_DATA == nullptr || objectSize > g_dataSize - g_pos) {
-        return object;
-    }
-    errno_t ret = memcpy_s(&object, objectSize, RAW_DATA + g_pos, objectSize);
-    if (ret != EOK) {
-        return {};
-    }
-    g_pos += objectSize;
-    return object;
-}
-
-template<class T>
-uint32_t GetArrLength(T& arr)
-{
-    if (arr == nullptr) {
-        AUDIO_INFO_LOG("%{public}s: The array length is equal to 0", __func__);
-        return 0;
-    }
-    return sizeof(arr) / sizeof(arr[0]);
-}
-
-vector<DeviceRole> DeviceRoleVec = {
+const DeviceRole DeviceRoleVec[] = {
     DEVICE_ROLE_NONE,
     INPUT_DEVICE,
     OUTPUT_DEVICE,
     DEVICE_ROLE_MAX,
 };
 
-vector<DeviceType> DeviceTypeVec = {
+const DeviceType DeviceTypeVec[] = {
     DEVICE_TYPE_NONE,
     DEVICE_TYPE_INVALID,
     DEVICE_TYPE_EARPIECE,
@@ -114,7 +81,7 @@ vector<DeviceType> DeviceTypeVec = {
     DEVICE_TYPE_MAX,
 };
 
-const vector<SourceType> g_testSourceTypes = {
+const SourceType g_testSourceTypes[] = {
     SOURCE_TYPE_INVALID,
     SOURCE_TYPE_MIC,
     SOURCE_TYPE_VOICE_RECOGNITION,
@@ -135,16 +102,6 @@ const vector<SourceType> g_testSourceTypes = {
     SOURCE_TYPE_MAX,
 };
 
-vector<AudioDeviceUsage> AudioDeviceUsageVec = {
-    MEDIA_OUTPUT_DEVICES,
-    MEDIA_INPUT_DEVICES,
-    ALL_MEDIA_DEVICES,
-    CALL_OUTPUT_DEVICES,
-    CALL_INPUT_DEVICES,
-    ALL_CALL_DEVICES,
-    D_ALL_DEVICES,
-};
-
 void OnStop()
 {
     Bluetooth::BluetoothHost::GetDefaultHost().Close();
@@ -153,22 +110,23 @@ void OnStop()
 void GetActiveA2dpDeviceStreamInfoFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioStreamInfo streamInfoA2dp;
-    std::string macAddress = GetData<std::string>();
+    std::string macAddress = fdp.ConsumeRandomLengthString(MAX_MAC_ADDRESS_LENGTH);
     audioActiveDevice->GetActiveA2dpDeviceStreamInfo(macAddress, streamInfoA2dp);
     AudioStreamInfo streamInfoA2dpIn;
     audioActiveDevice->GetActiveA2dpInDeviceStreamInfo(streamInfoA2dpIn);
-    OnStop();
 }
 
 void GetMaxAmplitudeFuzzTest(FuzzedDataProvider& fdp)
 {
-    int32_t deviceId = AudioRouterSelectStrategy::GetInstance().Get1stCurrentInputDevice().deviceId_;
-    AudioInterrupt audioInterrupt;
+    int32_t deviceId = fdp.ConsumeBool()
+        ? AudioRouterSelectStrategy::GetInstance().Get1stCurrentInputDevice().deviceId_
+        : fdp.ConsumeIntegral<int32_t>();
+    AudioInterrupt audioInterrupt {};
     audioActiveDevice->GetMaxAmplitude(deviceId, audioInterrupt);
-    OnStop();
 }
 
 constexpr int32_t TEST_DEVICE_ID = 1001;
+constexpr int32_t TEST_INPUT_DEVICE_ID = 1002;
 static void PutCurrentOutputDevice(AudioDeviceDescriptor &desc)
 {
     if (desc.deviceId_ < 1) {
@@ -178,63 +136,54 @@ static void PutCurrentOutputDevice(AudioDeviceDescriptor &desc)
     if (!dev) {
         dev = make_shared<AudioDeviceDescriptor>(desc);
         AudioDeviceManager::GetAudioDeviceManager().AddConnectedDevices(dev);
+    } else {
+        dev->deviceType_ = desc.deviceType_;
+        dev->deviceRole_ = desc.deviceRole_;
     }
     AudioRouterSelectStrategy::GetInstance().UpdateCurrentOutputDevice(SYSTEM_UID, {dev});
 }
 
 void IsDirectSupportedDeviceFuzzTest(FuzzedDataProvider& fdp)
 {
-    uint32_t deviceTypeCount = GetData<uint32_t>() % DeviceTypeVec.size();
-    DeviceType deviceType = DeviceTypeVec[deviceTypeCount];
-    uint32_t roleCount = GetData<uint32_t>() % DeviceRoleVec.size();
-    DeviceRole role = DeviceRoleVec[roleCount];
+    DeviceType deviceType = fdp.PickValueInArray(DeviceTypeVec);
+    DeviceRole role = fdp.PickValueInArray(DeviceRoleVec);
     AudioDeviceDescriptor audioDeviceDescriptor(deviceType, role);
     PutCurrentOutputDevice(audioDeviceDescriptor);
     audioActiveDevice->IsDirectSupportedDevice();
-    OnStop();
 }
 
 void IsDeviceActiveFuzzTest(FuzzedDataProvider& fdp)
 {
-    uint32_t deviceTypeCount = GetData<uint32_t>() % DeviceTypeVec.size();
-    DeviceType deviceType = DeviceTypeVec[deviceTypeCount];
-    uint32_t roleCount = GetData<uint32_t>() % DeviceRoleVec.size();
-    DeviceRole role = DeviceRoleVec[roleCount];
+    DeviceType deviceType = fdp.PickValueInArray(DeviceTypeVec);
+    DeviceRole role = fdp.PickValueInArray(DeviceRoleVec);
     AudioDeviceDescriptor audioDeviceDescriptor(deviceType, role);
     PutCurrentOutputDevice(audioDeviceDescriptor);
-    deviceTypeCount = GetData<uint32_t>() % DeviceTypeVec.size();
-    deviceType = DeviceTypeVec[deviceTypeCount];
+    deviceType = fdp.PickValueInArray(DeviceTypeVec);
     audioActiveDevice->IsDeviceActive(deviceType);
-    OnStop();
 }
 
-static AudioDeviceDescriptor& CurrentInputDevice(int32_t uid = SYSTEM_UID)
+static void PutCurrentInputDevice(DeviceType deviceType = DEVICE_TYPE_MIC, int32_t uid = SYSTEM_UID)
 {
-    auto desc = AudioRouterSelectStrategy::GetInstance().Get1stCurrentInputDevice(uid);
-    if (desc.deviceId_ < 1) {
-        desc.deviceId_ = TEST_DEVICE_ID;
-    }
-    auto dev = AudioDeviceManager::GetAudioDeviceManager().FindConnectedDeviceById(desc.deviceId_);
+    auto dev = AudioDeviceManager::GetAudioDeviceManager().FindConnectedDeviceById(TEST_INPUT_DEVICE_ID);
     if (!dev) {
-        dev = make_shared<AudioDeviceDescriptor>(desc);
+        dev = make_shared<AudioDeviceDescriptor>(DEVICE_TYPE_MIC, INPUT_DEVICE);
+        dev->deviceId_ = TEST_INPUT_DEVICE_ID;
         AudioDeviceManager::GetAudioDeviceManager().AddConnectedDevices(dev);
-        AudioRouterSelectStrategy::GetInstance().UpdateCurrentInputDevice(uid, {dev});
     }
-    return *dev;
+    dev->deviceType_ = deviceType;
+    AudioRouterSelectStrategy::GetInstance().UpdateCurrentInputDevice(uid, {dev});
 }
 
 void AudioActiveDeviceNotifyUserSelectionEventToBtFuzzTest(FuzzedDataProvider& fdp)
 {
     std::shared_ptr<AudioDeviceDescriptor> audioDeviceDescriptor = std::make_shared<AudioDeviceDescriptor>();
-    if (audioActiveDevice == nullptr || audioDeviceDescriptor == nullptr || DeviceTypeVec.size() == 0) {
+    if (audioActiveDevice == nullptr || audioDeviceDescriptor == nullptr) {
         return;
     }
-    audioDeviceDescriptor->deviceType_ = DeviceTypeVec[GetData<uint32_t>() % DeviceTypeVec.size()];
-    CurrentInputDevice().deviceType_ =
-        DeviceTypeVec[GetData<uint32_t>() % DeviceTypeVec.size()];
+    audioDeviceDescriptor->deviceType_ = fdp.PickValueInArray(DeviceTypeVec);
+    PutCurrentInputDevice(fdp.PickValueInArray(DeviceTypeVec));
     StreamUsage streamUsage = STREAM_USAGE_ALARM;
     audioActiveDevice->NotifyUserSelectionEventToBt(audioDeviceDescriptor, streamUsage);
-    OnStop();
 }
 
 void AudioActiveDeviceGetCurrentOutputDeviceCategoryFuzzTest(FuzzedDataProvider& fdp)
@@ -244,35 +193,29 @@ void AudioActiveDeviceGetCurrentOutputDeviceCategoryFuzzTest(FuzzedDataProvider&
     }
     audioActiveDevice->GetCurrentInputDeviceMacAddr();
     audioActiveDevice->GetCurrentOutputDeviceCategory();
-    OnStop();
 }
 
 void AudioActiveDeviceNotifyUserDisSelectionEventToBtFuzzTest(FuzzedDataProvider& fdp)
 {
     std::shared_ptr<AudioDeviceDescriptor> audioDeviceDescriptor = std::make_shared<AudioDeviceDescriptor>();
-    if (audioActiveDevice == nullptr || audioDeviceDescriptor == nullptr || DeviceTypeVec.size() == 0) {
+    if (audioActiveDevice == nullptr || audioDeviceDescriptor == nullptr) {
         return;
     }
-    audioDeviceDescriptor->deviceType_ = DeviceTypeVec[GetData<uint32_t>() % DeviceTypeVec.size()];
-    CurrentInputDevice().deviceType_ =
-        DeviceTypeVec[GetData<uint32_t>() % DeviceTypeVec.size()];
+    audioDeviceDescriptor->deviceType_ = fdp.PickValueInArray(DeviceTypeVec);
+    PutCurrentInputDevice(fdp.PickValueInArray(DeviceTypeVec));
     audioActiveDevice->NotifyUserDisSelectionEventToBt(audioDeviceDescriptor);
-    OnStop();
 }
 
 void AudioActiveDeviceNotifyUserSelectionEventForInputFuzzTest(FuzzedDataProvider& fdp)
 {
     std::shared_ptr<AudioDeviceDescriptor> audioDeviceDescriptor = std::make_shared<AudioDeviceDescriptor>();
-    if (audioActiveDevice == nullptr || audioDeviceDescriptor == nullptr || DeviceTypeVec.size() == 0
-        || g_testSourceTypes.size() == 0) {
+    if (audioActiveDevice == nullptr || audioDeviceDescriptor == nullptr) {
         return;
     }
-    audioDeviceDescriptor->deviceType_ = DeviceTypeVec[GetData<uint32_t>() % DeviceTypeVec.size()];
-    CurrentInputDevice().deviceType_ =
-        DeviceTypeVec[GetData<uint32_t>() % DeviceTypeVec.size()];
-    SourceType sourceType = g_testSourceTypes[GetData<uint32_t>() % g_testSourceTypes.size()];
+    audioDeviceDescriptor->deviceType_ = fdp.PickValueInArray(DeviceTypeVec);
+    PutCurrentInputDevice(fdp.PickValueInArray(DeviceTypeVec));
+    SourceType sourceType = fdp.PickValueInArray(g_testSourceTypes);
     audioActiveDevice->NotifyUserSelectionEventForInput(audioDeviceDescriptor, sourceType);
-    OnStop();
 }
 
 void AudioActiveDeviceIsDeviceInVectorFuzzTest(FuzzedDataProvider& fdp)
@@ -284,7 +227,6 @@ void AudioActiveDeviceIsDeviceInVectorFuzzTest(FuzzedDataProvider& fdp)
     std::vector<std::shared_ptr<AudioDeviceDescriptor>> descs;
     descs.push_back(desc);
     audioActiveDevice->IsDeviceInVector(desc, descs);
-    OnStop();
 }
 
 void AudioActiveDeviceReleaseActiveDeviceRouteFuzzTest(FuzzedDataProvider& fdp)
@@ -292,11 +234,10 @@ void AudioActiveDeviceReleaseActiveDeviceRouteFuzzTest(FuzzedDataProvider& fdp)
     if (audioActiveDevice == nullptr) {
         return;
     }
-    InternalDeviceType deviceType = GetData<InternalDeviceType>();
-    DeviceFlag deviceFlag = GetData<DeviceFlag>();
+    InternalDeviceType deviceType = static_cast<InternalDeviceType>(fdp.ConsumeIntegral<int32_t>());
+    DeviceFlag deviceFlag = static_cast<DeviceFlag>(fdp.ConsumeIntegral<int32_t>());
     std::string networkI = "testnetworkI";
     audioActiveDevice->ReleaseActiveDeviceRoute(deviceType, deviceFlag, networkI);
-    OnStop();
 }
 
 void AudioActiveDeviceUpdateVolumeTypeDeviceMapFuzzTest(FuzzedDataProvider& fdp)
@@ -308,9 +249,8 @@ void AudioActiveDeviceUpdateVolumeTypeDeviceMapFuzzTest(FuzzedDataProvider& fdp)
     std::shared_ptr<AudioDeviceDescriptor> descriptor = std::make_shared<AudioDeviceDescriptor>();
     desc->newDeviceDescs_.clear();
     desc->newDeviceDescs_.push_back(descriptor);
-    desc->rendererInfo_.streamUsage = GetData<StreamUsage>();
+    desc->rendererInfo_.streamUsage = static_cast<StreamUsage>(fdp.ConsumeIntegral<int32_t>());
     audioActiveDevice->UpdateVolumeTypeDeviceMap(desc);
-    OnStop();
 }
 
 void AudioActiveDeviceUpdateStreamUsageDeviceMapFuzzTest(FuzzedDataProvider& fdp)
@@ -322,9 +262,8 @@ void AudioActiveDeviceUpdateStreamUsageDeviceMapFuzzTest(FuzzedDataProvider& fdp
     std::shared_ptr<AudioDeviceDescriptor> descriptor = std::make_shared<AudioDeviceDescriptor>();
     desc->newDeviceDescs_.clear();
     desc->newDeviceDescs_.push_back(descriptor);
-    desc->rendererInfo_.streamUsage = GetData<StreamUsage>();
+    desc->rendererInfo_.streamUsage = static_cast<StreamUsage>(fdp.ConsumeIntegral<int32_t>());
     audioActiveDevice->UpdateStreamUsageDeviceMap(desc);
-    OnStop();
 }
 
 void AudioActiveDeviceIsDeviceInActiveOutputDevicesFuzzTest(FuzzedDataProvider& fdp)
@@ -332,13 +271,12 @@ void AudioActiveDeviceIsDeviceInActiveOutputDevicesFuzzTest(FuzzedDataProvider& 
     if (audioActiveDevice == nullptr) {
         return;
     }
-    DeviceType type = GetData<DeviceType>();
-    bool isRemote = GetData<bool>();
+    DeviceType type = static_cast<DeviceType>(fdp.ConsumeIntegral<int32_t>());
+    bool isRemote = fdp.ConsumeBool();
     audioActiveDevice->IsDeviceInActiveOutputDevices(type, isRemote);
 
     std::shared_ptr<AudioDeviceDescriptor> desc = std::make_shared<AudioDeviceDescriptor>();
     audioActiveDevice->IsDeviceInActiveOutputDevices(desc);
-    OnStop();
 }
 
 void AudioActiveDeviceIsAvailableFrontDeviceInVectorFuzzTest(FuzzedDataProvider& fdp)
@@ -350,7 +288,6 @@ void AudioActiveDeviceIsAvailableFrontDeviceInVectorFuzzTest(FuzzedDataProvider&
     std::shared_ptr<AudioDeviceDescriptor> desc = std::make_shared<AudioDeviceDescriptor>();
     descs.push_back(desc);
     audioActiveDevice->IsAvailableFrontDeviceInVector(descs);
-    OnStop();
 }
 
 void AudioActiveDeviceGetDeviceForVolumeFuzzTest(FuzzedDataProvider& fdp)
@@ -358,20 +295,19 @@ void AudioActiveDeviceGetDeviceForVolumeFuzzTest(FuzzedDataProvider& fdp)
     if (audioActiveDevice == nullptr) {
         return;
     }
-    AudioVolumeType volumeType = GetData<AudioVolumeType>();
+    AudioVolumeType volumeType = static_cast<AudioVolumeType>(fdp.ConsumeIntegral<int32_t>());
     std::shared_ptr<AudioDeviceDescriptor> desc = std::make_shared<AudioDeviceDescriptor>();
     audioActiveDevice->audioConnectedDevice_.connectedDevices_.push_back(desc);
     audioActiveDevice->GetDeviceForVolume(volumeType);
 
-    StreamUsage usage = GetData<StreamUsage>();
+    StreamUsage usage = static_cast<StreamUsage>(fdp.ConsumeIntegral<int32_t>());
     audioActiveDevice->streamUsageDeviceMap_.insert({usage,
         audioActiveDevice->audioConnectedDevice_.connectedDevices_});
     audioActiveDevice->GetDeviceForVolume(usage);
     audioActiveDevice->GetDeviceForVolume();
 
-    int32_t appUid = GetData<int32_t>();
+    int32_t appUid = fdp.ConsumeIntegral<int32_t>();
     audioActiveDevice->GetDeviceForVolume(appUid);
-    OnStop();
 }
 
 void AudioActiveDeviceGetActiveDeviceForVolumeFuzzTest(FuzzedDataProvider& fdp)
@@ -379,9 +315,8 @@ void AudioActiveDeviceGetActiveDeviceForVolumeFuzzTest(FuzzedDataProvider& fdp)
     if (audioActiveDevice == nullptr) {
         return;
     }
-    int32_t appUid = GetData<int32_t>();
+    int32_t appUid = fdp.ConsumeIntegral<int32_t>();
     audioActiveDevice->GetActiveDeviceForVolume(appUid);
-    OnStop();
 }
 
 void AudioActiveDeviceGetRealUidFuzzTest(FuzzedDataProvider& fdp)
@@ -390,9 +325,8 @@ void AudioActiveDeviceGetRealUidFuzzTest(FuzzedDataProvider& fdp)
         return;
     }
     std::shared_ptr<AudioStreamDescriptor> streamDesc = std::make_shared<AudioStreamDescriptor>();
-    streamDesc->callerUid_ = GetData<int32_t>();
+    streamDesc->callerUid_ = fdp.ConsumeIntegral<int32_t>();
     audioActiveDevice->GetRealUid(streamDesc);
-    OnStop();
 }
 
 void AudioActiveDeviceGetActiveOutputDevicesFuzzTest(FuzzedDataProvider& fdp)
@@ -403,7 +337,6 @@ void AudioActiveDeviceGetActiveOutputDevicesFuzzTest(FuzzedDataProvider& fdp)
     std::shared_ptr<AudioDeviceDescriptor> desc = std::make_shared<AudioDeviceDescriptor>();
     audioActiveDevice->activeOutputDevices_.push_back(desc);
     audioActiveDevice->GetActiveOutputDevices();
-    OnStop();
 }
 
 void AudioDeviceDescriptorSetClientInfoFuzzTest(FuzzedDataProvider& fdp)
@@ -412,87 +345,77 @@ void AudioDeviceDescriptorSetClientInfoFuzzTest(FuzzedDataProvider& fdp)
     AudioDeviceDescriptor::ClientInfo clientInfo;
     deviceDescriptor.GetDeviceCategory();
     deviceDescriptor.SetClientInfo(clientInfo);
-    OnStop();
 }
 
 void AudioDeviceDescriptorGetKeyFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioDeviceDescriptor deviceDescriptor;
     deviceDescriptor.GetKey();
-    OnStop();
 }
 
 void AudioDeviceDescriptorFixApiCompatibilityFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioDeviceDescriptor deviceDescriptor;
-    int apiVersion = GetData<int>();
-    DeviceRole deviceRole = GetData<DeviceRole>();
-    DeviceType deviceType = GetData<DeviceType>();
-    int32_t deviceId = GetData<int32_t>();
+    int apiVersion = fdp.ConsumeIntegral<int>();
+    DeviceRole deviceRole = static_cast<DeviceRole>(fdp.ConsumeIntegral<int32_t>());
+    DeviceType deviceType = static_cast<DeviceType>(fdp.ConsumeIntegral<int32_t>());
+    int32_t deviceId = fdp.ConsumeIntegral<int32_t>();
     DeviceStreamInfo streamInfo;
     std::list<DeviceStreamInfo> streamInfos;
     streamInfos.push_back(streamInfo);
     deviceDescriptor.FixApiCompatibility(apiVersion, deviceRole, deviceType, deviceId, streamInfos);
-    OnStop();
 }
-
 
 void Test(FuzzedDataProvider& fdp)
 {
     auto func = fdp.PickValueInArray({
-    GetActiveA2dpDeviceStreamInfoFuzzTest,
-    GetMaxAmplitudeFuzzTest,
-    IsDirectSupportedDeviceFuzzTest,
-    IsDeviceActiveFuzzTest,
-    AudioActiveDeviceGetCurrentOutputDeviceCategoryFuzzTest,
-    AudioActiveDeviceNotifyUserSelectionEventToBtFuzzTest,
-    AudioActiveDeviceNotifyUserDisSelectionEventToBtFuzzTest,
-    AudioActiveDeviceNotifyUserSelectionEventForInputFuzzTest,
-    AudioActiveDeviceIsDeviceInVectorFuzzTest,
-    AudioActiveDeviceReleaseActiveDeviceRouteFuzzTest,
-    AudioActiveDeviceUpdateVolumeTypeDeviceMapFuzzTest,
-    AudioActiveDeviceUpdateStreamUsageDeviceMapFuzzTest,
-    AudioActiveDeviceIsDeviceInActiveOutputDevicesFuzzTest,
-    AudioActiveDeviceIsAvailableFrontDeviceInVectorFuzzTest,
-    AudioActiveDeviceGetDeviceForVolumeFuzzTest,
-    AudioActiveDeviceGetActiveDeviceForVolumeFuzzTest,
-    AudioActiveDeviceGetRealUidFuzzTest,
-    AudioActiveDeviceGetActiveOutputDevicesFuzzTest,
-    AudioDeviceDescriptorSetClientInfoFuzzTest,
-    AudioDeviceDescriptorFixApiCompatibilityFuzzTest,
-    AudioDeviceDescriptorGetKeyFuzzTest,
+        GetActiveA2dpDeviceStreamInfoFuzzTest,
+        GetMaxAmplitudeFuzzTest,
+        IsDirectSupportedDeviceFuzzTest,
+        IsDeviceActiveFuzzTest,
+        AudioActiveDeviceGetCurrentOutputDeviceCategoryFuzzTest,
+        AudioActiveDeviceNotifyUserSelectionEventToBtFuzzTest,
+        AudioActiveDeviceNotifyUserDisSelectionEventToBtFuzzTest,
+        AudioActiveDeviceNotifyUserSelectionEventForInputFuzzTest,
+        AudioActiveDeviceIsDeviceInVectorFuzzTest,
+        AudioActiveDeviceReleaseActiveDeviceRouteFuzzTest,
+        AudioActiveDeviceUpdateVolumeTypeDeviceMapFuzzTest,
+        AudioActiveDeviceUpdateStreamUsageDeviceMapFuzzTest,
+        AudioActiveDeviceIsDeviceInActiveOutputDevicesFuzzTest,
+        AudioActiveDeviceIsAvailableFrontDeviceInVectorFuzzTest,
+        AudioActiveDeviceGetDeviceForVolumeFuzzTest,
+        AudioActiveDeviceGetActiveDeviceForVolumeFuzzTest,
+        AudioActiveDeviceGetRealUidFuzzTest,
+        AudioActiveDeviceGetActiveOutputDevicesFuzzTest,
+        AudioDeviceDescriptorSetClientInfoFuzzTest,
+        AudioDeviceDescriptorFixApiCompatibilityFuzzTest,
+        AudioDeviceDescriptorGetKeyFuzzTest,
     });
     func(fdp);
+    OnStop();
 }
-void Init(const uint8_t* data, size_t size)
-{
-    if (data == nullptr) {
-        return;
-    }
-    RAW_DATA = data;
-    g_dataSize = size;
-    g_pos = 0;
-}
+
 void Init()
 {
+    // Reset harness-owned state so inputs do not accumulate devices or volume mappings.
     audioActiveDevice = std::make_shared<AudioActiveDevice>();
+    AudioConnectedDevice::GetInstance().connectedDevices_.clear();
+    AudioDeviceManager::GetAudioDeviceManager().connectedDevices_.clear();
+    AudioDeviceDescriptor outputDevice(DEVICE_TYPE_SPEAKER, OUTPUT_DEVICE);
+    PutCurrentOutputDevice(outputDevice);
+    PutCurrentInputDevice();
 }
 } // namespace AudioStandard
-} // namesapce OHOS
+} // namespace OHOS
 
 /* Fuzzer entry point */
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 {
-    if (size < OHOS::AudioStandard::THRESHOLD) {
+    if (data == nullptr || size < OHOS::AudioStandard::THRESHOLD) {
         return 0;
     }
-    OHOS::AudioStandard::Init(data, size);
+    OHOS::AudioStandard::Init();
     FuzzedDataProvider fdp(data, size);
     OHOS::AudioStandard::Test(fdp);
-    return 0;
-}
-extern "C" int LLVMFuzzerInitialize(const uint8_t* data, size_t size)
-{
-    OHOS::AudioStandard::Init();
     return 0;
 }
