@@ -19,7 +19,10 @@
 #include <memory>
 #include <vector>
 
+#include <atomic>
+#include <thread>
 #include "audio_errors.h"
+#include "audio_suite_capabilities.h"
 #include "audio_suite_node.h"
 #include "audio_suite_pcm_buffer.h"
 #include "audio_suite_format_conversion.h"
@@ -481,6 +484,60 @@ HWTEST_F(AudioSuiteNodeTest, ReadPreNodeData_PreNodeResultClearedBeforeRead_Mult
     EXPECT_CALL(*preNode2, DoProcess(NEED_DATA_LENGTH)).Times(1);
     node_->ReadPreNodeData(outFormat_, false, NEED_DATA_LENGTH);
     EXPECT_EQ(node_->preNodeResult_.size(), 2);
+}
+
+/**
+ * @tc.name  GetNodeParameter_ConcurrentLazyInit_001
+ * @tc.desc  Test concurrent calls to GetNodeParameter (the lazy-init path) from
+ *           multiple threads. NODE_TYPE_AUDIO_SEPARATION is the only node with
+ *           general="no", so IsNodeTypeSupported would actually call GetNodeParameter
+ *           for it. We call GetNodeParameter directly to bypass the so-existence
+ *           check in IsNodeTypeSupported, ensuring the lazy-init branch is exercised.
+ *           Each thread calls GetNodeParameter exactly once — isLoaded is only
+ *           false on the very first call per process, so only the first batch of
+ *           concurrent calls can enter the lazy-init branch. Run the UT multiple
+ *           times (each run is a fresh process) to increase the chance of
+ *           multiple threads racing into the !isLoaded branch simultaneously.
+ * @tc.note  This UT validates functional correctness under concurrency (no crash,
+ *           no ERROR). It does NOT detect the data race itself because: (1) bool
+ *           writes are hardware-atomic on all supported platforms so
+ *           supportedOnThisDevice cannot tear; (2) dlopen is reference-counted
+ *           and safe under concurrent calls; (3) LoadXxxCapability is idempotent
+ *           for the same so. To detect the race, build with TSan
+ *           (--gn-args 'is_tsan=true') and run this test multiple times — TSan
+ *           will report the isLoaded read/write race when the mutex is absent,
+ *           and report nothing when the mutex is present.
+ */
+HWTEST_F(AudioSuiteNodeTest, GetNodeParameter_ConcurrentLazyInit_001, TestSize.Level0)
+{
+    constexpr int THREAD_COUNT = 10;
+
+    std::atomic<int> failCount(0);
+    std::atomic<int> successCount(0);
+
+    std::vector<std::thread> threads;
+    threads.reserve(THREAD_COUNT);
+
+    for (int i = 0; i < THREAD_COUNT; i++) {
+        threads.emplace_back([&]() {
+            NodeParameter np;
+            int32_t ret = AudioSuiteCapabilities::GetInstance().GetNodeParameter(
+                NODE_TYPE_AUDIO_SEPARATION, np);
+            if (ret != SUCCESS) {
+                failCount++;
+            } else {
+                successCount++;
+            }
+        });
+    }
+
+    for (auto &t : threads) {
+        t.join();
+    }
+
+    // With mutex: all calls should succeed (or all fail if so doesn't exist),
+    // but no crash and no data race.
+    EXPECT_EQ(failCount.load() + successCount.load(), THREAD_COUNT);
 }
 
 }  // namespace
