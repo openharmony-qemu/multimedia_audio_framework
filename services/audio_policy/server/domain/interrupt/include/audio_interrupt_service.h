@@ -324,6 +324,8 @@ private:
     void DeactivateAudioInterruptInternalContinue(const int32_t zoneId, bool isSessionTimeout = false);
     void SendInterruptEvent(AudioFocuState oldState, AudioFocuState newState,
         std::list<std::pair<AudioInterrupt, AudioFocuState>>::iterator &iterActive, bool &removeFocusInfo);
+    void SendInterruptEventByState(AudioFocuState oldState, AudioFocuState newState,
+        const AudioInterrupt &audioInterrupt, bool &removeFocusInfo);
     void SendInterruptEventCallback(const InterruptEventInternal &interruptEvent,
         const uint32_t &streamId, const AudioInterrupt &audioInterrupt);
     void CollectInterruptDfx(const InterruptEventInternal &interruptEvent, const AudioInterrupt &audioInterrupt);
