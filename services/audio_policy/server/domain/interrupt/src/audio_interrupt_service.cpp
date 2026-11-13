@@ -1979,11 +1979,9 @@ int32_t AudioInterruptService::NotifyStreamStandby(int32_t pid, uint32_t streamI
     if (isForeground) {
         CleanInvalidPendingStandby(pid);
         std::lock_guard<std::mutex> lock(pendingStandbyMutex_);
-        auto it = pendingStandbyMap_.find(pid);
-        size_t setSize = (it != pendingStandbyMap_.end()) ? it->second.size() : 0;
-        AUDIO_INFO_LOG("pending standby pid=%{public}d streamId=%{public}u setSize=%{public}zu mapSize=%{public}zu",
-            pid, streamId, setSize, pendingStandbyMap_.size());
         pendingStandbyMap_[pid].insert(streamId);
+        AUDIO_INFO_LOG("pending standby pid=%{public}d streamId=%{public}u setSize=%{public}zu mapSize=%{public}zu",
+            pid, streamId, pendingStandbyMap_[pid].size(), pendingStandbyMap_.size());
         return SUCCESS;
     }
     return UpdateStreamFocusStateToStandby(pid, streamId);
