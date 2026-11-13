@@ -37,6 +37,7 @@ using namespace testing;
 namespace {
 
 static constexpr uint32_t NEED_DATA_LENGTH = 20;
+static constexpr uint32_t THREAD_COUNT = 10
 
 class TestAudioNode : public AudioNode {
 public:
@@ -510,8 +511,6 @@ HWTEST_F(AudioSuiteNodeTest, ReadPreNodeData_PreNodeResultClearedBeforeRead_Mult
  */
 HWTEST_F(AudioSuiteNodeTest, GetNodeParameter_ConcurrentLazyInit_001, TestSize.Level0)
 {
-    constexpr int THREAD_COUNT = 10;
-
     std::atomic<int> failCount(0);
     std::atomic<int> successCount(0);
 
