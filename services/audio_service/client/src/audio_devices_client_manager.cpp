@@ -81,7 +81,8 @@ int32_t AudioDevicesClientManager::SelectOutputDevice(sptr<AudioRendererFilter> 
 
     CHECK_AND_RETURN_RET_LOG(audioDeviceSelectMode == SELECT_STRATEGY_DEFAULT ||
         audioDeviceSelectMode == SELECT_STRATEGY_INDEPENDENT ||
-        audioDeviceSelectMode == SELECT_STRATEGY_STREAM, ERR_INVALID_PARAM, "invalid audioDeviceSelectMode.");
+        audioDeviceSelectMode == SELECT_STRATEGY_STREAM ||
+        audioDeviceSelectMode == SELECT_STRATEGY_SPLIT, ERR_INVALID_PARAM, "invalid audioDeviceSelectMode.");
 
     AUDIO_DEBUG_LOG("[%{public}d] SelectOutputDevice: uid<%{public}d> streamType<%{public}d> device<name:%{public}s> " \
         " audioDeviceSelectMode<%{public}d>", getpid(), audioRendererFilter->uid,
@@ -94,9 +95,16 @@ int32_t AudioDevicesClientManager::SelectOutputDevice(sptr<AudioRendererFilter> 
 
 int32_t AudioDevicesClientManager::RestoreOutputDevice(sptr<AudioRendererFilter> audioRendererFilter) const
 {
+    return RestoreOutputDevice(audioRendererFilter, SELECT_STRATEGY_DEFAULT);
+}
+
+int32_t AudioDevicesClientManager::RestoreOutputDevice(sptr<AudioRendererFilter> audioRendererFilter,
+    const int32_t audioDeviceSelectMode) const
+{
     CHECK_AND_RETURN_RET_LOG(audioRendererFilter != nullptr, ERR_INVALID_PARAM, "invalid parameter");
-    AUDIO_DEBUG_LOG("[%{public}d] RestoreOutputDevice: uid<%{public}d>", getpid(), audioRendererFilter->uid);
-    return AudioPolicyManager::GetInstance().RestoreOutputDevice(audioRendererFilter);
+    AUDIO_DEBUG_LOG("[%{public}d] RestoreOutputDevice: uid<%{public}d> mode<%{public}d>", getpid(),
+        audioRendererFilter->uid, audioDeviceSelectMode);
+    return AudioPolicyManager::GetInstance().RestoreOutputDevice(audioRendererFilter, audioDeviceSelectMode);
 }
 
 int32_t AudioDevicesClientManager::SelectInputDevice(sptr<AudioCapturerFilter> audioCapturerFilter,

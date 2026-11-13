@@ -317,7 +317,7 @@ void FuzzTest(FuzzedDataProvider &fdp)
     auto first = MakeDevice(fdp);
     auto second = MakeDevice(fdp);
     AudioStreamSplitManager::DevicesConflict(*first, *second);
-    AudioStreamSplitManager::IsCallUsage(Pick(fdp, STREAM_USAGES));
+    AudioStreamSplitManager::IsSplitUsage(Pick(fdp, STREAM_USAGES));
     auto func = fdp.PickValueInArray({
         FuzzSetDeviceActive,
         FuzzSelectOutputDevice,

@@ -285,7 +285,13 @@ int32_t AudioSelectInterfaceService::SelectOutputDevice(sptr<AudioRendererFilter
 
     StreamUsage strUsage = audioRendererFilter->rendererInfo.streamUsage;
     if (audioDeviceSelectMode == SELECT_STRATEGY_SPLIT) {
-        return SelectOutputDeviceForSplit(audioRendererFilter, selectedDesc, strUsage, isNeedNotifyBt);
+        if (selectedDesc[0]->deviceType_ != DEVICE_TYPE_NONE) {
+            return SelectOutputDeviceForSplit(audioRendererFilter, selectedDesc, strUsage, isNeedNotifyBt);
+        }
+        // Restore with the split strategy is the explicit way to quit an app split. The plain restore
+        // path must keep the split untouched so existing restoreOutputDeviceByFilter callers are
+        // unaffected.
+        StopSplitForRestore(audioRendererFilter);
     }
     int32_t splitResult = SUCCESS;
     int32_t splitRet = RefreshSelectedDeviceForSplit(audioRendererFilter, selectedDesc, splitResult);
@@ -345,8 +351,8 @@ int32_t AudioSelectInterfaceService::SelectOutputDeviceForSplit(sptr<AudioRender
     const bool isNeedNotifyBt)
 {
     CHECK_AND_RETURN_RET(audioRendererFilter->uid > 0, ERR_INVALID_PARAM);
-    CHECK_AND_RETURN_RET(std::find(AUDIO_SUPPORTED_STREAM_USAGES.begin(), AUDIO_SUPPORTED_STREAM_USAGES.end(),
-        strUsage) != AUDIO_SUPPORTED_STREAM_USAGES.end(), ERR_INVALID_PARAM);
+    CHECK_AND_RETURN_RET(strUsage == STREAM_USAGE_UNKNOWN ||
+        AudioStreamSplitManager::IsSplitUsage(strUsage), ERR_INVALID_PARAM);
     auto core = AudioCoreService::GetCoreService();
     CHECK_AND_RETURN_RET(core != nullptr, ERR_OPERATION_FAILED);
     auto &splitManager = AudioStreamSplitManager::GetInstance();
@@ -356,14 +362,26 @@ int32_t AudioSelectInterfaceService::SelectOutputDeviceForSplit(sptr<AudioRender
     CHECK_AND_RETURN_RET(device != nullptr && device->deviceType_ != DEVICE_TYPE_NONE &&
         device->isEnable_ && !device->exceptionFlag_ && device->connectState_ == CONNECTED &&
         device->deviceCategory_ != BT_UNWEAR_HEADPHONE, ERR_INVALID_PARAM);
-    int32_t ret = splitManager.StartSplit(audioRendererFilter->uid, strUsage,
-        static_cast<uint32_t>(audioRendererFilter->streamId), device);
+    int32_t ret = splitManager.StartSplit(audioRendererFilter->uid, device);
     CHECK_AND_RETURN_RET(ret == SUCCESS, ret);
     if (isNeedNotifyBt) {
-        NotifyBtForOutputDeviceSelection(device, splitManager.GetSplitStatus().usage);
+        NotifyBtForOutputDeviceSelection(device,
+            strUsage == STREAM_USAGE_UNKNOWN ? STREAM_USAGE_MEDIA : strUsage);
     }
     core->TriggerFetchDevice(AudioStreamDeviceChangeReason::OVERRODE);
     return SUCCESS;
+}
+
+void AudioSelectInterfaceService::StopSplitForRestore(sptr<AudioRendererFilter> audioRendererFilter)
+{
+    if (audioRendererFilter == nullptr) {
+        return;
+    }
+    auto &splitManager = AudioStreamSplitManager::GetInstance();
+    // Only the split owner can quit it; a restore for another uid stays idempotent.
+    if (splitManager.GetSplitStatus().uid == audioRendererFilter->uid) {
+        splitManager.StopSplit(SplitExitReason::USER_EXIT);
+    }
 }
 
 int32_t AudioSelectInterfaceService::RefreshSelectedDeviceForSplit(sptr<AudioRendererFilter> audioRendererFilter,
@@ -382,14 +400,9 @@ int32_t AudioSelectInterfaceService::RefreshSelectedDeviceForSplit(sptr<AudioRen
     if (split.device == nullptr) {
         return SUCCESS;
     }
-    if (selectedDesc[0]->deviceType_ == DEVICE_TYPE_NONE && audioRendererFilter->uid == split.uid) {
-        splitManager.StopSplit(SplitExitReason::USER_EXIT);
-        return SUCCESS;
-    }
     if (!splitManager.IsDeviceConflict(*selectedDesc[0])) {
         return SUCCESS;
     }
-    CHECK_AND_RETURN_RET(!splitManager.IsCallSplit(), DEVICE_CONFLICT_WITH_CALL_SPLIT);
     splitManager.StopSplit(SplitExitReason::CONFLICT);
     splitResult = DEVICE_CONFLICT_WITH_STREAM_SPLIT;
     return SUCCESS;

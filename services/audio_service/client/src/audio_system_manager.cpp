@@ -480,7 +480,14 @@ int32_t AudioSystemManager::SelectOutputDevice(sptr<AudioRendererFilter> audioRe
 
 int32_t AudioSystemManager::RestoreOutputDevice(sptr<AudioRendererFilter> audioRendererFilter) const
 {
-    return AudioDevicesClientManager::GetInstance().RestoreOutputDevice(audioRendererFilter);
+    return RestoreOutputDevice(audioRendererFilter, SELECT_STRATEGY_DEFAULT);
+}
+
+int32_t AudioSystemManager::RestoreOutputDevice(sptr<AudioRendererFilter> audioRendererFilter,
+    const int32_t audioDeviceSelectMode) const
+{
+    return AudioDevicesClientManager::GetInstance().RestoreOutputDevice(audioRendererFilter,
+        audioDeviceSelectMode);
 }
 
 int32_t AudioSystemManager::SelectInputDevice(sptr<AudioCapturerFilter> audioCapturerFilter,

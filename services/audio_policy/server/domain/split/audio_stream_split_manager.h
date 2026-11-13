@@ -25,17 +25,16 @@ enum class SplitExitReason {
     USER_EXIT,
     DEVICE_OFFLINE,
     APP_KILLED,
-    CALL_END,
     PREEMPTED,
     CONFLICT,
     WEAR_TIMEOUT,
 };
 
+// Split is scoped to one application (uid). Only media usages follow the split
+// device, call usages of the same application stay on the default route.
 struct AudioStreamSplitState {
     int32_t uid = INVALID_UID;
     int32_t zoneId = 0;
-    uint32_t callStreamId = INVALID_STREAM_ID;
-    StreamUsage usage = STREAM_USAGE_UNKNOWN;
     std::shared_ptr<AudioDeviceDescriptor> device;
     std::vector<std::shared_ptr<AudioDeviceDescriptor>> boundDevices;
     bool unworn = false;
@@ -49,32 +48,27 @@ struct AudioStreamSplitState {
 class AudioStreamSplitManager {
 public:
     static AudioStreamSplitManager &GetInstance();
-    int32_t StartSplit(int32_t uid, StreamUsage usage, uint32_t streamId,
-        const std::shared_ptr<AudioDeviceDescriptor> &device);
+    int32_t StartSplit(int32_t uid, const std::shared_ptr<AudioDeviceDescriptor> &device);
     void StopSplit(SplitExitReason reason, const AudioDeviceDescriptor *offlineDevice = nullptr);
     AudioStreamSplitState GetSplitStatus() const;
-    bool IsCallSplit() const;
-    bool IsStreamSplit(int32_t uid, uint32_t streamId, StreamUsage usage) const;
+    bool IsStreamSplit(int32_t uid, StreamUsage usage) const;
     bool IsDeviceConflict(const AudioDeviceDescriptor &device, int32_t uid = INVALID_UID) const;
     static bool DevicesConflict(const AudioDeviceDescriptor &first, const AudioDeviceDescriptor &second);
-    static bool IsCallUsage(StreamUsage usage);
+    static bool IsSplitUsage(StreamUsage usage);
     void HandleDeviceOffline(const AudioDeviceDescriptor &device);
     void HandleDeviceInfoUpdated(const AudioDeviceDescriptor &device, DeviceInfoUpdateCommand command);
     void HandleAppExit(int32_t uid);
-    void HandleStreamState(int32_t uid, uint32_t streamId, StreamUsage usage, RendererState state);
     void HandleWearTimeout(uint64_t generation);
 
 private:
     AudioStreamSplitManager() = default;
     static int32_t ValidateSplitDevice(const std::shared_ptr<AudioDeviceDescriptor> &device);
-    static void ResolveSplitUsage(int32_t uid, StreamUsage &usage, uint32_t streamId);
-    static int32_t ResolveCallStreamId(int32_t uid, StreamUsage usage, uint32_t &streamId);
-    static bool IsSameSplit(const AudioStreamSplitState &previous, int32_t uid, StreamUsage usage,
-        uint32_t streamId, const std::shared_ptr<AudioDeviceDescriptor> &device);
+    static bool IsSameSplit(const AudioStreamSplitState &previous, int32_t uid,
+        const std::shared_ptr<AudioDeviceDescriptor> &device);
     static void UpdateSplitDeviceInfo(const std::shared_ptr<AudioDeviceDescriptor> &target,
         const AudioDeviceDescriptor &device, DeviceInfoUpdateCommand command);
-    int32_t CheckSplitZoneAvailable(int32_t uid, StreamUsage usage, uint32_t streamId, int32_t splitZoneId) const;
-    int32_t CreateSplitZone(int32_t uid, StreamUsage usage, const std::shared_ptr<AudioDeviceDescriptor> &device,
+    int32_t CheckSplitZoneAvailable(int32_t uid, int32_t splitZoneId) const;
+    int32_t CreateSplitZone(int32_t uid, const std::shared_ptr<AudioDeviceDescriptor> &device,
         const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &boundDevices,
         const AudioStreamSplitState &previous, int32_t &zoneId);
     void RestoreSplitZoneBinding(int32_t uid, const AudioStreamSplitState &previous, int32_t zoneId,
@@ -82,7 +76,7 @@ private:
         const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &boundDevices);
     void PreemptPreviousSplit(const AudioStreamSplitState &previous,
         const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &boundDevices);
-    void CommitSplitState(int32_t uid, StreamUsage usage, uint32_t streamId, int32_t zoneId,
+    void CommitSplitState(int32_t uid, int32_t zoneId,
         const std::shared_ptr<AudioDeviceDescriptor> &device,
         const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &boundDevices);
     void HandleSplitCategoryUpdated(AudioStreamSplitState &state, const AudioDeviceDescriptor &device);

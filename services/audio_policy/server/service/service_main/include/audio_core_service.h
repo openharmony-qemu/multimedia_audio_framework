@@ -128,7 +128,6 @@ public:
         void RegistCoreService();
         void HandleStreamSplitTimeout(uint64_t generation);
         void HandleStreamSplitAppExit(int32_t uid);
-        void HandleStreamSplitCallState(int32_t uid, uint32_t streamId, StreamUsage usage, bool active);
         int32_t GetPreferredOutputDeviceExtByFilter(const AudioRendererFilter &filter,
             std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices, bool &isInSplitCastMode,
             int32_t &splitCastAppUid);

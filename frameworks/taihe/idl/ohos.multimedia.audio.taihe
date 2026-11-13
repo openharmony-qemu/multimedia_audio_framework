@@ -455,7 +455,13 @@ interface AudioRoutingManager {
 
   @gen_async("restoreOutputDeviceByFilter")
   @gen_promise("restoreOutputDeviceByFilter")
+  @overload("RestoreOutputDeviceByFilterSync")
   RestoreOutputDeviceByFilterSync(filter: AudioRendererFilter): void;
+
+  @gen_promise("restoreOutputDeviceByFilter")
+  @overload("RestoreOutputDeviceByFilterSync")
+  RestoreOutputDeviceByFilterWithStrategySync(filter: AudioRendererFilter,
+    strategy: AudioDevcieSelectStrategy): void;
 
   @gen_async("selectInputDevice")
   @gen_promise("selectInputDevice")

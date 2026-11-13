@@ -69,7 +69,7 @@ public:
     int32_t zoneId2_ = 0;
 };
 
-std::shared_ptr<AudioDeviceDescriptor> CreateDevice(DeviceType type, DeviceRole role,
+inline std::shared_ptr<AudioDeviceDescriptor> CreateDevice(DeviceType type, DeviceRole role,
     const std::string &macAddress, const std::string &networkId)
 {
     std::shared_ptr<AudioDeviceDescriptor> desc = std::make_shared<AudioDeviceDescriptor>(type, role);

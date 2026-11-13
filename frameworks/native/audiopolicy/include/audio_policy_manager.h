@@ -152,6 +152,9 @@ public:
 
     int32_t RestoreOutputDevice(sptr<AudioRendererFilter> audioRendererFilter);
 
+    int32_t RestoreOutputDevice(sptr<AudioRendererFilter> audioRendererFilter,
+        const int32_t audioDeviceSelectMode);
+
     int32_t SetMediaOutputDevice(DeviceType deviceType);
 
     int32_t SelectInputDevice(sptr<AudioCapturerFilter> audioCapturerFilter,

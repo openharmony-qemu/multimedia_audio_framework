@@ -17,7 +17,6 @@
 #endif
 
 #include "audio_policy_server.h"
-#include "audio_stream_split_manager.h"
 
 #ifdef FEATURE_MULTIMODALINPUT_INPUT
 #include "input_manager.h"
@@ -2093,25 +2092,33 @@ int32_t AudioPolicyServer::SelectOutputDevice(const sptr<AudioRendererFilter> &a
     }
 
     int32_t result = eventEntry_->SelectOutputDevice(audioRendererFilter, targetOutputDevice, audioDeviceSelectMode);
-    if (result == SUCCESS && audioDeviceSelectMode == SELECT_STRATEGY_SPLIT &&
-        AudioStreamSplitManager::GetInstance().IsCallSplit()) {
-        SetAudioSceneInternal(AudioZoneService::GetInstance().GetAudioSceneFromAllZones(),
-            audioRendererFilter->uid, IPCSkeleton::GetCallingPid());
-    }
     return result;
 }
 
 int32_t AudioPolicyServer::RestoreOutputDevice(const sptr<AudioRendererFilter> &audioRendererFilter)
 {
+    return RestoreOutputDeviceByMode(audioRendererFilter, SELECT_STRATEGY_DEFAULT);
+}
+
+int32_t AudioPolicyServer::RestoreOutputDeviceByMode(const sptr<AudioRendererFilter> &audioRendererFilter,
+    const int32_t audioDeviceSelectMode)
+{
     CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifySystemPermission(), ERR_SYSTEM_PERMISSION_DENIED,
         "No system permission");
     CHECK_AND_RETURN_RET(audioRendererFilter != nullptr, ERR_INVALID_PARAM);
+    CHECK_AND_RETURN_RET(audioDeviceSelectMode == SELECT_STRATEGY_DEFAULT ||
+        audioDeviceSelectMode == SELECT_STRATEGY_SPLIT, ERR_INVALID_PARAM);
+    if (audioDeviceSelectMode == SELECT_STRATEGY_SPLIT) {
+        // Quitting an app split only affects the local split state, but keep the same permission
+        // boundary as starting a split so a non-BT caller cannot drive it.
+        CHECK_AND_RETURN_RET(PermissionUtil::VerifyBluetoothPermission(), ERR_PERMISSION_DENIED);
+    }
     CHECK_AND_RETURN_RET(eventEntry_ != nullptr, ERR_OPERATION_FAILED);
     std::vector<std::shared_ptr<AudioDeviceDescriptor>> restoreDescs;
     restoreDescs.push_back(std::make_shared<AudioDeviceDescriptor>(DeviceType::DEVICE_TYPE_NONE,
         DeviceRole::OUTPUT_DEVICE));
 
-    return eventEntry_->SelectOutputDevice(audioRendererFilter, restoreDescs, 0);
+    return eventEntry_->SelectOutputDevice(audioRendererFilter, restoreDescs, audioDeviceSelectMode);
 }
 
 int32_t AudioPolicyServer::SetMediaOutputDevice(int32_t deviceTypeIn)
@@ -3377,16 +3384,6 @@ int32_t AudioPolicyServer::UpdateAudioSceneAfterActivateInterrupt(int32_t zoneId
     std::lock_guard<std::mutex> lock(focusUpdateMutex_);
     AudioInterruptResult result =
         AudioZoneService::GetInstance().ActivateAudioInterrupt(zoneId, audioInterrupt, isUpdatedAudioStrategy);
-    if (result.retCode == SUCCESS && audioInterrupt.audioFocusType.isPlay &&
-        (AudioStreamSplitManager::IsCallUsage(audioInterrupt.streamUsage) ||
-        audioInterrupt.streamUsage == STREAM_USAGE_VOICE_MODEM_COMMUNICATION) && eventEntry_ != nullptr) {
-        eventEntry_->HandleStreamSplitCallState(audioInterrupt.uid, audioInterrupt.streamId,
-            audioInterrupt.streamUsage, true);
-    }
-    if (result.retCode == SUCCESS && AudioStreamSplitManager::GetInstance().IsCallSplit()) {
-        result.targetAudioScene = AudioZoneService::GetInstance().GetAudioSceneFromAllZones();
-        result.needSetAudioScene = true;
-    }
     CHECK_AND_RETURN_RET(result.needSetAudioScene, result.retCode);
     SetAudioSceneInternal(result.targetAudioScene, result.ownerUid, result.ownerPid);
     return result.retCode;
@@ -3448,14 +3445,6 @@ int32_t AudioPolicyServer::UpdateAudioSceneAfterDeactivateInterrupt(int32_t zone
     std::lock_guard<std::mutex> lock(focusUpdateMutex_);
     AudioInterruptResult result = AudioZoneService::GetInstance().DeactivateAudioInterrupt(zoneId, audioInterrupt,
         isRemoveFocusHis);
-    if (result.retCode == SUCCESS && audioInterrupt.audioFocusType.isPlay && eventEntry_ != nullptr) {
-        eventEntry_->HandleStreamSplitCallState(audioInterrupt.uid, audioInterrupt.streamId,
-            audioInterrupt.streamUsage, false);
-    }
-    if (result.retCode == SUCCESS && AudioStreamSplitManager::GetInstance().IsCallSplit()) {
-        result.targetAudioScene = AudioZoneService::GetInstance().GetAudioSceneFromAllZones();
-        result.needSetAudioScene = true;
-    }
     CHECK_AND_RETURN_RET(result.needSetAudioScene, result.retCode);
     SetAudioSceneInternal(result.targetAudioScene, result.ownerUid, result.ownerPid);
     return result.retCode;

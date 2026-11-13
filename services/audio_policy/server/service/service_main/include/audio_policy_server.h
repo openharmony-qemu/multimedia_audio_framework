@@ -214,6 +214,9 @@ public:
 
     int32_t RestoreOutputDevice(const sptr<AudioRendererFilter> &audioRendererFilter) override;
 
+    int32_t RestoreOutputDeviceByMode(const sptr<AudioRendererFilter> &audioRendererFilter,
+        const int32_t audioDeviceSelectMode) override;
+
     int32_t SetMediaOutputDevice(int32_t deviceTypeIn) override;
 
     int32_t SelectInputDevice(const sptr<AudioCapturerFilter> &audioCapturerFilter,

@@ -387,7 +387,7 @@ AUDIO_STREAM_SPLIT:
   DEVICE_TYPE: {type: INT32, desc: local output device type}
   APP_NAME: {type: STRING, desc: masked application name}
   APP_UID: {type: STRING, desc: masked application uid}
-  SPLIT_TYPE: {type: STRING, desc: media or voip call}
+  SPLIT_TYPE: {type: STRING, desc: split scope of media usage in one app}
   DURATION_MS: {type: INT64, desc: elapsed time measured with a monotonic clock}
   EXIT_REASON: {type: INT32, desc: split exit reason}
 

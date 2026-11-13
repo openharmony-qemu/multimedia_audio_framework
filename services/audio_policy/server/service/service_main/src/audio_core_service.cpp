@@ -540,7 +540,7 @@ void AudioCoreService::UpdateStreamSplitFlags()
     for (const auto &streamDesc : streamDescs) {
         CHECK_AND_CONTINUE(streamDesc != nullptr);
         streamDesc->SetSplitStream(splitManager.IsStreamSplit(GetRealUid(streamDesc),
-            streamDesc->sessionId_, streamDesc->rendererInfo_.streamUsage));
+            streamDesc->rendererInfo_.streamUsage));
     }
 }
 
@@ -760,7 +760,7 @@ int32_t AudioCoreService::CreateRendererClient(std::shared_ptr<AudioStreamDescri
         AUDIO_INFO_LOG("Generate session id %{public}u for stream", sessionId);
     }
     streamDesc->SetSplitStream(AudioStreamSplitManager::GetInstance().IsStreamSplit(
-        GetRealUid(streamDesc), streamDesc->sessionId_, streamDesc->rendererInfo_.streamUsage));
+        GetRealUid(streamDesc), streamDesc->rendererInfo_.streamUsage));
 
     ClientTypeManager::GetInstance()->GetAndSaveClientType(GetRealUid(streamDesc),
         AudioBundleManager::GetBundleNameFromUid(GetRealUid(streamDesc)));
@@ -1607,8 +1607,6 @@ int32_t AudioCoreService::StartClientForPlayback(uint32_t sessionId,
     std::shared_ptr<AudioStreamDescriptor> &streamDesc,
     std::shared_ptr<AudioDeviceDescriptor> &deviceDesc, SessionOperationMsg opMsg)
 {
-    AudioStreamSplitManager::GetInstance().HandleStreamState(GetRealUid(streamDesc), sessionId,
-        streamDesc->rendererInfo_.streamUsage, RENDERER_RUNNING);
     AudioRouterInfra::GetInstance().UpdateOutputStreamState(GetRealUid(streamDesc), sessionId,
         streamDesc->rendererInfo_.streamUsage, RendererState::RENDERER_RUNNING);
     CheckFastToNormalForPlayback(streamDesc, opMsg);
@@ -1914,10 +1912,6 @@ void NotifyDataTransSilentStateAction::Exec()
 int32_t AudioCoreService::StopClient(uint32_t sessionId)
 {
     std::shared_ptr<AudioStreamDescriptor> streamDesc = pipeManager_->GetStreamDescById(sessionId);
-    if (streamDesc != nullptr && streamDesc->audioMode_ == AUDIO_MODE_PLAYBACK) {
-        AudioStreamSplitManager::GetInstance().HandleStreamState(GetRealUid(streamDesc), sessionId,
-            streamDesc->rendererInfo_.streamUsage, RENDERER_STOPPED);
-    }
     if (streamDesc != nullptr && streamDesc->audioMode_ == AUDIO_MODE_RECORD) {
         ReloadCaptureSession(sessionId, SESSION_OPERATION_STOP);
     }
@@ -1999,10 +1993,6 @@ int32_t AudioCoreService::ReleaseClient(uint32_t sessionId, SessionOperationMsg 
 void AudioCoreService::UpdateReleaseStreamState(std::shared_ptr<AudioStreamDescriptor> streamDesc,
     uint32_t sessionId)
 {
-    if (streamDesc != nullptr && streamDesc->audioMode_ == AUDIO_MODE_PLAYBACK) {
-        AudioStreamSplitManager::GetInstance().HandleStreamState(GetRealUid(streamDesc), sessionId,
-            streamDesc->rendererInfo_.streamUsage, RENDERER_RELEASED);
-    }
     if (streamDesc != nullptr && streamDesc->audioMode_ == AUDIO_MODE_RECORD) {
         AudioRouterInfra::GetInstance().UpdateInputStreamState(GetRealUid(streamDesc), sessionId,
             streamDesc->capturerInfo_.sourceType, CapturerState::CAPTURER_RELEASED);
@@ -2375,6 +2365,15 @@ int32_t AudioCoreService::GetCurrentRendererChangeInfos(vector<shared_ptr<AudioR
     int32_t status = streamCollector_.GetCurrentRendererChangeInfos(audioRendererChangeInfos);
     CHECK_AND_RETURN_RET_LOG(status == SUCCESS, status,
         "AudioPolicyServer Get renderer change info failed");
+
+    // Expose the split ownership per running stream so a system caller can map device -> app uid
+    // without a dedicated query IPC. The uid is the app uid carried by the change info, and the
+    // flag only applies to uid-scoped media usages owned by the split.
+    for (auto &info : audioRendererChangeInfos) {
+        CHECK_AND_CONTINUE(info != nullptr);
+        info->isSplitStream = AudioStreamSplitManager::GetInstance().IsStreamSplit(info->clientUID,
+            info->rendererInfo.streamUsage);
+    }
 
     std::vector<std::shared_ptr<AudioDeviceDescriptor>> outputDevices =
         audioConnectedDevice_.GetDevicesInner(OUTPUT_DEVICES_FLAG);

@@ -125,6 +125,7 @@ private:
         const bool isNeedNotifyBt);
     int32_t RefreshSelectedDeviceForSplit(sptr<AudioRendererFilter> audioRendererFilter,
         std::vector<std::shared_ptr<AudioDeviceDescriptor>> &selectedDesc, int32_t &splitResult);
+    void StopSplitForRestore(sptr<AudioRendererFilter> audioRendererFilter);
     int32_t FinalizeOutputDeviceSelection(sptr<AudioRendererFilter> audioRendererFilter,
         std::vector<std::shared_ptr<AudioDeviceDescriptor>> &selectedDesc, StreamUsage strUsage, int32_t splitResult,
         const bool isNeedNotifyBt);

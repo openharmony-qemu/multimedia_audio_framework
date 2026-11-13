@@ -120,7 +120,14 @@ int32_t AudioRoutingManager::SetPreferredDevice(const PreferredType preferredTyp
 
 int32_t AudioRoutingManager::RestoreOutputDevice(sptr<AudioRendererFilter> audioRendererFilter)
 {
-    return AudioRoutingClientManager::GetInstance().RestoreOutputDevice(audioRendererFilter);
+    return RestoreOutputDevice(audioRendererFilter, SELECT_STRATEGY_DEFAULT);
+}
+
+int32_t AudioRoutingManager::RestoreOutputDevice(sptr<AudioRendererFilter> audioRendererFilter,
+    const int32_t audioDeviceSelectMode)
+{
+    return AudioRoutingClientManager::GetInstance().RestoreOutputDevice(audioRendererFilter,
+        audioDeviceSelectMode);
 }
 
 int32_t AudioRoutingManager::SetDeviceVolumeBehavior(const std::string &networkId,

@@ -48,8 +48,6 @@ int32_t AudioCoreService::EventEntry::GetPreferredOutputDeviceExtByFilter(const 
     CHECK_AND_RETURN_RET(coreService_ != nullptr, ERR_OPERATION_FAILED);
     auto split = AudioStreamSplitManager::GetInstance().GetSplitStatus();
     isInSplitCastMode = split.device != nullptr && split.uid == filter.uid &&
-        (!AudioStreamSplitManager::IsCallUsage(split.usage) || filter.streamId == -1 ||
-        static_cast<uint32_t>(filter.streamId) == split.callStreamId) &&
         (filter.rendererInfo.streamUsage == STREAM_USAGE_UNKNOWN ||
         AudioZoneService::GetInstance().FindAudioZone(filter.uid, filter.rendererInfo.streamUsage,
             OUTPUT_DEVICE, static_cast<uint32_t>(filter.streamId)) == split.zoneId);
@@ -71,19 +69,6 @@ void AudioCoreService::EventEntry::HandleStreamSplitAppExit(int32_t uid)
     }
     AudioStreamSplitManager::GetInstance().HandleAppExit(uid);
     coreService_->TriggerFetchDevice(AudioStreamDeviceChangeReason::UNKNOWN);
-}
-
-void AudioCoreService::EventEntry::HandleStreamSplitCallState(int32_t uid, uint32_t streamId,
-    StreamUsage usage, bool active)
-{
-    std::lock_guard<std::shared_mutex> lock(eventMutex_);
-    auto &manager = AudioStreamSplitManager::GetInstance();
-    CHECK_AND_RETURN(manager.IsCallSplit());
-    auto previous = manager.GetSplitStatus();
-    manager.HandleStreamState(uid, streamId, usage, active ? RENDERER_RUNNING : RENDERER_RELEASED);
-    if (manager.GetSplitStatus().zoneId != previous.zoneId) {
-        coreService_->TriggerFetchDevice(AudioStreamDeviceChangeReason::UNKNOWN);
-    }
 }
 
 namespace {

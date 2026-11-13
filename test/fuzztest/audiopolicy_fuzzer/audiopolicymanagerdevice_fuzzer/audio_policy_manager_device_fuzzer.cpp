@@ -208,7 +208,9 @@ void RestoreOutputDeviceFuzzTest(FuzzedDataProvider& fdp)
 {
     sptr<AudioRendererFilter> audioRendererFilter = new AudioRendererFilter();
     audioRendererFilter->uid = GetData<int32_t>();
-    AudioPolicyManager::GetInstance().RestoreOutputDevice(audioRendererFilter);
+    const int32_t modes[] = {SELECT_STRATEGY_DEFAULT, SELECT_STRATEGY_SPLIT, GetData<int32_t>()};
+    int32_t mode = modes[GetData<uint32_t>() % (sizeof(modes) / sizeof(modes[0]))];
+    AudioPolicyManager::GetInstance().RestoreOutputDevice(audioRendererFilter, mode);
 }
 
 void SelectInputDeviceFuzzTest(FuzzedDataProvider& fdp)

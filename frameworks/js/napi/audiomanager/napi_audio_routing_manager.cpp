@@ -386,6 +386,11 @@ napi_value NapiAudioRoutingManager::RestoreOutputDeviceByFilter(napi_env env, na
             NAPI_ERR_INVALID_PARAM);
         NapiParamUtils::GetAudioRendererFilter(env, context->audioRendererFilter,
             context->bArgTransFlag, argv[PARAM0]);
+        if (argc >= ARGS_TWO) {
+            napi_status status = NapiParamUtils::GetValueInt32(env, context->audioDeviceSelectMode, argv[PARAM1]);
+            NAPI_CHECK_ARGS_RETURN_VOID(context, status == napi_ok, "invalid audioDeviceSelectMode",
+                NAPI_ERR_INVALID_PARAM);
+        }
     };
     context->GetCbInfo(env, info, inputParser);
 
@@ -399,7 +404,8 @@ napi_value NapiAudioRoutingManager::RestoreOutputDeviceByFilter(napi_env env, na
         if (!context->bArgTransFlag) {
             context->SignError(NAPI_ERR_UNSUPPORTED);
         }
-        context->intValue = napiAudioRoutingManager->audioMngr_->RestoreOutputDevice(context->audioRendererFilter);
+        context->intValue = napiAudioRoutingManager->audioMngr_->RestoreOutputDevice(
+            context->audioRendererFilter, context->audioDeviceSelectMode);
         NAPI_CHECK_ARGS_RETURN_VOID(context, context->intValue == SUCCESS, "RestoreOutputDeviceByFilter failed",
             NAPI_ERR_SYSTEM);
     };

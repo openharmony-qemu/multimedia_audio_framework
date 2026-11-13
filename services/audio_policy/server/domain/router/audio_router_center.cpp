@@ -127,7 +127,6 @@ shared_ptr<AudioDeviceDescriptor> AudioRouterCenter::FetchCallRenderDevice(Strea
             continue;
         }
         shared_ptr<AudioDeviceDescriptor> desc = router->GetCallRenderDevice(streamUsage, clientUID);
-        CHECK_AND_CONTINUE(desc == nullptr || !AudioStreamSplitManager::GetInstance().IsDeviceConflict(*desc));
         if ((desc != nullptr) && (desc->deviceType_ != DEVICE_TYPE_NONE)) {
             if (isTransferCall && IsBlockedDeviceForTransferCall(desc)) {
                 AUDIO_INFO_LOG("Transfer call blocked device type: %{public}d", desc->deviceType_);
@@ -264,7 +263,6 @@ std::shared_ptr<AudioDeviceDescriptor> AudioRouterCenter::MediaFollowRingStrateg
 
 bool AudioRouterCenter::IsMediaFollowCallStrategy(AudioScene audioScene)
 {
-    CHECK_AND_RETURN_RET(!AudioStreamSplitManager::GetInstance().IsCallSplit(), false);
     if (Util::IsEnhancedRoutingSupported()) {
         return false;
     }
@@ -378,6 +376,12 @@ void AudioRouterCenter::FilterSplitConflictDevices(std::vector<std::shared_ptr<A
     if (splitManager.GetSplitStatus().device == nullptr) {
         return;
     }
+    // Split isolates media usages of one UID only. Call usages are not part of
+    // the split and must keep their own routing result untouched.
+    CHECK_AND_RETURN(streamUsage != STREAM_USAGE_VOICE_COMMUNICATION &&
+        streamUsage != STREAM_USAGE_VIDEO_COMMUNICATION &&
+        streamUsage != STREAM_USAGE_VOICE_MODEM_COMMUNICATION &&
+        streamUsage != STREAM_USAGE_VOICE_TRANSFER_COMMUNICATION);
     auto isConflict = [&splitManager](const std::shared_ptr<AudioDeviceDescriptor> &desc) {
         return desc == nullptr || splitManager.IsDeviceConflict(*desc);
     };

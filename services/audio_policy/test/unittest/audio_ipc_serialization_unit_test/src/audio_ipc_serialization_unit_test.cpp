@@ -1394,5 +1394,29 @@ HWTEST(AudioIpcSerializationUnitTest, SystemRecordControllerChangeInfo_003, Test
     EXPECT_EQ(newInfo->sourceType, SOURCE_TYPE_INVALID);
     delete newInfo;
 }
+
+/**
+ * @tc.name  : Test AudioRendererChangeInfo split flag serialization.
+ * @tc.type  : FUNC
+ * @tc.number: AudioRendererChangeInfoSplitFlag_001
+ * @tc.desc  : Verify that the split flag appended to the change info survives IPC round trip.
+ */
+HWTEST(AudioIpcSerializationUnitTest, AudioRendererChangeInfoSplitFlag_001, TestSize.Level1)
+{
+    Parcel parcel;
+    AudioStreamChangeInfo info;
+    info.audioRendererChangeInfo.clientUID = TEST_VALUE_1;
+    info.audioRendererChangeInfo.sessionId = TEST_VALUE_2;
+    info.audioRendererChangeInfo.rendererInfo.streamUsage = STREAM_USAGE_MEDIA;
+    info.audioRendererChangeInfo.isSplitStream = true;
+    EXPECT_TRUE(info.Marshalling(parcel));
+    auto *newInfo = AudioStreamChangeInfo::Unmarshalling(parcel);
+    ASSERT_NE(newInfo, nullptr);
+    EXPECT_EQ(newInfo->audioRendererChangeInfo.clientUID, TEST_VALUE_1);
+    EXPECT_EQ(newInfo->audioRendererChangeInfo.sessionId, TEST_VALUE_2);
+    EXPECT_EQ(newInfo->audioRendererChangeInfo.rendererInfo.streamUsage, STREAM_USAGE_MEDIA);
+    EXPECT_TRUE(newInfo->audioRendererChangeInfo.isSplitStream);
+    delete newInfo;
+}
 } // namespace AudioStandard
 } // namespace OHOS

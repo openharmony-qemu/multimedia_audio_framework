@@ -15,7 +15,6 @@
 #include "audio_zone_unit_test_base.h"
 #include "audio_stream_split_manager.h"
 #include "audio_core_service.h"
-#include "audio_stream_collector.h"
 #include "audio_errors.h"
 #include "audio_select_interface_service.h"
 #include "default_router.h"
@@ -27,7 +26,6 @@ namespace AudioStandard {
 namespace {
 constexpr int32_t SPLIT_TEST_UID = 10001;
 constexpr int32_t SECOND_TEST_UID = 10002;
-constexpr uint32_t CALL_STREAM_ID = 100;
 
 std::shared_ptr<AudioDeviceDescriptor> SplitDevice(DeviceType type)
 {
@@ -52,27 +50,7 @@ public:
     {
         AudioStreamSplitManager::GetInstance().StopSplit(SplitExitReason::USER_EXIT);
         AudioCoreService::GetCoreService()->SetAsyncActionHandler(oldAsyncHandler_);
-        auto &collector = AudioStreamCollector::GetAudioStreamCollector();
-        collector.RegisteredTrackerClientDied(SPLIT_TEST_UID, 0);
-        collector.RegisteredTrackerClientDied(SECOND_TEST_UID, 0);
         AudioZoneUnitTestBase::TearDown();
-    }
-
-    void StartCall()
-    {
-        AudioStreamChangeInfo changeInfo {};
-        changeInfo.audioRendererChangeInfo.clientUID = SPLIT_TEST_UID;
-        changeInfo.audioRendererChangeInfo.sessionId = CALL_STREAM_ID;
-        changeInfo.audioRendererChangeInfo.rendererState = RENDERER_RUNNING;
-        changeInfo.audioRendererChangeInfo.rendererInfo.streamUsage = STREAM_USAGE_VOICE_COMMUNICATION;
-        AudioMode mode = AUDIO_MODE_PLAYBACK;
-        AudioStreamCollector::GetAudioStreamCollector().RegisterTracker(mode, changeInfo, nullptr);
-        auto device = SplitDevice(DEVICE_TYPE_BLUETOOTH_SCO);
-        device->pairDeviceDescriptor_ = std::make_shared<AudioDeviceDescriptor>(DEVICE_TYPE_BLUETOOTH_SCO,
-            INPUT_DEVICE);
-        device->pairDeviceDescriptor_->isSupportMultiZone_ = true;
-        ASSERT_EQ(AudioStreamSplitManager::GetInstance().StartSplit(SPLIT_TEST_UID,
-            STREAM_USAGE_VOICE_COMMUNICATION, CALL_STREAM_ID, device), SUCCESS);
     }
 
 private:
@@ -83,10 +61,10 @@ HWTEST_F(AudioStreamSplitUnitTest, SingleSplitReplacementReleasesOldZone, TestSi
 {
     auto &manager = AudioStreamSplitManager::GetInstance();
     auto first = SplitDevice(DEVICE_TYPE_BLUETOOTH_A2DP);
-    ASSERT_EQ(manager.StartSplit(SPLIT_TEST_UID, STREAM_USAGE_MEDIA, INVALID_STREAM_ID, first), SUCCESS);
+    ASSERT_EQ(manager.StartSplit(SPLIT_TEST_UID, first), SUCCESS);
     auto previous = manager.GetSplitStatus();
     auto second = SplitDevice(DEVICE_TYPE_WIRED_HEADPHONES);
-    ASSERT_EQ(manager.StartSplit(SECOND_TEST_UID, STREAM_USAGE_MEDIA, INVALID_STREAM_ID, second), SUCCESS);
+    ASSERT_EQ(manager.StartSplit(SECOND_TEST_UID, second), SUCCESS);
     EXPECT_EQ(manager.GetSplitStatus().uid, SECOND_TEST_UID);
     EXPECT_FALSE(AudioZoneService::GetInstance().CheckZoneExist(previous.zoneId));
     EXPECT_EQ(AudioZoneService::GetInstance().FindAudioZone(SPLIT_TEST_UID, STREAM_USAGE_MEDIA, OUTPUT_DEVICE), 0);
@@ -96,8 +74,8 @@ HWTEST_F(AudioStreamSplitUnitTest, SameDeviceReplacementRemainsRoutable, TestSiz
 {
     auto &manager = AudioStreamSplitManager::GetInstance();
     auto device = SplitDevice(DEVICE_TYPE_BLUETOOTH_A2DP);
-    ASSERT_EQ(manager.StartSplit(SPLIT_TEST_UID, STREAM_USAGE_MEDIA, INVALID_STREAM_ID, device), SUCCESS);
-    ASSERT_EQ(manager.StartSplit(SECOND_TEST_UID, STREAM_USAGE_MEDIA, INVALID_STREAM_ID, device), SUCCESS);
+    ASSERT_EQ(manager.StartSplit(SPLIT_TEST_UID, device), SUCCESS);
+    ASSERT_EQ(manager.StartSplit(SECOND_TEST_UID, device), SUCCESS);
     auto state = manager.GetSplitStatus();
     auto devices = AudioZoneService::GetInstance().FetchOutputDevices(state.zoneId, STREAM_USAGE_MEDIA,
         SECOND_TEST_UID, ROUTER_TYPE_NONE);
@@ -109,13 +87,13 @@ HWTEST_F(AudioStreamSplitUnitTest, InvalidReplacementPreservesSplit, TestSize.Le
 {
     auto &manager = AudioStreamSplitManager::GetInstance();
     auto device = SplitDevice(DEVICE_TYPE_BLUETOOTH_A2DP);
-    ASSERT_EQ(manager.StartSplit(SPLIT_TEST_UID, STREAM_USAGE_MEDIA, INVALID_STREAM_ID, device), SUCCESS);
+    ASSERT_EQ(manager.StartSplit(SPLIT_TEST_UID, device), SUCCESS);
     auto previous = manager.GetSplitStatus();
     auto remote = SplitDevice(DEVICE_TYPE_SPEAKER);
     remote->networkId_ = "remote";
-    EXPECT_EQ(manager.StartSplit(SECOND_TEST_UID, STREAM_USAGE_MEDIA, INVALID_STREAM_ID, remote), ERR_INVALID_PARAM);
+    EXPECT_EQ(manager.StartSplit(SECOND_TEST_UID, remote), ERR_INVALID_PARAM);
     EXPECT_EQ(manager.GetSplitStatus().zoneId, previous.zoneId);
-    EXPECT_EQ(manager.StartSplit(INVALID_UID, STREAM_USAGE_MEDIA, INVALID_STREAM_ID, device), ERR_INVALID_PARAM);
+    EXPECT_EQ(manager.StartSplit(INVALID_UID, device), ERR_INVALID_PARAM);
     EXPECT_EQ(manager.GetSplitStatus().uid, SPLIT_TEST_UID);
 }
 
@@ -123,40 +101,43 @@ HWTEST_F(AudioStreamSplitUnitTest, SplitFlagsFollowLifecycle, TestSize.Level1)
 {
     auto &manager = AudioStreamSplitManager::GetInstance();
     auto device = SplitDevice(DEVICE_TYPE_BLUETOOTH_A2DP);
-    ASSERT_EQ(manager.StartSplit(SPLIT_TEST_UID, STREAM_USAGE_MEDIA, INVALID_STREAM_ID, device), SUCCESS);
+    ASSERT_EQ(manager.StartSplit(SPLIT_TEST_UID, device), SUCCESS);
     auto state = manager.GetSplitStatus();
     ASSERT_NE(state.device, nullptr);
     EXPECT_TRUE(state.device->isSupportSplit_);
     EXPECT_TRUE(state.device->isSplitDevice_);
-    EXPECT_TRUE(manager.IsStreamSplit(SPLIT_TEST_UID, INVALID_STREAM_ID, STREAM_USAGE_MEDIA));
-    EXPECT_FALSE(manager.IsStreamSplit(SECOND_TEST_UID, INVALID_STREAM_ID, STREAM_USAGE_MEDIA));
-    EXPECT_FALSE(manager.IsStreamSplit(SPLIT_TEST_UID, INVALID_STREAM_ID, STREAM_USAGE_NOTIFICATION));
+    EXPECT_TRUE(manager.IsStreamSplit(SPLIT_TEST_UID, STREAM_USAGE_MEDIA));
+    EXPECT_FALSE(manager.IsStreamSplit(SECOND_TEST_UID, STREAM_USAGE_MEDIA));
+    EXPECT_FALSE(manager.IsStreamSplit(SPLIT_TEST_UID, STREAM_USAGE_NOTIFICATION));
     manager.StopSplit(SplitExitReason::USER_EXIT);
     EXPECT_EQ(manager.GetSplitStatus().device, nullptr);
-    EXPECT_FALSE(manager.IsStreamSplit(SPLIT_TEST_UID, INVALID_STREAM_ID, STREAM_USAGE_MEDIA));
+    EXPECT_FALSE(manager.IsStreamSplit(SPLIT_TEST_UID, STREAM_USAGE_MEDIA));
 }
 
-HWTEST_F(AudioStreamSplitUnitTest, CallSplitMatchesOnlyItsStream, TestSize.Level1)
+HWTEST_F(AudioStreamSplitUnitTest, SplitCoversMediaUsageSetOnly, TestSize.Level1)
 {
     auto &manager = AudioStreamSplitManager::GetInstance();
-    StartCall();
-    EXPECT_TRUE(manager.IsStreamSplit(SPLIT_TEST_UID, CALL_STREAM_ID, STREAM_USAGE_VOICE_COMMUNICATION));
-    EXPECT_FALSE(manager.IsStreamSplit(SPLIT_TEST_UID, CALL_STREAM_ID + 1, STREAM_USAGE_VOICE_COMMUNICATION));
-    EXPECT_FALSE(manager.IsStreamSplit(SPLIT_TEST_UID, CALL_STREAM_ID, STREAM_USAGE_MEDIA));
-    auto state = manager.GetSplitStatus();
-    ASSERT_EQ(state.boundDevices.size(), 2u);
-    EXPECT_TRUE(state.boundDevices[0]->isSplitDevice_);
-    EXPECT_TRUE(state.boundDevices[1]->isSplitDevice_);
+    ASSERT_EQ(manager.StartSplit(SPLIT_TEST_UID, SplitDevice(DEVICE_TYPE_BLUETOOTH_A2DP)), SUCCESS);
+    auto zoneId = manager.GetSplitStatus().zoneId;
+    for (const auto usage : {STREAM_USAGE_MEDIA, STREAM_USAGE_MOVIE, STREAM_USAGE_GAME,
+        STREAM_USAGE_AUDIOBOOK, STREAM_USAGE_NAVIGATION, STREAM_USAGE_VOICE_MESSAGE,
+        STREAM_USAGE_VOICE_ASSISTANT}) {
+        EXPECT_TRUE(AudioStreamSplitManager::IsSplitUsage(usage));
+        EXPECT_TRUE(manager.IsStreamSplit(SPLIT_TEST_UID, usage));
+        EXPECT_EQ(AudioZoneService::GetInstance().FindAudioZone(SPLIT_TEST_UID, usage, OUTPUT_DEVICE), zoneId);
+    }
+    for (const auto usage : {STREAM_USAGE_VOICE_COMMUNICATION, STREAM_USAGE_VIDEO_COMMUNICATION,
+        STREAM_USAGE_VOICE_MODEM_COMMUNICATION, STREAM_USAGE_NOTIFICATION, STREAM_USAGE_RINGTONE}) {
+        EXPECT_FALSE(AudioStreamSplitManager::IsSplitUsage(usage));
+        EXPECT_FALSE(manager.IsStreamSplit(SPLIT_TEST_UID, usage));
+        EXPECT_EQ(AudioZoneService::GetInstance().FindAudioZone(SPLIT_TEST_UID, usage, OUTPUT_DEVICE), 0);
+    }
 }
 
-HWTEST_F(AudioStreamSplitUnitTest, PauseRetainsBindingAndAppExitReclaimsIt, TestSize.Level1)
+HWTEST_F(AudioStreamSplitUnitTest, AppExitReclaimsSplitOnlyForOwner, TestSize.Level1)
 {
     auto &manager = AudioStreamSplitManager::GetInstance();
-    ASSERT_EQ(manager.StartSplit(SPLIT_TEST_UID, STREAM_USAGE_MEDIA, INVALID_STREAM_ID,
-        SplitDevice(DEVICE_TYPE_WIRED_HEADPHONES)), SUCCESS);
-    manager.HandleStreamState(SPLIT_TEST_UID, 1, STREAM_USAGE_MEDIA, RENDERER_PAUSED);
-    manager.HandleStreamState(SPLIT_TEST_UID, 1, STREAM_USAGE_MEDIA, RENDERER_STOPPED);
-    EXPECT_EQ(manager.GetSplitStatus().uid, SPLIT_TEST_UID);
+    ASSERT_EQ(manager.StartSplit(SPLIT_TEST_UID, SplitDevice(DEVICE_TYPE_WIRED_HEADPHONES)), SUCCESS);
     manager.HandleAppExit(SECOND_TEST_UID);
     EXPECT_EQ(manager.GetSplitStatus().uid, SPLIT_TEST_UID);
     manager.HandleAppExit(SPLIT_TEST_UID);
@@ -167,7 +148,7 @@ HWTEST_F(AudioStreamSplitUnitTest, DeviceOfflineMatchesIdentity, TestSize.Level1
 {
     auto &manager = AudioStreamSplitManager::GetInstance();
     auto device = SplitDevice(DEVICE_TYPE_BLUETOOTH_A2DP);
-    ASSERT_EQ(manager.StartSplit(SPLIT_TEST_UID, STREAM_USAGE_MEDIA, INVALID_STREAM_ID, device), SUCCESS);
+    ASSERT_EQ(manager.StartSplit(SPLIT_TEST_UID, device), SUCCESS);
     auto other = *device;
     other.macAddress_ = "other-device";
     manager.HandleDeviceOffline(other);
@@ -197,7 +178,7 @@ HWTEST_F(AudioStreamSplitUnitTest, RoutingKeepsNonConflictingPrivacyCandidates, 
     auto &manager = AudioStreamSplitManager::GetInstance();
     auto bluetooth = SplitDevice(DEVICE_TYPE_BLUETOOTH_A2DP);
     auto wired = SplitDevice(DEVICE_TYPE_WIRED_HEADPHONES);
-    ASSERT_EQ(manager.StartSplit(SPLIT_TEST_UID, STREAM_USAGE_MEDIA, INVALID_STREAM_ID, bluetooth), SUCCESS);
+    ASSERT_EQ(manager.StartSplit(SPLIT_TEST_UID, bluetooth), SUCCESS);
     std::vector<std::shared_ptr<AudioDeviceDescriptor>> candidates = {
         bluetooth, SplitDevice(DEVICE_TYPE_BLUETOOTH_SCO), wired};
     DefaultRouter router;
@@ -206,47 +187,78 @@ HWTEST_F(AudioStreamSplitUnitTest, RoutingKeepsNonConflictingPrivacyCandidates, 
     EXPECT_TRUE(candidates[0]->IsSameDeviceDesc(*wired));
 }
 
-HWTEST_F(AudioStreamSplitUnitTest, CallSplitBindsCaptureAndEndsWithCurrentCall, TestSize.Level1)
+HWTEST_F(AudioStreamSplitUnitTest, ConflictSelectionStopsSplitAndReportsStreamSplitError, TestSize.Level1)
 {
-    ASSERT_NO_FATAL_FAILURE(StartCall());
     auto &manager = AudioStreamSplitManager::GetInstance();
-    auto state = manager.GetSplitStatus();
-    EXPECT_TRUE(manager.IsCallSplit());
-    EXPECT_EQ(AudioZoneService::GetInstance().FindAudioZone(SPLIT_TEST_UID,
-        STREAM_USAGE_VOICE_COMMUNICATION, INPUT_DEVICE), state.zoneId);
-    EXPECT_EQ(AudioZoneService::GetInstance().FindAudioZone(SPLIT_TEST_UID,
-        STREAM_USAGE_MEDIA, OUTPUT_DEVICE), 0);
-    manager.HandleStreamState(SPLIT_TEST_UID, CALL_STREAM_ID + 1,
-        STREAM_USAGE_VOICE_COMMUNICATION, RENDERER_STOPPED);
-    EXPECT_TRUE(manager.IsCallSplit());
-    manager.HandleStreamState(SPLIT_TEST_UID, CALL_STREAM_ID, STREAM_USAGE_VOICE_COMMUNICATION, RENDERER_RELEASED);
-    EXPECT_FALSE(manager.IsCallSplit());
+    auto device = SplitDevice(DEVICE_TYPE_BLUETOOTH_A2DP);
+    ASSERT_EQ(manager.StartSplit(SPLIT_TEST_UID, device), SUCCESS);
+    auto previous = manager.GetSplitStatus();
+    sptr<AudioRendererFilter> filter = new AudioRendererFilter();
+    filter->uid = SECOND_TEST_UID;
+    filter->rendererInfo.streamUsage = STREAM_USAGE_MEDIA;
+    std::vector<std::shared_ptr<AudioDeviceDescriptor>> selectedDesc = {device};
+    int32_t splitResult = SUCCESS;
+    EXPECT_EQ(AudioSelectInterfaceService::GetInstance().RefreshSelectedDeviceForSplit(
+        filter, selectedDesc, splitResult), SUCCESS);
+    EXPECT_EQ(splitResult, DEVICE_CONFLICT_WITH_STREAM_SPLIT);
+    EXPECT_EQ(manager.GetSplitStatus().device, nullptr);
+    EXPECT_FALSE(AudioZoneService::GetInstance().CheckZoneExist(previous.zoneId));
 }
 
-HWTEST_F(AudioStreamSplitUnitTest, NewCallPreemptsCallButPreservesMediaSplit, TestSize.Level1)
+HWTEST_F(AudioStreamSplitUnitTest, PlainRestoreKeepsSplit, TestSize.Level1)
 {
-    ASSERT_NO_FATAL_FAILURE(StartCall());
     auto &manager = AudioStreamSplitManager::GetInstance();
-    manager.HandleStreamState(SECOND_TEST_UID, CALL_STREAM_ID + 1,
-        STREAM_USAGE_VOICE_MODEM_COMMUNICATION, RENDERER_RUNNING);
-    EXPECT_EQ(manager.GetSplitStatus().device, nullptr);
-    ASSERT_EQ(manager.StartSplit(SPLIT_TEST_UID, STREAM_USAGE_MEDIA, INVALID_STREAM_ID,
-        SplitDevice(DEVICE_TYPE_WIRED_HEADPHONES)), SUCCESS);
-    manager.HandleStreamState(SECOND_TEST_UID, CALL_STREAM_ID + 2,
-        STREAM_USAGE_VOICE_MODEM_COMMUNICATION, RENDERER_RUNNING);
+    ASSERT_EQ(manager.StartSplit(SPLIT_TEST_UID, SplitDevice(DEVICE_TYPE_BLUETOOTH_A2DP)), SUCCESS);
+    sptr<AudioRendererFilter> filter = new AudioRendererFilter();
+    filter->uid = SPLIT_TEST_UID;
+    filter->rendererInfo.streamUsage = STREAM_USAGE_MEDIA;
+    auto noneDevice = SplitDevice(DEVICE_TYPE_NONE);
+    std::vector<std::shared_ptr<AudioDeviceDescriptor>> selectedDesc = {noneDevice};
+    int32_t splitResult = SUCCESS;
+    EXPECT_EQ(AudioSelectInterfaceService::GetInstance().RefreshSelectedDeviceForSplit(
+        filter, selectedDesc, splitResult), SUCCESS);
+    EXPECT_EQ(splitResult, SUCCESS);
+    EXPECT_NE(manager.GetSplitStatus().device, nullptr);
+}
+
+HWTEST_F(AudioStreamSplitUnitTest, SplitRestoreOnlyStopsOwnerSplit, TestSize.Level1)
+{
+    auto &manager = AudioStreamSplitManager::GetInstance();
+    ASSERT_EQ(manager.StartSplit(SPLIT_TEST_UID, SplitDevice(DEVICE_TYPE_BLUETOOTH_A2DP)), SUCCESS);
+    sptr<AudioRendererFilter> other = new AudioRendererFilter();
+    other->uid = SECOND_TEST_UID;
+    AudioSelectInterfaceService::GetInstance().StopSplitForRestore(other);
     EXPECT_EQ(manager.GetSplitStatus().uid, SPLIT_TEST_UID);
+    EXPECT_NE(manager.GetSplitStatus().device, nullptr);
+    sptr<AudioRendererFilter> owner = new AudioRendererFilter();
+    owner->uid = SPLIT_TEST_UID;
+    AudioSelectInterfaceService::GetInstance().StopSplitForRestore(owner);
+    EXPECT_EQ(manager.GetSplitStatus().device, nullptr);
+}
+
+HWTEST_F(AudioStreamSplitUnitTest, CallSplitRequestIsRejected, TestSize.Level1)
+{
+    auto &manager = AudioStreamSplitManager::GetInstance();
+    sptr<AudioRendererFilter> filter = new AudioRendererFilter();
+    filter->uid = SPLIT_TEST_UID;
+    filter->rendererInfo.streamUsage = STREAM_USAGE_VOICE_COMMUNICATION;
+    auto device = SplitDevice(DEVICE_TYPE_BLUETOOTH_SCO);
+    std::vector<std::shared_ptr<AudioDeviceDescriptor>> selectedDesc = {device};
+    EXPECT_EQ(AudioSelectInterfaceService::GetInstance().SelectOutputDeviceForSplit(filter, selectedDesc,
+        filter->rendererInfo.streamUsage, false), ERR_INVALID_PARAM);
+    EXPECT_EQ(manager.GetSplitStatus().device, nullptr);
 }
 
 HWTEST_F(AudioStreamSplitUnitTest, StaleWearTimerCannotReclaimReplacement, TestSize.Level1)
 {
     auto &manager = AudioStreamSplitManager::GetInstance();
     auto first = SplitDevice(DEVICE_TYPE_WIRED_HEADPHONES);
-    ASSERT_EQ(manager.StartSplit(SPLIT_TEST_UID, STREAM_USAGE_MEDIA, INVALID_STREAM_ID, first), SUCCESS);
+    ASSERT_EQ(manager.StartSplit(SPLIT_TEST_UID, first), SUCCESS);
     first->deviceCategory_ = BT_UNWEAR_HEADPHONE;
     manager.HandleDeviceInfoUpdated(*first, CATEGORY_UPDATE);
     uint64_t stale = manager.GetSplitStatus().generation;
     auto second = SplitDevice(DEVICE_TYPE_SPEAKER);
-    ASSERT_EQ(manager.StartSplit(SECOND_TEST_UID, STREAM_USAGE_MEDIA, INVALID_STREAM_ID, second), SUCCESS);
+    ASSERT_EQ(manager.StartSplit(SECOND_TEST_UID, second), SUCCESS);
     second->deviceCategory_ = BT_UNWEAR_HEADPHONE;
     manager.HandleDeviceInfoUpdated(*second, CATEGORY_UPDATE);
     manager.HandleWearTimeout(stale);
@@ -255,28 +267,10 @@ HWTEST_F(AudioStreamSplitUnitTest, StaleWearTimerCannotReclaimReplacement, TestS
     EXPECT_EQ(manager.GetSplitStatus().device, nullptr);
 }
 
-HWTEST_F(AudioStreamSplitUnitTest, CallConflictHasNoSelectionSideEffects, TestSize.Level1)
-{
-    ASSERT_NO_FATAL_FAILURE(StartCall());
-    auto &manager = AudioStreamSplitManager::GetInstance();
-    auto previous = manager.GetSplitStatus();
-    sptr<AudioRendererFilter> filter = new AudioRendererFilter();
-    filter->uid = SECOND_TEST_UID;
-    filter->rendererInfo.streamUsage = STREAM_USAGE_MEDIA;
-    auto &selection = AudioSelectInterfaceService::GetInstance();
-    bool previousBlock = selection.GetBlockFirstOverrode();
-    filter->blockFirstOverrode = !previousBlock;
-    EXPECT_EQ(selection.SelectOutputDevice(filter, {previous.device}, SELECT_STRATEGY_INDEPENDENT),
-        DEVICE_CONFLICT_WITH_CALL_SPLIT);
-    EXPECT_EQ(selection.GetBlockFirstOverrode(), previousBlock);
-    EXPECT_EQ(manager.GetSplitStatus().zoneId, previous.zoneId);
-}
-
 HWTEST_F(AudioStreamSplitUnitTest, StatusSnapshotCannotMutateOwnedDevice, TestSize.Level1)
 {
     auto &manager = AudioStreamSplitManager::GetInstance();
-    ASSERT_EQ(manager.StartSplit(SPLIT_TEST_UID, STREAM_USAGE_MEDIA, INVALID_STREAM_ID,
-        SplitDevice(DEVICE_TYPE_WIRED_HEADPHONES)), SUCCESS);
+    ASSERT_EQ(manager.StartSplit(SPLIT_TEST_UID, SplitDevice(DEVICE_TYPE_WIRED_HEADPHONES)), SUCCESS);
     auto snapshot = manager.GetSplitStatus();
     snapshot.device->deviceType_ = DEVICE_TYPE_NONE;
     EXPECT_EQ(manager.GetSplitStatus().device->deviceType_, DEVICE_TYPE_WIRED_HEADPHONES);
@@ -285,11 +279,11 @@ HWTEST_F(AudioStreamSplitUnitTest, StatusSnapshotCannotMutateOwnedDevice, TestSi
     EXPECT_EQ(manager.GetSplitStatus().uid, INVALID_UID);
 }
 
-HWTEST_F(AudioStreamSplitUnitTest, WearRecoveryAndManualResume, TestSize.Level1)
+HWTEST_F(AudioStreamSplitUnitTest, WearRecoveryRetainsSplitAndTimeoutEndsIt, TestSize.Level1)
 {
     auto &manager = AudioStreamSplitManager::GetInstance();
     auto device = SplitDevice(DEVICE_TYPE_BLUETOOTH_A2DP);
-    ASSERT_EQ(manager.StartSplit(SPLIT_TEST_UID, STREAM_USAGE_MEDIA, INVALID_STREAM_ID, device), SUCCESS);
+    ASSERT_EQ(manager.StartSplit(SPLIT_TEST_UID, device), SUCCESS);
     auto zoneId = manager.GetSplitStatus().zoneId;
     device->deviceCategory_ = BT_UNWEAR_HEADPHONE;
     manager.HandleDeviceInfoUpdated(*device, CATEGORY_UPDATE);
@@ -303,7 +297,7 @@ HWTEST_F(AudioStreamSplitUnitTest, WearRecoveryAndManualResume, TestSize.Level1)
     EXPECT_EQ(manager.GetSplitStatus().zoneId, zoneId);
     device->deviceCategory_ = BT_UNWEAR_HEADPHONE;
     manager.HandleDeviceInfoUpdated(*device, CATEGORY_UPDATE);
-    manager.HandleStreamState(SPLIT_TEST_UID, 1, STREAM_USAGE_MEDIA, RENDERER_RUNNING);
+    manager.HandleWearTimeout(manager.GetSplitStatus().generation);
     EXPECT_EQ(manager.GetSplitStatus().device, nullptr);
 }
 
@@ -311,7 +305,7 @@ HWTEST_F(AudioStreamSplitUnitTest, MultipointSuspensionRetainsBinding, TestSize.
 {
     auto &manager = AudioStreamSplitManager::GetInstance();
     auto device = SplitDevice(DEVICE_TYPE_BLUETOOTH_A2DP);
-    ASSERT_EQ(manager.StartSplit(SPLIT_TEST_UID, STREAM_USAGE_MEDIA, INVALID_STREAM_ID, device), SUCCESS);
+    ASSERT_EQ(manager.StartSplit(SPLIT_TEST_UID, device), SUCCESS);
     auto zoneId = manager.GetSplitStatus().zoneId;
     device->connectState_ = SUSPEND_CONNECTED;
     manager.HandleDeviceInfoUpdated(*device, CONNECTSTATE_UPDATE);
@@ -327,8 +321,7 @@ HWTEST_F(AudioStreamSplitUnitTest, UnavailableZoneServiceDoesNotCreateSplit, Tes
 {
     AudioZoneService::GetInstance().DeInit();
     auto &manager = AudioStreamSplitManager::GetInstance();
-    EXPECT_EQ(manager.StartSplit(SPLIT_TEST_UID, STREAM_USAGE_MEDIA, INVALID_STREAM_ID,
-        SplitDevice(DEVICE_TYPE_WIRED_HEADPHONES)), ERR_OPERATION_FAILED);
+    EXPECT_EQ(manager.StartSplit(SPLIT_TEST_UID, SplitDevice(DEVICE_TYPE_WIRED_HEADPHONES)), ERR_OPERATION_FAILED);
     EXPECT_EQ(manager.GetSplitStatus().device, nullptr);
 }
 } // namespace AudioStandard

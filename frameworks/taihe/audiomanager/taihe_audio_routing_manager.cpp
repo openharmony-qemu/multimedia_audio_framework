@@ -339,6 +339,29 @@ void AudioRoutingManagerImpl::RestoreOutputDeviceByFilterSync(AudioRendererFilte
     }
 }
 
+void AudioRoutingManagerImpl::RestoreOutputDeviceByFilterWithStrategySync(AudioRendererFilter const &filter,
+    AudioDevcieSelectStrategy strategy)
+{
+    bool bArgTransFlag = true;
+    int32_t audioDeviceSelectMode = strategy.get_value();
+    OHOS::sptr<OHOS::AudioStandard::AudioRendererFilter> audioRendererFilter;
+    TaiheParamUtils::GetAudioRendererFilter(audioRendererFilter, bArgTransFlag, filter);
+
+    if (!bArgTransFlag) {
+        TaiheAudioError::ThrowErrorAndReturn(TAIHE_ERR_UNSUPPORTED);
+        return;
+    }
+
+    if (audioMngr_ == nullptr) {
+        TaiheAudioError::ThrowErrorAndReturn(TAIHE_ERR_SYSTEM, "audioMngr_ is nullptr");
+        return;
+    }
+    int32_t ret = audioMngr_->RestoreOutputDevice(audioRendererFilter, audioDeviceSelectMode);
+    if (ret != OHOS::AudioStandard::SUCCESS) {
+        TaiheAudioError::ThrowErrorAndReturn(ret);
+    }
+}
+
 array<AudioDeviceDescriptor> AudioRoutingManagerImpl::GetPreferredInputDeviceByFilter(AudioCapturerFilter const &filter)
 {
     std::vector<AudioDeviceDescriptor> emptyResult;

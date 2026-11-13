@@ -23,7 +23,6 @@
 #include "audio_bundle_manager.h"
 #include "audio_utils.h"
 #include "audio_errors.h"
-#include "audio_stream_collector.h"
 #include "audio_zone_service.h"
 #include "audio_device_manager.h"
 #include "hisysevent.h"
@@ -83,9 +82,9 @@ AudioStreamSplitManager &AudioStreamSplitManager::GetInstance()
     return instance;
 }
 
-bool AudioStreamSplitManager::IsCallUsage(StreamUsage usage)
+bool AudioStreamSplitManager::IsSplitUsage(StreamUsage usage)
 {
-    return usage == STREAM_USAGE_VOICE_COMMUNICATION || usage == STREAM_USAGE_VIDEO_COMMUNICATION;
+    return MEDIA_SPLIT_USAGES.count(usage) != 0;
 }
 
 AudioStreamSplitState AudioStreamSplitManager::GetSplitStatus() const
@@ -99,22 +98,10 @@ AudioStreamSplitState AudioStreamSplitManager::GetSplitStatus() const
     return result;
 }
 
-bool AudioStreamSplitManager::IsCallSplit() const
+bool AudioStreamSplitManager::IsStreamSplit(int32_t uid, StreamUsage usage) const
 {
     std::lock_guard<std::mutex> lock(stateMutex_);
-    return state_.device != nullptr && IsCallUsage(state_.usage);
-}
-
-bool AudioStreamSplitManager::IsStreamSplit(int32_t uid, uint32_t streamId, StreamUsage usage) const
-{
-    std::lock_guard<std::mutex> lock(stateMutex_);
-    if (state_.device == nullptr || state_.uid != uid) {
-        return false;
-    }
-    if (IsCallUsage(state_.usage)) {
-        return state_.callStreamId == streamId;
-    }
-    return MEDIA_SPLIT_USAGES.count(usage) != 0;
+    return state_.device != nullptr && state_.uid == uid && IsSplitUsage(usage);
 }
 
 bool AudioStreamSplitManager::DevicesConflict(const AudioDeviceDescriptor &first,
@@ -150,51 +137,15 @@ int32_t AudioStreamSplitManager::ValidateSplitDevice(const std::shared_ptr<Audio
     return SUCCESS;
 }
 
-void AudioStreamSplitManager::ResolveSplitUsage(int32_t uid, StreamUsage &usage, uint32_t streamId)
+bool AudioStreamSplitManager::IsSameSplit(const AudioStreamSplitState &previous, int32_t uid,
+    const std::shared_ptr<AudioDeviceDescriptor> &device)
 {
-    CHECK_AND_RETURN(usage == STREAM_USAGE_UNKNOWN);
-    usage = STREAM_USAGE_MEDIA;
-    std::vector<std::shared_ptr<AudioRendererChangeInfo>> renderers;
-    AudioStreamCollector::GetAudioStreamCollector().GetCurrentRendererChangeInfos(renderers);
-    for (const auto &renderer : renderers) {
-        CHECK_AND_CONTINUE(renderer != nullptr && renderer->clientUID == uid &&
-            renderer->rendererState == RENDERER_RUNNING && IsCallUsage(renderer->rendererInfo.streamUsage));
-        CHECK_AND_CONTINUE(streamId == INVALID_STREAM_ID ||
-            static_cast<uint32_t>(renderer->sessionId) == streamId);
-        usage = renderer->rendererInfo.streamUsage;
-        break;
-    }
+    return previous.uid == uid && previous.device != nullptr && previous.device->IsSameDeviceDesc(*device);
 }
 
-int32_t AudioStreamSplitManager::ResolveCallStreamId(int32_t uid, StreamUsage usage, uint32_t &streamId)
-{
-    std::vector<std::shared_ptr<AudioRendererChangeInfo>> renderers;
-    AudioStreamCollector::GetAudioStreamCollector().GetCurrentRendererChangeInfos(renderers);
-    auto it = std::find_if(renderers.begin(), renderers.end(), [uid, usage, streamId](const auto &info) {
-        return info != nullptr && info->clientUID == uid && info->rendererInfo.streamUsage == usage &&
-            info->rendererState == RENDERER_RUNNING &&
-            (streamId == INVALID_STREAM_ID || static_cast<uint32_t>(info->sessionId) == streamId);
-    });
-    CHECK_AND_RETURN_RET(it != renderers.end(), ERR_INVALID_PARAM);
-    streamId = static_cast<uint32_t>((*it)->sessionId);
-    return SUCCESS;
-}
-
-bool AudioStreamSplitManager::IsSameSplit(const AudioStreamSplitState &previous, int32_t uid, StreamUsage usage,
-    uint32_t streamId, const std::shared_ptr<AudioDeviceDescriptor> &device)
-{
-    return previous.uid == uid && previous.device != nullptr && previous.usage == usage &&
-        previous.device->IsSameDeviceDesc(*device) &&
-        (!IsCallUsage(usage) || previous.callStreamId == streamId);
-}
-
-int32_t AudioStreamSplitManager::CheckSplitZoneAvailable(int32_t uid, StreamUsage usage, uint32_t streamId,
-    int32_t splitZoneId) const
+int32_t AudioStreamSplitManager::CheckSplitZoneAvailable(int32_t uid, int32_t splitZoneId) const
 {
     auto &zones = AudioZoneService::GetInstance();
-    int32_t existingZone = zones.FindAudioZone(uid, usage, OUTPUT_DEVICE, streamId);
-    CHECK_AND_RETURN_RET(existingZone == 0 || existingZone == splitZoneId, ERR_INVALID_OPERATION);
-    CHECK_AND_RETURN_RET(!IsCallUsage(usage), SUCCESS);
     for (const auto &mediaUsage : MEDIA_SPLIT_USAGES) {
         int32_t ownerZone = zones.FindAudioZone(uid, mediaUsage, OUTPUT_DEVICE);
         CHECK_AND_RETURN_RET(ownerZone == 0 || ownerZone == splitZoneId, ERR_INVALID_OPERATION);
@@ -202,7 +153,7 @@ int32_t AudioStreamSplitManager::CheckSplitZoneAvailable(int32_t uid, StreamUsag
     return SUCCESS;
 }
 
-int32_t AudioStreamSplitManager::CreateSplitZone(int32_t uid, StreamUsage usage,
+int32_t AudioStreamSplitManager::CreateSplitZone(int32_t uid,
     const std::shared_ptr<AudioDeviceDescriptor> &device,
     const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &boundDevices,
     const AudioStreamSplitState &previous, int32_t &zoneId)
@@ -210,7 +161,7 @@ int32_t AudioStreamSplitManager::CreateSplitZone(int32_t uid, StreamUsage usage,
     auto &zones = AudioZoneService::GetInstance();
     AudioZoneContext context;
     context.backStrategy_ = MediaBackStrategy::KEEP;
-    context.supportType_ = IsCallUsage(usage) ? AudioZoneSupportType::PLAY_AND_RECORD : AudioZoneSupportType::PLAY_ONLY;
+    context.supportType_ = AudioZoneSupportType::PLAY_ONLY;
     zoneId = zones.CreateAudioZone("AudioStreamSplit_" + std::to_string(++generation_), context, 0, true);
     CHECK_AND_RETURN_RET(zoneId > 0, ERR_OPERATION_FAILED);
     int32_t ret = zones.BindDeviceToAudioZone(zoneId, boundDevices, false);
@@ -221,10 +172,9 @@ int32_t AudioStreamSplitManager::CreateSplitZone(int32_t uid, StreamUsage usage,
         zones.ReleaseAudioZone(zoneId, true);
         return ret;
     }
-    // Isolate call playback and capture focus together. Other usages of the
-    // same UID remain in their original zone and cannot inherit a call split.
-    ret = IsCallUsage(usage) ? zones.AddUidUsagesToAudioZone(zoneId, uid, {usage}, true) :
-        zones.AddUidUsagesToAudioZone(zoneId, uid, MEDIA_SPLIT_USAGES, true);
+    // Only media usages of the split UID move into the split zone. Call usages
+    // keep their original zone and default route.
+    ret = zones.AddUidUsagesToAudioZone(zoneId, uid, MEDIA_SPLIT_USAGES, true);
     if (ret == SUCCESS) {
         return SUCCESS;
     }
@@ -238,11 +188,7 @@ void AudioStreamSplitManager::RestoreSplitZoneBinding(int32_t uid, const AudioSt
 {
     auto &zones = AudioZoneService::GetInstance();
     if (previous.device != nullptr && previous.uid == uid) {
-        if (IsCallUsage(previous.usage)) {
-            zones.AddUidUsagesToAudioZone(previous.zoneId, previous.uid, {previous.usage}, true);
-        } else {
-            zones.AddUidUsagesToAudioZone(previous.zoneId, previous.uid, MEDIA_SPLIT_USAGES, true);
-        }
+        zones.AddUidUsagesToAudioZone(previous.zoneId, previous.uid, MEDIA_SPLIT_USAGES, true);
     }
     if (previous.device == nullptr || !previous.device->IsSameDeviceDesc(*device)) {
         zones.UnBindDeviceToAudioZone(zoneId, boundDevices, false);
@@ -267,15 +213,13 @@ void AudioStreamSplitManager::PreemptPreviousSplit(const AudioStreamSplitState &
     }
 }
 
-void AudioStreamSplitManager::CommitSplitState(int32_t uid, StreamUsage usage, uint32_t streamId, int32_t zoneId,
+void AudioStreamSplitManager::CommitSplitState(int32_t uid, int32_t zoneId,
     const std::shared_ptr<AudioDeviceDescriptor> &device,
     const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &boundDevices)
 {
     AudioStreamSplitState next;
     next.uid = uid;
     next.zoneId = zoneId;
-    next.usage = usage;
-    next.callStreamId = IsCallUsage(usage) ? streamId : INVALID_STREAM_ID;
     next.device = CloneSplitDevice(device);
     next.device->isSupportSplit_ = next.device->IsSplitSupported();
     next.device->isSplitDevice_ = true;
@@ -302,47 +246,34 @@ void AudioStreamSplitManager::CommitSplitState(int32_t uid, StreamUsage usage, u
     }
 }
 
-int32_t AudioStreamSplitManager::StartSplit(int32_t uid, StreamUsage usage, uint32_t streamId,
+int32_t AudioStreamSplitManager::StartSplit(int32_t uid,
     const std::shared_ptr<AudioDeviceDescriptor> &device)
 {
     CHECK_AND_RETURN_RET(uid > 0, ERR_INVALID_PARAM);
     int32_t ret = ValidateSplitDevice(device);
     CHECK_AND_RETURN_RET(ret == SUCCESS, ret);
-    ResolveSplitUsage(uid, usage, streamId);
-    CHECK_AND_RETURN_RET(MEDIA_SPLIT_USAGES.count(usage) != 0 || IsCallUsage(usage), ERR_INVALID_PARAM);
     auto previous = GetSplitStatus();
     auto &zones = AudioZoneService::GetInstance();
     CHECK_AND_RETURN_RET(zones.GetAudioZone(0) != nullptr, ERR_OPERATION_FAILED);
-    ret = CheckSplitZoneAvailable(uid, usage, streamId, previous.zoneId);
+    ret = CheckSplitZoneAvailable(uid, previous.zoneId);
     CHECK_AND_RETURN_RET(ret == SUCCESS, ret);
-    if (IsCallUsage(usage)) {
-        ret = ResolveCallStreamId(uid, usage, streamId);
-        CHECK_AND_RETURN_RET(ret == SUCCESS, ret);
-    }
-    if (IsSameSplit(previous, uid, usage, streamId, device)) {
+    if (IsSameSplit(previous, uid, device)) {
         return SUCCESS;
     }
     std::vector<std::shared_ptr<AudioDeviceDescriptor>> boundDevices = {device};
-    if (IsCallUsage(usage)) {
-        auto input = device->pairDeviceDescriptor_;
-        CHECK_AND_RETURN_RET(input != nullptr && input->deviceRole_ == INPUT_DEVICE &&
-            input->networkId_ == LOCAL_NETWORK_ID && input->isEnable_ && !input->exceptionFlag_ &&
-            input->connectState_ == CONNECTED, ERR_NOT_SUPPORTED);
-        boundDevices.push_back(input);
-    }
     int32_t zoneId = 0;
-    ret = CreateSplitZone(uid, usage, device, boundDevices, previous, zoneId);
+    ret = CreateSplitZone(uid, device, boundDevices, previous, zoneId);
     CHECK_AND_RETURN_RET(ret == SUCCESS, ret);
     PreemptPreviousSplit(previous, boundDevices);
-    CommitSplitState(uid, usage, streamId, zoneId, device, boundDevices);
+    CommitSplitState(uid, zoneId, device, boundDevices);
     return SUCCESS;
 }
 
 void AudioStreamSplitManager::DestroySplitZone(const AudioStreamSplitState &state, bool deviceOffline,
     const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &reservedDevices)
 {
-    // Reclaim resources owned by this service even when call-end notification
-    // arrives under an ordinary application's IPC identity.
+    // Reclaim zone resources under the service identity so that the operation
+    // is not limited by the identity of the triggering caller.
     std::string identity = IPCSkeleton::ResetCallingIdentity();
     auto &zones = AudioZoneService::GetInstance();
     if (!deviceOffline) {
@@ -399,22 +330,6 @@ void AudioStreamSplitManager::HandleAppExit(int32_t uid)
 {
     if (GetSplitStatus().uid == uid) {
         StopSplit(SplitExitReason::APP_KILLED);
-    }
-}
-
-void AudioStreamSplitManager::HandleStreamState(int32_t uid, uint32_t streamId,
-    StreamUsage usage, RendererState rendererState)
-{
-    auto state = GetSplitStatus();
-    CHECK_AND_RETURN(state.device != nullptr);
-    if (IsCallUsage(state.usage) && ((state.callStreamId == streamId && state.uid == uid &&
-        (rendererState == RENDERER_STOPPED || rendererState == RENDERER_RELEASED)) ||
-        (rendererState == RENDERER_RUNNING && (IsCallUsage(usage) ||
-        usage == STREAM_USAGE_VOICE_MODEM_COMMUNICATION) && state.callStreamId != streamId))) {
-        StopSplit(SplitExitReason::CALL_END);
-    } else if (state.uid == uid && state.unworn && rendererState == RENDERER_RUNNING &&
-        (IsCallUsage(state.usage) ? state.callStreamId == streamId : MEDIA_SPLIT_USAGES.count(usage) != 0)) {
-        StopSplit(SplitExitReason::USER_EXIT);
     }
 }
 
@@ -522,7 +437,7 @@ void AudioStreamSplitManager::RecordSplitEvent(const AudioStreamSplitState &stat
             "DEVICE_TYPE", static_cast<int32_t>(state.device->deviceType_),
             "APP_NAME", GetEncryptStr(AudioBundleManager::GetBundleNameFromUid(state.uid)),
             "APP_UID", GetEncryptStr(std::to_string(state.uid)),
-            "SPLIT_TYPE", IsCallUsage(state.usage) ? "voip_call" : "media",
+            "SPLIT_TYPE", "media",
             "DURATION_MS", duration, "EXIT_REASON", static_cast<int32_t>(reason));
     };
     auto handler = AudioCoreService::GetCoreService()->GetAsyncActionHandler();
