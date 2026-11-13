@@ -518,6 +518,13 @@ public:
     int32_t UpdateSafeVolumeByStrMode();
 
     /**
+     * @brief Factory reset all volume parameters to default values.
+     *
+     * @return Returns {@link SUCCESS} if the operation is successfully.
+     */
+    int32_t FactoryResetVolumeParameters();
+
+    /**
      * @brief Get the maximum volume level for the specified stream usage.
      *
      * @param streamUsage Specifies the stream usage.

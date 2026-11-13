@@ -2531,5 +2531,35 @@ HWTEST_F(AudioAdapterManagerUnitTest, GetVolumePoints_BluetoothNearlinkMissing_0
     EXPECT_EQ(result, 1.0f);
     VolumeUtils::SetPCVolumeEnable(false);
 }
+
+/**
+ * @tc.name: FactoryResetAllDeviceVolumes_001
+ * @tc.desc: Test FactoryResetAllDeviceVolumes resets volumes for all device types.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AudioAdapterManagerUnitTest, FactoryResetAllDeviceVolumes_001, TestSize.Level1)
+{
+    auto& audioAdapterManager = AudioAdapterManager::GetInstance();
+    int32_t ret = audioAdapterManager.FactoryResetAllDeviceVolumes();
+    EXPECT_EQ(ret, SUCCESS);
+}
+
+/**
+ * @tc.name: FactoryResetVolumeDbConfig_001
+ * @tc.desc: Test FactoryResetVolumeDbConfig resets DB config items.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AudioAdapterManagerUnitTest, FactoryResetVolumeDbConfig_001, TestSize.Level1)
+{
+    auto& audioAdapterManager = AudioAdapterManager::GetInstance();
+    audioAdapterManager.FactoryResetVolumeDbConfig();
+    int32_t defaultVolumeKeyControl = -1;
+    AudioSettingProvider &settingProvider = AudioSettingProvider::GetInstance(AUDIO_POLICY_SERVICE_ID);
+    settingProvider.GetIntValue("default_volume_key_control", defaultVolumeKeyControl, "system");
+    EXPECT_EQ(defaultVolumeKeyControl, STREAM_MUSIC);
+    int32_t appIndividualVolumeEnable = -1;
+    settingProvider.GetIntValue("app_individual_volume_enable", appIndividualVolumeEnable, "system");
+    EXPECT_EQ(appIndividualVolumeEnable, 0);
+}
 } // namespace AudioStandard
 } // namespace OHOS

@@ -1289,6 +1289,7 @@ void FuzzRestoreAndVolumeDegree()
     int32_t minVolumeDegree = 0;
     server->GetMinVolumeDegree(GetData<int32_t>(), GetData<int32_t>(), minVolumeDegree);
     server->UpdateSafeVolumeByStrMode();
+    server->FactoryResetVolumeParameters();
 }
 
 // Lines 6324-6328: RecordBootAnimationClientStateTime

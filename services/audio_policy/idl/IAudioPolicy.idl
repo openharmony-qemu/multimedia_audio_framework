@@ -400,4 +400,5 @@ interface IAudioPolicy {
     void IsUltraFastRecordingPlatformSupported([out] boolean supported);
     void StartVoipStreamByUid([in] int appUid);
     void NotifyDistributedDeviceOnline();
+    void FactoryResetVolumeParameters();
 }

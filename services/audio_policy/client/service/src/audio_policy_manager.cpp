@@ -4156,6 +4156,14 @@ int32_t AudioPolicyManager::UpdateSafeVolumeByStrMode()
     return gsp->UpdateSafeVolumeByStrMode();
 }
 
+int32_t AudioPolicyManager::FactoryResetVolumeParameters()
+{
+    const sptr<IAudioPolicy> gsp = GetAudioPolicyManagerProxy();
+    CHECK_AND_RETURN_RET(gsp != nullptr, ERROR);
+
+    return gsp->FactoryResetVolumeParameters();
+}
+
 int32_t AudioPolicyManager::RecordBootAnimationClientStateTime(const BootAnimationInfo &info)
 {
     const sptr<IAudioPolicy> gsp = GetAudioPolicyManagerProxy();

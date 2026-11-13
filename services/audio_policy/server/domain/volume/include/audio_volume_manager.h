@@ -164,6 +164,7 @@ public:
     bool IsVolumeLevelValid(AudioStreamType streamType, int32_t volumeLevel);
     int32_t SetSystemVolumeLevelWithOption(AudioStreamType streamType, int32_t volumeLevel,
         int32_t zoneId = 0, const VolumeUpdateOption &info = VolumeUpdateOption());
+    int32_t FactoryResetVolumeParameters();
     bool GetStreamMuteInterface(AudioStreamType streamType, int32_t zoneId = 0);
     int32_t GetSystemVolumeLevelNoMuteStateInterface(AudioStreamType streamType);
     int32_t SetRingerMode(AudioRingerMode inputRingerMode, bool hasUpdatedVolume = false);

@@ -151,6 +151,10 @@ public:
 
     virtual void ClearDeviceNoMuteForRinger() = 0;
 
+    virtual int32_t FactoryResetAllDeviceVolumes() = 0;
+
+    virtual void FactoryResetVolumeDbConfig() = 0;
+
     virtual int32_t SetSourceOutputStreamMute(int32_t uid, bool setMute) = 0;
 
     virtual int32_t SetSourceOutputStreamMuteByStreamId(int32_t sessionId, bool setMute) = 0;
