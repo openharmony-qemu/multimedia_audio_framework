@@ -24,16 +24,20 @@
 namespace OHOS {
 namespace AudioStandard {
 
+class AudioInterruptService;
+
 class AppStateListener : public AppExecFwk::AppStateCallbackHost {
 public:
     AppStateListener();
     void OnAppStateChanged(const AppExecFwk::AppProcessData& appProcessData) override;
+    void SetInterruptService(std::weak_ptr<AudioInterruptService> service);
 private:
     void HandleAppStateChange(int32_t pid, int32_t uid, int32_t state);
     void HandleBackgroundAppStateChange(int32_t pid, int32_t uid, int32_t state);
     AppExecFwk::BundleInfo GetBundleInfoFromUid(int32_t callingUid);
 
     static constexpr unsigned int GET_BUNDLE_TIME_OUT_SECONDS = 10;
+    std::weak_ptr<AudioInterruptService> interruptService_;
 };
 
 class AppStateObserver : public AppExecFwk::ApplicationStateObserverStub {

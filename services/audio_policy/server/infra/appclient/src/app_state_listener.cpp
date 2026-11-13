@@ -34,6 +34,7 @@
 #include "audio_session_service.h"
 #include "audio_usr_select_manager.h"
 #include "audio_router_infra.h"
+#include "audio_interrupt_service.h"
 #include "audio_record_controller.h"
 
 #undef LOG_DOMAIN
@@ -61,6 +62,11 @@ AppStateListener::AppStateListener()
     AUDIO_INFO_LOG("enter");
 }
 
+void AppStateListener::SetInterruptService(std::weak_ptr<AudioInterruptService> service)
+{
+    interruptService_ = service;
+}
+
 void AppStateListener::OnAppStateChanged(const AppExecFwk::AppProcessData& appProcessData)
 {
     for (const auto& appData : appProcessData.appDatas) {
@@ -84,6 +90,12 @@ void AppStateListener::OnAppStateChanged(const AppExecFwk::AppProcessData& appPr
 
     OHOS::Singleton<AudioSessionService>::GetInstance().NotifyAppStateChange(appProcessData.pid,
         (appProcessData.appState == AppExecFwk::ApplicationState::APP_STATE_BACKGROUND));
+
+    auto interruptService = interruptService_.lock();
+    if (interruptService != nullptr) {
+        interruptService->OnAppStateChanged(appProcessData.pid,
+            static_cast<int32_t>(appProcessData.appState));
+    }
     AudioStreamCollector::GetAudioStreamCollector().TryReclaimMemory();
 }
 

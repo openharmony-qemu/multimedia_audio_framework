@@ -852,26 +852,10 @@ void DataTransferStateChangeCallbackInnerImpl::ReportStandbyEvent(
     Media::MediaMonitor::MediaMonitorManager::GetInstance().WriteLogMsg(bean);
 }
 
-bool DataTransferStateChangeCallbackInnerImpl::IsNeedNotifyStandbyState(
-    const AudioRendererDataTransferStateChangeInfo &info, bool isStandby)
-{
-    CHECK_AND_RETURN_RET(info.audioMode == AUDIO_MODE_PLAYBACK, false);
-    if (isStandby && !info.isBackground) {
-        return false;
-    }
-    return info.streamUsage == STREAM_USAGE_VOICE_COMMUNICATION ||
-        info.streamUsage == STREAM_USAGE_VIDEO_COMMUNICATION ||
-        info.streamUsage == STREAM_USAGE_INTERPHONE ||
-        info.streamUsage == STREAM_USAGE_NOTIFICATION_RINGTONE ||
-        info.streamUsage == STREAM_USAGE_RINGTONE ||
-        info.streamUsage == STREAM_USAGE_VOICE_RINGTONE ||
-        info.streamUsage == STREAM_USAGE_NOTIFICATION;
-}
-
 void DataTransferStateChangeCallbackInnerImpl::NotifyStreamStandbyState(
     const AudioRendererDataTransferStateChangeInfo &info, bool isStandby)
 {
-    CHECK_AND_RETURN_LOG(IsNeedNotifyStandbyState(info, isStandby), "stream no need notify standby state");
+    CHECK_AND_RETURN_LOG(info.audioMode == AUDIO_MODE_PLAYBACK, "not playback mode");
     uint32_t sessionId = static_cast<uint32_t>(info.sessionId);
     if (isStandby) {
         int64_t startTime = ClockTime::GetCurNano();
