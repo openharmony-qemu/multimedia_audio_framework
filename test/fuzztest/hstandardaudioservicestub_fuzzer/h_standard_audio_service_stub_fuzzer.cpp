@@ -420,16 +420,14 @@ void SuspendRenderSink(FuzzedDataProvider &provider)
 {
     sptr<AudioServer> audioServer = sptr<AudioServer>::MakeSptr(SYSTEM_ABILITY_ID, RUN_ON_CREATE);
     std::string sinkName = provider.ConsumeRandomLengthString();
-    std::string macAddress = provider.ConsumeRandomLengthString();
-    audioServer->SuspendRenderSink(sinkName, macAddress);
+    audioServer->SuspendRenderSink(sinkName);
 }
 
 void RestoreRenderSink(FuzzedDataProvider &provider)
 {
     sptr<AudioServer> audioServer = sptr<AudioServer>::MakeSptr(SYSTEM_ABILITY_ID, RUN_ON_CREATE);
     std::string sinkName = provider.ConsumeRandomLengthString();
-    std::string macAddress = provider.ConsumeRandomLengthString();
-    audioServer->RestoreRenderSink(sinkName, macAddress);
+    audioServer->RestoreRenderSink(sinkName);
 }
 
 void LoadHdiEffectModel(FuzzedDataProvider &provider)

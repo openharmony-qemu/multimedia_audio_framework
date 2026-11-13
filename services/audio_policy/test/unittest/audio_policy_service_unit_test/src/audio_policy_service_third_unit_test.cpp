@@ -498,6 +498,7 @@ HWTEST_F(AudioPolicyServiceThirdUnitTest, SetDeviceSafeVolumeStatus_005, TestSiz
     server->audioPolicyService_.audioVolumeManager_.SetDeviceSafeVolumeStatus();
 }
 
+#ifndef MULTI_USER_ZONE
 /**
 * @tc.name  : Test CheckForA2dpSuspend.
 * @tc.number: CheckForA2dpSuspend_001
@@ -528,6 +529,7 @@ HWTEST_F(AudioPolicyServiceThirdUnitTest, CheckForA2dpSuspend_002, TestSize.Leve
     desc->deviceType_ = DEVICE_TYPE_BLUETOOTH_SCO;
     GetServerPtr()->audioPolicyService_.audioDeviceStatus_.CheckForA2dpSuspend(*desc);
 }
+#endif
 
 /**
 * @tc.name  : Test GetMaxAmplitude.

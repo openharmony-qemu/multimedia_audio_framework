@@ -171,8 +171,7 @@ void AudioServerProxySuspendRenderSinkProxyFuzzTest()
 {
     AudioServerProxy &audioServerProxy = AudioServerProxy::GetInstance();
     std::string sinkName = "testSinkName";
-    std::string macAddress = "testMacAddress";
-    audioServerProxy.SuspendRenderSinkProxy(sinkName, macAddress);
+    audioServerProxy.SuspendRenderSinkProxy(sinkName);
 }
 
 void AudioServerProxyNotifyDeviceInfoProxyFuzzTest()

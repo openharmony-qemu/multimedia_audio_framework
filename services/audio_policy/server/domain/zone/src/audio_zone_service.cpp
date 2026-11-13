@@ -592,7 +592,8 @@ bool AudioZoneService::HasConnectedA2dpInExtZone()
         auto devices = it.second->GetAvailableDevices();
         for (const auto &device : devices) {
             CHECK_AND_CONTINUE(device != nullptr);
-            CHECK_AND_CONTINUE(device->deviceType_ == DEVICE_TYPE_BLUETOOTH_A2DP);
+            CHECK_AND_CONTINUE(device->deviceType_ == DEVICE_TYPE_BLUETOOTH_A2DP &&
+                device->connectState_ != VIRTUAL_CONNECTED);
             return true;
         }
     }

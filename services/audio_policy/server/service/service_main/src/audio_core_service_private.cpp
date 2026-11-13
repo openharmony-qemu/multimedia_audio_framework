@@ -212,7 +212,9 @@ bool AudioCoreService::HandleA2dpSuspendWhenFetch(const AudioStreamDeviceChangeR
                 !actived.IsSameDeviceDescPtr(stream->newDeviceDescs_.front());
         });
         if (activedWillChange) {
-            HandleA2dpSuspend(actived.macAddress_);
+#ifndef MULTI_USER_ZONE
+            HandleA2dpSuspend();
+#endif
             return true;
         }
     }
@@ -220,28 +222,26 @@ bool AudioCoreService::HandleA2dpSuspendWhenFetch(const AudioStreamDeviceChangeR
     return false;
 }
 
-void AudioCoreService::HandleA2dpSuspend(const std::string &macAddress)
+void AudioCoreService::HandleA2dpSuspend()
 {
-    CHECK_AND_RETURN_LOG(!macAddress.empty(), "macAddress is empty");
     std::lock_guard<std::mutex> lock(a2dpSuspendMutex_);
 
-    auto action = std::make_shared<RestoreA2dpSinkAction>(macAddress);
+    auto action = std::make_shared<RestoreA2dpSinkAction>();
     CHECK_AND_RETURN_LOG(action != nullptr, "action is nullptr");
     AsyncActionHandler::AsyncActionDesc desc;
     desc.action = std::static_pointer_cast<AsyncActionHandler::AsyncAction>(action);
     desc.delayTimeMs = OLD_DEVICE_UNAVALIABLE_SUSPEND_MS;
 
     CHECK_AND_RETURN_LOG(asyncHandler_ != nullptr, "asyncHandler_ is nullptr");
-    auto &state = a2dpSuspendStates_[macAddress];
-    state.suspendUntil = std::chrono::steady_clock::now() +
+    a2dpSuspendUntil_ = std::chrono::steady_clock::now() +
         std::chrono::milliseconds(OLD_DEVICE_UNAVALIABLE_SUSPEND_MS);
     CHECK_AND_RETURN_LOG(asyncHandler_->PostAsyncAction(desc), "post async action fail");
 
-    CHECK_AND_RETURN(!state.needSuspend);
+    CHECK_AND_RETURN(!a2dpNeedSuspend_);
 
-    AUDIO_INFO_LOG("suspend a2dp, macAddress: %{public}s", GetEncryptAddr(macAddress).c_str());
-    AudioServerProxy::GetInstance().SuspendRenderSinkProxy("a2dp", macAddress);
-    state.needSuspend = true;
+    AUDIO_INFO_LOG("suspend a2dp");
+    AudioServerProxy::GetInstance().SuspendRenderSinkProxy("a2dp");
+    a2dpNeedSuspend_ = true;
 }
 
 bool AudioCoreService::UpdateActiveDeviceAndVolumeBeforeMoveSession(

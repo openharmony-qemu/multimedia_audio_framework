@@ -3077,45 +3077,37 @@ std::map<uint32_t, std::shared_ptr<AudioDeviceDescriptor>> AudioCoreService::Pre
     return previewResults;
 }
 
-bool AudioCoreService::HandleA2dpSuspendWhenLoad(const std::string &macAddress)
+bool AudioCoreService::HandleA2dpSuspendWhenLoad()
 {
-    CHECK_AND_RETURN_RET_LOG(!macAddress.empty(), false, "macAddress is empty");
-    std::lock_guard<std::mutex> lock(a2dpSuspendMutex_);
-
-    auto it = a2dpSuspendStates_.find(macAddress);
-    if (it != a2dpSuspendStates_.end() && it->second.needSuspend) {
-        AUDIO_INFO_LOG("keep suspend a2dp, macAddress: %{public}s", GetEncryptAddr(macAddress).c_str());
-        AudioServerProxy::GetInstance().SuspendRenderSinkProxy("a2dp", macAddress);
-        return true;
+    if (a2dpNeedSuspend_.load(std::memory_order_acquire)) {
+        std::lock_guard<std::mutex> lock(a2dpSuspendMutex_);
+        if (a2dpNeedSuspend_) {
+            AUDIO_INFO_LOG("keep suspend a2dp");
+            AudioServerProxy::GetInstance().SuspendRenderSinkProxy("a2dp");
+            return true;
+        }
     }
+
     return false;
 }
 
-void AudioCoreService::HandleA2dpRestore(const std::string &macAddress)
+void AudioCoreService::HandleA2dpRestore()
 {
-    CHECK_AND_RETURN_LOG(!macAddress.empty(), "macAddress is empty");
     std::lock_guard<std::mutex> lock(a2dpSuspendMutex_);
 
-    auto it = a2dpSuspendStates_.find(macAddress);
-    if (it == a2dpSuspendStates_.end() || !it->second.needSuspend) {
+    if (!a2dpNeedSuspend_) {
         return;
     }
 
-    if (std::chrono::steady_clock::now() < it->second.suspendUntil) {
+    if (std::chrono::steady_clock::now() < a2dpSuspendUntil_) {
         return;
     }
 
-    a2dpSuspendStates_.erase(it);
-    AUDIO_INFO_LOG("restore a2dp, macAddress: %{public}s", GetEncryptAddr(macAddress).c_str());
+    a2dpNeedSuspend_ = false;
+    AUDIO_INFO_LOG("restore a2dp");
     if (!audioDeviceManager_.GetScoState()) {
-        AudioServerProxy::GetInstance().RestoreRenderSinkProxy("a2dp", macAddress);
+        AudioServerProxy::GetInstance().RestoreRenderSinkProxy("a2dp");
     }
-}
-
-void AudioCoreService::EraseA2dpSuspendState(const std::string &macAddress)
-{
-    std::lock_guard<std::mutex> lock(a2dpSuspendMutex_);
-    a2dpSuspendStates_.erase(macAddress);
 }
 
 void AudioCoreService::PrepareInputFetchInfos(

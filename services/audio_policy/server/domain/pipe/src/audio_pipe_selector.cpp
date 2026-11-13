@@ -2863,9 +2863,9 @@ void AudioPipeSelector::MatchCollaborativePipe(const std::shared_ptr<PipeStreamP
 bool AudioPipeSelector::IsMultiA2dpPipeMatch(const std::shared_ptr<AudioStreamDescriptor> &streamDesc,
     const std::shared_ptr<AudioPipeInfo> &pipeInfo)
 {
+#ifdef MULTI_USER_ZONE
     CHECK_AND_RETURN_RET(streamDesc != nullptr && pipeInfo != nullptr, false);
     CHECK_AND_RETURN_RET(pipeInfo->IsSameAdapter(ADAPTER_A2DP_TYPE), false);
-#ifdef MULTI_USER_ZONE
     auto deviceDesc = streamDesc->GetMainNewDeviceDesc();
     CHECK_AND_RETURN_RET(deviceDesc != nullptr, false);
     return pipeInfo->IsSameMacAddress(deviceDesc->macAddress_);
