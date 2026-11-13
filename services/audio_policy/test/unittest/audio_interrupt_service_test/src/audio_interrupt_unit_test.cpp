@@ -19,6 +19,7 @@
 #include "audio_interrupt_service.h"
 #include "audio_policy_server.h"
 #include "audio_interrupt_strategy.h"
+#include "app_state_listener.h"
 #include <thread>
 #include <memory>
 #include <vector>
@@ -6317,6 +6318,252 @@ HWTEST_F(AudioInterruptUnitTest, NotifyStreamStandbyResume_002, TestSize.Level1)
 
     int32_t ret = interruptServiceTest->NotifyStreamStandbyResume(-1, 999);
     EXPECT_EQ(ret, ERR_INVALID_PARAM);
+}
+
+
+/**
+* @tc.name  : Test NotifyStreamStandby
+* @tc.number: NotifyStreamStandby_003
+* @tc.desc  : Test NotifyStreamStandby when app is not foreground
+*/
+HWTEST_F(AudioInterruptUnitTest, NotifyStreamStandby_003, TestSize.Level1)
+{
+    auto interruptServiceTest = GetTnterruptServiceTest();
+    interruptServiceTest->Init(GetPolicyServerTest());
+    interruptServiceTest->SetCallbackHandler(GetServerHandlerTest());
+    interruptServiceTest->zonesMap_.clear();
+    interruptServiceTest->zonesMap_[0] = std::make_shared<AudioInterruptZone>();
+    AudioInterrupt audioInterrupt;
+    audioInterrupt.streamId = 100;
+    audioInterrupt.pid = 9999;
+    audioInterrupt.audioFocusType.streamType = STREAM_VOICE_COMMUNICATION;
+    interruptServiceTest->zonesMap_[0]->audioFocusInfoList.emplace_back(audioInterrupt, ACTIVE);
+    int32_t ret = interruptServiceTest->NotifyStreamStandby(9999, 100);
+    EXPECT_EQ(ret, SUCCESS);
+}
+
+/**
+* @tc.name  : Test ClearPendingStandby
+* @tc.number: ClearPendingStandby_001
+* @tc.desc  : Test ClearPendingStandby: set becomes empty / not empty / pid not in map
+*/
+HWTEST_F(AudioInterruptUnitTest, ClearPendingStandby_001, TestSize.Level1)
+{
+    auto interruptServiceTest = GetTnterruptServiceTest();
+    interruptServiceTest->Init(GetPolicyServerTest());
+    {
+        std::lock_guard<std::mutex> lock(interruptServiceTest->pendingStandbyMutex_);
+        interruptServiceTest->pendingStandbyMap_[1001] = {300, 301};
+    }
+    // erase one, set not empty
+    interruptServiceTest->ClearPendingStandby(1001, 300);
+    {
+        std::lock_guard<std::mutex> lock(interruptServiceTest->pendingStandbyMutex_);
+        EXPECT_EQ(interruptServiceTest->pendingStandbyMap_[1001].size(), 1u);
+    }
+    // erase last, set empty, pid removed
+    interruptServiceTest->ClearPendingStandby(1001, 301);
+    {
+        std::lock_guard<std::mutex> lock(interruptServiceTest->pendingStandbyMutex_);
+        EXPECT_EQ(interruptServiceTest->pendingStandbyMap_.count(1001), 0u);
+    }
+    // pid not in map, no crash
+    interruptServiceTest->ClearPendingStandby(9999, 8888);
+    EXPECT_TRUE(true);
+}
+
+/**
+* @tc.name  : Test GetActiveStreamsByPid
+* @tc.number: GetActiveStreamsByPid_001
+* @tc.desc  : Test GetActiveStreamsByPid with pid match and no match
+*/
+HWTEST_F(AudioInterruptUnitTest, GetActiveStreamsByPid_001, TestSize.Level1)
+{
+    auto interruptServiceTest = GetTnterruptServiceTest();
+    interruptServiceTest->Init(GetPolicyServerTest());
+    interruptServiceTest->zonesMap_.clear();
+    interruptServiceTest->zonesMap_[0] = std::make_shared<AudioInterruptZone>();
+    AudioInterrupt audioInterrupt;
+    audioInterrupt.streamId = 500;
+    audioInterrupt.pid = 1001;
+    interruptServiceTest->zonesMap_[0]->audioFocusInfoList.emplace_back(audioInterrupt, ACTIVE);
+    // pid match
+    auto streamIds = interruptServiceTest->GetActiveStreamsByPid(1001);
+    EXPECT_EQ(streamIds.size(), 1u);
+    EXPECT_NE(streamIds.find(500), streamIds.end());
+    // pid no match
+    streamIds = interruptServiceTest->GetActiveStreamsByPid(9999);
+    EXPECT_EQ(streamIds.size(), 0u);
+}
+
+/**
+* @tc.name  : Test GetStreamInfoForStandby
+* @tc.number: GetStreamInfoForStandby_001
+* @tc.desc  : Test GetStreamInfoForStandby: streamId found, fake focus found, neither found
+*/
+HWTEST_F(AudioInterruptUnitTest, GetStreamInfoForStandby_001, TestSize.Level1)
+{
+    auto interruptServiceTest = GetTnterruptServiceTest();
+    interruptServiceTest->Init(GetPolicyServerTest());
+    interruptServiceTest->zonesMap_.clear();
+    interruptServiceTest->zonesMap_[0] = std::make_shared<AudioInterruptZone>();
+    AudioInterrupt streamEntry;
+    streamEntry.streamId = 600;
+    streamEntry.pid = 1001;
+    streamEntry.audioFocusType.streamType = STREAM_RING;
+    interruptServiceTest->zonesMap_[0]->audioFocusInfoList.emplace_back(streamEntry, ACTIVE);
+    AudioInterrupt fakeFocusEntry;
+    fakeFocusEntry.streamId = 700;
+    fakeFocusEntry.pid = 1001;
+    fakeFocusEntry.isAudioSessionInterrupt = true;
+    interruptServiceTest->zonesMap_[0]->audioFocusInfoList.emplace_back(fakeFocusEntry, ACTIVE);
+
+    // streamId found
+    AudioStreamType streamType = STREAM_DEFAULT;
+    bool hasFakeFocus = false;
+    interruptServiceTest->GetStreamInfoForStandby(1001, 600, streamType, hasFakeFocus);
+    EXPECT_EQ(streamType, STREAM_RING);
+
+    // streamId not found, fake focus found
+    streamType = STREAM_DEFAULT;
+    hasFakeFocus = false;
+    interruptServiceTest->GetStreamInfoForStandby(1001, 999, streamType, hasFakeFocus);
+    EXPECT_TRUE(hasFakeFocus);
+
+    // neither found
+    streamType = STREAM_DEFAULT;
+    hasFakeFocus = false;
+    interruptServiceTest->GetStreamInfoForStandby(2001, 999, streamType, hasFakeFocus);
+    EXPECT_EQ(streamType, STREAM_DEFAULT);
+    EXPECT_FALSE(hasFakeFocus);
+}
+
+/**
+* @tc.name  : Test CleanInvalidPendingStandby
+* @tc.number: CleanInvalidPendingStandby_001
+* @tc.desc  : Test CleanInvalidPendingStandby: stale removed, active kept, set empty, not in map
+*/
+HWTEST_F(AudioInterruptUnitTest, CleanInvalidPendingStandby_001, TestSize.Level1)
+{
+    auto interruptServiceTest = GetTnterruptServiceTest();
+    interruptServiceTest->Init(GetPolicyServerTest());
+    interruptServiceTest->zonesMap_.clear();
+    interruptServiceTest->zonesMap_[0] = std::make_shared<AudioInterruptZone>();
+    AudioInterrupt audioInterrupt;
+    audioInterrupt.streamId = 800;
+    audioInterrupt.pid = 1001;
+    interruptServiceTest->zonesMap_[0]->audioFocusInfoList.emplace_back(audioInterrupt, ACTIVE);
+
+    // pending has 800 (active) and 801 (stale), clean removes 801, keeps 800
+    {
+        std::lock_guard<std::mutex> lock(interruptServiceTest->pendingStandbyMutex_);
+        interruptServiceTest->pendingStandbyMap_[1001] = {800, 801};
+    }
+    interruptServiceTest->CleanInvalidPendingStandby(1001);
+    {
+        std::lock_guard<std::mutex> lock(interruptServiceTest->pendingStandbyMutex_);
+        EXPECT_EQ(interruptServiceTest->pendingStandbyMap_[1001].size(), 1u);
+        EXPECT_EQ(interruptServiceTest->pendingStandbyMap_[1001].count(800), 1u);
+    }
+
+    // pending has only stale, clean removes all, pid removed
+    {
+        std::lock_guard<std::mutex> lock(interruptServiceTest->pendingStandbyMutex_);
+        interruptServiceTest->pendingStandbyMap_[1001] = {802};
+    }
+    interruptServiceTest->CleanInvalidPendingStandby(1001);
+    {
+        std::lock_guard<std::mutex> lock(interruptServiceTest->pendingStandbyMutex_);
+        EXPECT_EQ(interruptServiceTest->pendingStandbyMap_.count(1001), 0u);
+    }
+
+    // pid not in map, no crash
+    interruptServiceTest->CleanInvalidPendingStandby(9999);
+    EXPECT_TRUE(true);
+}
+
+/**
+* @tc.name  : Test IsStandbyStreamType
+* @tc.number: IsStandbyStreamType_001
+* @tc.desc  : Test IsStandbyStreamType with whitelist and non-whitelist types
+*/
+HWTEST_F(AudioInterruptUnitTest, IsStandbyStreamType_001, TestSize.Level1)
+{
+    auto interruptServiceTest = GetTnterruptServiceTest();
+    EXPECT_TRUE(interruptServiceTest->IsStandbyStreamType(STREAM_VOICE_COMMUNICATION));
+    EXPECT_TRUE(interruptServiceTest->IsStandbyStreamType(STREAM_INTERPHONE));
+    EXPECT_TRUE(interruptServiceTest->IsStandbyStreamType(STREAM_RING));
+    EXPECT_TRUE(interruptServiceTest->IsStandbyStreamType(STREAM_VOICE_RING));
+    EXPECT_TRUE(interruptServiceTest->IsStandbyStreamType(STREAM_NOTIFICATION));
+    EXPECT_FALSE(interruptServiceTest->IsStandbyStreamType(STREAM_MUSIC));
+    EXPECT_FALSE(interruptServiceTest->IsStandbyStreamType(STREAM_DEFAULT));
+}
+
+/**
+* @tc.name  : Test OnAppStateChanged
+* @tc.number: OnAppStateChanged_001
+* @tc.desc  : Test OnAppStateChanged with FOREGROUND skip and BACKGROUND trigger
+*/
+HWTEST_F(AudioInterruptUnitTest, OnAppStateChanged_001, TestSize.Level1)
+{
+    auto interruptServiceTest = GetTnterruptServiceTest();
+    interruptServiceTest->Init(GetPolicyServerTest());
+    interruptServiceTest->SetCallbackHandler(GetServerHandlerTest());
+    interruptServiceTest->zonesMap_.clear();
+    interruptServiceTest->zonesMap_[0] = std::make_shared<AudioInterruptZone>();
+    AudioInterrupt audioInterrupt;
+    audioInterrupt.streamId = 900;
+    audioInterrupt.pid = 1001;
+    audioInterrupt.audioFocusType.streamType = STREAM_RING;
+    interruptServiceTest->zonesMap_[0]->audioFocusInfoList.emplace_back(audioInterrupt, ACTIVE);
+
+    // FOREGROUND: skip
+    interruptServiceTest->OnAppStateChanged(1001,
+        static_cast<int32_t>(AppExecFwk::ApplicationState::APP_STATE_FOREGROUND));
+    {
+        std::lock_guard<std::mutex> lock(interruptServiceTest->pendingStandbyMutex_);
+        EXPECT_EQ(interruptServiceTest->pendingStandbyMap_.count(1001), 0u);
+    }
+
+    // Fill pending, BACKGROUND: trigger
+    {
+        std::lock_guard<std::mutex> lock(interruptServiceTest->pendingStandbyMutex_);
+        interruptServiceTest->pendingStandbyMap_[1001] = {900};
+    }
+    interruptServiceTest->OnAppStateChanged(1001,
+        static_cast<int32_t>(AppExecFwk::ApplicationState::APP_STATE_BACKGROUND));
+    {
+        std::lock_guard<std::mutex> lock(interruptServiceTest->pendingStandbyMutex_);
+        EXPECT_EQ(interruptServiceTest->pendingStandbyMap_.count(1001), 0u);
+    }
+
+    // BACKGROUND with empty pending: no crash
+    interruptServiceTest->OnAppStateChanged(9999,
+        static_cast<int32_t>(AppExecFwk::ApplicationState::APP_STATE_BACKGROUND));
+    EXPECT_TRUE(true);
+}
+
+/**
+* @tc.name  : Test AppStateListener InterruptService
+* @tc.number: AppStateListenerInterrupt_001
+* @tc.desc  : Test AppStateListener with null and valid interruptService
+*/
+HWTEST_F(AudioInterruptUnitTest, AppStateListenerInterrupt_001, TestSize.Level1)
+{
+    // null service
+    AppStateListener appStateListener;
+    AppExecFwk::AppProcessData appProcessData;
+    appProcessData.pid = 1001;
+    appProcessData.appState = AppExecFwk::ApplicationState::APP_STATE_BACKGROUND;
+    appStateListener.OnAppStateChanged(appProcessData);
+    EXPECT_TRUE(true);
+
+    // valid service
+    auto interruptService = std::make_shared<AudioInterruptService>();
+    interruptService->Init(GetPolicyServerTest());
+    appStateListener.SetInterruptService(interruptService);
+    appStateListener.OnAppStateChanged(appProcessData);
+    EXPECT_TRUE(true);
 }
 
 /**
