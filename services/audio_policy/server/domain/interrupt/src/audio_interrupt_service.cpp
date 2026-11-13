@@ -1978,8 +1978,9 @@ int32_t AudioInterruptService::NotifyStreamStandby(int32_t pid, uint32_t streamI
     if (isForeground) {
         CleanInvalidPendingStandby(pid);
         std::lock_guard<std::mutex> lock(pendingStandbyMutex_);
+        AUDIO_INFO_LOG("pending standby pid=%{public}d streamId=%{public}u setSize=%{public}zu mapSize=%{public}zu",
+            pid, streamId, pendingStandbyMap_[pid].size(), pendingStandbyMap_.size());
         pendingStandbyMap_[pid].insert(streamId);
-        AUDIO_INFO_LOG("app pid %{public}d is foreground, defer standby for streamId %{public}u", pid, streamId);
         return SUCCESS;
     }
     return UpdateStreamFocusStateToStandby(pid, streamId);
@@ -1994,8 +1995,6 @@ int32_t AudioInterruptService::NotifyStreamStandbyResume(int32_t pid, uint32_t s
 void AudioInterruptService::ClearPendingStandby(int32_t pid, uint32_t streamId)
 {
     std::lock_guard<std::mutex> lock(pendingStandbyMutex_);
-    AUDIO_INFO_LOG("clear pending standby pid=%{public}d streamId=%{public}u mapSize=%{public}zu",
-        pid, streamId, pendingStandbyMap_.size());
     auto it = pendingStandbyMap_.find(pid);
     CHECK_AND_RETURN(it != pendingStandbyMap_.end());
     it->second.erase(streamId);
@@ -2061,8 +2060,6 @@ void AudioInterruptService::CleanInvalidPendingStandby(int32_t pid)
         }
     }
     if (mapIt->second.empty()) {
-        AUDIO_INFO_LOG("clear pending standby pid=%{public}d mapSize=%{public}zu",
-            pid, pendingStandbyMap_.size());
         pendingStandbyMap_.erase(mapIt);
     }
 }
@@ -2077,7 +2074,6 @@ void AudioInterruptService::OnAppStateChanged(int32_t pid, int32_t appState)
         CHECK_AND_RETURN(it != pendingStandbyMap_.end() && !it->second.empty());
         deferredStreams = std::move(it->second);
         pendingStandbyMap_.erase(it);
-        AUDIO_INFO_LOG("app pid %{public}d state=%{public}d, clear pending standby", pid, appState);
     }
     for (uint32_t streamId : deferredStreams) {
         AUDIO_INFO_LOG("trigger deferred standby, pid %{public}d streamId %{public}u", pid, streamId);
