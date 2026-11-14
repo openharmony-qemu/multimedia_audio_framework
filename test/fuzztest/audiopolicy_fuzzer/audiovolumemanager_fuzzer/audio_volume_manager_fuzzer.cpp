@@ -26,13 +26,6 @@ const std::string AUDIO_INCREASE_VOLUME_EVENT = "AUDIO_INCREASE_VOLUME_EVENT";
 const std::string DEFAULT_MAC_ADDRESS = "11:22:33:44:55:66";
 const size_t MAX_STRING_LEN = 64;
 constexpr int32_t TEST_DEVICE_ID = 1001;
-typedef void (*TestPtr)();
-
-template<typename T>
-T ConsumeEnum(FuzzedDataProvider& fdp)
-{
-    return static_cast<T>(fdp.ConsumeIntegral<int32_t>());
-}
 
 std::string ConsumeString(FuzzedDataProvider& fdp, const std::string& fallback)
 {
@@ -162,12 +155,12 @@ const T& PickValue(FuzzedDataProvider& fdp, const vector<T>& values)
 void AudioVolumeManagerInitSharedVolumeFuzzTest(FuzzedDataProvider& fdp)
 {
     std::shared_ptr<AudioSharedMemory> buffer;
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
 
     if (fdp.ConsumeBool()) {
         audioVolumeManager.DeInit();
         std::shared_ptr<AudioPolicyServerHandler> handler =
-            std::make_shared<AudioPolicyServerHandler>();
+            DelayedSingleton<AudioPolicyServerHandler>::GetInstance();
         std::shared_ptr<AudioInterruptService> interruptService =
             std::make_shared<AudioInterruptService>();
         audioVolumeManager.Init(handler, interruptService);
@@ -178,7 +171,7 @@ void AudioVolumeManagerInitSharedVolumeFuzzTest(FuzzedDataProvider& fdp)
 void AudioVolumeManagerSetVoiceRingtoneMuteFuzzTest(FuzzedDataProvider& fdp)
 {
     bool isMute = fdp.ConsumeBool();
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
 
     audioVolumeManager.SetVoiceRingtoneMute(isMute);
 }
@@ -189,18 +182,21 @@ static AudioDeviceDescriptor& CurrentActiveDevice()
     auto desc = descs.empty() || !descs.back() ? make_shared<AudioDeviceDescriptor>() : descs.back();
     if (desc->deviceId_ == 0) {
         desc->deviceId_ = TEST_DEVICE_ID;
-        AudioDeviceManager::GetAudioDeviceManager().AddConnectedDevices(desc);
-        AudioRouterSelectStrategy::GetInstance().UpdateCurrentOutputDevice(SYSTEM_UID, {desc});
     }
-    desc = AudioDeviceManager::GetAudioDeviceManager().FindConnectedDeviceById(desc->deviceId_);
-    return *desc;
+    auto dev = AudioDeviceManager::GetAudioDeviceManager().FindConnectedDeviceById(desc->deviceId_);
+    if (!dev) {
+        dev = make_shared<AudioDeviceDescriptor>(*desc);
+        AudioDeviceManager::GetAudioDeviceManager().AddConnectedDevices(dev);
+        AudioRouterSelectStrategy::GetInstance().UpdateCurrentOutputDevice(SYSTEM_UID, {dev});
+    }
+    return *dev;
 }
 
 void AudioVolumeManagerHandleAbsBluetoothVolumeFuzzTest(FuzzedDataProvider& fdp)
 {
     std::string macAddress = ConsumeString(fdp, DEFAULT_MAC_ADDRESS);
     int32_t volumeLevel = fdp.ConsumeIntegral<int32_t>();
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
 
     audioVolumeManager.isBtFirstBoot_ = fdp.ConsumeBool();
     CurrentActiveDevice().deviceCategory_ = PickValue(fdp, g_testDeviceCategories);
@@ -210,14 +206,14 @@ void AudioVolumeManagerHandleAbsBluetoothVolumeFuzzTest(FuzzedDataProvider& fdp)
 void AudioVolumeManagerIsWiredHeadSetFuzzTest(FuzzedDataProvider& fdp)
 {
     DeviceType deviceType = PickValue(fdp, g_testDeviceTypes);
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
 
     audioVolumeManager.safeVolumeManager_.IsWiredHeadSet(deviceType);
 }
 
 void AudioVolumeManagerIsBlueToothFuzzTest(FuzzedDataProvider& fdp)
 {
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
     auto deviceDesc = std::make_shared<AudioDeviceDescriptor>();
     deviceDesc->deviceType_ = PickValue(fdp, g_testDeviceTypes);
 
@@ -227,7 +223,7 @@ void AudioVolumeManagerIsBlueToothFuzzTest(FuzzedDataProvider& fdp)
 void AudioVolumeManagerCheckMixActiveMusicTimeFuzzTest(FuzzedDataProvider& fdp)
 {
     int32_t safeVolume = fdp.ConsumeIntegral<int32_t>();
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
 
     audioVolumeManager.activeSafeTimeBt_ = 0;
     audioVolumeManager.activeSafeTime_ = fdp.ConsumeIntegral<int64_t>();
@@ -237,7 +233,7 @@ void AudioVolumeManagerCheckMixActiveMusicTimeFuzzTest(FuzzedDataProvider& fdp)
 void AudioVolumeManagerCheckBlueToothActiveMusicTimeFuzzTest(FuzzedDataProvider& fdp)
 {
     int32_t safeVolume = fdp.ConsumeIntegral<int32_t>();
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
 
     audioVolumeManager.startSafeTimeBt_ = 0;
     audioVolumeManager.activeSafeTimeBt_ = 0;
@@ -248,7 +244,7 @@ void AudioVolumeManagerCheckBlueToothActiveMusicTimeFuzzTest(FuzzedDataProvider&
 void AudioVolumeManagerCheckWiredActiveMusicTimeFuzzTest(FuzzedDataProvider& fdp)
 {
     int32_t safeVolume = fdp.ConsumeIntegral<int32_t>();
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
 
     audioVolumeManager.startSafeTimeBt_ = 0;
     audioVolumeManager.activeSafeTimeBt_ = 0;
@@ -260,7 +256,7 @@ void AudioVolumeManagerRestoreSafeVolumeFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioStreamType streamType = PickValue(fdp, g_testAudioStreamTypes);
     int32_t safeVolume = fdp.ConsumeIntegral<int32_t>();
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
 
     audioVolumeManager.RestoreSafeVolume(streamType, safeVolume);
 }
@@ -268,8 +264,8 @@ void AudioVolumeManagerRestoreSafeVolumeFuzzTest(FuzzedDataProvider& fdp)
 void AudioVolumeManagerSetSafeVolumeCallbackFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioStreamType streamType = PickValue(fdp, g_testAudioStreamTypes);
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
-    audioVolumeManager.audioPolicyServerHandler_ = std::make_shared<AudioPolicyServerHandler>();
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
+    audioVolumeManager.audioPolicyServerHandler_ = DelayedSingleton<AudioPolicyServerHandler>::GetInstance();
 
     audioVolumeManager.SetSafeVolumeCallback(streamType);
 }
@@ -277,7 +273,7 @@ void AudioVolumeManagerSetSafeVolumeCallbackFuzzTest(FuzzedDataProvider& fdp)
 void AudioVolumeManagerChangeDeviceSafeStatusFuzzTest(FuzzedDataProvider& fdp)
 {
     SafeStatus safeStatus = PickValue(fdp, g_testSafeStatuses);
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
 
     audioVolumeManager.ChangeDeviceSafeStatus(safeStatus);
 }
@@ -286,7 +282,7 @@ void AudioVolumeManagerSetAbsVolumeSceneAsyncFuzzTest(FuzzedDataProvider& fdp)
 {
     std::string macAddress = ConsumeString(fdp, DEFAULT_MAC_ADDRESS);
     bool support = fdp.ConsumeBool();
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
 
     audioVolumeManager.audioActiveDevice_.AddActiveBtDevice(macAddress);
     audioVolumeManager.SetAbsVolumeSceneAsync(macAddress, support, 0);
@@ -295,7 +291,7 @@ void AudioVolumeManagerSetAbsVolumeSceneAsyncFuzzTest(FuzzedDataProvider& fdp)
 void AudioVolumeManagerDealWithEventVolumeFuzzTest(FuzzedDataProvider& fdp)
 {
     int32_t notificationId = fdp.ConsumeIntegral<int32_t>();
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
     CurrentActiveDevice().deviceCategory_ = PickValue(fdp, g_testDeviceCategories);
     CurrentActiveDevice().deviceType_ = PickValue(fdp, g_testDeviceTypes);
     audioVolumeManager.DealWithEventVolume(notificationId);
@@ -303,7 +299,7 @@ void AudioVolumeManagerDealWithEventVolumeFuzzTest(FuzzedDataProvider& fdp)
 
 void AudioVolumeManagerUpdateSafeVolumeByS4FuzzTest(FuzzedDataProvider& fdp)
 {
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
     audioVolumeManager.isBtFirstBoot_ = fdp.ConsumeBool();
     audioVolumeManager.UpdateSafeVolumeByS4();
 }
@@ -312,7 +308,7 @@ void AudioVolumeManagerSetDeviceAbsVolumeSupportedFuzzTest(FuzzedDataProvider& f
 {
     std::string macAddress = ConsumeString(fdp, DEFAULT_MAC_ADDRESS);
     bool support = fdp.ConsumeBool();
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
 
     audioVolumeManager.audioActiveDevice_.AddActiveBtDevice(macAddress);
     audioVolumeManager.SetDeviceAbsVolumeSupported(macAddress, support, 0);
@@ -322,7 +318,7 @@ void AudioVolumeManagerSetStreamMuteFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioVolumeType streamType = PickValue(fdp, g_testAudioStreamTypes);
     bool mute = fdp.ConsumeBool();
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
     StreamUsage streamUsage = PickValue(fdp, g_testStreamUsages);
     DeviceType deviceType = PickValue(fdp, g_testDeviceTypes);
     std::string macAddress = ConsumeString(fdp, DEFAULT_MAC_ADDRESS);
@@ -336,7 +332,7 @@ void AudioVolumeManagerSetStreamMuteFuzzTest(FuzzedDataProvider& fdp)
 void AudioVolumeManagerGetMaxVolumeLevelFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioVolumeType streamType = PickValue(fdp, g_testAudioStreamTypes);
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
 
     audioVolumeManager.GetMaxVolumeLevel(streamType);
 }
@@ -344,31 +340,31 @@ void AudioVolumeManagerGetMaxVolumeLevelFuzzTest(FuzzedDataProvider& fdp)
 void AudioVolumeManagerGetMinVolumeLevelFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioVolumeType streamType = PickValue(fdp, g_testAudioStreamTypes);
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
 
     audioVolumeManager.GetMinVolumeLevel(streamType);
 }
 
 void AudioVolumeManagerGetAllDeviceVolumeInfoFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto audioVolumeManager = std::make_shared<AudioVolumeManager>();
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
     DeviceType deviceType = PickValue(fdp, g_testDeviceTypes);
     DeviceRole deviceRole = PickValue(fdp, g_testDeviceRoles);
 
     std::shared_ptr<AudioDeviceDescriptor> remoteDeviceDescriptor = std::make_shared<AudioDeviceDescriptor>(
         deviceType, deviceRole);
-    audioVolumeManager->audioConnectedDevice_.AddConnectedDevice(remoteDeviceDescriptor);
-    audioVolumeManager->GetAllDeviceVolumeInfo();
+    audioVolumeManager.audioConnectedDevice_.AddConnectedDevice(remoteDeviceDescriptor);
+    audioVolumeManager.GetAllDeviceVolumeInfo();
 }
 
 void AudioVolumeManagerInitFuzzTest(FuzzedDataProvider& fdp)
 {
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
     if (fdp.ConsumeBool()) {
         audioVolumeManager.DeInit();
     }
     std::shared_ptr<AudioPolicyServerHandler> audioPolicyServerHandler =
-        fdp.ConsumeBool() ? std::make_shared<AudioPolicyServerHandler>() : nullptr;
+        fdp.ConsumeBool() ? DelayedSingleton<AudioPolicyServerHandler>::GetInstance() : nullptr;
     std::shared_ptr<AudioInterruptService> interruptService =
         fdp.ConsumeBool() ? std::make_shared<AudioInterruptService>() : nullptr;
     audioVolumeManager.Init(audioPolicyServerHandler, interruptService);
@@ -376,10 +372,11 @@ void AudioVolumeManagerInitFuzzTest(FuzzedDataProvider& fdp)
 
 void AudioVolumeManagerInitKVStoreFuzzTest(FuzzedDataProvider& fdp)
 {
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
     if (fdp.ConsumeBool()) {
         audioVolumeManager.DeInit();
-        std::shared_ptr<AudioPolicyServerHandler> handler = std::make_shared<AudioPolicyServerHandler>();
+        std::shared_ptr<AudioPolicyServerHandler> handler =
+            DelayedSingleton<AudioPolicyServerHandler>::GetInstance();
         std::shared_ptr<AudioInterruptService> interruptService = std::make_shared<AudioInterruptService>();
         audioVolumeManager.Init(handler, interruptService);
     }
@@ -388,7 +385,7 @@ void AudioVolumeManagerInitKVStoreFuzzTest(FuzzedDataProvider& fdp)
 
 void AudioVolumeManagerForceVolumeKeyControlTypeFuzzTest(FuzzedDataProvider& fdp)
 {
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
     AudioVolumeType volumeType = PickValue(fdp, g_testAudioStreamTypes);
     int32_t duration = fdp.ConsumeIntegral<int32_t>();
     audioVolumeManager.forceControlVolumeTypeMonitor_ = make_shared<ForceControlVolumeTypeMonitor>();
@@ -397,14 +394,14 @@ void AudioVolumeManagerForceVolumeKeyControlTypeFuzzTest(FuzzedDataProvider& fdp
 
 void AudioVolumeManagerSetAdjustVolumeForZoneFuzzTest(FuzzedDataProvider& fdp)
 {
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
     int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
     audioVolumeManager.SetAdjustVolumeForZone(zoneId);
 }
 
 void AudioVolumeManagerGetSystemVolumeLevelFuzzTest(FuzzedDataProvider& fdp)
 {
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
     AudioStreamType streamType = PickValue(fdp, g_testAudioStreamTypes);
     int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
     bool flag = fdp.ConsumeBool();
@@ -414,7 +411,7 @@ void AudioVolumeManagerGetSystemVolumeLevelFuzzTest(FuzzedDataProvider& fdp)
 
 void AudioVolumeManagerGetSystemVolumeDegreeFuzzTest(FuzzedDataProvider& fdp)
 {
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
     AudioStreamType streamType = PickValue(fdp, g_testAudioStreamTypes);
     int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
     bool flag = fdp.ConsumeBool();
@@ -426,7 +423,7 @@ void AudioVolumeManagerCheckToCloseNotificationFuzzTest(FuzzedDataProvider& fdp)
 {
     bool isPCVolumeEnable = fdp.ConsumeBool();
     VolumeUtils::SetPCVolumeEnable(isPCVolumeEnable);
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
     AudioStreamType streamType = PickValue(fdp, g_testAudioStreamTypes);
     int32_t volumeLevel = fdp.ConsumeIntegral<int32_t>();
     audioVolumeManager.increaseNIsShowing_ = fdp.ConsumeBool();
@@ -437,7 +434,7 @@ void AudioVolumeManagerCheckToCloseNotificationFuzzTest(FuzzedDataProvider& fdp)
 
 void AudioVolumeManagerSetAppVolumeMutedFuzzTest(FuzzedDataProvider& fdp)
 {
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
     int32_t appUid = fdp.ConsumeIntegral<int32_t>();
     bool muted = fdp.ConsumeBool();
     audioVolumeManager.SetAppVolumeMuted(appUid, muted);
@@ -445,32 +442,33 @@ void AudioVolumeManagerSetAppVolumeMutedFuzzTest(FuzzedDataProvider& fdp)
 
 void AudioVolumeManagerIsAppVolumeMuteFuzzTest(FuzzedDataProvider& fdp)
 {
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
     int32_t appUid = fdp.ConsumeIntegral<int32_t>();
     bool owned = fdp.ConsumeBool();
-    bool isMute;
+    bool isMute = false;
     audioVolumeManager.IsAppVolumeMute(appUid, owned, isMute);
 }
 
 void AudioVolumeManagerHandleNearlinkDeviceAbsVolumeFuzzTest(FuzzedDataProvider& fdp)
 {
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
     AudioStreamType streamType = PickValue(fdp, g_testAudioStreamTypes);
     int32_t volumeLevel = fdp.ConsumeIntegral<int32_t>();
     int32_t volumeDegree = fdp.ConsumeIntegral<int32_t>();
     VolumeScale volume = {volumeLevel, volumeDegree};
     DeviceType curOutputDeviceType = PickValue(fdp, g_testDeviceTypes);
-    CurrentActiveDevice().macAddress_ = ConsumeString(fdp, DEFAULT_MAC_ADDRESS);
+    AudioDeviceDescriptor& activeDevice = CurrentActiveDevice();
+    activeDevice.macAddress_ = ConsumeString(fdp, DEFAULT_MAC_ADDRESS);
     bool isClear = fdp.ConsumeBool();
     if (isClear) {
-        CurrentActiveDevice().macAddress_.clear();
+        activeDevice.macAddress_.clear();
     }
     audioVolumeManager.HandleNearlinkDeviceAbsVolume(streamType, volume, curOutputDeviceType);
 }
 
 void AudioVolumeManagerSetA2dpDeviceVolumeFuzzTest(FuzzedDataProvider& fdp)
 {
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
     std::string macAddress = ConsumeString(fdp, DEFAULT_MAC_ADDRESS);
     int32_t volumeLevel = fdp.ConsumeIntegral<int32_t>();
     VolumeScale volume = volumeLevel;
@@ -486,14 +484,14 @@ void AudioVolumeManagerSetA2dpDeviceVolumeFuzzTest(FuzzedDataProvider& fdp)
 
 void AudioVolumeManagerCancelSafeVolumeNotificationFuzzTest(FuzzedDataProvider& fdp)
 {
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
     int32_t notificationId = fdp.ConsumeIntegral<int32_t>();
     audioVolumeManager.safeVolumeManager_.CancelSafeVolumeNotification(notificationId);
 }
 
 void AudioVolumeManagerSetRestoreVolumeLevelFuzzTest(FuzzedDataProvider& fdp)
 {
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
     DeviceType deviceType = PickValue(fdp, g_testDeviceTypes);
     int32_t curDeviceVolume = fdp.ConsumeIntegral<int32_t>();
     audioVolumeManager.SetRestoreVolumeLevel(deviceType, curDeviceVolume);
@@ -501,14 +499,14 @@ void AudioVolumeManagerSetRestoreVolumeLevelFuzzTest(FuzzedDataProvider& fdp)
 
 void AudioVolumeManagerCheckLowerDeviceVolumeFuzzTest(FuzzedDataProvider& fdp)
 {
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
     DeviceType deviceType = PickValue(fdp, g_testDeviceTypes);
     audioVolumeManager.CheckLowerDeviceVolume(deviceType);
 }
 
 void AudioVolumeManagerOnReceiveEventFuzzTest(FuzzedDataProvider& fdp)
 {
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
     AAFwk::Want want;
     EventFwk::CommonEventData eventData;
     std::string action;
@@ -525,7 +523,7 @@ void AudioVolumeManagerOnReceiveEventFuzzTest(FuzzedDataProvider& fdp)
 
 void AudioVolumeManagerSetDeviceSafeVolumeStatusFuzzTest(FuzzedDataProvider& fdp)
 {
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
     audioVolumeManager.userSelect_ = fdp.ConsumeBool();
     CurrentActiveDevice().deviceType_ = PickValue(fdp, g_testDeviceTypes);
     audioVolumeManager.SetDeviceSafeVolumeStatus();
@@ -533,7 +531,7 @@ void AudioVolumeManagerSetDeviceSafeVolumeStatusFuzzTest(FuzzedDataProvider& fdp
 
 void AudioVolumeManagerDisableSafeMediaVolumeFuzzTest(FuzzedDataProvider& fdp)
 {
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
     CurrentActiveDevice().deviceType_ = PickValue(fdp, g_testDeviceTypes);
     audioVolumeManager.safeStatusBt_ = PickValue(fdp, g_testSafeStatuses);
     audioVolumeManager.safeStatus_ = PickValue(fdp, g_testSafeStatuses);
@@ -544,14 +542,14 @@ void AudioVolumeManagerDisableSafeMediaVolumeFuzzTest(FuzzedDataProvider& fdp)
 
 void AudioVolumeManagerResetRingerModeMuteFuzzTest(FuzzedDataProvider& fdp)
 {
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
     audioVolumeManager.isVoiceRingtoneMute_ = fdp.ConsumeBool();
     audioVolumeManager.ResetRingerModeMute();
 }
 
 void AudioVolumeManagerGetLoadFlagFuzzTest(FuzzedDataProvider& fdp)
 {
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
     bool isLoad = fdp.ConsumeBool();
     audioVolumeManager.SetDefaultDeviceLoadFlag(isLoad);
     audioVolumeManager.GetLoadFlag();
@@ -559,7 +557,7 @@ void AudioVolumeManagerGetLoadFlagFuzzTest(FuzzedDataProvider& fdp)
 
 void AudioVolumeManagerOnTimerExpiredFuzzTest(FuzzedDataProvider& fdp)
 {
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
     audioVolumeManager.needForceControlVolumeType_ = fdp.ConsumeBool();
     audioVolumeManager.forceControlVolumeType_ = PickValue(fdp, g_testAudioStreamTypes);
     audioVolumeManager.OnTimerExpired();
@@ -568,7 +566,7 @@ void AudioVolumeManagerOnTimerExpiredFuzzTest(FuzzedDataProvider& fdp)
 
 void AudioVolumeManagerSetAppRingMutedFuzzTest(FuzzedDataProvider& fdp)
 {
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
     int32_t appUid = fdp.ConsumeIntegral<int32_t>();
     bool muted = fdp.ConsumeBool();
     audioVolumeManager.SetAppRingMuted(appUid, muted);
@@ -577,7 +575,7 @@ void AudioVolumeManagerSetAppRingMutedFuzzTest(FuzzedDataProvider& fdp)
 
 void AudioVolumeManagerHandleA2dpAbsVolumeFuzzTest(FuzzedDataProvider& fdp)
 {
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
     AudioStreamType streamType = PickValue(fdp, g_testAudioStreamTypes);
     int32_t volumeLevel = fdp.ConsumeIntegral<int32_t>();
     int32_t volumeDegree = fdp.ConsumeIntegral<int32_t>();
@@ -589,7 +587,7 @@ void AudioVolumeManagerHandleA2dpAbsVolumeFuzzTest(FuzzedDataProvider& fdp)
 
 void AudioVolumeManagerCheckNearlinkActiveMusicTimeFuzzTest(FuzzedDataProvider& fdp)
 {
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
     int32_t safeVolume = fdp.ConsumeIntegral<int32_t>();
     audioVolumeManager.startSafeTimeSle_ = fdp.ConsumeIntegral<std::time_t>();
     audioVolumeManager.activeSafeTimeSle_ = fdp.ConsumeIntegral<int64_t>();
@@ -598,7 +596,7 @@ void AudioVolumeManagerCheckNearlinkActiveMusicTimeFuzzTest(FuzzedDataProvider& 
 
 void AudioVolumeManagerCheckRestoreDeviceVolumeFuzzTest(FuzzedDataProvider& fdp)
 {
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
     DeviceType deviceType = PickValue(fdp, g_testDeviceTypes);
     audioVolumeManager.CheckRestoreDeviceVolume(deviceType);
     audioVolumeManager.RefreshActiveDeviceVolume();
@@ -606,7 +604,7 @@ void AudioVolumeManagerCheckRestoreDeviceVolumeFuzzTest(FuzzedDataProvider& fdp)
 
 void AudioVolumeManagerCheckRestoreDeviceVolumeNearlinkFuzzTest(FuzzedDataProvider& fdp)
 {
-    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    auto& audioVolumeManager = AudioVolumeManager::GetInstance();
     int32_t btRestoreVolume = fdp.ConsumeIntegral<int32_t>();
     int32_t wiredRestoreVolume = fdp.ConsumeIntegral<int32_t>();
     int32_t sleRestoreVolume = fdp.ConsumeIntegral<int32_t>();
@@ -669,7 +667,7 @@ void Init()
 {
 }
 } // namespace AudioStandard
-} // namesapce OHOS
+} // namespace OHOS
 
 /* Fuzzer entry point */
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
