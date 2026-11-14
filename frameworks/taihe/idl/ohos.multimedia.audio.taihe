@@ -278,6 +278,7 @@ struct AudioRendererOptions {
   rendererInfo: AudioRendererInfo;
   privacyType: Optional<AudioPrivacyType>;
   originalAppIdInfo: Optional<AppIdInfo>;
+  offloadAllowed: Optional<bool>;
 }
 
 enum AudioPrivacyType: i32 {

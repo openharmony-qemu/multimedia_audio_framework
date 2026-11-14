@@ -560,6 +560,22 @@ OH_AudioStream_Result OH_AudioStreamBuilder_SetSensitiveRecordPermitCallback(
  */
 OH_AudioStream_Result OH_AudioStreamBuilder_SetCellularRecordSecurityParams(
     OH_AudioStreamBuilder* builder, const char* cellularRecordPhoneNum, const char* cellularRecordToken);
+
+/**
+ * @brief Sets whether offload is allowed for the audio renderer stream.
+ * When offload is allowed, the audio system may choose to use an offload path
+ * if the device and stream configuration support it.
+ * This function is only available for {@link #AUDIOSTREAM_TYPE_RENDERER} type.
+ *
+ * @param builder Builder provided by OH_AudioStreamBuilder_Create().
+ * @param allowed Use {@code true} to allow offload. Default value is {@code true}.
+ * @return
+ *     {@link #AUDIOSTREAM_SUCCESS} if the execution is successful.
+ *     {@link #AUDIOSTREAM_ERROR_INVALID_PARAM} 1.The param of builder is nullptr;
+ *                                             2.The builder is not for renderer.
+ * @since 26.1.0
+ */
+OH_AudioStream_Result OH_AudioStreamBuilder_SetOffloadAllowed(OH_AudioStreamBuilder* builder, bool allowed);
 #ifdef __cplusplus
 }
 #endif
