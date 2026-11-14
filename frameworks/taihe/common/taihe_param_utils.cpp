@@ -410,6 +410,10 @@ int32_t TaiheParamUtils::GetRendererOptions(OHOS::AudioStandard::AudioRendererOp
         status = GetAppInfo(opts->appInfo, options.originalAppIdInfo.value());
         CHECK_AND_RETURN_RET_LOG(status == AUDIO_OK, status, "Parse AppIdInfo failed");
     }
+
+    if (options.offloadAllowed.has_value()) {
+        opts->rendererInfo.isOffloadAllowed = options.offloadAllowed.value();
+    }
     return AUDIO_OK;
 }
 

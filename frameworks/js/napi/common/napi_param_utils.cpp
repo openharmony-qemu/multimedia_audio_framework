@@ -408,6 +408,8 @@ napi_status NapiParamUtils::GetRendererOptions(const napi_env &env, AudioRendere
         opts->privacyType = static_cast<AudioPrivacyType>(intValue);
     }
 
+    GetValueBoolean(env, "offloadAllowed", opts->rendererInfo.isOffloadAllowed, in);
+
     return napi_ok;
 }
 
