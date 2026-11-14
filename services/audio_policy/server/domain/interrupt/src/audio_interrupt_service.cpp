@@ -3418,8 +3418,7 @@ void AudioInterruptService::SendInterruptEvent(AudioFocuState oldState, AudioFoc
     switch (newState) {
         case ACTIVE:
             if (oldState == PAUSE) {
-                HandleResumeFromPause(audioInterrupt, forceActive, newState, removeFocusInfo,
-                    isMediaPrivacyDevice);
+                HandleResumeFromPause(audioInterrupt, forceActive, newState, removeFocusInfo, isMediaPrivacyDevice);
             } else if (oldState == DUCK) {
                 SendInterruptEventCallback(forceUnduck, streamId, audioInterrupt);
             } else if (oldState == MUTED) {
@@ -3428,8 +3427,7 @@ void AudioInterruptService::SendInterruptEvent(AudioFocuState oldState, AudioFoc
             break;
         case DUCK:
             if (oldState == PAUSE) {
-                HandleResumeFromPause(audioInterrupt, forceActive, newState, removeFocusInfo,
-                    isMediaPrivacyDevice);
+                HandleResumeFromPause(audioInterrupt, forceActive, newState, removeFocusInfo, isMediaPrivacyDevice);
             } else if (oldState == ACTIVE) {
                 SendInterruptEventCallback(forceDuck, streamId, audioInterrupt);
             }

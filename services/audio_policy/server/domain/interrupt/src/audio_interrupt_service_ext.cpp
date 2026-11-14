@@ -965,7 +965,7 @@ void AudioInterruptService::StartDeactivateInterruptMonitor(uint32_t streamId)
     monitor->StartMonitor(DEACTIVATE_INTERRUPT_TIMEOUT_S, monitor);
     deactivateStreamMonitors_[streamId] = monitor;
     AUDIO_INFO_LOG("streamId %{public}u deactivate monitor started, duration %{public}d s",
-        streamId, DEFAULT_PAUSE_TIMEOUT_S);
+        streamId, DEACTIVATE_INTERRUPT_TIMEOUT_S);
 }
 
 void AudioInterruptService::StopDeactivateInterruptMonitor(uint32_t streamId)
@@ -1022,7 +1022,7 @@ void AudioInterruptService::HandleResumeFromPause(const AudioInterrupt &audioInt
     const InterruptEventInternal &forceActive, AudioFocuState &newState,
     bool &removeFocusInfo, bool isMediaPrivacyDevice)
 {
-    if (audioInterrupt.isPrivacyDevice == false || isMediaPrivacyDevice == true) {
+    if (audioInterrupt.isPrivacyDevice == false || Util::IsEnhancedRoutingSupported() || isMediaPrivacyDevice == true) {
         SendInterruptEventCallback(forceActive, audioInterrupt.streamId, audioInterrupt);
         removeFocusInfo = true;
     } else {
@@ -1037,7 +1037,8 @@ void AudioInterruptService::MarkPrivacyDeviceForPausedMedia(AudioInterrupt &acti
 {
     if (interruptEvent.hintType == INTERRUPT_HINT_PAUSE && isMediaPrivacyDevice &&
         AudioInterruptUtils::IsMediaStream(activeInterrupt.audioFocusType.streamType) &&
-        AudioInterruptUtils::IsCallStream(incomingInterrupt)) {
+        AudioInterruptUtils::IsCallStream(incomingInterrupt) &&
+        !Util::IsEnhancedRoutingSupported()) {
         activeInterrupt.isPrivacyDevice = true;
     }
 }

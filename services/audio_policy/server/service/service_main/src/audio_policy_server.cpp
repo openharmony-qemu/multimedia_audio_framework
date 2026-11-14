@@ -2107,6 +2107,16 @@ int32_t AudioPolicyServer::SetMediaOutputDevice(int32_t deviceTypeIn)
     return eventEntry_->SetMediaOutputDeviceByUid(static_cast<DeviceType>(deviceTypeIn), callerUid);
 }
 
+bool AudioPolicyServer::GetMediaDeviceState()
+{
+    auto mediaDeviceDesc = GetMediaOutputDeviceWithoutFollowCall();
+    bool isMediaPrivacyDevice = audioDeviceManager_.IsCurrentMediaDevicePrivacy(mediaDeviceDesc);
+    int32_t mediaDeviceType = mediaDeviceDesc == nullptr ? DEVICE_TYPE_NONE : mediaDeviceDesc->deviceType_;
+    AUDIO_INFO_LOG("media device type %{public}d, privacy %{public}d",
+        mediaDeviceType, static_cast<int32_t>(isMediaPrivacyDevice));
+    return isMediaPrivacyDevice;
+}
+
 std::shared_ptr<AudioDeviceDescriptor> AudioPolicyServer::GetMediaOutputDeviceWithoutFollowCall()
 {
     FetchDeviceInfo info = { STREAM_USAGE_MEDIA, "GetMediaOutputDeviceWithoutFollowCall", ROUTER_TYPE_NONE };
@@ -3375,11 +3385,7 @@ int32_t AudioPolicyServer::UpdateAudioSceneAfterActivateInterrupt(int32_t zoneId
     std::lock_guard<std::mutex> lock(focusUpdateMutex_);
     bool isMediaPrivacyDevice = false;
     if (AudioInterruptUtils::IsCallStream(audioInterrupt)) {
-        auto mediaDeviceDesc = GetMediaOutputDeviceWithoutFollowCall();
-        isMediaPrivacyDevice = audioDeviceManager_.IsCurrentMediaDevicePrivacy(mediaDeviceDesc);
-        int32_t mediaDeviceType = mediaDeviceDesc == nullptr ? DEVICE_TYPE_NONE : mediaDeviceDesc->deviceType_;
-        AUDIO_INFO_LOG("media device type %{public}d, privacy %{public}d",
-            mediaDeviceType, static_cast<int32_t>(isMediaPrivacyDevice));
+        isMediaPrivacyDevice = GetMediaDeviceState();
     }
     AudioInterruptResult result = AudioZoneService::GetInstance().ActivateAudioInterrupt(zoneId,
         audioInterrupt, isUpdatedAudioStrategy, isMediaPrivacyDevice);
@@ -3442,11 +3448,7 @@ int32_t AudioPolicyServer::UpdateAudioSceneAfterDeactivateInterrupt(int32_t zone
     const AudioInterrupt &audioInterrupt, bool isRemoveFocusHis)
 {
     std::lock_guard<std::mutex> lock(focusUpdateMutex_);
-    auto mediaDeviceDesc = GetMediaOutputDeviceWithoutFollowCall();
-    bool isMediaPrivacyDevice = audioDeviceManager_.IsCurrentMediaDevicePrivacy(mediaDeviceDesc);
-    int32_t mediaDeviceType = mediaDeviceDesc == nullptr ? DEVICE_TYPE_NONE : mediaDeviceDesc->deviceType_;
-    AUDIO_INFO_LOG("media device type %{public}d, privacy %{public}d",
-        mediaDeviceType, static_cast<int32_t>(isMediaPrivacyDevice));
+    bool isMediaPrivacyDevice = GetMediaDeviceState();
     AudioInterruptResult result = AudioZoneService::GetInstance().DeactivateAudioInterrupt(zoneId,
         audioInterrupt, isRemoveFocusHis, isMediaPrivacyDevice);
     CHECK_AND_RETURN_RET(result.needSetAudioScene, result.retCode);
@@ -5943,11 +5945,7 @@ int32_t AudioPolicyServer::UpdateAudioSceneAfterActivateSession(const int32_t zo
     int32_t callerUid)
 {
     std::lock_guard<std::mutex> lock(focusUpdateMutex_);
-    auto mediaDeviceDesc = GetMediaOutputDeviceWithoutFollowCall();
-    bool isMediaPrivacyDevice = audioDeviceManager_.IsCurrentMediaDevicePrivacy(mediaDeviceDesc);
-    int32_t mediaDeviceType = mediaDeviceDesc == nullptr ? DEVICE_TYPE_NONE : mediaDeviceDesc->deviceType_;
-    AUDIO_INFO_LOG("media device type %{public}d, privacy %{public}d",
-        mediaDeviceType, static_cast<int32_t>(isMediaPrivacyDevice));
+    bool isMediaPrivacyDevice = GetMediaDeviceState();
     AudioInterruptResult result = AudioZoneService::GetInstance().ActivateAudioSession(zoneId, callerPid,
         strategy, isStandalone, stateChangeCallbackFlag, callerUid, isMediaPrivacyDevice);
     CHECK_AND_RETURN_RET(result.needSetAudioScene, result.retCode);
@@ -5969,11 +5967,7 @@ int32_t AudioPolicyServer::DeactivateAudioSession()
     int32_t zoneId = AudioZoneService::GetInstance().FindAudioZone(callerUid, streamUsage, OUTPUT_DEVICE);
     AUDIO_INFO_LOG("deactivate audio session for pid %{public}d, zoneId %{public}d, streamUsage:%{public}d",
         callerPid, zoneId, streamUsage);
-    auto mediaDeviceDesc = GetMediaOutputDeviceWithoutFollowCall();
-    bool isMediaPrivacyDevice = audioDeviceManager_.IsCurrentMediaDevicePrivacy(mediaDeviceDesc);
-    int32_t mediaDeviceType = mediaDeviceDesc == nullptr ? DEVICE_TYPE_NONE : mediaDeviceDesc->deviceType_;
-    AUDIO_INFO_LOG("media device type %{public}d, privacy %{public}d",
-        mediaDeviceType, static_cast<int32_t>(isMediaPrivacyDevice));
+    bool isMediaPrivacyDevice = GetMediaDeviceState();
     return AudioZoneService::GetInstance().DeactivateAudioSession(zoneId, callerPid, isMediaPrivacyDevice);
 }
 
