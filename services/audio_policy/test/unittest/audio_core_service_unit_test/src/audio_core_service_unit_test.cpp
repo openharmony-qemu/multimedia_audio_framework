@@ -3789,6 +3789,156 @@ HWTEST_F(AudioCoreServiceUnitTest, OnDeviceInfoUpdated_001, TestSize.Level1)
 }
 
 /**
+ * @tc.name   : Test AudioCoreService::OnDeviceInfoUpdated
+ * @tc.number : OnDeviceInfoUpdated_002
+ * @tc.desc   : Test OnDeviceInfoUpdated with enabled A2DP device can be called without crash.
+ */
+HWTEST_F(AudioCoreServiceUnitTest, OnDeviceInfoUpdated_002, TestSize.Level1)
+{
+    auto audioCoreService = std::make_shared<AudioCoreService>();
+    ASSERT_NE(audioCoreService, nullptr);
+    AudioDeviceDescriptor desc;
+    desc.deviceType_ = DEVICE_TYPE_BLUETOOTH_A2DP;
+    desc.isEnable_ = true;
+    EXPECT_NO_THROW(audioCoreService->OnDeviceInfoUpdated(desc, DeviceInfoUpdateCommand::ENABLE_UPDATE));
+}
+
+/**
+ * @tc.name   : Test AudioCoreService::OnDeviceInfoUpdated
+ * @tc.number : OnDeviceInfoUpdated_003
+ * @tc.desc   : Test OnDeviceInfoUpdated with NearLink media usage update can be called without crash.
+ */
+HWTEST_F(AudioCoreServiceUnitTest, OnDeviceInfoUpdated_003, TestSize.Level1)
+{
+    auto audioCoreService = std::make_shared<AudioCoreService>();
+    ASSERT_NE(audioCoreService, nullptr);
+    AudioDeviceDescriptor desc;
+    desc.deviceType_ = DEVICE_TYPE_NEARLINK;
+    desc.deviceUsage_ = DeviceUsage::MEDIA;
+    EXPECT_NO_THROW(audioCoreService->OnDeviceInfoUpdated(desc, DeviceInfoUpdateCommand::USAGE_UPDATE));
+}
+
+/**
+ * @tc.name   : Test AudioCoreService::OnDeviceInfoUpdated
+ * @tc.number : OnDeviceInfoUpdated_004
+ * @tc.desc   : Test OnDeviceInfoUpdated with NearLink non-media usage update can be called without crash.
+ */
+HWTEST_F(AudioCoreServiceUnitTest, OnDeviceInfoUpdated_004, TestSize.Level1)
+{
+    auto audioCoreService = std::make_shared<AudioCoreService>();
+    ASSERT_NE(audioCoreService, nullptr);
+    AudioDeviceDescriptor desc;
+    desc.deviceType_ = DEVICE_TYPE_NEARLINK;
+    desc.deviceUsage_ = DeviceUsage::VOICE;
+    EXPECT_NO_THROW(audioCoreService->OnDeviceInfoUpdated(desc, DeviceInfoUpdateCommand::USAGE_UPDATE));
+}
+
+/**
+ * @tc.name   : Test AudioCoreService::IsWirelessMediaDeviceAvailable
+ * @tc.number : IsWirelessMediaDeviceAvailable_001
+ * @tc.desc   : Test IsWirelessMediaDeviceAvailable returns true for enabled A2DP device.
+ */
+HWTEST_F(AudioCoreServiceUnitTest, IsWirelessMediaDeviceAvailable_001, TestSize.Level1)
+{
+    auto audioCoreService = std::make_shared<AudioCoreService>();
+    ASSERT_NE(audioCoreService, nullptr);
+    AudioDeviceDescriptor desc;
+    desc.deviceType_ = DEVICE_TYPE_BLUETOOTH_A2DP;
+    desc.isEnable_ = true;
+    EXPECT_TRUE(audioCoreService->IsWirelessMediaDeviceAvailable(desc, DeviceInfoUpdateCommand::ENABLE_UPDATE));
+}
+
+/**
+ * @tc.name   : Test AudioCoreService::IsWirelessMediaDeviceAvailable
+ * @tc.number : IsWirelessMediaDeviceAvailable_002
+ * @tc.desc   : Test IsWirelessMediaDeviceAvailable returns false for disabled A2DP device.
+ */
+HWTEST_F(AudioCoreServiceUnitTest, IsWirelessMediaDeviceAvailable_002, TestSize.Level1)
+{
+    auto audioCoreService = std::make_shared<AudioCoreService>();
+    ASSERT_NE(audioCoreService, nullptr);
+    AudioDeviceDescriptor desc;
+    desc.deviceType_ = DEVICE_TYPE_BLUETOOTH_A2DP;
+    desc.isEnable_ = false;
+    EXPECT_FALSE(audioCoreService->IsWirelessMediaDeviceAvailable(desc, DeviceInfoUpdateCommand::ENABLE_UPDATE));
+}
+
+/**
+ * @tc.name   : Test AudioCoreService::IsWirelessMediaDeviceAvailable
+ * @tc.number : IsWirelessMediaDeviceAvailable_003
+ * @tc.desc   : Test IsWirelessMediaDeviceAvailable returns true for NearLink device with MEDIA usage.
+ */
+HWTEST_F(AudioCoreServiceUnitTest, IsWirelessMediaDeviceAvailable_003, TestSize.Level1)
+{
+    auto audioCoreService = std::make_shared<AudioCoreService>();
+    ASSERT_NE(audioCoreService, nullptr);
+    AudioDeviceDescriptor desc;
+    desc.deviceType_ = DEVICE_TYPE_NEARLINK;
+    desc.deviceUsage_ = DeviceUsage::MEDIA;
+    EXPECT_TRUE(audioCoreService->IsWirelessMediaDeviceAvailable(desc, DeviceInfoUpdateCommand::USAGE_UPDATE));
+}
+
+/**
+ * @tc.name   : Test AudioCoreService::IsWirelessMediaDeviceAvailable
+ * @tc.number : IsWirelessMediaDeviceAvailable_004
+ * @tc.desc   : Test IsWirelessMediaDeviceAvailable returns false for NearLink device with VOICE usage.
+ */
+HWTEST_F(AudioCoreServiceUnitTest, IsWirelessMediaDeviceAvailable_004, TestSize.Level1)
+{
+    auto audioCoreService = std::make_shared<AudioCoreService>();
+    ASSERT_NE(audioCoreService, nullptr);
+    AudioDeviceDescriptor desc;
+    desc.deviceType_ = DEVICE_TYPE_NEARLINK;
+    desc.deviceUsage_ = DeviceUsage::VOICE;
+    EXPECT_FALSE(audioCoreService->IsWirelessMediaDeviceAvailable(desc, DeviceInfoUpdateCommand::USAGE_UPDATE));
+}
+
+/**
+ * @tc.name   : Test AudioCoreService::IsWirelessMediaDeviceAvailable
+ * @tc.number : IsWirelessMediaDeviceAvailable_005
+ * @tc.desc   : Test IsWirelessMediaDeviceAvailable returns true for NearLink device with ALL_USAGE.
+ */
+HWTEST_F(AudioCoreServiceUnitTest, IsWirelessMediaDeviceAvailable_005, TestSize.Level1)
+{
+    auto audioCoreService = std::make_shared<AudioCoreService>();
+    ASSERT_NE(audioCoreService, nullptr);
+    AudioDeviceDescriptor desc;
+    desc.deviceType_ = DEVICE_TYPE_NEARLINK;
+    desc.deviceUsage_ = DeviceUsage::ALL_USAGE;
+    EXPECT_TRUE(audioCoreService->IsWirelessMediaDeviceAvailable(desc, DeviceInfoUpdateCommand::USAGE_UPDATE));
+}
+
+/**
+ * @tc.name   : Test AudioCoreService::IsWirelessMediaDeviceAvailable
+ * @tc.number : IsWirelessMediaDeviceAvailable_006
+ * @tc.desc   : Test IsWirelessMediaDeviceAvailable returns false for NearLink device with ENABLE_UPDATE.
+ */
+HWTEST_F(AudioCoreServiceUnitTest, IsWirelessMediaDeviceAvailable_006, TestSize.Level1)
+{
+    auto audioCoreService = std::make_shared<AudioCoreService>();
+    ASSERT_NE(audioCoreService, nullptr);
+    AudioDeviceDescriptor desc;
+    desc.deviceType_ = DEVICE_TYPE_NEARLINK;
+    desc.isEnable_ = true;
+    EXPECT_FALSE(audioCoreService->IsWirelessMediaDeviceAvailable(desc, DeviceInfoUpdateCommand::ENABLE_UPDATE));
+}
+
+/**
+ * @tc.name   : Test AudioCoreService::IsWirelessMediaDeviceAvailable
+ * @tc.number : IsWirelessMediaDeviceAvailable_007
+ * @tc.desc   : Test IsWirelessMediaDeviceAvailable returns false for non-wireless device with media usage.
+ */
+HWTEST_F(AudioCoreServiceUnitTest, IsWirelessMediaDeviceAvailable_007, TestSize.Level1)
+{
+    auto audioCoreService = std::make_shared<AudioCoreService>();
+    ASSERT_NE(audioCoreService, nullptr);
+    AudioDeviceDescriptor desc;
+    desc.deviceType_ = DEVICE_TYPE_SPEAKER;
+    desc.deviceUsage_ = DeviceUsage::MEDIA;
+    EXPECT_FALSE(audioCoreService->IsWirelessMediaDeviceAvailable(desc, DeviceInfoUpdateCommand::USAGE_UPDATE));
+}
+
+/**
  * @tc.name   : Test AudioCoreService::SetFirstScreenOn
  * @tc.number : SetFirstScreenOn_001
  * @tc.desc   : Test SetFirstScreenOn sets the flag.

@@ -2290,17 +2290,27 @@ int32_t AudioCoreService::SkipDeviceTypes(bool skipped, const std::vector<Device
         AudioStreamDeviceChangeReason::OLD_DEVICE_UNAVALIABLE : AudioStreamDeviceChangeReason::NEW_DEVICE_AVAILABLE);
 }
 
+bool AudioCoreService::IsWirelessMediaDeviceAvailable(const AudioDeviceDescriptor &desc,
+    const DeviceInfoUpdateCommand command)
+{
+    bool isA2dpEnabled = command == ENABLE_UPDATE && desc.isEnable_ &&
+        desc.deviceType_ == DEVICE_TYPE_BLUETOOTH_A2DP;
+    bool isNearLinkMediaUsageSet = command == USAGE_UPDATE && desc.deviceType_ == DEVICE_TYPE_NEARLINK &&
+        (desc.deviceUsage_ & DeviceUsage::MEDIA) != 0;
+    return isA2dpEnabled || isNearLinkMediaUsageSet;
+}
+
 void AudioCoreService::OnDeviceInfoUpdated(AudioDeviceDescriptor &desc, const DeviceInfoUpdateCommand command)
 {
     audioDeviceStatus_.OnDeviceInfoUpdated(desc, command);
-    if (interruptService_ != nullptr && command == ENABLE_UPDATE && desc.isEnable_ &&
-        desc.deviceType_ == DEVICE_TYPE_BLUETOOTH_A2DP) {
-        auto interruptService = interruptService_;
-        auto task = [interruptService]() {
-            interruptService->NotifyBtDeviceAvailable();
-        };
-        audioPolicyServerHandler_->PostTask(task, "NotifyBtDeviceAvailable");
-    }
+    CHECK_AND_RETURN(interruptService_ != nullptr);
+    CHECK_AND_RETURN(IsWirelessMediaDeviceAvailable(desc, command));
+
+    auto interruptService = interruptService_;
+    auto task = [interruptService]() {
+        interruptService->NotifyBtDeviceAvailable();
+    };
+    audioPolicyServerHandler_->PostTask(task, "NotifyBtDeviceAvailable");
 }
 
 void AudioCoreService::OnDeviceStateChange(const std::string &networkId, DeviceRole role, bool isAvailable)

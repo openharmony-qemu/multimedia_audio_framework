@@ -404,6 +404,8 @@ public:
     int32_t LoadSplitModule(const std::string &splitArgs, const std::string &networkId);
     void OnCheckActiveMusicTime(const std::string &reason);
 
+    bool IsWirelessMediaDeviceAvailable(const AudioDeviceDescriptor &desc, const DeviceInfoUpdateCommand command);
+
     // IDeviceStatusObserver from EventEntry
     void OnDeviceInfoUpdated(AudioDeviceDescriptor &desc, const DeviceInfoUpdateCommand command);
     void OnDeviceStatusUpdated(DeviceType devType, bool isConnected,
