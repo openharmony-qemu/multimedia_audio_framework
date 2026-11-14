@@ -1002,9 +1002,9 @@ void FuzzAudioZoneOperations()
     server->EnableAudioZoneChangeReport(GetData<int32_t>(), GetData<int32_t>() % MAXVALUE == 1);
     server->AddUidToAudioZone(GetData<int32_t>(), GetData<int32_t>());
     server->RemoveUidFromAudioZone(GetData<int32_t>(), GetData<int32_t>());
-    std::set<int32_t> usages = {STREAM_USAGE_MEDIA, STREAM_USAGE_MUSIC};
-    server->AddUidUsagesToAudioZone(GetData<int32_t>(), GetData<int32_t>(), usages);
-    server->RemoveUidUsagesFromAudioZone(GetData<int32_t>(), GetData<int32_t>(), usages);
+    std::set<AudioZoneStream> zoneStreams = {AudioZoneStream(STREAM_USAGE_MEDIA), AudioZoneStream(STREAM_USAGE_MUSIC)};
+    server->AddUidStreamsToAudioZone(GetData<int32_t>(), GetData<int32_t>(), zoneStreams);
+    server->RemoveUidStreamsFromAudioZone(GetData<int32_t>(), GetData<int32_t>(), zoneStreams);
     AudioZoneStream stream = {};
     server->AddStreamToAudioZone(GetData<int32_t>(), stream);
     std::vector<AudioZoneStream> streams = {stream};

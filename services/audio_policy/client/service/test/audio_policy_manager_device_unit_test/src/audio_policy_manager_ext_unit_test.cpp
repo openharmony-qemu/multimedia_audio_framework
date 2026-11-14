@@ -416,43 +416,21 @@ HWTEST(AudioPolicyManagerDevice, ZoneRemoveUid_NullGsp, TestSize.Level1)
     EXPECT_EQ(ret, ERR_PERMISSION_DENIED);
 }
 
-HWTEST(AudioPolicyManagerDevice, ZoneAddUidUsages_Invalid, TestSize.Level1)
+HWTEST(AudioPolicyManagerDevice, ZoneAddUidStreams_NullGsp, TestSize.Level1)
 {
     auto mgr = std::make_shared<AudioPolicyManager>();
     mgr->audioPolicyClientStubCB_ = nullptr;
-    std::set<StreamUsage> usages = {
-        static_cast<StreamUsage>(0)};
-    int32_t ret = mgr->AddUidUsagesToAudioZone(1, 1000, usages);
-    EXPECT_EQ(ret, ERR_INVALID_PARAM);
-}
-
-HWTEST(AudioPolicyManagerDevice, ZoneAddUidUsages_NullGsp, TestSize.Level1)
-{
-    auto mgr = std::make_shared<AudioPolicyManager>();
-    mgr->audioPolicyClientStubCB_ = nullptr;
-    std::set<StreamUsage> usages = {
-        STREAM_USAGE_MUSIC};
-    int32_t ret = mgr->AddUidUsagesToAudioZone(1, 1000, usages);
+    std::set<AudioZoneStream> streams = {AudioZoneStream(STREAM_USAGE_MUSIC)};
+    int32_t ret = mgr->AddUidStreamsToAudioZone(1, 1000, streams);
     EXPECT_EQ(ret, ERR_PERMISSION_DENIED);
 }
 
-HWTEST(AudioPolicyManagerDevice, ZoneRemoveUidUsages_Invalid, TestSize.Level1)
+HWTEST(AudioPolicyManagerDevice, ZoneRemoveUidStreams_NullGsp, TestSize.Level1)
 {
     auto mgr = std::make_shared<AudioPolicyManager>();
     mgr->audioPolicyClientStubCB_ = nullptr;
-    std::set<StreamUsage> usages = {
-        static_cast<StreamUsage>(0)};
-    int32_t ret = mgr->RemoveUidUsagesFromAudioZone(1, 1000, usages);
-    EXPECT_EQ(ret, ERR_INVALID_PARAM);
-}
-
-HWTEST(AudioPolicyManagerDevice, ZoneRemoveUidUsages_NullGsp, TestSize.Level1)
-{
-    auto mgr = std::make_shared<AudioPolicyManager>();
-    mgr->audioPolicyClientStubCB_ = nullptr;
-    std::set<StreamUsage> usages = {
-        STREAM_USAGE_MUSIC};
-    int32_t ret = mgr->RemoveUidUsagesFromAudioZone(1, 1000, usages);
+    std::set<AudioZoneStream> streams = {AudioZoneStream(STREAM_USAGE_MUSIC)};
+    int32_t ret = mgr->RemoveUidStreamsFromAudioZone(1, 1000, streams);
     EXPECT_EQ(ret, ERR_PERMISSION_DENIED);
 }
 
@@ -737,35 +715,35 @@ HWTEST(AudioPolicyManagerDevice, ZmRemoveUid_InvalidZone, TestSize.Level1)
 #endif
 }
 
-HWTEST(AudioPolicyManagerDevice, ZmAddUidUsages_InvalidZone, TestSize.Level1)
+HWTEST(AudioPolicyManagerDevice, ZmAddUidStreams_InvalidZone, TestSize.Level1)
 {
     auto *zm = AudioZoneManager::GetInstance();
-    std::set<StreamUsage> usages = {STREAM_USAGE_MUSIC};
-    int32_t ret = zm->AddUidUsagesToAudioZone(0, 1000, usages);
+    std::set<AudioZoneStream> streams = {AudioZoneStream(STREAM_USAGE_MUSIC)};
+    int32_t ret = zm->AddUidStreamsToAudioZone(0, 1000, streams);
     EXPECT_EQ(ret, ERR_INVALID_PARAM);
 }
 
-HWTEST(AudioPolicyManagerDevice, ZmAddUidUsages_EmptyUsages, TestSize.Level1)
+HWTEST(AudioPolicyManagerDevice, ZmAddUidStreams_EmptyUsages, TestSize.Level1)
 {
     auto *zm = AudioZoneManager::GetInstance();
-    std::set<StreamUsage> usages;
-    int32_t ret = zm->AddUidUsagesToAudioZone(1, 1000, usages);
+    std::set<AudioZoneStream> streams;
+    int32_t ret = zm->AddUidStreamsToAudioZone(1, 1000, streams);
     EXPECT_EQ(ret, ERR_INVALID_PARAM);
 }
 
-HWTEST(AudioPolicyManagerDevice, ZmRemoveUidUsages_InvalidZone, TestSize.Level1)
+HWTEST(AudioPolicyManagerDevice, ZmRemoveUidStreams_InvalidZone, TestSize.Level1)
 {
     auto *zm = AudioZoneManager::GetInstance();
-    std::set<StreamUsage> usages = {STREAM_USAGE_MUSIC};
-    int32_t ret = zm->RemoveUidUsagesFromAudioZone(0, 1000, usages);
+    std::set<AudioZoneStream> streams = {AudioZoneStream(STREAM_USAGE_MUSIC)};
+    int32_t ret = zm->RemoveUidStreamsFromAudioZone(0, 1000, streams);
     EXPECT_EQ(ret, ERR_INVALID_PARAM);
 }
 
-HWTEST(AudioPolicyManagerDevice, ZmRemoveUidUsages_EmptyUsages, TestSize.Level1)
+HWTEST(AudioPolicyManagerDevice, ZmRemoveUidStreams_EmptyUsages, TestSize.Level1)
 {
     auto *zm = AudioZoneManager::GetInstance();
-    std::set<StreamUsage> usages;
-    int32_t ret = zm->RemoveUidUsagesFromAudioZone(1, 1000, usages);
+    std::set<AudioZoneStream> streams;
+    int32_t ret = zm->RemoveUidStreamsFromAudioZone(1, 1000, streams);
     EXPECT_EQ(ret, ERR_INVALID_PARAM);
 }
 

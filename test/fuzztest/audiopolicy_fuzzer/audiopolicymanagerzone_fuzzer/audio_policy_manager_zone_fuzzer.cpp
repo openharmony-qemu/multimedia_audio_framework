@@ -139,34 +139,34 @@ void RemoveUidFromAudioZoneFuzzTest(FuzzedDataProvider& fdp)
     AudioPolicyManager::GetInstance().RemoveUidFromAudioZone(zoneId, uid);
 }
 
-void AddUidUsagesToAudioZoneFuzzTest(FuzzedDataProvider& fdp)
+void AddUidStreamsToAudioZoneFuzzTest(FuzzedDataProvider& fdp)
 {
     int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
     int32_t uid = fdp.ConsumeIntegral<int32_t>();
-    std::set<StreamUsage> usages;
+    std::set<AudioZoneStream> streams;
     uint32_t usageCount = fdp.ConsumeIntegral<uint32_t>() % 10;
     for (uint32_t i = 0; i < usageCount; i++) {
         int32_t usageValue = fdp.ConsumeIntegral<int32_t>() % 50;
         if (usageValue > STREAM_USAGE_UNKNOWN && usageValue <= STREAM_USAGE_MAX) {
-            usages.insert(static_cast<StreamUsage>(usageValue));
+            streams.insert(AudioZoneStream(static_cast<StreamUsage>(usageValue)));
         }
     }
-    AudioPolicyManager::GetInstance().AddUidUsagesToAudioZone(zoneId, uid, usages);
+    AudioPolicyManager::GetInstance().AddUidStreamsToAudioZone(zoneId, uid, streams);
 }
 
-void RemoveUidUsagesFromAudioZoneFuzzTest(FuzzedDataProvider& fdp)
+void RemoveUidStreamsFromAudioZoneFuzzTest(FuzzedDataProvider& fdp)
 {
     int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
     int32_t uid = fdp.ConsumeIntegral<int32_t>();
-    std::set<StreamUsage> usages;
+    std::set<AudioZoneStream> streams;
     uint32_t usageCount = fdp.ConsumeIntegral<uint32_t>() % 10;
     for (uint32_t i = 0; i < usageCount; i++) {
         int32_t usageValue = fdp.ConsumeIntegral<int32_t>() % 50;
         if (usageValue > STREAM_USAGE_UNKNOWN && usageValue <= STREAM_USAGE_MAX) {
-            usages.insert(static_cast<StreamUsage>(usageValue));
+            streams.insert(AudioZoneStream(static_cast<StreamUsage>(usageValue)));
         }
     }
-    AudioPolicyManager::GetInstance().RemoveUidUsagesFromAudioZone(zoneId, uid, usages);
+    AudioPolicyManager::GetInstance().RemoveUidStreamsFromAudioZone(zoneId, uid, streams);
 }
 
 void AddStreamToAudioZoneFuzzTest(FuzzedDataProvider& fdp)
@@ -303,8 +303,8 @@ void Test(FuzzedDataProvider& fdp)
         EnableAudioZoneChangeReportFuzzTest,
         AddUidToAudioZoneFuzzTest,
         RemoveUidFromAudioZoneFuzzTest,
-        AddUidUsagesToAudioZoneFuzzTest,
-        RemoveUidUsagesFromAudioZoneFuzzTest,
+        AddUidStreamsToAudioZoneFuzzTest,
+        RemoveUidStreamsFromAudioZoneFuzzTest,
         AddStreamToAudioZoneFuzzTest,
         AddStreamsToAudioZoneFuzzTest,
         SetZoneDeviceVisibleFuzzTest,

@@ -543,7 +543,7 @@ int32_t AudioCoreService::CheckModemScene(std::vector<std::shared_ptr<AudioDevic
     } else {
         pipeManager_->UpdateModemStreamStatus(STREAM_STATUS_STOPPED);
     }
-    FetchDeviceInfo info = { streamUsage, "CheckModemScene" };
+    FetchDeviceInfo info = { modemMap.begin()->first, streamUsage, "CheckModemScene" };
     descs = audioRouterCenter_.FetchOutputDevices(info);
     CHECK_AND_RETURN_RET_LOG(descs.size() != 0, ERROR, "Fetch output device for voice modem communication failed");
     pipeManager_->UpdateModemStreamDevice(descs);
@@ -654,7 +654,9 @@ int32_t AudioCoreService::UpdateModemRoute(std::vector<std::shared_ptr<AudioDevi
     CHECK_AND_RETURN_RET_LOG(descs.size() != 0, ERROR, "Update device route for voice modem communication failed");
     CHECK_AND_RETURN_RET_LOG(descs.front() != nullptr, ERROR, "Update modem route: desc is nullptr");
     if (audioSceneManager_.IsInPhoneCallScene()) {
-        audioActiveDevice_.UpdateActiveDeviceRoute(descs.front()->deviceType_, DeviceFlag::OUTPUT_DEVICES_FLAG,
+        DeviceType deviceType = descs.front()->isSupportCommunicationSharing_ ?
+            DEVICE_TYPE_EARPIECE : descs.front()->deviceType_;
+        audioActiveDevice_.UpdateActiveDeviceRoute(deviceType, DeviceFlag::OUTPUT_DEVICES_FLAG,
             DEFAULT_PIPE_ID, LOCAL_NETWORK_ID);
         if (needUnmuteVoiceCall_) {
             NotifyUnmuteVoiceCall();
@@ -4234,6 +4236,20 @@ void AudioCoreService::StopNoRunningPipe()
     for (auto moduleName : moduleNames) {
         audioPolicyManager_.StopAudioPort(moduleName);
     }
+}
+
+void AudioCoreService::PostRemoveStreamKeyAction(const std::shared_ptr<AudioStreamDescriptor> &streamDesc)
+{
+    CHECK_AND_RETURN(streamDesc != nullptr && asyncHandler_ != nullptr);
+    StreamUsage usage = streamDesc->audioMode_ == AUDIO_MODE_PLAYBACK ?
+        streamDesc->rendererInfo_.streamUsage : STREAM_USAGE_INVALID;
+    SourceType sourceType = streamDesc->audioMode_ == AUDIO_MODE_RECORD ?
+        streamDesc->capturerInfo_.sourceType : SOURCE_TYPE_INVALID;
+    asyncHandler_->PostAsyncAction({
+        .action = std::make_shared<RemoveStreamKeyFromZoneAction>(streamDesc->GetRealUid(),
+            streamDesc->sessionId_, usage, sourceType),
+        .priority = AsyncActionHandler::ActionPriority::IMMEDIATE
+    });
 }
 
 void AudioCoreService::GetFlagForUltraFastStream(

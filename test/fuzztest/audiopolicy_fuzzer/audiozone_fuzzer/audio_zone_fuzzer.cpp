@@ -218,9 +218,11 @@ void AudioZoneBindKeyGetSupportKeysFuzzTest(FuzzedDataProvider& fdp)
     uint32_t streamId = fdp.ConsumeIntegral<uint32_t>();
     int32_t uid = fdp.ConsumeIntegral<int32_t>();
     StreamUsage usage = PickValue(fdp, g_testStreamUsages);
+    SourceType sourceType = PickValue(fdp, g_testSourceTypes);
     AudioZoneBindKey audioZoneBindKey(uid, deviceTag);
     audioZoneBindKey.GetSupportKeys(audioZoneBindKey);
-    audioZoneBindKey.GetSupportKeys(uid, deviceTag, streamId, usage);
+    AudioZoneStream stream(usage, sourceType);
+    audioZoneBindKey.GetSupportKeys(uid, deviceTag, streamId, stream);
 }
 
 void AudioZoneGetDescriptorFuzzTest(FuzzedDataProvider& fdp)

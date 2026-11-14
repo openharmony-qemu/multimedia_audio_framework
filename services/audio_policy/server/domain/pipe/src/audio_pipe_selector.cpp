@@ -2236,6 +2236,16 @@ static void FillRemoteMultichannelPipeInfo(AudioPipeInfo &info, std::shared_ptr<
         AudioPolicyUtils::GetInstance().GetDeviceRole(deviceDesc->deviceType_)) + "_multichannel";
 }
 
+static void FillRemoteNormalPipeInfo(AudioPipeInfo &info, std::shared_ptr<AudioStreamDescriptor> streamDesc)
+{
+    CHECK_AND_RETURN(streamDesc != nullptr);
+    auto deviceDesc = streamDesc->GetMainNewDeviceDesc();
+    CHECK_AND_RETURN(deviceDesc != nullptr);
+    info.moduleInfo_ =
+        AudioPolicyUtils::GetInstance().ConstructRemoteAudioModuleInfo(deviceDesc->networkId_,
+        AudioPolicyUtils::GetInstance().GetDeviceRole(deviceDesc->deviceType_), deviceDesc->deviceType_);
+}
+
 static void FillFastOutputPipeInfo(AudioPipeInfo &info)
 {
     info.moduleInfo_.className = info.GetUltraFastFlag() ? "ultra_fast" : "primary_mmap";
@@ -2301,6 +2311,8 @@ static void FillSpecialPipeInfo(AudioPipeInfo &info, std::shared_ptr<AdapterPipe
         FillVoipFastOutputPipeInfo(info);
     } else if (pipeInfoPtr->name_ == "multichannel_distributed_output") {
         FillRemoteMultichannelPipeInfo(info, streamDesc);
+    } else if (pipeInfoPtr->name_ == "distributed_output" || pipeInfoPtr->name_ == "distributed_input") {
+        FillRemoteNormalPipeInfo(info, streamDesc);
     } else {
         FillSpecialPipeInfoExt(info, pipeInfoPtr, streamDesc, streamPropInfo);
     }

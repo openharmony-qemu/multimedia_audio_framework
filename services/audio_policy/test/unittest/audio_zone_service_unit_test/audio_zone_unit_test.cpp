@@ -632,7 +632,7 @@ HWTEST_F(AudioZoneUnitTest, GetDescriptorNoLock_002, TestSize.Level1)
     ClearZone();
     auto zone = CreateZone("TestZone");
     zone->BindByKey(AudioZoneBindKey(1));
-    zone->BindByKey(AudioZoneBindKey(2, STREAM_USAGE_MUSIC));
+    zone->BindByKey(AudioZoneBindKey(2, AudioZoneStream(STREAM_USAGE_MUSIC)));
 
     auto descriptor = zone->GetDescriptor();
     EXPECT_NE(descriptor, nullptr);
@@ -651,7 +651,7 @@ HWTEST_F(AudioZoneUnitTest, GetSupportKeys_001, TestSize.Level1)
     uint32_t streamId = 100;
     StreamUsage usage = STREAM_USAGE_MUSIC;
 
-    auto keys = AudioZoneBindKey::GetSupportKeys(uid, deviceTag, streamId, usage);
+    auto keys = AudioZoneBindKey::GetSupportKeys(uid, deviceTag, streamId, AudioZoneStream(usage));
     EXPECT_FALSE(keys.empty());
 
     AudioZoneBindKey targetKey(streamId);
@@ -677,7 +677,7 @@ HWTEST_F(AudioZoneUnitTest, GetSupportKeys_002, TestSize.Level1)
     uint32_t streamId = INVALID_STREAM_ID;
     StreamUsage usage = STREAM_USAGE_MUSIC;
 
-    auto keys = AudioZoneBindKey::GetSupportKeys(uid, deviceTag, streamId, usage);
+    auto keys = AudioZoneBindKey::GetSupportKeys(uid, deviceTag, streamId, AudioZoneStream(usage));
     EXPECT_FALSE(keys.empty());
 
     AudioZoneBindKey targetKey(INVALID_STREAM_ID);

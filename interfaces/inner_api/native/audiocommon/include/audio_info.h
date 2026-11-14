@@ -2580,6 +2580,10 @@ struct FetchDeviceInfo : public Parcelable {
         : streamUsage(streamUsage), caller(caller)
     {}
 
+    FetchDeviceInfo(uint32_t streamId, StreamUsage streamUsage, std::string caller)
+        : streamUsage(streamUsage), caller(caller), streamId(streamId)
+    {}
+
     FetchDeviceInfo(StreamUsage streamUsage, std::string caller, RouterType bypassType)
         : streamUsage(streamUsage), caller(caller), bypassType(bypassType)
     {}

@@ -907,6 +907,7 @@ private:
     void OnRemoteDeviceStatusUpdatedWhenNoRunningStream(std::shared_ptr<AudioDeviceDescriptor> newDesc);
     void OnRemoteDeviceStatusUpdated();
     void StopNoRunningPipe();
+    void PostRemoveStreamKeyAction(const std::shared_ptr<AudioStreamDescriptor> &streamDesc);
 
     bool IsDescInSourceStrategyMap(std::shared_ptr<AudioStreamDescriptor> desc);
     void GetFlagForUltraFastStream(std::shared_ptr<AudioStreamDescriptor> &streamDesc, bool isCreateProcess);
@@ -1212,6 +1213,18 @@ public:
 private:
     uint32_t sessionId_;
     bool isDataTransSilent_;
+};
+
+class RemoveStreamKeyFromZoneAction : public AsyncActionHandler::AsyncAction {
+public:
+    RemoveStreamKeyFromZoneAction(int32_t uid, uint32_t streamId, StreamUsage usage, SourceType sourceType)
+        : uid_(uid), streamId_(streamId), usage_(usage), sourceType_(sourceType) {}
+    void Exec() override;
+private:
+    int32_t uid_;
+    uint32_t streamId_;
+    StreamUsage usage_;
+    SourceType sourceType_;
 };
 }
 }

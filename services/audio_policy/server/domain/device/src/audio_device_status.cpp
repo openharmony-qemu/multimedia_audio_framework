@@ -1016,7 +1016,8 @@ void AudioDeviceStatus::OnDeviceStatusUpdated(DStatusInfo statusInfo, bool isSto
         audioRouterSelectStrategy_.Get1stCurrentOutputDevice(), "OnDeviceStatusUpdated 2.2 param");
 }
 
-int32_t AudioDeviceStatus::ActivateNewDevice(std::string networkId, DeviceType deviceType, bool isRemote)
+int32_t AudioDeviceStatus::ActivateNewDevice(std::string networkId, DeviceType deviceType, bool isRemote,
+    AudioDeviceDescriptor &deviceDesc, AudioPin hdiPin)
 {
     if (isRemote) {
         AudioModuleInfo moduleInfo = AudioPolicyUtils::GetInstance().ConstructRemoteAudioModuleInfo(networkId,
@@ -1026,6 +1027,13 @@ int32_t AudioDeviceStatus::ActivateNewDevice(std::string networkId, DeviceType d
         AUDIO_INFO_LOG("adapter name: %{public}s", moduleInfo.adapterName.c_str());
         auto ret = AudioServerProxy::GetInstance().LoadHdiAdapterProxy(HDI_DEVICE_MANAGER_TYPE_REMOTE, networkId);
         JUDGE_AND_ERR_LOG(ret, "load adapter fail");
+
+        UpdateDeviceDescriptorByCapability(deviceDesc, hdiPin);
+        if (deviceDesc.isSupportCommunicationSharing_) {
+            AUDIO_INFO_LOG("remote call device, skip pipe creation");
+            return SUCCESS;
+        }
+
         uint32_t paIndex = 0;
         AudioIOHandle ioHandle = AudioPolicyManagerFactory::GetAudioPolicyManager().OpenAudioPort(moduleInfo, paIndex);
         CHECK_AND_RETURN_RET_LOG(ioHandle != HDI_INVALID_ID, ERR_INVALID_HANDLE,
@@ -1117,13 +1125,12 @@ int32_t AudioDeviceStatus::HandleDistributedDeviceUpdate(DStatusInfo &statusInfo
             return SUCCESS_BUT_NOT_CONTINUE;
         }
         int32_t ret = ActivateNewDevice(statusInfo.networkId, devType,
-            statusInfo.connectType == ConnectType::CONNECT_TYPE_DISTRIBUTED);
+            statusInfo.connectType == ConnectType::CONNECT_TYPE_DISTRIBUTED, deviceDesc, statusInfo.hdiPin);
         CheckAndWriteDeviceChangeExceptionEvent(ret == SUCCESS,
             AudioStreamDeviceChangeReason::NEW_DEVICE_AVAILABLE, devType, devRole, ret,
             "DEVICE online but open audio device failed.");
         CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, ERROR, "DEVICE online but open audio device failed.");
 
-        UpdateDeviceDescriptorByCapability(deviceDesc, statusInfo.hdiPin);
         audioDeviceCommon_.UpdateConnectedDevicesWhenConnecting(deviceDesc, descForCb);
 
         if (statusInfo.connectType == ConnectType::CONNECT_TYPE_DISTRIBUTED) {
@@ -1971,6 +1978,10 @@ void AudioDeviceStatus::UpdateDeviceDescriptorByCapability(AudioDeviceDescriptor
     }
 
     AUDIO_INFO_LOG("Update isSupportReload: %{public}d", device.isSupportReload_);
+
+    device.isSupportCommunicationSharing_ = capability.isSupportCommunicationSharing_;
+    device.isSupportMultiZone_ = device.isSupportCommunicationSharing_ ? true : device.isSupportMultiZone_;
+    AUDIO_INFO_LOG("Update isSupportCommunicationSharing: %{public}d", device.isSupportCommunicationSharing_);
 }
 
 bool AudioDeviceStatus::CheckIsIndexValidAndHandleErr(std::vector<std::shared_ptr<AudioStreamDescriptor>> &streamDescs,

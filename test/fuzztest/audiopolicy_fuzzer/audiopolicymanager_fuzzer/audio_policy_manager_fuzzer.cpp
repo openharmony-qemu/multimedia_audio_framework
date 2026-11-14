@@ -652,32 +652,32 @@ void AudioPolicyManagerSetSleAudioOperationCallbackFuzzTest(FuzzedDataProvider& 
     audioPolicyManager.SetSleAudioOperationCallback(callback);
 }
 
-void AudioPolicyManagerAddUidUsagesToAudioZoneFuzzTest(FuzzedDataProvider& fdp)
+void AudioPolicyManagerAddUidStreamsToAudioZoneFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioPolicyManager audioPolicyManager;
     int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
     const auto count = fdp.ConsumeIntegral<uint8_t>();
-    std::set<StreamUsage> usages;
+    std::set<AudioZoneStream> streams;
     for (uint8_t i = 0; i < count; ++i) {
         StreamUsage usage = static_cast<StreamUsage>(fdp.ConsumeIntegral<int32_t>());
-        usages.insert(usage);
+        streams.insert(AudioZoneStream(usage));
     }
 
-    audioPolicyManager.AddUidUsagesToAudioZone(zoneId, fdp.ConsumeIntegral<int32_t>(), usages);
+    audioPolicyManager.AddUidStreamsToAudioZone(zoneId, fdp.ConsumeIntegral<int32_t>(), streams);
 }
 
-void AudioPolicyManagerRemoveUidUsagesFromAudioZoneFuzzTest(FuzzedDataProvider& fdp)
+void AudioPolicyManagerRemoveUidStreamsFromAudioZoneFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioPolicyManager audioPolicyManager;
     int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
     const auto count = fdp.ConsumeIntegral<uint8_t>();
-    std::set<StreamUsage> usages;
+    std::set<AudioZoneStream> streams;
     for (uint8_t i = 0; i < count; ++i) {
         StreamUsage usage = static_cast<StreamUsage>(fdp.ConsumeIntegral<int32_t>());
-        usages.insert(usage);
+        streams.insert(AudioZoneStream(usage));
     }
 
-    audioPolicyManager.RemoveUidUsagesFromAudioZone(zoneId, fdp.ConsumeIntegral<int32_t>(), usages);
+    audioPolicyManager.RemoveUidStreamsFromAudioZone(zoneId, fdp.ConsumeIntegral<int32_t>(), streams);
 }
 
 void AudioPolicyManagerRestoreOutputDeviceFuzzTest(FuzzedDataProvider& fdp)
@@ -819,8 +819,8 @@ void Test(FuzzedDataProvider& fdp)
     AudioPolicyManagerSetAvailableDeviceChangeCallbackFuzzTest,
     AudioPolicyManagerSetAudioDeviceAnahsCallbackFuzzTest,
     AudioPolicyManagerSetSleAudioOperationCallbackFuzzTest,
-    AudioPolicyManagerAddUidUsagesToAudioZoneFuzzTest,
-    AudioPolicyManagerRemoveUidUsagesFromAudioZoneFuzzTest,
+    AudioPolicyManagerAddUidStreamsToAudioZoneFuzzTest,
+    AudioPolicyManagerRemoveUidStreamsFromAudioZoneFuzzTest,
     AudioPolicyManagerRestoreOutputDeviceFuzzTest,
     AudioPolicyManagerSelectInputDeviceFuzzTest,
     AudioPolicyManagerSetDeviceInfoUpdateCallbackFuzzTest,

@@ -1834,6 +1834,10 @@ int32_t AudioRendererPrivate::ReleaseImpl()
     }
     HILOG_COMM_INFO("StreamClientState for Renderer::Release. id: %{public}u", sessionID_);
 
+    // If Stop call was skipped, Release to take care of Deactivation
+    audioInterrupt_.state = audioInterruptState_.load();
+    (void)AudioPolicyManager::GetInstance().DeactivateAudioInterrupt(audioInterrupt_, DEFAULT_ZONE_ID, true);
+    
     abortRestore_ = true;
     if (audioStream_ == nullptr) {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
@@ -1843,10 +1847,6 @@ int32_t AudioRendererPrivate::ReleaseImpl()
         return ERR_ILLEGAL_STATE;
     }
     bool result = audioStream_->ReleaseAudioStream();
-
-    // If Stop call was skipped, Release to take care of Deactivation
-    audioInterrupt_.state = audioInterruptState_.load();
-    (void)AudioPolicyManager::GetInstance().DeactivateAudioInterrupt(audioInterrupt_, DEFAULT_ZONE_ID, true);
 
     // Unregister the callaback in policy server
     (void)AudioPolicyManager::GetInstance().UnsetAudioInterruptCallback(sessionID_);

@@ -554,10 +554,10 @@ bool AudioRouterCenter::IsConfigRouterStrategy(SourceType sourceType)
 
 shared_ptr<AudioDeviceDescriptor> AudioRouterCenter::FetchInputZoneDevice(SourceType sourceType, int32_t clientUID)
 {
-    int32_t zoneId = AudioZoneService::GetInstance().FindAudioZoneByUid(clientUID, INPUT_DEVICE);
+    int32_t zoneId = AudioZoneService::GetInstance().FindAudioZone(clientUID, STREAM_USAGE_INVALID,
+        INPUT_DEVICE, INVALID_STREAM_ID, sourceType);
     CHECK_AND_RETURN_RET(zoneId != 0, nullptr);
-    AUDIO_INFO_LOG("FetchInputDevice zoneId %{public}d", zoneId);
-        
+    AUDIO_INFO_LOG("FetchInputZoneDevice zoneId %{public}d", zoneId);
     return AudioZoneService::GetInstance().FetchInputDevice(zoneId, sourceType, clientUID);
 }
 
