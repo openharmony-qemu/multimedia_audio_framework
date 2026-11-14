@@ -1487,12 +1487,6 @@ bool AudioRendererPrivate::ValidateStartState()
 {
     RendererState state = GetStatusInner();
     if (state == RENDERER_PREPARED || state == RENDERER_STOPPED || state == RENDERER_PAUSED) {
-        if (audioStream_ != nullptr && audioStream_->IsStandby()) {
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
-                PLAY_START_ILLEGAL_STATE, "In standby state", true);
-            AUDIO_INFO_LOG("[Start]Start failed. In standby state.");
-            return false;
-        }
         return true;
     }
     StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
