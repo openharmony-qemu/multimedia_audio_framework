@@ -546,6 +546,12 @@ int32_t AudioVolumeClientManager::UnregisterSystemVolumeChangeByFilterCallback(c
     return ret;
 }
 
+int32_t AudioVolumeClientManager::FactoryResetVolumeParameters()
+{
+    AUDIO_INFO_LOG("AudioVolumeClientManager::FactoryResetVolumeParameters");
+    return AudioPolicyManager::GetInstance().FactoryResetVolumeParameters();
+}
+
 int32_t AudioVolumeClientManager::SetVolumeDegree(AudioVolumeType volumeType, int32_t degree, int32_t uid,
     int32_t zoneId)
 {

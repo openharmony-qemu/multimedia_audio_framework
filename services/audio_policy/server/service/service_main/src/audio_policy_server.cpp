@@ -6842,6 +6842,17 @@ int32_t AudioPolicyServer::UpdateSafeVolumeByStrMode()
     return audioVolumeManager_.UpdateSafeVolumeByStrMode();
 }
 
+int32_t AudioPolicyServer::FactoryResetVolumeParameters()
+{
+    CHECK_AND_RETURN_RET_LOG(VerifyPermission(MANAGE_AUDIO_CONFIG), ERR_PERMISSION_DENIED,
+        "MANAGE_AUDIO_CONFIG_PERMISSION permission check failed");
+    CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifySystemPermission(),
+        ERR_SYSTEM_PERMISSION_DENIED, "no system permission");
+
+    audioVolumeManager_.FactoryResetVolumeParameters();
+    return SUCCESS;
+}
+
 int32_t AudioPolicyServer::RecordBootAnimationClientStateTime(const BootAnimationInfo &info)
 {
     CHECK_AND_RETURN_RET(IPCSkeleton::GetCallingUid() == BOOT_ANIMATION_UID, ERROR);

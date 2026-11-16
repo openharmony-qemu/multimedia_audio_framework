@@ -613,6 +613,12 @@ void AudioVolumeManagerCheckRestoreDeviceVolumeNearlinkFuzzTest(FuzzedDataProvid
         sleRestoreVolume, safeVolume);
 }
 
+void AudioVolumeManagerFactoryResetVolumeParametersFuzzTest(FuzzedDataProvider& fdp)
+{
+    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    audioVolumeManager.FactoryResetVolumeParameters();
+}
+
 void Test(FuzzedDataProvider& fdp)
 {
     auto func = fdp.PickValueInArray({
@@ -660,6 +666,7 @@ void Test(FuzzedDataProvider& fdp)
     AudioVolumeManagerCheckNearlinkActiveMusicTimeFuzzTest,
     AudioVolumeManagerCheckRestoreDeviceVolumeFuzzTest,
     AudioVolumeManagerCheckRestoreDeviceVolumeNearlinkFuzzTest,
+    AudioVolumeManagerFactoryResetVolumeParametersFuzzTest,
     });
     func(fdp);
 }

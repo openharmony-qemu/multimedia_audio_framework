@@ -1369,5 +1369,18 @@ HWTEST_F(AudioPolicyServiceExtUnitTest, SetSystemVolumeDegree_004, TestSize.Leve
     EXPECT_EQ(volumeDegree2 - volumeDegree1 + 1, success);
 }
 
+/**
+* @tc.name  : Test FactoryResetVolumeParameters
+* @tc.number: FactoryResetVolumeParameters_001
+* @tc.desc  : Test AudioPolicyServer FactoryResetVolumeParameters interface.
+*/
+HWTEST_F(AudioPolicyServiceExtUnitTest, FactoryResetVolumeParameters_001, TestSize.Level1)
+{
+    auto server = GetServerUtil::GetServerPtr();
+    ASSERT_TRUE(server != nullptr);
+    int32_t ret = server->FactoryResetVolumeParameters();
+    EXPECT_EQ(ret, SUCCESS);
+}
+
 } // namespace AudioStandard
 } // namespace OHOS

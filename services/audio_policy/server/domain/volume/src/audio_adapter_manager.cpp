@@ -48,6 +48,7 @@ static const char* DO_NOT_DISTURB_STATUS = "focus_mode_enable";
 static const char* DO_NOT_DISTURB_STATUS_WHITE_LIST = "intelligent_scene_notification_white_list";
 
 constexpr const char *APP_INDIVIDUAL_VOLUME_ENABLE = "app_individual_volume_enable";
+constexpr const char *DEFAULT_VOLUME_KEY_CONTROL = "default_volume_key_control";
 constexpr const char *CLONE_STATE_TIME = "clone_state_time";
 constexpr const int32_t CLONE_STATE_CLONING = 1;
 constexpr const int32_t CLONE_STATE_NOT_CLONED = 2;
@@ -4309,6 +4310,35 @@ void AudioAdapterManager::SaveVolumeToDbAsync(std::shared_ptr<AudioDeviceDescrip
             GetMaxVolumeLevel(streamType, desc->deviceType_, zoneId)};
         volumeDataMaintainer_.SaveVolumeToDb(desc, streamType, buffedVolume, zoneId);
     }).detach();
+}
+
+int32_t AudioAdapterManager::FactoryResetAllDeviceVolumes()
+{
+    AUDIO_INFO_LOG("FactoryResetAllDeviceVolumes");
+    std::lock_guard<std::mutex> lock(deviceConnectMutex_);
+    for (auto deviceType : VOLUME_GROUP_TYPE_LIST) {
+        auto desc = std::make_shared<AudioDeviceDescriptor>(deviceType, OUTPUT_DEVICE);
+        CHECK_AND_RETURN_RET_LOG(desc != nullptr, ERR_NULL_POINTER, "desc is nullptr");
+        desc->networkId_ = LOCAL_NETWORK_ID;
+        for (auto &volumeType : BASE_VOLUME_TYPE_LIST) {
+            AudioStreamType streamType = static_cast<AudioStreamType>(volumeType);
+            int32_t defaultVolumeLevel = AudioVolumeUtils::GetInstance().GetDefaultVolumeLevel(desc, streamType, 0);
+            int32_t maxVolumeLevel = GetMaxVolumeLevel(volumeType, deviceType, 0);
+            int32_t defaultVolumeDegree = VolumeUtils::VolumeLevelToDegree(defaultVolumeLevel, maxVolumeLevel);
+            VolumeScale volume(defaultVolumeLevel, defaultVolumeDegree, maxVolumeLevel);
+            volumeDataMaintainer_.SaveVolumeToMap(desc, streamType, volume, 0);
+            volumeDataMaintainer_.SaveVolumeToDb(desc, streamType, volume, 0);
+        }
+    }
+    return SUCCESS;
+}
+
+void AudioAdapterManager::FactoryResetVolumeDbConfig()
+{
+    AUDIO_INFO_LOG("FactoryResetVolumeDbConfig");
+    AudioSettingProvider &settingProvider = AudioSettingProvider::GetInstance(AUDIO_POLICY_SERVICE_ID);
+    settingProvider.PutIntValue(DEFAULT_VOLUME_KEY_CONTROL, STREAM_MUSIC, "system");
+    settingProvider.PutIntValue(APP_INDIVIDUAL_VOLUME_ENABLE, 0, "system");
 }
 
 void AudioAdapterManager::SaveMuteToDbAsync(std::shared_ptr<AudioDeviceDescriptor> desc,

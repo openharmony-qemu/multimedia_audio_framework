@@ -193,6 +193,7 @@ napi_value NapiAudioVolumeManager::Init(napi_env env, napi_value exports)
         DECLARE_NAPI_FUNCTION("confirmVolumeLimitExceeded", ConfirmVolumeLimitExceeded),
         DECLARE_NAPI_FUNCTION("onSystemVolumeChangeByFilter", OnSystemVolumeChangeByFilter),
         DECLARE_NAPI_FUNCTION("offSystemVolumeChangeByFilter", OffSystemVolumeChangeByFilter),
+        DECLARE_NAPI_FUNCTION("factoryResetVolumeParameters", FactoryResetVolumeParameters),
     };
 
     status = napi_define_class(env, AUDIO_VOLUME_MANAGER_NAPI_CLASS_NAME.c_str(), NAPI_AUTO_LENGTH, Construct, nullptr,
@@ -2316,6 +2317,46 @@ napi_value NapiAudioVolumeManager::SetSystemVolumePercentage(napi_env env, napi_
         output = NapiParamUtils::GetUndefinedValue(env);
     };
     return NapiAsyncWork::Enqueue(env, context, "SetSystemVolumePercentage", executor, complete);
+}
+
+napi_value NapiAudioVolumeManager::FactoryResetVolumeParameters(napi_env env, napi_callback_info info)
+{
+    CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifySelfPermission(),
+        NapiAudioError::ThrowErrorAndReturnDoNotUse(env, NAPI_ERR_PERMISSION_DENIED, "No system permission"),
+        "No system permission");
+    auto context = std::make_shared<AudioVolumeManagerAsyncContext>();
+    if (context == nullptr) {
+        AUDIO_ERR_LOG("failed : no memory");
+        NapiAudioError::ThrowError(env, "failed : no memory", NAPI_ERR_NO_MEMORY);
+        return NapiParamUtils::GetUndefinedValue(env);
+    }
+
+    auto inputParser = [](size_t argc, napi_value *argv) {
+    };
+    context->GetCbInfo(env, info, inputParser);
+
+    auto executor = [context]() {
+        CHECK_AND_RETURN_LOG(CheckContextStatus(context), "context object state is error.");
+        auto obj = reinterpret_cast<NapiAudioVolumeManager*>(context->native);
+        ObjectRefMap objectGuard(obj);
+        auto *napiAudioVolumeManager = objectGuard.GetPtr();
+        CHECK_AND_RETURN_LOG(CheckAudioVolumeManagerStatus(napiAudioVolumeManager, context),
+            "audio volume manager state is error.");
+        context->intValue = napiAudioVolumeManager->audioSystemMngr_->FactoryResetVolumeParameters();
+        CHECK_AND_RETURN(context->intValue != SUCCESS);
+        if (context->intValue == ERR_PERMISSION_DENIED) {
+            context->SignError(NAPI_ERR_NO_PERMISSION);
+        } else if (context->intValue == ERR_SYSTEM_PERMISSION_DENIED) {
+            context->SignError(NAPI_ERR_PERMISSION_DENIED);
+        } else {
+            context->SignError(NAPI_ERR_SYSTEM, "failed");
+        }
+    };
+
+    auto complete = [env](napi_value &output) {
+        output = NapiParamUtils::GetUndefinedValue(env);
+    };
+    return NapiAsyncWork::Enqueue(env, context, "FactoryResetVolumeParameters", executor, complete);
 }
 
 napi_value NapiAudioVolumeManager::GetMinSystemVolumePercentage(napi_env env, napi_callback_info info)

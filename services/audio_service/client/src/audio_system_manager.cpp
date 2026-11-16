@@ -1076,6 +1076,11 @@ void AudioSystemManager::CleanUpResource()
     AudioSystemClientPolicyManager::GetInstance().CleanUpResource();
 }
 
+int32_t AudioSystemManager::FactoryResetVolumeParameters()
+{
+    return AudioVolumeClientManager::GetInstance().FactoryResetVolumeParameters();
+}
+
 int32_t AudioSystemManager::SetVolumeDegree(AudioVolumeType volumeType, int32_t degree, int32_t uid, int32_t zoneId)
 {
     return AudioVolumeClientManager::GetInstance().SetVolumeDegree(volumeType, degree, uid, zoneId);

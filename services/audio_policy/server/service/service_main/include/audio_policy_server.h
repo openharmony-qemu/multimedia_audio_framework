@@ -756,6 +756,8 @@ public:
 
     int32_t SetCallbackStreamUsageInfo(const std::set<int32_t> &streamUsages) override;
 
+    int32_t FactoryResetVolumeParameters() override;
+
     int32_t ForceStopAudioStream(int32_t audioType) override;
 
     int32_t IsCapturerFocusAvailable(const AudioCapturerInfo &capturerInfo, bool &ret) override;

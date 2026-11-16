@@ -1688,6 +1688,17 @@ public:
     int32_t UpdateSafeVolumeByStrMode();
 
     /**
+     * @brief Factory reset all volume parameters to default values.
+     *
+     * Resets all volume types to their default levels for all devices,
+     * sets ringer mode to normal, and restores default volume key control
+     * and app individual volume settings in the database.
+     *
+     * @return Returns {@link SUCCESS} if the operation is successfully.
+     */
+    int32_t FactoryResetVolumeParameters();
+
+    /**
      * @brief Get volume information of all currently active streams
      *
      * @return Active streams volume information
