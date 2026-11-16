@@ -37,7 +37,7 @@ using namespace testing;
 namespace {
 
 static constexpr uint32_t NEED_DATA_LENGTH = 20;
-static constexpr uint32_t THREAD_COUNT = 10
+static constexpr uint32_t THREAD_COUNT = 10;
 
 class TestAudioNode : public AudioNode {
 public:
