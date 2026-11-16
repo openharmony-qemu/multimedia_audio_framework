@@ -534,19 +534,28 @@ static void ExpandMonoFloatToStereo(const float *src, int32_t frames, std::vecto
         }
     }
 }
+
+// Returns true when the create parameters are inside the facade gates: non-null
+// geometry pointers, supported rates/channels/formats, and a bounded quality.
+static bool IsFacadeParamsValid(const AudioPcmGeometry *in, const AudioPcmGeometry *out,
+    int32_t quality)
+{
+    return in != nullptr && out != nullptr &&
+        in->sampleRate >= PCM_FACADE_MIN_SAMPLE_RATE &&
+        in->sampleRate <= PCM_FACADE_MAX_SAMPLE_RATE &&
+        out->sampleRate >= PCM_FACADE_MIN_SAMPLE_RATE &&
+        out->sampleRate <= PCM_FACADE_MAX_SAMPLE_RATE &&
+        (in->channel == PCM_FACADE_CHANNEL_MONO || in->channel == PCM_FACADE_CHANNEL_STEREO) &&
+        (out->channel == PCM_FACADE_CHANNEL_MONO || out->channel == PCM_FACADE_CHANNEL_STEREO) &&
+        quality >= 0 && quality <= PCM_FACADE_MAX_QUALITY &&
+        GetPcmFormatBytes(in->format) != 0 && GetPcmFormatBytes(out->format) != 0;
+}
 } // namespace
 
 extern "C" AudioPcmResamplerHandle AudioPcmResamplerCreate(const AudioPcmGeometry *in,
     const AudioPcmGeometry *out, int32_t quality)
 {
-    if (in == nullptr || out == nullptr || in->sampleRate < PCM_FACADE_MIN_SAMPLE_RATE ||
-        in->sampleRate > PCM_FACADE_MAX_SAMPLE_RATE ||
-        out->sampleRate < PCM_FACADE_MIN_SAMPLE_RATE ||
-        out->sampleRate > PCM_FACADE_MAX_SAMPLE_RATE ||
-        (in->channel != PCM_FACADE_CHANNEL_MONO && in->channel != PCM_FACADE_CHANNEL_STEREO) ||
-        (out->channel != PCM_FACADE_CHANNEL_MONO && out->channel != PCM_FACADE_CHANNEL_STEREO) ||
-        quality < 0 || quality > PCM_FACADE_MAX_QUALITY ||
-        GetPcmFormatBytes(in->format) == 0 || GetPcmFormatBytes(out->format) == 0) {
+    if (!IsFacadeParamsValid(in, out, quality)) {
         AUDIO_ERR_LOG("AudioPcmResamplerCreate invalid params, inRate: %{public}d, outRate: "
             "%{public}d, inChannel: %{public}d, outChannel: %{public}d, quality: %{public}d",
             in == nullptr ? 0 : in->sampleRate, out == nullptr ? 0 : out->sampleRate,
