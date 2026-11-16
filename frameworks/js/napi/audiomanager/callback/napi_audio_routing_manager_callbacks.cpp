@@ -29,29 +29,42 @@
 namespace OHOS {
 namespace AudioStandard {
 int32_t QueryPreferredOutputDeviceExt(const sptr<AudioRendererFilter> &filter,
-    std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices, bool &isInSplitCastMode, int32_t &splitCastAppUid)
+    std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices, bool &isInSplitCastMode, int32_t &splitCastUid)
 {
     return AudioPolicyManager::GetInstance().GetPreferredOutputDeviceExtByFilter(filter,
-        devices, isInSplitCastMode, splitCastAppUid);
+        devices, isInSplitCastMode, splitCastUid);
 }
 
-napi_value CreatePreferredDeviceInfo(napi_env env,
-    const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices, bool isInSplitCastMode, int32_t splitCastAppUid)
+napi_value CreatePreferredDeviceInfoArray(napi_env env,
+    const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices, bool isInSplitCastMode, int32_t splitCastUid)
 {
     napi_value result = nullptr;
-    napi_value descriptors = nullptr;
-    napi_value device = nullptr;
-    napi_value split = nullptr;
-    napi_value uid = nullptr;
-    NapiParamUtils::SetDeviceDescriptors(env, devices, descriptors);
-    CHECK_AND_RETURN_RET(descriptors != nullptr && !devices.empty(), nullptr);
-    CHECK_AND_RETURN_RET(napi_get_element(env, descriptors, 0, &device) == napi_ok, nullptr);
-    napi_create_object(env, &result);
-    napi_get_boolean(env, isInSplitCastMode, &split);
-    napi_create_int32(env, splitCastAppUid, &uid);
-    napi_set_named_property(env, result, "preferredDevice", device);
-    napi_set_named_property(env, result, "isInSplitCastMode", split);
-    napi_set_named_property(env, result, "splitCastAppUid", uid);
+    napi_status status = napi_create_array_with_length(env, devices.size(), &result);
+    CHECK_AND_RETURN_RET(status == napi_ok && result != nullptr, nullptr);
+    uint32_t index = 0;
+    for (const auto &desc : devices) {
+        CHECK_AND_CONTINUE(desc != nullptr);
+        napi_value item = nullptr;
+        napi_value device = nullptr;
+        napi_value split = nullptr;
+        napi_value uid = nullptr;
+        status = NapiParamUtils::SetDeviceDescriptor(env, *desc, device);
+        CHECK_AND_CONTINUE(status == napi_ok && device != nullptr);
+        status = napi_create_object(env, &item);
+        CHECK_AND_CONTINUE(status == napi_ok && item != nullptr);
+        status = napi_get_boolean(env, isInSplitCastMode, &split);
+        CHECK_AND_CONTINUE(status == napi_ok && split != nullptr);
+        status = napi_create_int32(env, splitCastUid, &uid);
+        CHECK_AND_CONTINUE(status == napi_ok && uid != nullptr);
+        status = napi_set_named_property(env, item, "device", device);
+        CHECK_AND_CONTINUE(status == napi_ok);
+        status = napi_set_named_property(env, item, "isInSplitCastMode", split);
+        CHECK_AND_CONTINUE(status == napi_ok);
+        status = napi_set_named_property(env, item, "splitCastUid", uid);
+        CHECK_AND_CONTINUE(status == napi_ok);
+        status = napi_set_element(env, result, index++, item);
+        CHECK_AND_CONTINUE(status == napi_ok);
+    }
     return result;
 }
 
@@ -111,8 +124,11 @@ void NapiAudioPreferredOutputDeviceChangeCallback::OnPreferredOutputDeviceUpdate
         cb->extended = true;
         cb->active = extendedActive_;
         int32_t ret = QueryPreferredOutputDeviceExt(extendedFilter_,
-            cb->desc, cb->isInSplitCastMode, cb->splitCastAppUid);
-        CHECK_AND_RETURN(ret == SUCCESS);
+            cb->desc, cb->isInSplitCastMode, cb->splitCastUid);
+        if (ret != SUCCESS) {
+            AUDIO_ERR_LOG("query preferred output device ext failed: %{public}d", ret);
+            return;
+        }
     }
     OnJsCallbackActiveOutputDeviceChange(cb);
     return;
@@ -149,8 +165,8 @@ void NapiAudioPreferredOutputDeviceChangeCallback::SafeJsCallbackActiveOutputDev
         // Call back function
         napi_value args[ARGS_ONE] = { nullptr };
         if (event->extended) {
-            args[PARAM0] = CreatePreferredDeviceInfo(env, event->desc,
-                event->isInSplitCastMode, event->splitCastAppUid);
+            args[PARAM0] = CreatePreferredDeviceInfoArray(env, event->desc,
+                event->isInSplitCastMode, event->splitCastUid);
         } else {
             NapiParamUtils::SetDeviceDescriptors(env, event->desc, args[PARAM0]);
         }

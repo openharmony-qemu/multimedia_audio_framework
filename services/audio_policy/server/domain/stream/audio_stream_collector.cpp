@@ -21,7 +21,6 @@
 #include "audio_client_tracker_callback_service.h"
 #include "audio_spatialization_service.h"
 #include "audio_volume_manager.h"
-#include "audio_utils.h"
 
 #include "media_monitor_manager.h"
 #include "audio_zone_service.h"
@@ -671,32 +670,17 @@ int32_t AudioStreamCollector::UpdateCapturerDeviceInfo(AudioDeviceDescriptor &in
     return SUCCESS;
 }
 
-int32_t AudioStreamCollector::UpdateCapturerDeviceInfo(uint32_t sessionId,
-    std::shared_ptr<AudioDeviceDescriptor> inputDeviceInfo)
+int32_t AudioStreamCollector::UpdateCapturerDeviceInfo(std::shared_ptr<AudioDeviceDescriptor> inputDeviceInfo)
 {
     std::lock_guard<std::mutex> lock(streamsInfoMutex_);
     bool deviceInfoUpdated = false;
 
-    if (Util::IsEnhancedRoutingSupported()) {
-        for (auto it = audioCapturerChangeInfos_.begin(); it != audioCapturerChangeInfos_.end(); it++) {
-            if ((*it)->sessionId != static_cast<int32_t>(sessionId)) {
-                continue;
-            }
-            if (!(*it)->inputDeviceInfo.IsSameDeviceDescPtr(inputDeviceInfo)) {
-                AUDIO_INFO_LOG("sessionId %{public}d old device: %{public}d new device: %{public}d",
-                    (*it)->sessionId, (*it)->inputDeviceInfo.deviceType_, inputDeviceInfo->deviceType_);
-                (*it)->inputDeviceInfo = inputDeviceInfo;
-                deviceInfoUpdated = true;
-            }
-        }
-    } else {
-        for (auto it = audioCapturerChangeInfos_.begin(); it != audioCapturerChangeInfos_.end(); it++) {
-            if (!(*it)->inputDeviceInfo.IsSameDeviceDescPtr(inputDeviceInfo)) {
-                AUDIO_DEBUG_LOG("UpdateCapturerDeviceInfo: old device: %{public}d new device: %{public}d",
-                    (*it)->inputDeviceInfo.deviceType_, inputDeviceInfo->deviceType_);
-                (*it)->inputDeviceInfo = inputDeviceInfo;
-                deviceInfoUpdated = true;
-            }
+    for (auto it = audioCapturerChangeInfos_.begin(); it != audioCapturerChangeInfos_.end(); it++) {
+        if (!(*it)->inputDeviceInfo.IsSameDeviceDescPtr(inputDeviceInfo)) {
+            AUDIO_DEBUG_LOG("UpdateCapturerDeviceInfo: old device: %{public}d new device: %{public}d",
+                (*it)->inputDeviceInfo.deviceType_, inputDeviceInfo->deviceType_);
+            (*it)->inputDeviceInfo = inputDeviceInfo;
+            deviceInfoUpdated = true;
         }
     }
 
@@ -714,13 +698,47 @@ int32_t AudioStreamCollector::UpdateRendererDeviceInfo(int32_t clientUID, int32_
     bool deviceInfoUpdated = false;
 
     for (auto it = audioRendererChangeInfos_.begin(); it != audioRendererChangeInfos_.end(); it++) {
-        if ((*it)->clientUID == clientUID && (*it)->sessionId == sessionId &&
-            !(*it)->outputDeviceInfo.IsSameDeviceInfo(outputDeviceInfo)) {
+        // The split marker is reported to the Bluetooth module, so a stream that enters or
+        // leaves the split path on the same device must still refresh the change info.
+        bool sameDevice = (*it)->outputDeviceInfo.IsSameDeviceInfo(outputDeviceInfo) &&
+            (*it)->outputDeviceInfo.isSplitDevice_ == outputDeviceInfo.isSplitDevice_;
+        if ((*it)->clientUID == clientUID && (*it)->sessionId == sessionId && !sameDevice) {
             AUDIO_DEBUG_LOG("uid %{public}d sessionId %{public}d update device: old %{public}d, new %{public}d",
                 clientUID, sessionId, (*it)->outputDeviceInfo.deviceType_, outputDeviceInfo.deviceType_);
             (*it)->outputDeviceInfo = outputDeviceInfo;
             deviceInfoUpdated = true;
         }
+    }
+
+    if (deviceInfoUpdated && audioPolicyServerHandler_ != nullptr) {
+        audioPolicyServerHandler_->SendRendererInfoEvent(audioRendererChangeInfos_);
+    }
+    if (deviceInfoUpdated) {
+        AudioSpatializationService::GetAudioSpatializationService().UpdateRendererInfo(audioRendererChangeInfos_);
+    }
+    return SUCCESS;
+}
+
+int32_t AudioStreamCollector::UpdateRendererDeviceInfoBySession(
+    const std::unordered_map<uint32_t, std::shared_ptr<AudioDeviceDescriptor>> &devices)
+{
+    std::lock_guard<std::mutex> lock(streamsInfoMutex_);
+    bool deviceInfoUpdated = false;
+    for (auto &changeInfo : audioRendererChangeInfos_) {
+        CHECK_AND_CONTINUE(changeInfo != nullptr);
+        auto it = devices.find(changeInfo->sessionId);
+        CHECK_AND_CONTINUE(it != devices.end() && it->second != nullptr);
+        // The split marker is part of the reported device: a stream can enter or leave the
+        // split path without changing device identity, and the Bluetooth module relies on
+        // the marker to spot exactly that.
+        if (changeInfo->outputDeviceInfo.IsSameDeviceDescPtr(it->second) &&
+            changeInfo->outputDeviceInfo.isSplitDevice_ == it->second->isSplitDevice_) {
+            continue;
+        }
+        AUDIO_DEBUG_LOG("sessionId %{public}d update device: old %{public}d, new %{public}d",
+            changeInfo->sessionId, changeInfo->outputDeviceInfo.deviceType_, it->second->deviceType_);
+        changeInfo->outputDeviceInfo = *it->second;
+        deviceInfoUpdated = true;
     }
 
     if (deviceInfoUpdated && audioPolicyServerHandler_ != nullptr) {
@@ -1225,6 +1243,23 @@ void AudioStreamCollector::ReportExceptionForBackgroundMute(uint32_t sessionId, 
     bean->Add("SYSTEM_INFO_1", DFX_INVALID_SYSTEM_INFO);
     bean->Add("SYSTEM_INFO_2", DFX_INVALID_SYSTEM_INFO);
     Media::MediaMonitor::MediaMonitorManager::GetInstance().WriteLogMsg(bean);
+}
+
+void AudioStreamCollector::TryReclaimMemory()
+{
+    CHECK_AND_RETURN(audioPolicyServerHandler_);
+    audioPolicyServerHandler_->PostTask([this]() {
+        const char *reclaimContent = RECLAIM_FILE_STRING;
+        {
+            std::lock_guard<std::mutex> lock(streamsInfoMutex_);
+            if (!activatedReclaimMemory_ &&
+                system::GetParameter("persist.ace.testmode.enabled", "0") != "1") {
+                reclaimContent = RECLAIM_CONTENT_4;
+            }
+            CHECK_AND_RETURN(!isActivatedMemReclaiTask_.load() && CheckAudioStateIdle());
+        }
+        ReclaimMem(reclaimContent);
+    });
 }
 
 void AudioStreamCollector::HandleAppStateChange(int32_t uid, int32_t pid, bool mute, bool &notifyMute, bool hasBackTask)

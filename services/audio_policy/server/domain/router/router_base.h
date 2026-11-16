@@ -205,7 +205,7 @@ public:
     void ClearConflictDevice(std::vector<std::shared_ptr<AudioDeviceDescriptor>> &deviceList, RouterType routerType)
     {
         for (auto iter = deviceList.begin(); iter != deviceList.end();) {
-            if (*iter == nullptr || AudioStreamSplitManager::GetInstance().IsDeviceConflict(**iter)) {
+            if (*iter == nullptr || AudioStreamSplitManager::IsDeviceConflict(**iter)) {
                 iter = deviceList.erase(iter);
                 continue;
             }

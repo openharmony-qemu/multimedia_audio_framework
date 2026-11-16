@@ -22,10 +22,10 @@
 namespace ANI::Audio {
 int32_t QueryPreferredOutputDeviceExt(const OHOS::sptr<OHOS::AudioStandard::AudioRendererFilter> &filter,
     std::vector<std::shared_ptr<OHOS::AudioStandard::AudioDeviceDescriptor>> &devices,
-    bool &isInSplitCastMode, int32_t &splitCastAppUid)
+    bool &isInSplitCastMode, int32_t &splitCastUid)
 {
     return OHOS::AudioStandard::AudioPolicyManager::GetInstance().GetPreferredOutputDeviceExtByFilter(
-        filter, devices, isInSplitCastMode, splitCastAppUid);
+        filter, devices, isInSplitCastMode, splitCastUid);
 }
 
 TaiheAudioPreferredInputDeviceChangeCallback::TaiheAudioPreferredInputDeviceChangeCallback()
@@ -168,7 +168,7 @@ void TaiheAudioPreferredOutputDeviceChangeCallback::OnPreferredOutputDeviceUpdat
         cb->extended = true;
         cb->active = extendedActive_;
         int32_t ret = QueryPreferredOutputDeviceExt(
-            extendedFilter_, cb->desc, cb->isInSplitCastMode, cb->splitCastAppUid);
+            extendedFilter_, cb->desc, cb->isInSplitCastMode, cb->splitCastUid);
         CHECK_AND_RETURN(ret == OHOS::AudioStandard::SUCCESS);
     }
     OnJsCallbackActiveOutputDeviceChange(cb);
@@ -212,12 +212,21 @@ void TaiheAudioPreferredOutputDeviceChangeCallback::SafeJsCallbackActiveOutputDe
 
     if (event->extended) {
         CHECK_AND_RETURN(event->active != nullptr && event->active->load());
-        auto callback = std::reinterpret_pointer_cast<taihe::callback<void(AudioPreferredDeviceInfo const&)>>(
+        auto callback = std::reinterpret_pointer_cast<taihe::callback<void(array_view<AudioPreferredDeviceInfo>)>>(
             event->callback->cb_);
-        CHECK_AND_RETURN(callback != nullptr && !event->desc.empty() && event->desc[0] != nullptr);
-        AudioPreferredDeviceInfo info = {TaiheParamUtils::SetDeviceDescriptor(*event->desc[0]),
-            event->isInSplitCastMode, event->splitCastAppUid};
-        (*callback)(info);
+        CHECK_AND_RETURN(callback != nullptr);
+        std::vector<AudioPreferredDeviceInfo> preferredDevices;
+        preferredDevices.reserve(event->desc.size());
+        for (const auto &device : event->desc) {
+            CHECK_AND_CONTINUE(device != nullptr);
+            preferredDevices.push_back({
+                TaiheParamUtils::SetDeviceDescriptor(*device),
+                optional<bool>(std::in_place_t{}, event->isInSplitCastMode),
+                optional<int32_t>(std::in_place_t{}, event->splitCastUid),
+            });
+        }
+        taihe::array<AudioPreferredDeviceInfo> preferredDeviceArray(preferredDevices);
+        (*callback)(preferredDeviceArray);
         return;
     }
     do {

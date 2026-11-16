@@ -1251,6 +1251,32 @@ void AudioVolumeManagerImpl::SetSystemVolumePercentageSync(AudioVolumeType volum
     }
 }
 
+void AudioVolumeManagerImpl::FactoryResetVolumeParameters()
+{
+    if (!OHOS::AudioStandard::PermissionUtil::VerifySelfPermission()) {
+        TaiheAudioError::ThrowErrorAndReturn(TAIHE_ERR_PERMISSION_DENIED, "No system permission");
+        return;
+    }
+
+    if (audioSystemMngr_ == nullptr) {
+        TaiheAudioError::ThrowErrorAndReturn(TAIHE_ERR_SYSTEM, "audioSystemMngr_ is nullptr");
+        return;
+    }
+
+    int32_t intValue = audioSystemMngr_->FactoryResetVolumeParameters();
+    CHECK_AND_RETURN(intValue == OHOS::AudioStandard::SUCCESS);
+    if (intValue == OHOS::AudioStandard::ERR_PERMISSION_DENIED) {
+        TaiheAudioError::ThrowErrorAndReturn(TAIHE_ERR_NO_PERMISSION);
+        return;
+    } else if (intValue == OHOS::AudioStandard::ERR_SYSTEM_PERMISSION_DENIED) {
+        TaiheAudioError::ThrowErrorAndReturn(TAIHE_ERR_PERMISSION_DENIED);
+        return;
+    } else {
+        TaiheAudioError::ThrowErrorAndReturn(TAIHE_ERR_SYSTEM, "failed");
+        return;
+    }
+}
+
 int32_t AudioVolumeManagerImpl::GetMinSystemVolumePercentage(AudioVolumeType volumeType)
 {
     int32_t emptyMinSysVolPercentage = 0;

@@ -51,15 +51,13 @@ public:
     void SelectOutputDeviceByFilterWithStrategySync(AudioRendererFilter const &filter,
         array_view<AudioDeviceDescriptor> outputAudioDevices, AudioDevcieSelectStrategy strategy);
     void RestoreOutputDeviceByFilterSync(AudioRendererFilter const &filter);
-    void RestoreOutputDeviceByFilterWithStrategySync(AudioRendererFilter const &filter,
-        AudioDevcieSelectStrategy strategy);
     array<AudioDeviceDescriptor> GetPreferredInputDeviceByFilter(AudioCapturerFilter const &filter);
     array<AudioDeviceDescriptor> GetPreferredOutputDeviceByFilter(AudioRendererFilter const &filter);
-    AudioPreferredDeviceInfo GetPreferredOutputDeviceExtByFilterSync(AudioRendererFilter const &filter);
+    array<AudioPreferredDeviceInfo> GetPreferredOutputDeviceExtByFilterSync(AudioRendererFilter const &filter);
     void OnPreferredOutputDeviceChangeExtByFilter(AudioRendererFilter const &filter,
-        callback_view<void(AudioPreferredDeviceInfo const&)> callback);
+        callback_view<void(array_view<AudioPreferredDeviceInfo>)> callback);
     void OffPreferredOutputDeviceChangeExtByFilter(
-        optional_view<callback<void(AudioPreferredDeviceInfo const&)>> callback);
+        optional_view<callback<void(array_view<AudioPreferredDeviceInfo>)>> callback);
     void SelectInputDeviceByFilterSync(AudioCapturerFilter const &filter,
         array_view<AudioDeviceDescriptor> inputAudioDevices);
     void SelectInputDeviceSync(array_view<AudioDeviceDescriptor> inputAudioDevices);
@@ -123,6 +121,12 @@ private:
         std::shared_ptr<uintptr_t> &callback, AudioRoutingManagerImpl *audioRoutingManagerImpl);
     static std::shared_ptr<TaiheAudioPreferredOutputDeviceChangeCallback> GetTaihePrefOutputDeviceChangeCb(
         std::shared_ptr<uintptr_t> &callback, AudioRoutingManagerImpl *audioRoutingManagerImpl);
+    // Duplicate detection for the ext variant: the same callback may be registered for
+    // several filters, so the filter is part of the identity.
+    static std::shared_ptr<TaiheAudioPreferredOutputDeviceChangeCallback> GetTaihePrefOutputDeviceChangeCbByFilter(
+        std::shared_ptr<uintptr_t> &callback,
+        const OHOS::sptr<OHOS::AudioStandard::AudioRendererFilter> &filter,
+        AudioRoutingManagerImpl *audioRoutingManagerImpl);
     static void RemoveAllPrefInputDeviceChangeCallback(AudioRoutingManagerImpl *audioRoutingManagerImpl);
     static void RemoveAllPrefOutputDeviceChangeCallback(AudioRoutingManagerImpl *audioRoutingManagerImpl);
 

@@ -214,9 +214,6 @@ public:
 
     int32_t RestoreOutputDevice(const sptr<AudioRendererFilter> &audioRendererFilter) override;
 
-    int32_t RestoreOutputDeviceByMode(const sptr<AudioRendererFilter> &audioRendererFilter,
-        const int32_t audioDeviceSelectMode) override;
-
     int32_t SetMediaOutputDevice(int32_t deviceTypeIn) override;
 
     int32_t SelectInputDevice(const sptr<AudioCapturerFilter> &audioCapturerFilter,
@@ -499,6 +496,9 @@ public:
     int32_t GetHardwareOutputSamplingRate(const std::shared_ptr<AudioDeviceDescriptor> &desc,
         int32_t &ret) override;
 
+    int32_t GetRealStreamInfoByDevice(const std::shared_ptr<AudioDeviceDescriptor> &device, int32_t uid,
+        AudioStreamInfo &streamInfo, bool &hasStream) override;
+
     int32_t GetAudioCapturerMicrophoneDescriptors(int32_t sessionId,
         std::vector<sptr<MicrophoneDescriptor>> &micDescs) override;
 
@@ -709,7 +709,7 @@ public:
     int32_t SetSplitModeReady() override;
     int32_t GetPreferredOutputDeviceExtByFilter(const AudioRendererFilter &filter,
         std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices, bool &isInSplitCastMode,
-        int32_t &splitCastAppUid) override;
+        int32_t &splitCastUid) override;
 
     int32_t SetSupportReload(bool isSupportReload, const std::string &networkId) override;
 
@@ -758,6 +758,8 @@ public:
     int32_t GetStreamUsagesByVolumeType(int32_t audioVolumeType, std::vector<int32_t> &ret) override;
 
     int32_t SetCallbackStreamUsageInfo(const std::set<int32_t> &streamUsages) override;
+
+    int32_t FactoryResetVolumeParameters() override;
 
     int32_t ForceStopAudioStream(int32_t audioType) override;
 
@@ -1023,6 +1025,8 @@ private:
     AudioStreamType GetCurrentStreamInFocus(int32_t zoneId = 0);
     int32_t UpdateAudioSceneAfterActivateInterrupt(int32_t zoneId, const AudioInterrupt &audioInterrupt,
         bool isUpdatedAudioStrategy);
+    bool GetMediaDeviceState();
+    std::shared_ptr<AudioDeviceDescriptor> GetMediaOutputDeviceWithoutFollowCall();
     int32_t UpdateAudioSceneAfterDeactivateInterrupt(int32_t zoneId, const AudioInterrupt &audioInterrupt,
         bool isRemoveFocusHis = false);
     int32_t UpdateAudioSceneAfterActivateSession(const int32_t zoneId, const int32_t callerPid,

@@ -46,8 +46,6 @@ private:
         bool isTrue;
         bool bArgTransFlag = true;
         bool supported = false;
-        bool isInSplitCastMode = false;
-        int32_t splitCastAppUid = INVALID_UID;
         AudioRendererInfo rendererInfo;
         AudioCapturerInfo captureInfo;
         AudioDeviceUsage audioDevUsage;
@@ -135,6 +133,10 @@ private:
 
     static std::shared_ptr<NapiAudioPreferredOutputDeviceChangeCallback> GetNapiPrefOutputDeviceChangeCb(
         napi_value args, NapiAudioRoutingManager *napiRoutingMgr);
+    // Duplicate detection for the ext variant: the same JS function may be registered
+    // for several filters, so the filter is part of the identity.
+    static std::shared_ptr<NapiAudioPreferredOutputDeviceChangeCallback> GetNapiPrefOutputDeviceChangeCbByFilter(
+        napi_value args, const sptr<AudioRendererFilter> &filter, NapiAudioRoutingManager *napiRoutingMgr);
     static std::shared_ptr<NapiAudioPreferredInputDeviceChangeCallback> GetNapiPrefInputDeviceChangeCb(
         napi_value args, NapiAudioRoutingManager *napiRoutingMgr);
     static std::vector<std::shared_ptr<NapiAudioPreferredOutputDeviceChangeCallback>>

@@ -480,14 +480,7 @@ int32_t AudioSystemManager::SelectOutputDevice(sptr<AudioRendererFilter> audioRe
 
 int32_t AudioSystemManager::RestoreOutputDevice(sptr<AudioRendererFilter> audioRendererFilter) const
 {
-    return RestoreOutputDevice(audioRendererFilter, SELECT_STRATEGY_DEFAULT);
-}
-
-int32_t AudioSystemManager::RestoreOutputDevice(sptr<AudioRendererFilter> audioRendererFilter,
-    const int32_t audioDeviceSelectMode) const
-{
-    return AudioDevicesClientManager::GetInstance().RestoreOutputDevice(audioRendererFilter,
-        audioDeviceSelectMode);
+    return AudioDevicesClientManager::GetInstance().RestoreOutputDevice(audioRendererFilter);
 }
 
 int32_t AudioSystemManager::SelectInputDevice(sptr<AudioCapturerFilter> audioCapturerFilter,
@@ -1081,6 +1074,11 @@ int32_t AudioSystemManager::GetVolumeBySessionId(const uint32_t &sessionId, floa
 void AudioSystemManager::CleanUpResource()
 {
     AudioSystemClientPolicyManager::GetInstance().CleanUpResource();
+}
+
+int32_t AudioSystemManager::FactoryResetVolumeParameters()
+{
+    return AudioVolumeClientManager::GetInstance().FactoryResetVolumeParameters();
 }
 
 int32_t AudioSystemManager::SetVolumeDegree(AudioVolumeType volumeType, int32_t degree, int32_t uid, int32_t zoneId)

@@ -1721,7 +1721,7 @@ void AudioCoreService::MoveStreamSink(std::shared_ptr<AudioStreamDescriptor> str
     CHECK_AND_RETURN_LOG(ret == SUCCESS, "Move sink input %{public}d to device %{public}d failed!",
         streamDesc->sessionId_, newDeviceDesc->deviceType_);
     sleAudioDeviceManager_.UpdateSleStreamTypeCount(streamDesc, false);
-    streamCollector_.UpdateRendererDeviceInfo(newDeviceDesc);
+    UpdateRendererDeviceInfoForStreams(newDeviceDesc);
 }
 
 bool AudioCoreService::IsNewDevicePlaybackSupported(std::shared_ptr<AudioStreamDescriptor> streamDesc)
@@ -1821,7 +1821,7 @@ void AudioCoreService::MoveToNewOutputDevice(std::shared_ptr<AudioStreamDescript
         UpdateOutputRoute(streamDesc, pipeInfo->id_);
     }
 
-    streamCollector_.UpdateRendererDeviceInfo(newDeviceDesc);
+    UpdateRendererDeviceInfoForStreams(newDeviceDesc);
 }
 
 void AudioCoreService::OnMicrophoneBlockedUpdate(DeviceType devType, DeviceBlockStatus status)
@@ -1951,7 +1951,7 @@ void AudioCoreService::MoveStreamSource(std::shared_ptr<AudioStreamDescriptor> s
     CHECK_AND_RETURN_LOG((ret == SUCCESS), "Move source output %{public}d to device %{public}d failed!",
         streamDesc->sessionId_, streamDesc->newDeviceDescs_.front()->deviceType_);
     sleAudioDeviceManager_.UpdateSleStreamTypeCount(streamDesc, false);
-    streamCollector_.UpdateCapturerDeviceInfo(streamDesc->sessionId_, streamDesc->newDeviceDescs_.front());
+    streamCollector_.UpdateCapturerDeviceInfo(streamDesc->newDeviceDescs_.front());
 }
 
 void AudioCoreService::MoveToNewInputDevice(std::shared_ptr<AudioStreamDescriptor> streamDesc,
@@ -1990,7 +1990,7 @@ void AudioCoreService::MoveToNewInputDevice(std::shared_ptr<AudioStreamDescripto
     }
 
     sleAudioDeviceManager_.UpdateSleStreamTypeCount(streamDesc, false);
-    streamCollector_.UpdateCapturerDeviceInfo(streamDesc->sessionId_, streamDesc->newDeviceDescs_.front());
+    streamCollector_.UpdateCapturerDeviceInfo(streamDesc->newDeviceDescs_.front());
 }
 
 int32_t AudioCoreService::MoveToLocalInputDevice(std::vector<SourceOutput> sourceOutputs,

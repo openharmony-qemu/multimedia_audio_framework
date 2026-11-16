@@ -2064,9 +2064,10 @@ int32_t AudioPolicyServer::SelectOutputDevice(const sptr<AudioRendererFilter> &a
     const int32_t audioDeviceSelectMode)
 {
     CHECK_AND_RETURN_RET_LOG(audioRendererFilter != nullptr, ERROR, "SelectOutputDevice: ptr exception");
-    if (audioDeviceSelectMode == SELECT_STRATEGY_SPLIT) {
+    if (audioRendererFilter->isSplitCastMode) {
         CHECK_AND_RETURN_RET(PermissionUtil::VerifySystemPermission(), ERR_SYSTEM_PERMISSION_DENIED);
         CHECK_AND_RETURN_RET(PermissionUtil::VerifyBluetoothPermission(), ERR_PERMISSION_DENIED);
+        CHECK_AND_RETURN_RET(audioRendererFilter->uid > 0, ERR_INVALID_PARAM);
     }
     if (!(IsEnhancedRoutingAvailableForSelectMode(audioDeviceSelectMode) &&
         audioRendererFilter->uid == IPCSkeleton::GetCallingUid())) {
@@ -2080,7 +2081,6 @@ int32_t AudioPolicyServer::SelectOutputDevice(const sptr<AudioRendererFilter> &a
         StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
             ERR_PLAY_DEVICE_SWITCH_NULL_POINTER, "SelectOutputDevice: null filter or selectedDesc", false),
         "SelectOutputDevice null filter or selectedDesc");
-    CHECK_AND_RETURN_RET(eventEntry_ != nullptr, ERR_OPERATION_FAILED);
 
     std::vector<std::shared_ptr<AudioDeviceDescriptor>> targetOutputDevice;
     for (auto desc : audioDeviceDescriptors) {
@@ -2091,34 +2091,25 @@ int32_t AudioPolicyServer::SelectOutputDevice(const sptr<AudioRendererFilter> &a
         targetOutputDevice.push_back(newDeviceDescriptor);
     }
 
-    int32_t result = eventEntry_->SelectOutputDevice(audioRendererFilter, targetOutputDevice, audioDeviceSelectMode);
-    return result;
+    return eventEntry_->SelectOutputDevice(audioRendererFilter, targetOutputDevice, audioDeviceSelectMode);
 }
 
 int32_t AudioPolicyServer::RestoreOutputDevice(const sptr<AudioRendererFilter> &audioRendererFilter)
 {
-    return RestoreOutputDeviceByMode(audioRendererFilter, SELECT_STRATEGY_DEFAULT);
-}
-
-int32_t AudioPolicyServer::RestoreOutputDeviceByMode(const sptr<AudioRendererFilter> &audioRendererFilter,
-    const int32_t audioDeviceSelectMode)
-{
     CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifySystemPermission(), ERR_SYSTEM_PERMISSION_DENIED,
         "No system permission");
     CHECK_AND_RETURN_RET(audioRendererFilter != nullptr, ERR_INVALID_PARAM);
-    CHECK_AND_RETURN_RET(audioDeviceSelectMode == SELECT_STRATEGY_DEFAULT ||
-        audioDeviceSelectMode == SELECT_STRATEGY_SPLIT, ERR_INVALID_PARAM);
-    if (audioDeviceSelectMode == SELECT_STRATEGY_SPLIT) {
+    if (audioRendererFilter->isSplitCastMode) {
         // Quitting an app split only affects the local split state, but keep the same permission
         // boundary as starting a split so a non-BT caller cannot drive it.
+        CHECK_AND_RETURN_RET(audioRendererFilter->uid > 0, ERR_INVALID_PARAM);
         CHECK_AND_RETURN_RET(PermissionUtil::VerifyBluetoothPermission(), ERR_PERMISSION_DENIED);
     }
-    CHECK_AND_RETURN_RET(eventEntry_ != nullptr, ERR_OPERATION_FAILED);
     std::vector<std::shared_ptr<AudioDeviceDescriptor>> restoreDescs;
     restoreDescs.push_back(std::make_shared<AudioDeviceDescriptor>(DeviceType::DEVICE_TYPE_NONE,
         DeviceRole::OUTPUT_DEVICE));
 
-    return eventEntry_->SelectOutputDevice(audioRendererFilter, restoreDescs, audioDeviceSelectMode);
+    return eventEntry_->SelectOutputDevice(audioRendererFilter, restoreDescs, 0);
 }
 
 int32_t AudioPolicyServer::SetMediaOutputDevice(int32_t deviceTypeIn)
@@ -2126,6 +2117,28 @@ int32_t AudioPolicyServer::SetMediaOutputDevice(int32_t deviceTypeIn)
     CHECK_AND_RETURN_RET_LOG(eventEntry_ != nullptr, ERROR, "eventEntry_ is nullptr");
     auto callerUid = IPCSkeleton::GetCallingUid();
     return eventEntry_->SetMediaOutputDeviceByUid(static_cast<DeviceType>(deviceTypeIn), callerUid);
+}
+
+bool AudioPolicyServer::GetMediaDeviceState()
+{
+    auto mediaDeviceDesc = GetMediaOutputDeviceWithoutFollowCall();
+    bool isMediaPrivacyDevice = audioDeviceManager_.IsCurrentMediaDevicePrivacy(mediaDeviceDesc);
+    int32_t mediaDeviceType = mediaDeviceDesc == nullptr ? DEVICE_TYPE_NONE : mediaDeviceDesc->deviceType_;
+    AUDIO_INFO_LOG("media device type %{public}d, privacy %{public}d",
+        mediaDeviceType, static_cast<int32_t>(isMediaPrivacyDevice));
+    return isMediaPrivacyDevice;
+}
+
+std::shared_ptr<AudioDeviceDescriptor> AudioPolicyServer::GetMediaOutputDeviceWithoutFollowCall()
+{
+    FetchDeviceInfo info = { STREAM_USAGE_MEDIA, "GetMediaOutputDeviceWithoutFollowCall", ROUTER_TYPE_NONE };
+    info.isRunning = true;
+    // FetchMediaOutputDevices directly enters the media render routers and does not go through
+    // FetchMediaOrToneRenderDevice, so the media-follow-call strategy is skipped here.
+    auto descs = audioRouterCenter_.FetchMediaOutputDevices(info);
+    CHECK_AND_RETURN_RET_LOG(!descs.empty() && descs.front() != nullptr &&
+        descs.front()->deviceType_ != DEVICE_TYPE_NONE, nullptr, "no available media output device");
+    return std::make_shared<AudioDeviceDescriptor>(*descs.front());
 }
 
 bool AudioPolicyServer::IsEnhancedRoutingAvailableForSelectMode(int32_t audioDeviceSelectMode)
@@ -3382,8 +3395,12 @@ int32_t AudioPolicyServer::UpdateAudioSceneAfterActivateInterrupt(int32_t zoneId
     bool isUpdatedAudioStrategy)
 {
     std::lock_guard<std::mutex> lock(focusUpdateMutex_);
-    AudioInterruptResult result =
-        AudioZoneService::GetInstance().ActivateAudioInterrupt(zoneId, audioInterrupt, isUpdatedAudioStrategy);
+    bool isMediaPrivacyDevice = false;
+    if (AudioInterruptUtils::IsCallStream(audioInterrupt)) {
+        isMediaPrivacyDevice = GetMediaDeviceState();
+    }
+    AudioInterruptResult result = AudioZoneService::GetInstance().ActivateAudioInterrupt(zoneId,
+        audioInterrupt, isUpdatedAudioStrategy, isMediaPrivacyDevice);
     CHECK_AND_RETURN_RET(result.needSetAudioScene, result.retCode);
     SetAudioSceneInternal(result.targetAudioScene, result.ownerUid, result.ownerPid);
     return result.retCode;
@@ -3443,8 +3460,9 @@ int32_t AudioPolicyServer::UpdateAudioSceneAfterDeactivateInterrupt(int32_t zone
     const AudioInterrupt &audioInterrupt, bool isRemoveFocusHis)
 {
     std::lock_guard<std::mutex> lock(focusUpdateMutex_);
-    AudioInterruptResult result = AudioZoneService::GetInstance().DeactivateAudioInterrupt(zoneId, audioInterrupt,
-        isRemoveFocusHis);
+    bool isMediaPrivacyDevice = GetMediaDeviceState();
+    AudioInterruptResult result = AudioZoneService::GetInstance().DeactivateAudioInterrupt(zoneId,
+        audioInterrupt, isRemoveFocusHis, isMediaPrivacyDevice);
     CHECK_AND_RETURN_RET(result.needSetAudioScene, result.retCode);
     SetAudioSceneInternal(result.targetAudioScene, result.ownerUid, result.ownerPid);
     return result.retCode;
@@ -4411,6 +4429,19 @@ int32_t AudioPolicyServer::GetHardwareOutputSamplingRate(const std::shared_ptr<A
     MapExternalToInternalDeviceType(*desc);
     ret = audioPolicyService_.GetHardwareOutputSamplingRate(desc);
     return SUCCESS;
+}
+
+int32_t AudioPolicyServer::GetRealStreamInfoByDevice(const std::shared_ptr<AudioDeviceDescriptor> &device,
+    int32_t uid, AudioStreamInfo &streamInfo, bool &hasStream)
+{
+    hasStream = false;
+    streamInfo = {};
+    CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifySystemPermission(), ERR_SYSTEM_PERMISSION_DENIED,
+        "No system permission");
+    CHECK_AND_RETURN_RET_LOG(device != nullptr && uid >= -1, ERR_INVALID_PARAM, "Invalid query parameters");
+    CHECK_AND_RETURN_RET_LOG(device->deviceRole_ == OUTPUT_DEVICE, ERR_INVALID_PARAM, "Not an output device");
+    CHECK_AND_RETURN_RET_LOG(eventEntry_ != nullptr, ERR_OPERATION_FAILED, "Event entry is null");
+    return eventEntry_->GetRealStreamInfoByDevice(device, uid, streamInfo, hasStream);
 }
 
 int32_t AudioPolicyServer::GetAudioCapturerMicrophoneDescriptors(int32_t sessionId,
@@ -5926,8 +5957,9 @@ int32_t AudioPolicyServer::UpdateAudioSceneAfterActivateSession(const int32_t zo
     int32_t callerUid)
 {
     std::lock_guard<std::mutex> lock(focusUpdateMutex_);
-    AudioInterruptResult result = AudioZoneService::GetInstance().ActivateAudioSession(zoneId,
-        callerPid, strategy, isStandalone, stateChangeCallbackFlag, callerUid);
+    bool isMediaPrivacyDevice = GetMediaDeviceState();
+    AudioInterruptResult result = AudioZoneService::GetInstance().ActivateAudioSession(zoneId, callerPid,
+        strategy, isStandalone, stateChangeCallbackFlag, callerUid, isMediaPrivacyDevice);
     CHECK_AND_RETURN_RET(result.needSetAudioScene, result.retCode);
     SetAudioSceneInternal(result.targetAudioScene, result.ownerUid, result.ownerPid);
     return result.retCode;
@@ -5947,7 +5979,8 @@ int32_t AudioPolicyServer::DeactivateAudioSession()
     int32_t zoneId = AudioZoneService::GetInstance().FindAudioZone(callerUid, streamUsage, OUTPUT_DEVICE);
     AUDIO_INFO_LOG("deactivate audio session for pid %{public}d, zoneId %{public}d, streamUsage:%{public}d",
         callerPid, zoneId, streamUsage);
-    return AudioZoneService::GetInstance().DeactivateAudioSession(zoneId, callerPid);
+    bool isMediaPrivacyDevice = GetMediaDeviceState();
+    return AudioZoneService::GetInstance().DeactivateAudioSession(zoneId, callerPid, isMediaPrivacyDevice);
 }
 
 int32_t AudioPolicyServer::IsAudioSessionActivated(bool &isActive)
@@ -6076,22 +6109,26 @@ int32_t AudioPolicyServer::SetSplitModeReady()
 }
 
 int32_t AudioPolicyServer::GetPreferredOutputDeviceExtByFilter(const AudioRendererFilter &filter,
-    std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices, bool &isInSplitCastMode, int32_t &splitCastAppUid)
+    std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices, bool &isInSplitCastMode, int32_t &splitCastUid)
 {
     devices.clear();
     isInSplitCastMode = false;
-    splitCastAppUid = INVALID_UID;
+    splitCastUid = INVALID_UID;
     CHECK_AND_RETURN_RET(PermissionUtil::VerifySystemPermission(), ERR_SYSTEM_PERMISSION_DENIED);
     CHECK_AND_RETURN_RET(PermissionUtil::VerifyBluetoothPermission(), ERR_PERMISSION_DENIED);
     bool isSupportedUsage = std::find(AUDIO_SUPPORTED_STREAM_USAGES.begin(), AUDIO_SUPPORTED_STREAM_USAGES.end(),
         filter.rendererInfo.streamUsage) != AUDIO_SUPPORTED_STREAM_USAGES.end();
-    CHECK_AND_RETURN_RET(filter.uid > 0 && filter.streamId >= -1 && isSupportedUsage, ERR_INVALID_PARAM);
+    CHECK_AND_RETURN_RET(filter.uid >= 0 && filter.streamId >= -1 && isSupportedUsage, ERR_INVALID_PARAM);
     CHECK_AND_RETURN_RET(eventEntry_ != nullptr, ERR_OPERATION_FAILED);
     int32_t ret = eventEntry_->GetPreferredOutputDeviceExtByFilter(filter, devices,
-        isInSplitCastMode, splitCastAppUid);
+        isInSplitCastMode, splitCastUid);
     CHECK_AND_RETURN_RET(ret == SUCCESS, ret);
     AudioPolicyUtils::GetInstance().FilterDevicesByTokenId(devices);
-    CHECK_AND_RETURN_RET(!devices.empty(), ERR_OPERATION_FAILED);
+    if (devices.empty() && !isInSplitCastMode) {
+        AUDIO_ERR_LOG("no preferred output device for uid %{public}d usage %{public}d after token filter",
+            filter.uid, filter.rendererInfo.streamUsage);
+        return ERR_OPERATION_FAILED;
+    }
     int32_t apiVersion = CheckAndGetApiVersion(devices, true);
     for (auto &device : devices) {
         CHECK_AND_RETURN_RET(device != nullptr, ERR_OPERATION_FAILED);
@@ -6846,6 +6883,17 @@ int32_t AudioPolicyServer::UpdateSafeVolumeByStrMode()
     CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifySystemPermission(), ERR_PERMISSION_DENIED,
         "UpdateSafeVolumeByStrMode: No system permission");
     return audioVolumeManager_.UpdateSafeVolumeByStrMode();
+}
+
+int32_t AudioPolicyServer::FactoryResetVolumeParameters()
+{
+    CHECK_AND_RETURN_RET_LOG(VerifyPermission(MANAGE_AUDIO_CONFIG), ERR_PERMISSION_DENIED,
+        "MANAGE_AUDIO_CONFIG_PERMISSION permission check failed");
+    CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifySystemPermission(),
+        ERR_SYSTEM_PERMISSION_DENIED, "no system permission");
+
+    audioVolumeManager_.FactoryResetVolumeParameters();
+    return SUCCESS;
 }
 
 int32_t AudioPolicyServer::RecordBootAnimationClientStateTime(const BootAnimationInfo &info)

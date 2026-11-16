@@ -408,6 +408,8 @@ napi_status NapiParamUtils::GetRendererOptions(const napi_env &env, AudioRendere
         opts->privacyType = static_cast<AudioPrivacyType>(intValue);
     }
 
+    GetValueBoolean(env, "offloadAllowed", opts->rendererInfo.isOffloadAllowed, in);
+
     return napi_ok;
 }
 
@@ -743,6 +745,9 @@ napi_status NapiParamUtils::SetDeviceDescriptor(const napi_env &env, const Audio
     SetValueInt32(env, "interruptGroupId", static_cast<int32_t>(deviceInfo.interruptGroupId_), result);
     SetValueInt32(env, "volumeGroupId", static_cast<int32_t>(deviceInfo.volumeGroupId_), result);
     SetValueString(env, "dmDeviceInfo", deviceInfo.dmDeviceInfo_, result);
+    // A descriptor that was just created may not have the cached flag computed yet, so the
+    // capability is derived on demand instead of trusting the field alone.
+    SetValueBoolean(env, "isSupportSplitCastMode", deviceInfo.isSupportSplit_ || deviceInfo.IsSplitSupported(), result);
 
     napi_value value = nullptr;
     napi_value sampleRates;
@@ -1443,6 +1448,11 @@ napi_status NapiParamUtils::GetAudioRendererFilter(const napi_env &env, sptr<Aud
     status = GetValueBoolean(env, "blockFirstOverrode", boolValue, in);
     if (status == napi_ok) {
         audioRendererFilter->blockFirstOverrode = boolValue;
+    }
+
+    status = GetValueBoolean(env, "isSplitCastMode", boolValue, in);
+    if (status == napi_ok) {
+        audioRendererFilter->isSplitCastMode = boolValue;
     }
 
     return napi_ok;

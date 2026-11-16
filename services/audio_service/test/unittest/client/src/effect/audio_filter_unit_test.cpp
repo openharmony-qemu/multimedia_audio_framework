@@ -72,6 +72,27 @@ HWTEST_F(AudioFilterUnitTest, AudioRendererFilter_Unmarshalling_001, testing::ex
     delete unmarshalled;
 }
 
+HWTEST_F(AudioFilterUnitTest, AudioRendererFilter_SplitCastMode_001, testing::ext::TestSize.Level1)
+{
+    AudioRendererFilter filter;
+    filter.uid = TEST_UID;
+    filter.rendererInfo.contentType = CONTENT_TYPE_MUSIC;
+    filter.rendererInfo.streamUsage = STREAM_USAGE_MEDIA;
+    filter.streamId = TEST_STREAM_ID;
+    filter.isSplitCastMode = true;
+
+    OHOS::Parcel parcel;
+    EXPECT_TRUE(filter.Marshalling(parcel));
+
+    parcel.RewindRead(0);
+    AudioRendererFilter *unmarshalled = AudioRendererFilter::Unmarshalling(parcel);
+    ASSERT_NE(unmarshalled, nullptr);
+    EXPECT_EQ(unmarshalled->uid, TEST_UID);
+    EXPECT_EQ(unmarshalled->streamId, TEST_STREAM_ID);
+    EXPECT_TRUE(unmarshalled->isSplitCastMode);
+    delete unmarshalled;
+}
+
 HWTEST_F(AudioFilterUnitTest, AudioCapturerFilter_Marshalling_001, testing::ext::TestSize.Level1)
 {
     AudioCapturerFilter filter;

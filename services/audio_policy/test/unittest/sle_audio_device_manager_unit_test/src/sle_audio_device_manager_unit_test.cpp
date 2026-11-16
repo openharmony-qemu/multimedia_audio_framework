@@ -2179,7 +2179,7 @@ HWTEST(SleAudioDeviceManagerUnitTest, IsAudioLoopbackSupported_001, TestSize.Lev
     sleAudioDeviceManager_->SetSleAudioOperationCallback(callback);
     std::string remoteAddr = "1234567890";
     bool ret = sleAudioDeviceManager_->IsAudioLoopbackSupported(remoteAddr);
-    EXPECT_TRUE(ret);
+    EXPECT_FALSE(ret);
 }
 
 /**

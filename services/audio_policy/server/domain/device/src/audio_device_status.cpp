@@ -482,6 +482,14 @@ int32_t AudioDeviceStatus::HandleLocalDeviceConnected(AudioDeviceDescriptor &upd
     } else if (updatedDesc.deviceType_ == DEVICE_TYPE_HEARING_AID) {
         A2dpDeviceConfigInfo configInfo = {audioStreamInfo, false};
         audioA2dpDevice_.AddHearingAidDevice(updatedDesc.macAddress_, configInfo);
+        // The hearing aid occupies the short range radio, so no other device can be split.
+        if (AudioStreamSplitManager::IsLocalCastEnabled()) {
+            auto coreService = AudioCoreService::GetCoreService();
+            auto entry = coreService == nullptr ? nullptr : coreService->GetEventEntry();
+            if (entry != nullptr) {
+                entry->HandleStreamSplitSupportedChanged(false);
+            }
+        }
     } else if (updatedDesc.deviceType_ == DEVICE_TYPE_BT_SPP) {
         AUDIO_INFO_LOG("not supported");
     }
@@ -555,6 +563,15 @@ int32_t AudioDeviceStatus::HandleLocalDeviceDisconnected(const AudioDeviceDescri
     } else if (updatedDesc.deviceType_ == DEVICE_TYPE_HEARING_AID) {
         if (audioA2dpDevice_.DelHearingAidDevice(updatedDesc.macAddress_) == 0) {
             audioIOHandleMap_.ClosePortAndEraseIOHandle(HEARING_AID_SPEAKER);
+        }
+        // Splitting stays unsupported while any hearing aid is still connected.
+        if (AudioStreamSplitManager::IsLocalCastEnabled() &&
+            audioConnectedDevice_.GetAllOutputDeviceTypes().count(DEVICE_TYPE_HEARING_AID) == 0) {
+            auto coreService = AudioCoreService::GetCoreService();
+            auto entry = coreService == nullptr ? nullptr : coreService->GetEventEntry();
+            if (entry != nullptr) {
+                entry->HandleStreamSplitSupportedChanged(true);
+            }
         }
     } else if (updatedDesc.deviceType_ == DEVICE_TYPE_BT_SPP) {
         AUDIO_INFO_LOG("not supported");
@@ -1545,7 +1562,13 @@ void AudioDeviceStatus::OnDeviceInfoUpdated(AudioDeviceDescriptor &desc, const D
     bool isZoneUpdated = AudioZoneService::GetInstance().UpdateDevicesListInfo(audioDescriptor, command, reason);
     bool isManagerUpdated = audioDeviceManager_.UpdateDevicesListInfo(audioDescriptor, command, reason);
     bool isStatusUpdated = isZoneUpdated || isManagerUpdated;
-    AudioStreamSplitManager::GetInstance().HandleDeviceInfoUpdated(desc, command);
+    if (AudioStreamSplitManager::IsLocalCastEnabled()) {
+        auto coreService = AudioCoreService::GetCoreService();
+        auto entry = coreService == nullptr ? nullptr : coreService->GetEventEntry();
+        if (entry != nullptr) {
+            entry->HandleStreamSplitDeviceInfoUpdated(desc, command);
+        }
+    }
     CheckForA2dpSuspend(desc);
     if (isStatusUpdated) {
         OnPreferredStateUpdated(desc, command, reason);

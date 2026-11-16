@@ -29,7 +29,6 @@
 #include "audio_pipe_manager.h"
 #include "audio_scene_manager.h"
 #include "audio_zone_service.h"
-#include "audio_connected_device.h"
 
 #undef LOG_DOMAIN
 #define LOG_DOMAIN 0xD002B87
@@ -174,6 +173,16 @@ bool AudioDeviceManager::IsDescMatchedInVector(const shared_ptr<AudioDeviceDescr
         }
     }
 
+    return false;
+}
+
+bool AudioDeviceManager::IsCurrentMediaDevicePrivacy(const shared_ptr<AudioDeviceDescriptor> &devDesc)
+{
+    CHECK_AND_RETURN_RET_LOG(devDesc != nullptr, false, "devDesc is nullptr");
+    if (IsDescMatchedInVector(devDesc, privacyDeviceList_)) {
+        AUDIO_INFO_LOG("current media device type %{public}d is privacy device", devDesc->deviceType_);
+        return true;
+    }
     return false;
 }
 
@@ -1333,18 +1342,6 @@ bool AudioDeviceManager::UpdateDevicesListInfo(const std::shared_ptr<AudioDevice
     }
     UpdateBtDeviceListForCategory(devDesc);
     return ret;
-}
-
-void AudioDeviceManager::SetSplitDevice(const std::shared_ptr<AudioDeviceDescriptor> &devDesc, bool isSplitDevice)
-{
-    CHECK_AND_RETURN_LOG(devDesc != nullptr, "desc is nullptr");
-    std::lock_guard<std::mutex> currentActiveDevicesLock(currentActiveDevicesMutex_);
-    for (const auto &desc : connectedDevices_) {
-        CHECK_AND_CONTINUE(desc != nullptr && desc->IsSameDeviceDesc(*devDesc));
-        desc->isSplitDevice_ = isSplitDevice;
-        AUDIO_INFO_LOG("set split device %{public}d to %{public}d", desc->deviceType_, isSplitDevice);
-    }
-    AudioConnectedDevice::GetInstance().SetSplitDevice(devDesc, isSplitDevice);
 }
 
 // must be called with currentActiveDevicesMutex_ held

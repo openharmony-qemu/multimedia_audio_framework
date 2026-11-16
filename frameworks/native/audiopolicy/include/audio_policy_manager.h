@@ -152,9 +152,6 @@ public:
 
     int32_t RestoreOutputDevice(sptr<AudioRendererFilter> audioRendererFilter);
 
-    int32_t RestoreOutputDevice(sptr<AudioRendererFilter> audioRendererFilter,
-        const int32_t audioDeviceSelectMode);
-
     int32_t SetMediaOutputDevice(DeviceType deviceType);
 
     int32_t SelectInputDevice(sptr<AudioCapturerFilter> audioCapturerFilter,
@@ -485,6 +482,9 @@ public:
 
     int32_t GetHardwareOutputSamplingRate(const std::shared_ptr<AudioDeviceDescriptor> &desc);
 
+    int32_t GetRealStreamInfoByDevice(const std::shared_ptr<AudioDeviceDescriptor> &device, int32_t uid,
+        AudioStreamInfo &streamInfo, bool &hasStream);
+
     void RecoverAudioPolicyCallbackClient();
 
     std::vector<sptr<MicrophoneDescriptor>> GetAudioCapturerMicrophoneDescriptors(int32_t sessionID);
@@ -781,7 +781,7 @@ public:
     int32_t SetSplitModeReady();
     int32_t GetPreferredOutputDeviceExtByFilter(const sptr<AudioRendererFilter> &filter,
         std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices, bool &isInSplitCastMode,
-        int32_t &splitCastAppUid);
+        int32_t &splitCastUid);
 
     int32_t SetSupportReload(bool isSupportReload, const std::string &networkId);
 
@@ -837,6 +837,7 @@ public:
         const std::shared_ptr<StreamVolumeChangeCallback> &callback);
     int32_t UnsetStreamVolumeChangeCallback(const std::shared_ptr<StreamVolumeChangeCallback> &callback);
     int32_t SetCallbackStreamUsageInfo(const std::set<StreamUsage> &streamUsages);
+    int32_t FactoryResetVolumeParameters();
     int32_t UpdateDeviceInfo(const std::shared_ptr<AudioDeviceDescriptor> &deviceDesc,
         const DeviceInfoUpdateCommand command);
     int32_t SetSleAudioOperationCallback(const std::shared_ptr<SleAudioOperationCallback> &callback);

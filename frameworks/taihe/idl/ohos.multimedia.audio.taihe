@@ -42,9 +42,7 @@ enum AudioErrors: i32 {
   ERROR_SYSTEM = 6800301,
   ERROR_SERVICE_DIED = 6800302,
   ERROR_NETWORK_CONDITION_NOT_MET = 6800501,
-  ERROR_STORAGE_NOT_ENOUGH = 6800502,
-  DEVICE_CONFLICT_WITH_STREAM_SPLIT = 6800401,
-  DEVICE_CONFLICT_WITH_CALL_SPLIT = 6800402,
+  ERROR_STORAGE_NOT_ENOUGH = 6800502
 }
 
 enum AudioState: i32 {
@@ -135,7 +133,6 @@ enum CommunicationDeviceType: i32 {
 enum AudioDevcieSelectStrategy: i32 {
   SELECT_STRATEGY_DEFAULT = 0,
   SELECT_STRATEGY_INDEPENDENT = 1,
-  SELECT_STRATEGY_SPLIT = 3,
 }
 
 enum AudioRingMode: i32 {
@@ -258,6 +255,7 @@ struct AudioRendererFilter {
   rendererInfo: Optional<AudioRendererInfo>;
   rendererId: Optional<i32>;
   blockFirstOverrode: Optional<bool>;
+  isSplitCastMode: Optional<bool>;
 }
 
 struct AudioCapturerFilter {
@@ -281,6 +279,7 @@ struct AudioRendererOptions {
   rendererInfo: AudioRendererInfo;
   privacyType: Optional<AudioPrivacyType>;
   originalAppIdInfo: Optional<AppIdInfo>;
+  offloadAllowed: Optional<bool>;
 }
 
 enum AudioPrivacyType: i32 {
@@ -385,6 +384,7 @@ interface AudioManager {
   GetDeviceEnhanceManager(): AudioDeviceEnhanceManager;
   GetDebuggingManager(): AudioDebuggingManager;
   GetRecordingManager(): AudioRecordingManager;
+  GetSuiteDownloadManager(): AudioSuiteDownloadManager;
 
   @gen_promise("disableSafeMediaVolume")
   DisableSafeMediaVolumeSync(): void;
@@ -418,9 +418,9 @@ struct DeviceBlockStatusInfo {
 }
 
 struct AudioPreferredDeviceInfo {
-  preferredDevice: AudioDeviceDescriptor;
-  isInSplitCastMode: bool;
-  splitCastAppUid: i32;
+  device: AudioDeviceDescriptor;
+  isInSplitCastMode: Optional<bool>;
+  splitCastUid: Optional<i32>;
 }
 
 interface AudioRoutingManager {
@@ -455,13 +455,7 @@ interface AudioRoutingManager {
 
   @gen_async("restoreOutputDeviceByFilter")
   @gen_promise("restoreOutputDeviceByFilter")
-  @overload("RestoreOutputDeviceByFilterSync")
   RestoreOutputDeviceByFilterSync(filter: AudioRendererFilter): void;
-
-  @gen_promise("restoreOutputDeviceByFilter")
-  @overload("RestoreOutputDeviceByFilterSync")
-  RestoreOutputDeviceByFilterWithStrategySync(filter: AudioRendererFilter,
-    strategy: AudioDevcieSelectStrategy): void;
 
   @gen_async("selectInputDevice")
   @gen_promise("selectInputDevice")
@@ -479,11 +473,10 @@ interface AudioRoutingManager {
 
   GetPreferredOutputDeviceByFilter(filter: AudioRendererFilter): Array<AudioDeviceDescriptor>;
 
-  @gen_promise("getPreferredOutputDeviceExtByFilter")
-  GetPreferredOutputDeviceExtByFilterSync(filter: AudioRendererFilter): AudioPreferredDeviceInfo;
+  GetPreferredOutputDeviceExtByFilterSync(filter: AudioRendererFilter): Array<AudioPreferredDeviceInfo>;
   OnPreferredOutputDeviceChangeExtByFilter(filter: AudioRendererFilter,
-    callback: (info: AudioPreferredDeviceInfo) => void): void;
-  OffPreferredOutputDeviceChangeExtByFilter(callback: Optional<(info: AudioPreferredDeviceInfo) => void>): void;
+    callback: (info: Array<AudioPreferredDeviceInfo>) => void): void;
+  OffPreferredOutputDeviceChangeExtByFilter(callback: Optional<(info: Array<AudioPreferredDeviceInfo>) => void>): void;
 
   DeclareDeviceTypesCompatibility(deviceTypes: Array<DeviceType>): void;
 
@@ -532,6 +525,9 @@ interface AudioStreamManager {
   @gen_async("getAudioEffectInfoArray")
   @gen_promise("getAudioEffectInfoArray")
   GetAudioEffectInfoArraySync(usage: StreamUsage): Array<AudioEffectMode>;
+
+  @promise
+  GetHighestPipeStreamInfo(deviceDescriptor: AudioDeviceDescriptor, uid: Optional<i32>): Optional<AudioStreamInfo>;
 
   @gen_async("isActive")
   @gen_promise("isActive")
@@ -784,6 +780,7 @@ struct AudioDeviceDescriptor {
   @readonly highQualityRecordingSupported: Optional<bool>;
   @readonly model: Optional<String>;
   @readonly capabilities: Optional<Array<AudioStreamInfo>>;
+  @readonly isSupportSplitCastMode: Optional<bool>;
 }
 
 struct AudioDevicePair {
@@ -1698,4 +1695,82 @@ interface AudioDebuggingManager {
   PrintCapturerInfo(capturer: AudioCapturer, fd: i32): void;
   PrintLoopbackInfo(loopback: AudioLoopback, fd: i32): void;
   PrintSessionInfo(session: AudioSessionManager, fd: i32): void;
+}
+
+enum NetworkType: i32 {
+  WIFI = 6,
+  CELLULAR_AND_WIFI = 7,
+}
+
+enum AudioSuiteFeatureType: i32 {
+  AUDIO_DIALOG_ENHANCEMENT = 0,
+  AUDIO_CENTER_VOICE_ENHANCEMENT = 1,
+  AUDIO_VOICE_ENHANCEMENT = 2,
+  AUDIO_MUSIC_ENHANCEMENT = 3,
+  AUDIO_SOURCE_SEPARATION = 4,
+}
+
+enum AudioSuiteFeatureStatus: i32 {
+  INVALID = -1,
+  INITIALIZED = 0,
+  VERSION_CHECKING = 10,
+  VERSION_CHECK_FAILED = 11,
+  VERSION_CHECK_SUCCEEDED = 12,
+  DOWNLOADING = 20,
+  DOWNLOAD_PAUSED = 21,
+  DOWNLOAD_FAILED = 22,
+  DOWNLOAD_SUCCEEDED = 23,
+  INSTALLING = 30,
+  WAITING_FOR_INSTALLATION = 31,
+  INSTALLATION_FAILED = 35,
+  INSTALLATION_SUCCEEDED = 36,
+  UNINSTALLING = 40,
+  WAITING_FOR_UNINSTALLATION = 41,
+  UNINSTALLATION_FAILED = 42,
+  UNINSTALLATION_SUCCEEDED = 43,
+}
+
+struct AudioSuiteFeatureStatusInfo {
+  featureType: AudioSuiteFeatureType;
+  status: AudioSuiteFeatureStatus;
+  installPath: String;
+  progress: i32;
+  errorCode: i32;
+}
+
+struct AudioSuiteFeatureVersionInfo {
+  featureType: AudioSuiteFeatureType;
+  status: AudioSuiteFeatureStatus;
+  version: String;
+  size: i64;
+  errorCode: i32;
+}
+
+interface AudioSuiteDownloadManager {
+  @gen_promise("startDownload")
+  StartDownloadSync(featureTypes: Array<AudioSuiteFeatureType>, networkType: NetworkType): void;
+
+  @gen_promise("pauseDownload")
+  PauseDownloadSync(featureTypes: Array<AudioSuiteFeatureType>): void;
+
+  @gen_promise("cancelDownload")
+  CancelDownloadSync(featureTypes: Array<AudioSuiteFeatureType>): void;
+
+  @gen_promise("startBackgroundDownload")
+  StartBackgroundDownloadSync(featureTypes: Array<AudioSuiteFeatureType>): void;
+
+  @gen_promise("getFeatureStatus")
+  GetFeatureStatusSync(featureTypes: Array<AudioSuiteFeatureType>): Array<AudioSuiteFeatureStatusInfo>;
+
+  @gen_promise("uninstallFeature")
+  UninstallFeatureSync(featureTypes: Array<AudioSuiteFeatureType>): void;
+
+  @gen_promise("isFeatureInstalled")
+  IsFeatureInstalledSync(featureTypes: Array<AudioSuiteFeatureType>): Array<bool>;
+
+  @gen_promise("getNewVersionInfo")
+  GetNewVersionInfoSync(featureTypes: Array<AudioSuiteFeatureType>): Array<AudioSuiteFeatureVersionInfo>;
+
+  OnDownloadStatusChange(callback: (data: Array<AudioSuiteFeatureStatusInfo>) => void): void;
+  OffDownloadStatusChange(callback: Optional<(data: Array<AudioSuiteFeatureStatusInfo>) => void>): void;
 }

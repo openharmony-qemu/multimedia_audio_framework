@@ -62,7 +62,9 @@ void AudioZoneService::Init(std::shared_ptr<AudioPolicyServerHandler> handler,
 
 void AudioZoneService::DeInit()
 {
-    AudioStreamSplitManager::GetInstance().StopSplit(SplitExitReason::USER_EXIT);
+    // Zone storage is cleared below, so the split state is dropped without re-fetching
+    // routing against a service that is being torn down.
+    AudioStreamSplitManager::ResetForServiceDeinit();
     std::lock_guard<std::mutex> lock(zoneMutex_);
     zoneMaps_.clear();
     zoneReportClientList_.clear();
@@ -864,7 +866,7 @@ int32_t AudioZoneService::EnableAudioZoneInterruptReport(pid_t clientPid, int32_
 }
 
 AudioInterruptResult AudioZoneService::ActivateAudioInterrupt(int32_t zoneId,
-    const AudioInterrupt &audioInterrupt, bool isUpdatedAudioStrategy)
+    const AudioInterrupt &audioInterrupt, bool isUpdatedAudioStrategy, bool isMediaPrivacyDevice)
     
 {
     AudioInterruptResult result;
@@ -896,8 +898,7 @@ AudioInterruptResult AudioZoneService::ActivateAudioInterrupt(int32_t zoneId,
     auto reporters = AudioZoneInterruptReporter::CreateReporter(zoneId,
         tmp, zoneClientManager_,
         AudioZoneInterruptReason::REMOTE_INJECT);
-    result = tmp->ActivateAudioInterrupt(zoneId, audioInterrupt,
-        isUpdatedAudioStrategy);
+    result = tmp->ActivateAudioInterrupt(zoneId, audioInterrupt, isUpdatedAudioStrategy, isMediaPrivacyDevice);
     for (auto &report : reporters) {
         report->ReportInterrupt();
     }
@@ -905,7 +906,7 @@ AudioInterruptResult AudioZoneService::ActivateAudioInterrupt(int32_t zoneId,
 }
 
 AudioInterruptResult AudioZoneService::DeactivateAudioInterrupt(int32_t zoneId,
-    const AudioInterrupt &audioInterrupt, bool isRemoveFocusHis)
+    const AudioInterrupt &audioInterrupt, bool isRemoveFocusHis, bool isMediaPrivacyDevice)
 {
     AudioInterruptResult result;
     result.retCode = ERROR;
@@ -935,7 +936,7 @@ AudioInterruptResult AudioZoneService::DeactivateAudioInterrupt(int32_t zoneId,
     auto reporters = AudioZoneInterruptReporter::CreateReporter(zoneId,
         tmp, zoneClientManager_,
         AudioZoneInterruptReason::REMOTE_INJECT);
-    result = tmp->DeactivateAudioInterrupt(zoneId, audioInterrupt, isRemoveFocusHis);
+    result = tmp->DeactivateAudioInterrupt(zoneId, audioInterrupt, isRemoveFocusHis, isMediaPrivacyDevice);
     for (auto &report : reporters) {
         report->ReportInterrupt();
     }
@@ -1078,6 +1079,13 @@ std::vector<std::shared_ptr<AudioDeviceDescriptor>> AudioZoneService::GetAvailab
 
     int32_t zoneId = FindAudioZoneByUid(clientUid);
     bool isSystemService = PermissionUtil::VerifySystemPermission() && !PermissionUtil::VerifyIsSystemAppWithoutRoot();
+    if (!isSystemService && zoneId == DEFAULT_ZONEID) {
+        // Non-system service in the default zone returns global devices, excluding zone devices.
+        return globalDevices;
+    }
+
+    // System service returns all devices (including zone devices);
+    // Non-system service in the external zone is filtered by zone visibility.
     std::vector<std::pair<int32_t, std::shared_ptr<AudioDeviceDescriptor>>> tempDevices = {};
     std::vector<std::shared_ptr<AudioDeviceDescriptor>> zoneDevices = {};
     {
@@ -1167,7 +1175,7 @@ bool AudioZoneService::UpdateDevicesListInfo(const std::shared_ptr<AudioDeviceDe
     return isStatusUpdated;
 #else
     // Stream splitting also uses zones when multi-user zones are disabled.
-    auto split = AudioStreamSplitManager::GetInstance().GetSplitStatus();
+    auto split = AudioStreamSplitManager::GetSplitStatus();
     CHECK_AND_RETURN_RET(split.device != nullptr, false);
     std::lock_guard<std::mutex> lock(zoneMutex_);
     auto zone = FindZone(split.zoneId);
@@ -1354,7 +1362,7 @@ void AudioZoneService::NotifyStreamSilentChange(int32_t callerPid, uint32_t stre
 
 AudioInterruptResult AudioZoneService::ActivateAudioSession(const int32_t zoneId, const int32_t callerPid,
     const AudioSessionStrategy &strategy, const bool isStandalone, const bool stateChangeCallbackFlag,
-    int32_t callerUid)
+    int32_t callerUid, bool isMediaPrivacyDevice)
 {
     AudioInterruptResult result;
     result.retCode = ERROR;
@@ -1381,14 +1389,16 @@ AudioInterruptResult AudioZoneService::ActivateAudioSession(const int32_t zoneId
     auto reporters = AudioZoneInterruptReporter::CreateReporter(zoneId,
         tmp, zoneClientManager_,
         AudioZoneInterruptReason::REMOTE_INJECT);
-    result = tmp->ActivateAudioSession(zoneId, callerPid, strategy, isStandalone, stateChangeCallbackFlag, callerUid);
+    result = tmp->ActivateAudioSession(zoneId, callerPid, strategy, isStandalone, stateChangeCallbackFlag, callerUid,
+        isMediaPrivacyDevice);
     for (auto &report : reporters) {
         report->ReportInterrupt();
     }
     return result;
 }
 
-int32_t AudioZoneService::DeactivateAudioSession(int32_t zoneId, const int32_t callerPid)
+int32_t AudioZoneService::DeactivateAudioSession(int32_t zoneId, const int32_t callerPid,
+    bool isMediaPrivacyDevice)
 {
     std::shared_ptr<AudioInterruptService> tmp = nullptr;
     {
@@ -1418,7 +1428,8 @@ int32_t AudioZoneService::DeactivateAudioSession(int32_t zoneId, const int32_t c
             report->ReportInterrupt();
         }
     };
-    int32_t result = tmp->DeactivateAudioSession(zoneId, callerPid, onFakeInterruptDeactivate);
+    int32_t result = tmp->DeactivateAudioSession(zoneId, callerPid, onFakeInterruptDeactivate,
+        isMediaPrivacyDevice);
     for (auto &report : reporters) {
         report->ReportInterrupt();
     }

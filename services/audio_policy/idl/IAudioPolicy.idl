@@ -386,6 +386,8 @@ interface IAudioPolicy {
     void SetVolumeProtectionInfo([in] VolumeProtectionConfig config);
     void ConfirmVolumeLimitExceeded([in] int volumeType, [in] boolean confirmResult);
     void ClearVolumeProtection();
+    void GetRealStreamInfoByDevice([in] sharedptr<AudioDeviceDescriptor> device, [in] int uid,
+        [out] AudioStreamInfo streamInfo, [out] boolean hasStream);
     void SetUnmuteWhitelist([in] List<int> uids, [in] IRemoteObject callerObj);
     void ClearUnmuteWhitelist();
     void SetAppVolumeMuteAndHideVolumeBar([in] int appUid, [in] boolean muted, [in] IRemoteObject callerObj);
@@ -398,10 +400,9 @@ interface IAudioPolicy {
     void IsUltraFastRecordingPlatformSupported([out] boolean supported);
     void StartVoipStreamByUid([in] int appUid);
     void NotifyDistributedDeviceOnline();
+    void FactoryResetVolumeParameters();
     // Append-only: existing interface codes and parcel layouts are unchanged.
     void GetPreferredOutputDeviceExtByFilter([in] AudioRendererFilter filter,
         [out] List<sharedptr<AudioDeviceDescriptor>> devices, [out] boolean isInSplitCastMode,
-        [out] int splitCastAppUid);
-    void RestoreOutputDeviceByMode([in] sptr<AudioRendererFilter> audioRendererFilter,
-        [in] int audioDeviceSelectMode);
+        [out] int splitCastUid);
 }

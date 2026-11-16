@@ -17,7 +17,6 @@
 #endif
 
 #include "audio_core_service.h"
-#include "audio_stream_split_manager.h"
 #include "audio_device_factory.h"
 #include "system_ability.h"
 #include "audio_server_proxy.h"
@@ -47,6 +46,7 @@
 #include "ipc_skeleton.h"
 #include "audio_collaborative_service.h"
 #include "audio_record_controller.h"
+#include "audio_stream_split_manager.h"
 
 namespace {
     #include "v6_2/iaudio_manager.h"
@@ -526,27 +526,26 @@ std::shared_ptr<AsyncActionHandler> AudioCoreService::GetAsyncActionHandler() co
 
 void AudioCoreService::NotifyStreamSplitStateChanged()
 {
-    UpdateStreamSplitFlags();
     if (audioPolicyServerHandler_ != nullptr) {
         audioPolicyServerHandler_->SendPreferredOutputDeviceUpdated();
-    }
-}
-
-void AudioCoreService::UpdateStreamSplitFlags()
-{
-    CHECK_AND_RETURN_LOG(pipeManager_ != nullptr, "pipeManager_ is nullptr");
-    auto &splitManager = AudioStreamSplitManager::GetInstance();
-    auto streamDescs = pipeManager_->GetAllOutputStreamDescs();
-    for (const auto &streamDesc : streamDescs) {
-        CHECK_AND_CONTINUE(streamDesc != nullptr);
-        streamDesc->SetSplitStream(splitManager.IsStreamSplit(GetRealUid(streamDesc),
-            streamDesc->rendererInfo_.streamUsage));
     }
 }
 
 std::shared_ptr<AudioPipeManager> AudioCoreService::GetPipeManager() const
 {
     return pipeManager_;
+}
+
+int32_t AudioCoreService::GetRealStreamInfoByDevice(const std::shared_ptr<AudioDeviceDescriptor> &device,
+    int32_t uid, AudioStreamInfo &streamInfo, bool &hasStream)
+{
+    auto connectedDevice = audioConnectedDevice_.GetConnectedDeviceByType(device->networkId_, device->deviceType_);
+    connectedDevice = connectedDevice != nullptr ? connectedDevice :
+        AudioZoneService::GetInstance().GetDeviceDescriptor(device->deviceType_, device->networkId_);
+    CHECK_AND_RETURN_RET_LOG(connectedDevice != nullptr, ERR_INVALID_PARAM, "The specified device does not exist");
+    CHECK_AND_RETURN_RET_LOG(pipeManager_ != nullptr, ERR_OPERATION_FAILED, "Pipe manager is null");
+    hasStream = pipeManager_->GetRealStreamInfoByDevice(connectedDevice, uid, streamInfo);
+    return SUCCESS;
 }
 
 void AudioCoreService::DumpPipeManager(std::string &dumpString)
@@ -759,8 +758,6 @@ int32_t AudioCoreService::CreateRendererClient(std::shared_ptr<AudioStreamDescri
         sessionId = streamDesc->sessionId_;
         AUDIO_INFO_LOG("Generate session id %{public}u for stream", sessionId);
     }
-    streamDesc->SetSplitStream(AudioStreamSplitManager::GetInstance().IsStreamSplit(
-        GetRealUid(streamDesc), streamDesc->rendererInfo_.streamUsage));
 
     ClientTypeManager::GetInstance()->GetAndSaveClientType(GetRealUid(streamDesc),
         AudioBundleManager::GetBundleNameFromUid(GetRealUid(streamDesc)));
@@ -1325,6 +1322,7 @@ void AudioCoreService::UpdateRecordStreamInfo(std::shared_ptr<AudioStreamDescrip
             streamDesc->appInfo_.appTokenId));
         const auto &info = streamDesc->streamInfo_;
         CHECK_AND_RETURN(info.encoding == ENCODING_PCM);
+        CHECK_AND_RETURN_LOG(RecordIsForcedNormal(streamDesc) == false, "Forced normal");
         if (IsStreamSupportMmap(streamDesc)) {
             streamDesc->audioFlag_ = AUDIO_INPUT_FLAG_FAST;
         }
@@ -1623,8 +1621,24 @@ int32_t AudioCoreService::StartClientForPlayback(uint32_t sessionId,
     if (pipeManager_->GetUpdateRouteSupport()) {
         UpdateOutputRoute(streamDesc, pipeManager_->QueryPipeIdBySessionId(sessionId));
     }
-    streamCollector_.UpdateRendererDeviceInfo(deviceDesc);
+    UpdateRendererDeviceInfoForStreams(deviceDesc);
     return SUCCESS;
+}
+
+void AudioCoreService::UpdateRendererDeviceInfoForStreams(const std::shared_ptr<AudioDeviceDescriptor> &legacyDevice)
+{
+    // With the split feature on, each renderer must report the device its own stream is
+    // routed to. Without it the historic behaviour is preserved untouched: the updated
+    // stream device is applied to every renderer change info.
+    if (AudioStreamSplitManager::IsLocalCastEnabled() && pipeManager_ != nullptr) {
+        auto devices = pipeManager_->GetOutputStreamDeviceBySession();
+        if (!devices.empty()) {
+            streamCollector_.UpdateRendererDeviceInfoBySession(devices);
+            return;
+        }
+    }
+    CHECK_AND_RETURN(legacyDevice != nullptr);
+    streamCollector_.UpdateRendererDeviceInfo(legacyDevice);
 }
 
 void AudioCoreService::CheckFastToNormalForRecord(std::shared_ptr<AudioStreamDescriptor> &streamDesc,
@@ -1658,7 +1672,7 @@ int32_t AudioCoreService::StartClientForRecord(uint32_t sessionId,
     CheckAndSetCurrentInputDevice(deviceDesc, GetRealUid(streamDesc));
     audioActiveDevice_.UpdateActiveDeviceRoute(deviceDesc->deviceType_, DeviceFlag::INPUT_DEVICES_FLAG,
         pipeManager_->QueryPipeIdBySessionId(streamDesc->sessionId_), deviceDesc->networkId_);
-    streamCollector_.UpdateCapturerDeviceInfo(sessionId, deviceDesc);
+    streamCollector_.UpdateCapturerDeviceInfo(deviceDesc);
     DeviceType curOutputDeviceType = audioActiveDevice_.GetCurrentOutputDeviceType();
     if (deviceDesc->deviceType_ == DEVICE_TYPE_BLUETOOTH_SCO &&
         (curOutputDeviceType == DEVICE_TYPE_BLUETOOTH_A2DP || curOutputDeviceType == DEVICE_TYPE_BLUETOOTH_SCO)) {
@@ -2300,9 +2314,27 @@ int32_t AudioCoreService::SkipDeviceTypes(bool skipped, const std::vector<Device
         AudioStreamDeviceChangeReason::OLD_DEVICE_UNAVALIABLE : AudioStreamDeviceChangeReason::NEW_DEVICE_AVAILABLE);
 }
 
+bool AudioCoreService::IsWirelessMediaDeviceAvailable(const AudioDeviceDescriptor &desc,
+    const DeviceInfoUpdateCommand command)
+{
+    bool isA2dpEnabled = command == ENABLE_UPDATE && desc.isEnable_ &&
+        desc.deviceType_ == DEVICE_TYPE_BLUETOOTH_A2DP;
+    bool isNearLinkMediaUsageSet = command == USAGE_UPDATE && desc.deviceType_ == DEVICE_TYPE_NEARLINK &&
+        (desc.deviceUsage_ & DeviceUsage::MEDIA) != 0;
+    return isA2dpEnabled || isNearLinkMediaUsageSet;
+}
+
 void AudioCoreService::OnDeviceInfoUpdated(AudioDeviceDescriptor &desc, const DeviceInfoUpdateCommand command)
 {
     audioDeviceStatus_.OnDeviceInfoUpdated(desc, command);
+    CHECK_AND_RETURN(interruptService_ != nullptr);
+    CHECK_AND_RETURN(IsWirelessMediaDeviceAvailable(desc, command));
+
+    auto interruptService = interruptService_;
+    auto task = [interruptService]() {
+        interruptService->NotifyBtDeviceAvailable();
+    };
+    audioPolicyServerHandler_->PostTask(task, "NotifyBtDeviceAvailable");
 }
 
 void AudioCoreService::OnDeviceStateChange(const std::string &networkId, DeviceRole role, bool isAvailable)
@@ -2366,15 +2398,6 @@ int32_t AudioCoreService::GetCurrentRendererChangeInfos(vector<shared_ptr<AudioR
     CHECK_AND_RETURN_RET_LOG(status == SUCCESS, status,
         "AudioPolicyServer Get renderer change info failed");
 
-    // Expose the split ownership per running stream so a system caller can map device -> app uid
-    // without a dedicated query IPC. The uid is the app uid carried by the change info, and the
-    // flag only applies to uid-scoped media usages owned by the split.
-    for (auto &info : audioRendererChangeInfos) {
-        CHECK_AND_CONTINUE(info != nullptr);
-        info->isSplitStream = AudioStreamSplitManager::GetInstance().IsStreamSplit(info->clientUID,
-            info->rendererInfo.streamUsage);
-    }
-
     std::vector<std::shared_ptr<AudioDeviceDescriptor>> outputDevices =
         audioConnectedDevice_.GetDevicesInner(OUTPUT_DEVICES_FLAG);
     DeviceType activeDeviceType = audioActiveDevice_.GetCurrentOutputDeviceType();
@@ -2437,36 +2460,10 @@ int32_t AudioCoreService::GetCurrentCapturerChangeInfos(
         }
     }
 #else
-    UpdateCapturerDeviceInfoByActiveDevice(audioCapturerChangeInfos, inputDevices,
-        hasBTPermission, hasSystemPermission);
-#endif
-    return status;
-}
-
-void AudioCoreService::UpdateCapturerDeviceInfoByActiveDevice(
-    vector<shared_ptr<AudioCapturerChangeInfo>> &audioCapturerChangeInfos,
-    vector<shared_ptr<AudioDeviceDescriptor>> &inputDevices,
-    bool hasBTPermission, bool hasSystemPermission)
-{
     DeviceType activeDeviceType = audioActiveDevice_.GetCurrentInputDeviceType();
     DeviceRole activeDeviceRole = INPUT_DEVICE;
-    if (Util::IsEnhancedRoutingSupported()) {
-        for (std::shared_ptr<AudioDeviceDescriptor> desc : inputDevices) {
-            if ((desc->deviceType_ != activeDeviceType) || (desc->deviceRole_ != activeDeviceRole)) {
-                continue;
-            }
-            size_t capturerInfosSize = audioCapturerChangeInfos.size();
-            for (size_t i = 0; i < capturerInfosSize; i++) {
-                CHECK_AND_CONTINUE(audioCapturerChangeInfos[i] != nullptr);
-                UpdateCapturerInfoWhenNoPermission(audioCapturerChangeInfos[i], hasSystemPermission);
-            }
-            break;
-        }
-    } else {
-        for (std::shared_ptr<AudioDeviceDescriptor> desc : inputDevices) {
-            if ((desc->deviceType_ != activeDeviceType) || (desc->deviceRole_ != activeDeviceRole)) {
-                continue;
-            }
+    for (std::shared_ptr<AudioDeviceDescriptor> desc : inputDevices) {
+        if ((desc->deviceType_ == activeDeviceType) && (desc->deviceRole_ == activeDeviceRole)) {
             size_t capturerInfosSize = audioCapturerChangeInfos.size();
             for (size_t i = 0; i < capturerInfosSize; i++) {
                 CHECK_AND_CONTINUE(audioCapturerChangeInfos[i] != nullptr);
@@ -2479,6 +2476,8 @@ void AudioCoreService::UpdateCapturerDeviceInfoByActiveDevice(
             break;
         }
     }
+#endif
+    return status;
 }
 
 std::vector<std::shared_ptr<AudioDeviceDescriptor>> AudioCoreService::GetExcludedDevices(
@@ -2530,16 +2529,7 @@ int32_t AudioCoreService::RegisterTracker(AudioMode &mode, AudioStreamChangeInfo
             std::make_shared<AudioDeviceDescriptor>(audioRouterSelectStrategy_
             .Get1stCurrentOutputDevice(uid)), false, false);
     }
-    int32_t ret = streamCollector_.RegisterTracker(mode, streamChangeInfo, object);
-    if (mode == AUDIO_MODE_RECORD) {
-        CHECK_AND_RETURN_RET_LOG(pipeManager_ != nullptr, ret, "pipeManager_ is nullptr");
-        auto streamDesc = pipeManager_->GetStreamDescById(streamChangeInfo.audioCapturerChangeInfo.sessionId);
-        CHECK_AND_RETURN_RET_LOG(streamDesc != nullptr, ret, "streamDesc is nullptr");
-        auto inputDeviceInfo = streamDesc->GetMainNewDeviceDesc();
-        CHECK_AND_RETURN_RET_LOG(inputDeviceInfo != nullptr, ret, "inputDeviceInfo is nullptr");
-        streamCollector_.UpdateCapturerDeviceInfo(streamChangeInfo.audioCapturerChangeInfo.sessionId, inputDeviceInfo);
-    }
-    return ret;
+    return streamCollector_.RegisterTracker(mode, streamChangeInfo, object);
 }
 
 void AudioCoreService::MarkServerStreamCreated(uint32_t sessionId)
@@ -2571,6 +2561,26 @@ void AudioCoreService::UnsetAudioRouteCallback(uint32_t sessionId)
     routeUpdateCallback_.erase(sessionId);
 }
 
+void AudioCoreService::HandleStreamSplitCallState(AudioMode mode, const AudioStreamChangeInfo &streamChangeInfo,
+    RendererState rendererState)
+{
+    CHECK_AND_RETURN(mode == AUDIO_MODE_PLAYBACK);
+    const auto &rendererInfo = streamChangeInfo.audioRendererChangeInfo;
+    CHECK_AND_RETURN(streamCollector_.IsCallStreamUsage(rendererInfo.rendererInfo.streamUsage));
+    bool started = rendererState == RENDERER_RUNNING;
+    bool stopped = rendererState == RENDERER_STOPPED || rendererState == RENDERER_RELEASED;
+    CHECK_AND_RETURN(started || stopped);
+    int32_t uid = rendererInfo.clientUID;
+    std::shared_ptr<AudioStreamDescriptor> streamDesc = pipeManager_ == nullptr ? nullptr :
+        pipeManager_->GetStreamDescById(rendererInfo.sessionId);
+    if (streamDesc != nullptr) {
+        uid = GetRealUid(streamDesc);
+    }
+    // A preempted call split re-fetches the device inside StopSplit, so no extra fetch here.
+    AudioStreamSplitManager::HandleCallStreamStateChanged(
+        uid, rendererInfo.rendererInfo.streamUsage, started);
+}
+
 int32_t AudioCoreService::UpdateTracker(AudioMode &mode, AudioStreamChangeInfo &streamChangeInfo)
 {
     int32_t ret = streamCollector_.UpdateTracker(mode, streamChangeInfo);
@@ -2580,6 +2590,9 @@ int32_t AudioCoreService::UpdateTracker(AudioMode &mode, AudioStreamChangeInfo &
         (rendererState == RENDERER_PREPARED || rendererState == RENDERER_NEW || rendererState == RENDERER_INVALID)) {
         return ret; // only update tracker in new and prepared
     }
+
+    // A preempted call split re-fetches the device inside StopSplit, so nothing else is needed.
+    HandleStreamSplitCallState(mode, streamChangeInfo, rendererState);
 
     UpdateTracker(mode, streamChangeInfo, rendererState);
 

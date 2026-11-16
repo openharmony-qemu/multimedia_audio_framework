@@ -87,21 +87,12 @@ int32_t AudioPolicyManager::SetActiveHfpDevice(const std::string &macAddress)
 
 int32_t AudioPolicyManager::RestoreOutputDevice(sptr<AudioRendererFilter> audioRendererFilter)
 {
-    return RestoreOutputDevice(audioRendererFilter, SELECT_STRATEGY_DEFAULT);
-}
-
-int32_t AudioPolicyManager::RestoreOutputDevice(sptr<AudioRendererFilter> audioRendererFilter,
-    const int32_t audioDeviceSelectMode)
-{
     CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifySelfPermission(), ERR_SYSTEM_PERMISSION_DENIED,
         "No system permission");
     const sptr<IAudioPolicy> gsp = GetAudioPolicyManagerProxy();
     CHECK_AND_RETURN_RET(gsp != nullptr, -1);
 
-    if (audioDeviceSelectMode == SELECT_STRATEGY_DEFAULT) {
-        return gsp->RestoreOutputDevice(audioRendererFilter);
-    }
-    return gsp->RestoreOutputDeviceByMode(audioRendererFilter, audioDeviceSelectMode);
+    return gsp->RestoreOutputDevice(audioRendererFilter);
 }
 
 int32_t AudioPolicyManager::SetMediaOutputDevice(DeviceType deviceType)

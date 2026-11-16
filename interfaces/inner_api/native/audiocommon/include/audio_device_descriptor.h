@@ -248,7 +248,10 @@ private:
     
     bool MarshallingInnerdata(Parcel &parcel, int32_t devType, const std::list<AudioStreamInfo> &capabilities) const;
 
-    bool MarshallingExt(Parcel &parcel) const;
+    // includeSplitDevice controls whether the runtime split marker is exported. It is only
+    // meaningful for the stream change information read by privileged clients, and is left
+    // out for callers that are not allowed to know the split layout.
+    bool MarshallingExt(Parcel &parcel, bool includeSplitDevice) const;
 public:
     DeviceType deviceType_ = DEVICE_TYPE_NONE;
     DeviceRole deviceRole_ = DEVICE_ROLE_NONE;
@@ -302,7 +305,10 @@ public:
     bool isSupportMultiZone_ = false;
     // Whether this device can be selected as an audio stream split target.
     bool isSupportSplit_ = false;
-    // Whether this device is currently bound to an audio stream split zone.
+    // Whether this descriptor was produced by the stream split route. The server sets it on
+    // the endpoint of the split route, on the split manager snapshot and on the renderer
+    // change info. It travels over IPC only for Bluetooth and system callers, because the
+    // Bluetooth module uses it to tell which streams already run on the split path.
     bool isSplitDevice_ = false;
     bool isSupportReload_ = true;
     VisibleMode visibleMode_ = GLOBAL_VISIBLE;

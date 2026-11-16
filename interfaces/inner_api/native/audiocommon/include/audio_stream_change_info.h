@@ -35,8 +35,6 @@ public:
     AudioDeviceDescriptor outputDeviceInfo = AudioDeviceDescriptor(AudioDeviceDescriptor::DEVICE_INFO);
     bool prerunningState = false;
     bool backMute = false;
-    // True when this renderer follows the app split device (uid-scoped media streams only).
-    bool isSplitStream = false;
     int32_t appVolume;
     mutable std::optional<AudioDeviceDescriptor::ClientInfo> clientInfo_ = std::nullopt;
     AudioStreamInfo streamInfo;
@@ -65,7 +63,6 @@ public:
         bool backMuteTemp = backMute;
         int32_t appVolumeTemp = appVolume;
         RendererState rendererStateTemp = rendererState;
-        bool isSplitStreamTemp = isSplitStream;
         if (clientInfo_) {
             clientUIDTemp = clientInfo_.value().hasSystemPermission_ ? clientUID : EMPTY_UID;
             createrUIDTemp = clientInfo_.value().hasSystemPermission_ ? createrUID : EMPTY_UID;
@@ -76,7 +73,6 @@ public:
             backMuteTemp = clientInfo_.value().hasSystemPermission_ ? backMute : false;
             appVolumeTemp = clientInfo_.value().hasSystemPermission_ ? appVolume : EMPTY_DATA;
             rendererStateTemp = clientInfo_.value().hasSystemPermission_ ? rendererState : RENDERER_INVALID;
-            isSplitStreamTemp = clientInfo_.value().hasSystemPermission_ ? isSplitStream : false;
             clientInfo_ = std::nullopt;
         }
         return parcel.WriteInt32(createrUIDTemp)
@@ -97,8 +93,7 @@ public:
             && parcel.WriteInt32(static_cast<int32_t>(rendererStateTemp))
             && outputDeviceInfo.Marshalling(parcel)
             && parcel.WriteInt32(appVolumeTemp)
-            && streamInfo.Marshalling(parcel)
-            && parcel.WriteBool(isSplitStreamTemp);
+            && streamInfo.Marshalling(parcel);
     }
 
     void UnmarshallingSelf(Parcel &parcel)
@@ -123,7 +118,6 @@ public:
         outputDeviceInfo.UnmarshallingSelf(parcel);
         appVolume = parcel.ReadInt32();
         streamInfo.UnmarshallingSelf(parcel);
-        isSplitStream = parcel.ReadBool();
     }
 
     static AudioRendererChangeInfo *Unmarshalling(Parcel &parcel);

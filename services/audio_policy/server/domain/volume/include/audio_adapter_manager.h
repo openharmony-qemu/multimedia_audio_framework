@@ -531,6 +531,8 @@ private:
     int32_t GetVolumeLevel(std::shared_ptr<AudioDeviceDescriptor> &device, AudioStreamType streamType);
     void SaveVolumeToDbAsync(std::shared_ptr<AudioDeviceDescriptor> desc,
         AudioStreamType streamType, const VolumeScale &volume, int32_t zoneId = 0);
+    int32_t FactoryResetAllDeviceVolumes();
+    void FactoryResetVolumeDbConfig();
     void SaveMuteToDbAsync(std::shared_ptr<AudioDeviceDescriptor> desc,
         AudioStreamType streamType, bool mute, int32_t zoneId = 0);
     int32_t SetVolumeDbForDeviceInPipe(std::shared_ptr<AudioDeviceDescriptor> desc,

@@ -18,6 +18,7 @@
 
 #include "audio_pipe_manager.h"
 
+#include <algorithm>
 #include <utility>
 
 #include "audio_injector_policy.h"
@@ -27,6 +28,7 @@
 #include "audio_policy_utils.h"
 #include "audio_adapter_manager.h"
 #include "audio_utils.h"
+#include "audio_stream_split_manager.h"
 
 #undef LOG_DOMAIN
 #define LOG_DOMAIN 0xD002B84
@@ -779,6 +781,54 @@ std::shared_ptr<AudioDeviceDescriptor> AudioPipeManager::GetProcessDeviceInfoByS
     return nullptr;
 }
 
+bool AudioPipeManager::CheckStreamDescByDeviceAndUid(const std::shared_ptr<AudioStreamDescriptor> &stream,
+    const std::shared_ptr<AudioDeviceDescriptor> &device, int32_t uid)
+{
+    CHECK_AND_RETURN_RET(stream != nullptr, false);
+    CHECK_AND_RETURN_RET(uid == INVALID_UID || uid == stream->GetRealUid(), false);
+    return std::any_of(stream->newDeviceDescs_.begin(), stream->newDeviceDescs_.end(),
+        [&device](const auto &routedDevice) {
+            return routedDevice != nullptr && routedDevice->IsSameDeviceDesc(*device);
+        });
+}
+
+bool AudioPipeManager::GetRealStreamInfoByDevice(const std::shared_ptr<AudioDeviceDescriptor> &device,
+    int32_t uid, AudioStreamInfo &streamInfo)
+{
+    CHECK_AND_RETURN_RET_LOG(device != nullptr && device->deviceRole_ == OUTPUT_DEVICE && uid >= INVALID_UID,
+        false, "Invalid query parameters");
+    AudioStreamInfo runningStreamInfo = {};
+    AudioStreamInfo nonRunningStreamInfo = {};
+    bool hasRunningStream = false;
+    bool hasNonRunningStream = false;
+    std::shared_lock<std::shared_mutex> pLock(pipeListLock_);
+    for (const auto &pipe : curPipeList_) {
+        CHECK_AND_CONTINUE(pipe != nullptr && pipe->pipeRole_ == PIPE_ROLE_OUTPUT);
+        // Skip this pipe if its stream specification is lower than the selected running stream.
+        CHECK_AND_CONTINUE(!hasRunningStream ||
+            !AudioPolicyUtils::IsHigherSpecStreamInfo(runningStreamInfo, pipe->audioStreamInfo_));
+        for (const auto &stream : pipe->streamDescriptors_) {
+            CHECK_AND_CONTINUE(CheckStreamDescByDeviceAndUid(stream, device, uid));
+            if (stream->IsRunning()) {
+                CHECK_AND_CONTINUE(!hasRunningStream ||
+                    AudioPolicyUtils::IsHigherSpecStreamInfo(pipe->audioStreamInfo_, runningStreamInfo));
+                runningStreamInfo = pipe->audioStreamInfo_;
+                hasRunningStream = true;
+                break;
+            }
+            CHECK_AND_CONTINUE(!hasNonRunningStream ||
+                AudioPolicyUtils::IsHigherSpecStreamInfo(pipe->audioStreamInfo_, nonRunningStreamInfo));
+            nonRunningStreamInfo = pipe->audioStreamInfo_;
+            hasNonRunningStream = true;
+        }
+    }
+    CHECK_AND_RETURN_RET_LOG(hasRunningStream || hasNonRunningStream, false, "No matching stream");
+    streamInfo = hasRunningStream ? runningStreamInfo : nonRunningStreamInfo;
+    AUDIO_INFO_LOG("Selected stream info: rate %{public}d, channels %{public}d, format %{public}d",
+        streamInfo.samplingRate, streamInfo.channels, streamInfo.format);
+    return true;
+}
+
 std::string AudioPipeManager::Get3daDirectBusAddress()
 {
     std::shared_lock<std::shared_mutex> pLock(pipeListLock_);
@@ -1374,6 +1424,73 @@ std::vector<uint32_t> AudioPipeManager::GetStreamIdsByPid(int32_t pid)
     }
     AUDIO_INFO_LOG("Session number of pid %{public}u: %{public}zu", pid, sessionIds.size());
     return sessionIds;
+}
+
+bool AudioPipeManager::HasRunningSplitCallOfUid(int32_t uid)
+{
+    CHECK_AND_RETURN_RET(AudioStreamSplitManager::IsLocalCastEnabled(), false);
+    std::shared_lock<std::shared_mutex> pLock(pipeListLock_);
+    for (auto &pipe : curPipeList_) {
+        CHECK_AND_CONTINUE(pipe != nullptr);
+        for (auto &streamDesc : pipe->streamDescriptors_) {
+            CHECK_AND_CONTINUE(streamDesc != nullptr);
+            if (!streamDesc->IsRunning()) {
+                continue;
+            }
+            if (AudioStreamSplitManager::GetSplitType(streamDesc->rendererInfo_.streamUsage) != SplitType::CALL) {
+                continue;
+            }
+            if (streamDesc->GetRealUid() != uid) {
+                continue;
+            }
+            // The split marker lives on the device that the split route produced. It is the
+            // only reliable evidence that this particular call actually runs on the split
+            // path instead of the default route.
+            auto device = streamDesc->GetMainNewDeviceDesc();
+            CHECK_AND_CONTINUE(device != nullptr);
+            CHECK_AND_RETURN_RET(device->isSplitDevice_, true);
+        }
+    }
+    return false;
+}
+
+bool AudioPipeManager::HasRunningCallOfUid(int32_t uid)
+{
+    std::shared_lock<std::shared_mutex> pLock(pipeListLock_);
+    for (auto &pipe : curPipeList_) {
+        CHECK_AND_CONTINUE(pipe != nullptr);
+        for (auto &streamDesc : pipe->streamDescriptors_) {
+            CHECK_AND_CONTINUE(streamDesc != nullptr);
+            if (!streamDesc->IsRunning()) {
+                continue;
+            }
+            if (AudioStreamSplitManager::GetSplitType(streamDesc->rendererInfo_.streamUsage) != SplitType::CALL) {
+                continue;
+            }
+            if (streamDesc->GetRealUid() == uid) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+std::unordered_map<uint32_t, std::shared_ptr<AudioDeviceDescriptor>>
+AudioPipeManager::GetOutputStreamDeviceBySession()
+{
+    std::unordered_map<uint32_t, std::shared_ptr<AudioDeviceDescriptor>> devices;
+    std::shared_lock<std::shared_mutex> pLock(pipeListLock_);
+    for (auto &pipe : curPipeList_) {
+        CHECK_AND_CONTINUE(pipe != nullptr);
+        CHECK_AND_CONTINUE(pipe->pipeRole_ == PIPE_ROLE_OUTPUT);
+        for (auto &streamDesc : pipe->streamDescriptors_) {
+            CHECK_AND_CONTINUE(streamDesc != nullptr);
+            auto device = streamDesc->GetMainNewDeviceDesc();
+            CHECK_AND_CONTINUE(device != nullptr && device->deviceType_ != DEVICE_TYPE_NONE);
+            devices[streamDesc->sessionId_] = device;
+        }
+    }
+    return devices;
 }
 
 void AudioPipeManager::UpdateOutputStreamDescsByIoHandle(AudioIOHandle id,

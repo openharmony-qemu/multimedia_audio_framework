@@ -506,6 +506,10 @@ void AudioDeviceDescriptor::UpdateDeviceInfoByAudioParameters(const std::string 
     if (it != parameters.end()) {
         ParseChannelValues(it->second, streamInfo);
     }
+    // use STEREO as default for recorder
+    if (!isOutput && !streamInfo.channelLayout.count(CH_LAYOUT_4POINT0)) {
+        streamInfo.channelLayout = { CH_LAYOUT_STEREO };
+    }
     key = isOutput ? "sink_fast" : "source_fast";
     it = parameters.find(key);
     if (it != parameters.end()) {
@@ -599,7 +603,9 @@ bool AudioDeviceDescriptor::MarshallingInnerdata(Parcel &parcel, int32_t devType
         parcel.WriteString(displayName_) && parcel.WriteString(model_) &&
         MarshallingDeviceStreamInfoList(audioStreamInfo_, parcel) &&
         MarshallingAudioStreamInfoList(capabilities, parcel) &&
-        MarshallingExt(parcel);
+        // Internal callers carry the trusted copy of the descriptor, so the split marker
+        // travels as-is.
+        MarshallingExt(parcel, true);
 }
 
 void AudioDeviceDescriptor::FixApiCompatibility(int apiVersion, DeviceRole deviceRole,
@@ -648,10 +654,12 @@ bool AudioDeviceDescriptor::MarshallingToDeviceInfo(Parcel &parcel, bool hasBTPe
         parcel.WriteString(model_) &&
         MarshallingDeviceStreamInfoList(streamInfo, parcel) &&
         MarshallingAudioStreamInfoList(capabilities, parcel) &&
-        MarshallingExt(parcel);
+        // The split marker is only exported to the Bluetooth and system callers that are
+        // allowed to inspect the current routing of other applications.
+        MarshallingExt(parcel, hasBTPermission || hasSystemPermission);
 }
 
-bool AudioDeviceDescriptor::MarshallingExt(Parcel &parcel) const
+bool AudioDeviceDescriptor::MarshallingExt(Parcel &parcel, bool includeSplitDevice) const
 {
     return parcel.WriteInt32(static_cast<int32_t>(deviceCategory_)) &&
         parcel.WriteInt32(static_cast<int32_t>(connectState_)) &&
@@ -678,7 +686,10 @@ bool AudioDeviceDescriptor::MarshallingExt(Parcel &parcel) const
         parcel.WriteInt32(static_cast<int32_t>(visibleMode_)) && parcel.WriteUint32(sinkLatencyMs_) &&
         parcel.WriteBool(sinkLatencyValid_) && parcel.WriteBool(isSupportReload_) &&
         parcel.WriteBool(isPriorityReduced_) && parcel.WriteInt32(isSupportCommunicationSharing_) &&
-        parcel.WriteBool(isSupportSplit_) && parcel.WriteBool(isSplitDevice_);
+        parcel.WriteBool(isSupportSplit_) &&
+        // Appended on purpose: the runtime split marker is an extension of the descriptor
+        // and an older reader simply falls back to false.
+        parcel.WriteBool(includeSplitDevice && isSplitDevice_);
 }
 
 void AudioDeviceDescriptor::UnmarshallingSelf(Parcel &parcel)
@@ -738,6 +749,7 @@ void AudioDeviceDescriptor::UnmarshallingSelfExt(Parcel &parcel)
     isPriorityReduced_ = parcel.ReadBool();
     isSupportCommunicationSharing_ = parcel.ReadInt32();
     isSupportSplit_ = parcel.ReadBool();
+    // Absent in data produced before the split feature, where ReadBool yields false.
     isSplitDevice_ = parcel.ReadBool();
 }
 

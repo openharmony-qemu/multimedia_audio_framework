@@ -171,12 +171,6 @@ int32_t AudioRoutingClientManager::SetPreferredDevice(const PreferredType prefer
 
 int32_t AudioRoutingClientManager::RestoreOutputDevice(sptr<AudioRendererFilter> audioRendererFilter)
 {
-    return RestoreOutputDevice(audioRendererFilter, SELECT_STRATEGY_DEFAULT);
-}
-
-int32_t AudioRoutingClientManager::RestoreOutputDevice(sptr<AudioRendererFilter> audioRendererFilter,
-    const int32_t audioDeviceSelectMode)
-{
     CHECK_AND_RETURN_RET_LOG(audioRendererFilter != nullptr, ERR_INVALID_PARAM, "invalid parameter");
 
     audioRendererFilter->streamType = AudioTypeConvert::GetStreamType(
@@ -184,11 +178,10 @@ int32_t AudioRoutingClientManager::RestoreOutputDevice(sptr<AudioRendererFilter>
 
     CHECK_AND_RETURN_RET_LOG(audioRendererFilter->uid >= -1, ERR_INVALID_PARAM, "invalid uid.");
 
-    AUDIO_DEBUG_LOG("[%{public}d] RestoreOutputDevice: uid<%{public}d> streamType<%{public}d> mode<%{public}d>",
-        getpid(), audioRendererFilter->uid, static_cast<int32_t>(audioRendererFilter->streamType),
-        audioDeviceSelectMode);
+    AUDIO_DEBUG_LOG("[%{public}d] RestoreOutputDevice: uid<%{public}d> streamType<%{public}d>",
+        getpid(), audioRendererFilter->uid, static_cast<int32_t>(audioRendererFilter->streamType));
 
-    return AudioPolicyManager::GetInstance().RestoreOutputDevice(audioRendererFilter, audioDeviceSelectMode);
+    return AudioPolicyManager::GetInstance().RestoreOutputDevice(audioRendererFilter);
 }
 
 int32_t AudioRoutingClientManager::SetDeviceVolumeBehavior(const std::string &networkId,

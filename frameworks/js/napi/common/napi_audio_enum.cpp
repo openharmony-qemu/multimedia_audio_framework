@@ -302,8 +302,6 @@ const std::map<std::string, int32_t> NapiAudioEnum::focusTypeMap = {
 };
 
 const std::map<std::string, int32_t> NapiAudioEnum::audioErrorsMap = {
-    {"DEVICE_CONFLICT_WITH_STREAM_SPLIT", DEVICE_CONFLICT_WITH_STREAM_SPLIT},
-    {"DEVICE_CONFLICT_WITH_CALL_SPLIT", DEVICE_CONFLICT_WITH_CALL_SPLIT},
     {"ERROR_INVALID_PARAM", ERROR_INVALID_PARAM},
     {"ERROR_NO_MEMORY", ERROR_NO_MEMORY},
     {"ERROR_ILLEGAL_STATE", ERROR_ILLEGAL_STATE},
@@ -781,13 +779,7 @@ napi_status NapiAudioEnum::InitAudioExternEnum(napi_env env, napi_value exports)
 
 napi_status NapiAudioEnum::InitAudioEnum(napi_env env, napi_value exports)
 {
-    const std::map<std::string, int32_t> selectStrategies = {
-        {"SELECT_STRATEGY_DEFAULT", SELECT_STRATEGY_DEFAULT},
-        {"SELECT_STRATEGY_INDEPENDENT", SELECT_STRATEGY_INDEPENDENT},
-        {"SELECT_STRATEGY_SPLIT", SELECT_STRATEGY_SPLIT},
-    };
     napi_property_descriptor static_prop[] = {
-        DECLARE_NAPI_PROPERTY("AudioDevcieSelectStrategy", CreateEnumObject(env, selectStrategies)),
         DECLARE_NAPI_PROPERTY("AudioChannel", CreateEnumObject(env, audioChannelMap)),
         DECLARE_NAPI_PROPERTY("AudioSamplingRate", CreateEnumObject(env, samplingRateMap)),
         DECLARE_NAPI_PROPERTY("AudioEncodingType", CreateEnumObject(env, encodingTypeMap)),

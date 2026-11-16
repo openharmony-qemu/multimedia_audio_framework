@@ -2526,6 +2526,22 @@ int32_t AudioVolumeManager::SetSystemVolumeLevelWithOption(AudioStreamType strea
     return SetSystemVolumeLevelWithOptionInternal(streamType, volumeLevel, zoneId, info);
 }
 
+int32_t AudioVolumeManager::FactoryResetVolumeParameters()
+{
+    AUDIO_INFO_LOG("FactoryResetVolumeParameters");
+    for (auto &volumeType : BASE_VOLUME_TYPE_LIST) {
+        AudioStreamType streamType = static_cast<AudioStreamType>(volumeType);
+        int32_t defaultVolumeLevel = AudioVolumeUtils::GetInstance().GetDefaultVolumeLevel(nullptr, streamType, 0);
+        VolumeUpdateOption info;
+        SetSystemVolumeLevelWithOption(streamType, defaultVolumeLevel, 0, info);
+    }
+
+    audioPolicyManager_.FactoryResetAllDeviceVolumes();
+    SetRingerMode(RINGER_MODE_NORMAL);
+    audioPolicyManager_.FactoryResetVolumeDbConfig();
+    return SUCCESS;
+}
+
 int32_t AudioVolumeManager::SetSystemVolumeLevelWithOptionInternal(AudioStreamType streamType, int32_t volumeLevel,
     int32_t zoneId, const VolumeUpdateOption &info)
 {

@@ -82,6 +82,7 @@ public:
     void OnSystemVolumeChangeByFilter(SystemVolumeFilter const &filter,
         callback_view<void(VolumeEvent const&)> callback);
     void OffSystemVolumeChangeByFilter(optional_view<callback<void(VolumeEvent const&)>> callback);
+    void FactoryResetVolumeParameters();
 
 private:
     static void RegisterCallback(std::shared_ptr<uintptr_t> &callback,

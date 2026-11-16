@@ -2155,5 +2155,17 @@ HWTEST_F(AudioVolumeManagerUnitTest, DisableNearlinkKaraokeVolume_001, TestSize.
     audioVolumeManager->nearlinkKaraokeMode_ = NearlinkKaraokeVolumeMode::VOLUME_NEARLINK;
     EXPECT_EQ(audioVolumeManager->DisableNearlinkKaraokeVolume(), SUCCESS);
 }
+
+/**
+* @tc.name  : Test FactoryResetVolumeParameters
+* @tc.number: FactoryResetVolumeParameters_001
+* @tc.desc  : Test AudioVolumeManager FactoryResetVolumeParameters interface.
+*/
+HWTEST_F(AudioVolumeManagerUnitTest, FactoryResetVolumeParameters_001, TestSize.Level1)
+{
+    AudioVolumeManager& audioVolumeManager(AudioVolumeManager::GetInstance());
+    int32_t ret = audioVolumeManager.FactoryResetVolumeParameters();
+    EXPECT_EQ(ret, SUCCESS);
+}
 } // namespace AudioStandard
 } // namespace OHOS

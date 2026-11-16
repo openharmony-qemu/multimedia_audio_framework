@@ -150,6 +150,7 @@ private:
     static napi_value SetSystemVolumePercentage(napi_env env, napi_callback_info info);
     static napi_value GetMinSystemVolumePercentage(napi_env env, napi_callback_info info);
     static napi_value GetActiveStreamsVolumeInfo(napi_env env, napi_callback_info info);
+    static napi_value FactoryResetVolumeParameters(napi_env env, napi_callback_info info);
 
     AudioSystemManager *audioSystemMngr_;
     int32_t cachedClientId_ = -1;

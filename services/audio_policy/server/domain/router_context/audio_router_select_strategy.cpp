@@ -28,6 +28,7 @@
 #include "audio_policy_utils.h"
 #include "audio_core_config_manager.h"
 #include "audio_select_interface_service.h"
+#include "audio_stream_split_manager.h"
 #include "audio_utils.h"
 
 namespace OHOS {
@@ -479,6 +480,10 @@ void AudioRouterSelectStrategy::SetScoExcluded(bool scoExcluded)
 {
     auto &routerInfra = AudioRouterInfra::GetInstance();
     routerInfra.SetScoExcluded(scoExcluded);
+    // The phone itself answering a call as a Bluetooth HFP sink is the only signal that
+    // the DSP cannot run the split path. Notifying from this single entry covers the
+    // exclude/unexclude requests as well as the audio scene leaving the call scene.
+    AudioStreamSplitManager::HandleBluetoothSinkCallUpdated(scoExcluded);
 }
 
 bool AudioRouterSelectStrategy::GetScoExcluded()

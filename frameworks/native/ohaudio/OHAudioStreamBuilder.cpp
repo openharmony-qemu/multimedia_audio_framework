@@ -371,6 +371,14 @@ OH_AudioStream_Result OH_AudioStreamBuilder_SetCellularRecordSecurityParams(OH_A
     CHECK_AND_RETURN_RET_LOG(audioStreamBuilder != nullptr, AUDIOSTREAM_ERROR_INVALID_PARAM, "convert builder failed");
     return audioStreamBuilder->SetCellularRecordSecurityParams(cellularRecordPhoneNum, cellularRecordToken);
 }
+
+OH_AudioStream_Result OH_AudioStreamBuilder_SetOffloadAllowed(OH_AudioStreamBuilder* builder, bool allowed)
+{
+    OHAudioStreamBuilder *audioStreamBuilder = convertBuilder(builder);
+    CHECK_AND_RETURN_RET_LOG(audioStreamBuilder != nullptr, AUDIOSTREAM_ERROR_INVALID_PARAM, "convert builder failed");
+    return audioStreamBuilder->SetOffloadAllowed(allowed);
+}
+
 namespace OHOS {
 namespace AudioStandard {
 
@@ -573,6 +581,7 @@ OH_AudioStream_Result OHAudioStreamBuilder::Generate(OH_AudioRenderer **renderer
 
     rendererInfo.playerType = PLAYER_TYPE_OH_AUDIO_RENDERER;
     rendererInfo.keepRunning = keepRunning_;
+    rendererInfo.isOffloadAllowed = offloadAllowed_;
 
     AudioRendererOptions options = {
         streamInfo,
@@ -583,11 +592,6 @@ OH_AudioStream_Result OHAudioStreamBuilder::Generate(OH_AudioRenderer **renderer
     OHAudioRenderer *audioRenderer = new OHAudioRenderer();
     if (audioRenderer != nullptr && audioRenderer->Initialize(options)) {
         ConfigureRenderer(audioRenderer);
-        if (renderer == nullptr) {
-            delete audioRenderer;
-            audioRenderer = nullptr;
-            CHECK_AND_RETURN_RET_LOG(renderer != nullptr, AUDIOSTREAM_ERROR_INVALID_PARAM, "renderer is nullptr");
-        }
         *renderer = (OH_AudioRenderer*)audioRenderer;
         if (preferredFrameSize_ != UNDEFINED_SIZE) {
             audioRenderer->SetPreferredFrameSize(preferredFrameSize_);
@@ -827,6 +831,14 @@ OH_AudioStream_Result OHAudioStreamBuilder::SetRendererKeepRunning(bool keepRunn
     CHECK_AND_RETURN_RET_LOG(streamType_ != CAPTURER_TYPE, AUDIOSTREAM_ERROR_INVALID_PARAM,
         "SetRendererKeepRunning error, invalid type input.");
     keepRunning_ = keepRunning;
+    return AUDIOSTREAM_SUCCESS;
+}
+
+OH_AudioStream_Result OHAudioStreamBuilder::SetOffloadAllowed(bool allowed)
+{
+    CHECK_AND_RETURN_RET_LOG(streamType_ == RENDERER_TYPE, AUDIOSTREAM_ERROR_INVALID_PARAM,
+        "SetOffloadAllowed error, invalid type input.");
+    offloadAllowed_ = allowed;
     return AUDIOSTREAM_SUCCESS;
 }
 

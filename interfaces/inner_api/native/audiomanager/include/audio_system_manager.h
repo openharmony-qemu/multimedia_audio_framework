@@ -441,19 +441,6 @@ public:
     int32_t RestoreOutputDevice(sptr<AudioRendererFilter> audioRendererFilter) const;
 
     /**
-     * @brief Restore the audio output device selection, optionally quitting the app split.
-     *
-     * @param audioRendererFilter filter conditions.
-     * @param audioDeviceSelectMode pass SELECT_STRATEGY_SPLIT to also quit the app split owned by
-     * the filter uid. Any other value keeps the plain restore behaviour and never touches a
-     * running split.
-     * @return Returns {@link SUCCESS} if the restore is successful; returns an error code defined
-     * in {@link audio_errors.h} otherwise.
-     */
-    int32_t RestoreOutputDevice(sptr<AudioRendererFilter> audioRendererFilter,
-        const int32_t audioDeviceSelectMode) const;
-
-    /**
      * @brief Select the audio input device according to the filter conditions.
      *
      * @param audioRendererFilter filter conditions.
@@ -1699,6 +1686,17 @@ public:
      * @return Returns {@link SUCCESS} if the operation is successfully.
      */
     int32_t UpdateSafeVolumeByStrMode();
+
+    /**
+     * @brief Factory reset all volume parameters to default values.
+     *
+     * Resets all volume types to their default levels for all devices,
+     * sets ringer mode to normal, and restores default volume key control
+     * and app individual volume settings in the database.
+     *
+     * @return Returns {@link SUCCESS} if the operation is successfully.
+     */
+    int32_t FactoryResetVolumeParameters();
 
     /**
      * @brief Get volume information of all currently active streams

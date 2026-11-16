@@ -39,7 +39,7 @@ const std::string PREFER_OUTPUT_DEVICE_BY_FILTER_CALLBACK_NAME = "preferredOutpu
 const std::string PREFER_OUTPUT_DEVICE_EXT_CALLBACK_NAME = "preferredOutputDeviceChangeExtByFilter";
 int32_t QueryPreferredOutputDeviceExt(const OHOS::sptr<OHOS::AudioStandard::AudioRendererFilter> &filter,
     std::vector<std::shared_ptr<OHOS::AudioStandard::AudioDeviceDescriptor>> &devices,
-    bool &isInSplitCastMode, int32_t &splitCastAppUid);
+    bool &isInSplitCastMode, int32_t &splitCastUid);
 const std::string PREFER_INPUT_DEVICE_BY_FILTER_CALLBACK_NAME = "preferredInputDeviceChangeByFilter";
 
 class TaiheAudioPreferredInputDeviceChangeCallback :
@@ -92,7 +92,7 @@ private:
         std::vector<std::shared_ptr<OHOS::AudioStandard::AudioDeviceDescriptor>> desc;
         bool extended = false;
         bool isInSplitCastMode = false;
-        int32_t splitCastAppUid = -1;
+        int32_t splitCastUid = -1;
         std::shared_ptr<std::atomic<bool>> active;
     };
 

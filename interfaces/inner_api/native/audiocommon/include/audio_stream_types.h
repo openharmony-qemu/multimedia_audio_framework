@@ -35,6 +35,7 @@ public:
     AudioStreamType streamType = AudioStreamType::STREAM_DEFAULT;
     int32_t streamId = -1;
     bool blockFirstOverrode = false;
+    bool isSplitCastMode = false;
 
     bool Marshalling(Parcel &parcel) const override;
     static AudioRendererFilter* Unmarshalling(Parcel &parcel);

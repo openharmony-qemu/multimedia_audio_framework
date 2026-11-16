@@ -249,7 +249,6 @@ enum AudioDeviceSelectMode {
     SELECT_STRATEGY_DEFAULT = 0,
     SELECT_STRATEGY_INDEPENDENT = 1,
     SELECT_STRATEGY_STREAM = 2,
-    SELECT_STRATEGY_SPLIT = 3,
 };
 
 enum DmDeviceType {

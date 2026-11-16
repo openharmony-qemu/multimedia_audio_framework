@@ -87,11 +87,10 @@ const std::array<StreamUsage, 9> STREAM_USAGES = {
     STREAM_USAGE_MAX,
 };
 
-const std::array<int32_t, 5> AUDIO_DEVICE_SELECT_MODES = {
+const std::array<int32_t, 4> AUDIO_DEVICE_SELECT_MODES = {
     0,
     SELECT_STRATEGY_STREAM,
     SELECT_STRATEGY_INDEPENDENT,
-    SELECT_STRATEGY_SPLIT,
     -1,
 };
 
@@ -159,6 +158,7 @@ sptr<AudioRendererFilter> MakeRendererFilter(FuzzedDataProvider &fdp)
     filter->rendererInfo.streamUsage = Pick(fdp, STREAM_USAGES);
     filter->rendererInfo.rendererFlags = Pick(fdp, STREAM_FLAGS);
     filter->streamType = static_cast<AudioStreamType>(fdp.ConsumeIntegral<int32_t>());
+    filter->isSplitCastMode = fdp.ConsumeBool();
     return filter;
 }
 

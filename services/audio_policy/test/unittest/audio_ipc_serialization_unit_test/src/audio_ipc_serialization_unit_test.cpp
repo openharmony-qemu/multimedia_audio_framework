@@ -332,7 +332,6 @@ HWTEST(AudioIpcSerializationUnitTest, AudioStreamDescriptor_001, TestSize.Level1
     descriptor.oldDeviceDescs_.push_back(device);
     descriptor.newDeviceDescs_.push_back(device);
     descriptor.newDeviceDescs_.push_back(device);
-    descriptor.isSplitStream_ = true;
 
     EXPECT_TRUE(descriptor.Marshalling(parcel));
     auto newDescriptor = std::shared_ptr<AudioStreamDescriptor>(AudioStreamDescriptor::Unmarshalling(parcel));
@@ -352,7 +351,6 @@ HWTEST(AudioIpcSerializationUnitTest, AudioStreamDescriptor_001, TestSize.Level1
     EXPECT_EQ(newDescriptor->streamAction_, descriptor.streamAction_);
     EXPECT_EQ(newDescriptor->oldDeviceDescs_.size(), descriptor.oldDeviceDescs_.size());
     EXPECT_EQ(newDescriptor->newDeviceDescs_.size(), descriptor.newDeviceDescs_.size());
-    EXPECT_TRUE(newDescriptor->IsSplitStream());
 }
 
 /**
@@ -588,6 +586,47 @@ HWTEST(AudioIpcSerializationUnitTest, AudioDeviceDescriptor_001, TestSize.Level1
     auto newDescriptor = std::shared_ptr<AudioDeviceDescriptor>(AudioDeviceDescriptor::Unmarshalling(parcel));
     ASSERT_NE(newDescriptor, nullptr);
     EXPECT_TRUE(IsAudioDeviceDescriptorEqual(*newDescriptor, descriptor));
+}
+
+/**
+ * @tc.name  : Test the runtime split marker of the device descriptor serialization.
+ * @tc.number: AudioDeviceDescriptor_SplitDeviceMarker_001
+ * @tc.desc  : Test the split marker reaches Bluetooth and system callers but no other app.
+ */
+HWTEST(AudioIpcSerializationUnitTest, AudioDeviceDescriptor_SplitDeviceMarker_001, TestSize.Level1)
+{
+    AudioDeviceDescriptor source(AudioDeviceDescriptor::DEVICE_INFO);
+    source.deviceType_ = DEVICE_TYPE_BLUETOOTH_A2DP;
+    source.deviceRole_ = OUTPUT_DEVICE;
+    source.macAddress_ = TEST_STRING_VALUE_2;
+    source.networkId_ = LOCAL_NETWORK_ID;
+    source.isSupportSplit_ = true;
+    source.isSplitDevice_ = true;
+
+    // The Bluetooth module reads this marker from GetCurrentRendererChangeInfos.
+    Parcel btParcel;
+    source.SetClientInfo(AudioDeviceDescriptor::ClientInfo(true, false, API_11));
+    ASSERT_TRUE(source.Marshalling(btParcel));
+    auto btDevice = std::shared_ptr<AudioDeviceDescriptor>(AudioDeviceDescriptor::Unmarshalling(btParcel));
+    ASSERT_NE(btDevice, nullptr);
+    EXPECT_TRUE(btDevice->isSplitDevice_);
+    EXPECT_TRUE(btDevice->isSupportSplit_);
+
+    Parcel systemParcel;
+    source.SetClientInfo(AudioDeviceDescriptor::ClientInfo(false, true, API_11));
+    ASSERT_TRUE(source.Marshalling(systemParcel));
+    auto systemDevice = std::shared_ptr<AudioDeviceDescriptor>(AudioDeviceDescriptor::Unmarshalling(systemParcel));
+    ASSERT_NE(systemDevice, nullptr);
+    EXPECT_TRUE(systemDevice->isSplitDevice_);
+
+    // A plain application must not learn where the split traffic went.
+    Parcel appParcel;
+    source.SetClientInfo(AudioDeviceDescriptor::ClientInfo(false, false, API_11));
+    ASSERT_TRUE(source.Marshalling(appParcel));
+    auto appDevice = std::shared_ptr<AudioDeviceDescriptor>(AudioDeviceDescriptor::Unmarshalling(appParcel));
+    ASSERT_NE(appDevice, nullptr);
+    EXPECT_FALSE(appDevice->isSplitDevice_);
+    EXPECT_TRUE(appDevice->isSupportSplit_);
 }
 
 /**
@@ -1392,30 +1431,6 @@ HWTEST(AudioIpcSerializationUnitTest, SystemRecordControllerChangeInfo_003, Test
     EXPECT_EQ(newInfo->enabled, false);
     EXPECT_EQ(newInfo->uid, DEFAULT_UID);
     EXPECT_EQ(newInfo->sourceType, SOURCE_TYPE_INVALID);
-    delete newInfo;
-}
-
-/**
- * @tc.name  : Test AudioRendererChangeInfo split flag serialization.
- * @tc.type  : FUNC
- * @tc.number: AudioRendererChangeInfoSplitFlag_001
- * @tc.desc  : Verify that the split flag appended to the change info survives IPC round trip.
- */
-HWTEST(AudioIpcSerializationUnitTest, AudioRendererChangeInfoSplitFlag_001, TestSize.Level1)
-{
-    Parcel parcel;
-    AudioStreamChangeInfo info;
-    info.audioRendererChangeInfo.clientUID = TEST_VALUE_1;
-    info.audioRendererChangeInfo.sessionId = TEST_VALUE_2;
-    info.audioRendererChangeInfo.rendererInfo.streamUsage = STREAM_USAGE_MEDIA;
-    info.audioRendererChangeInfo.isSplitStream = true;
-    EXPECT_TRUE(info.Marshalling(parcel));
-    auto *newInfo = AudioStreamChangeInfo::Unmarshalling(parcel);
-    ASSERT_NE(newInfo, nullptr);
-    EXPECT_EQ(newInfo->audioRendererChangeInfo.clientUID, TEST_VALUE_1);
-    EXPECT_EQ(newInfo->audioRendererChangeInfo.sessionId, TEST_VALUE_2);
-    EXPECT_EQ(newInfo->audioRendererChangeInfo.rendererInfo.streamUsage, STREAM_USAGE_MEDIA);
-    EXPECT_TRUE(newInfo->audioRendererChangeInfo.isSplitStream);
     delete newInfo;
 }
 } // namespace AudioStandard

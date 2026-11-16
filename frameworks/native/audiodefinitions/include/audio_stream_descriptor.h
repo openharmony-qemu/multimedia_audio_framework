@@ -76,8 +76,6 @@ public:
     // Stream silent state (computed), true means stream is currently silent
     // Formula: isSilent_ = isMuteSilent_ || isDataTransSilent_ || isNotificationVolumeSilent_
     std::atomic<bool> isSilent_{false};
-    // Flag to indicate the stream is currently routed through an audio stream split zone
-    std::atomic<bool> isSplitStream_{false};
     // Flag to indicate VoIP stream should be excluded from priority comparison during mute callback
     std::atomic<bool> voipPriorityLowered_{false};
     // Flag to indicate RendererInServer/CapturerInServer has been created successfully
@@ -156,16 +154,6 @@ public:
     void SetStatus(AudioStreamStatus status)
     {
         streamStatus_ = status;
-    }
-
-    void SetSplitStream(bool isSplitStream)
-    {
-        isSplitStream_ = isSplitStream;
-    }
-
-    bool IsSplitStream() const
-    {
-        return isSplitStream_.load();
     }
 
     AudioStreamStatus GetStatus() const

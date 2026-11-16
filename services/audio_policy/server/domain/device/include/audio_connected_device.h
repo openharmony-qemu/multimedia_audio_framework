@@ -62,8 +62,6 @@ public:
         DeviceRole deviceRole);
     bool SetSupportReload(const std::string &networkId, DeviceType deviceType, DeviceRole deviceRole,
         bool isSupportReload);
-    // Mark the matching connected devices as bound/unbound to an audio stream split zone.
-    void SetSplitDevice(const std::shared_ptr<AudioDeviceDescriptor> &devDesc, bool isSplitDevice);
     void GetAllConnectedDeviceByType(std::string networkId, DeviceType deviceType,
         std::string macAddress, DeviceRole deviceRole, std::vector<std::shared_ptr<AudioDeviceDescriptor>> &descForCb);
     void DelConnectedDevice(std::string networkId, DeviceType deviceType);

@@ -29,11 +29,11 @@ inline const std::string PREFERRED_OUTPUT_DEVICE_CALLBACK_NAME = "preferredOutpu
 inline const std::string PREFER_OUTPUT_DEVICE_CALLBACK_NAME = "preferOutputDeviceChangeForRendererInfo";
 inline const std::string PREFER_OUTPUT_DEVICE_BY_FILTER_CALLBACK_NAME = "preferredOutputDeviceChangeByFilter";
 inline const std::string PREFER_OUTPUT_DEVICE_EXT_CALLBACK_NAME = "preferredOutputDeviceChangeExtByFilter";
-napi_value CreatePreferredDeviceInfo(napi_env env,
+napi_value CreatePreferredDeviceInfoArray(napi_env env,
     const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices, bool isInSplitCastMode,
-    int32_t splitCastAppUid);
+    int32_t splitCastUid);
 int32_t QueryPreferredOutputDeviceExt(const sptr<AudioRendererFilter> &filter,
-    std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices, bool &isInSplitCastMode, int32_t &splitCastAppUid);
+    std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices, bool &isInSplitCastMode, int32_t &splitCastUid);
 inline const std::string PREFERRED_INPUT_DEVICE_CALLBACK_NAME  = "preferredInputDeviceChangeForCapturerInfo";
 inline const std::string PREFER_INPUT_DEVICE_BY_FILTER_CALLBACK_NAME  = "preferredInputDeviceChangeByFilter";
 
@@ -57,7 +57,7 @@ private:
         std::vector<std::shared_ptr<AudioDeviceDescriptor>> desc;
         bool extended = false;
         bool isInSplitCastMode = false;
-        int32_t splitCastAppUid = INVALID_UID;
+        int32_t splitCastUid = INVALID_UID;
         std::shared_ptr<std::atomic<bool>> active;
     };
 

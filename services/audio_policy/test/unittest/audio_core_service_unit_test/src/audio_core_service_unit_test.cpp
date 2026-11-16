@@ -3789,6 +3789,156 @@ HWTEST_F(AudioCoreServiceUnitTest, OnDeviceInfoUpdated_001, TestSize.Level1)
 }
 
 /**
+ * @tc.name   : Test AudioCoreService::OnDeviceInfoUpdated
+ * @tc.number : OnDeviceInfoUpdated_002
+ * @tc.desc   : Test OnDeviceInfoUpdated with enabled A2DP device can be called without crash.
+ */
+HWTEST_F(AudioCoreServiceUnitTest, OnDeviceInfoUpdated_002, TestSize.Level1)
+{
+    auto audioCoreService = std::make_shared<AudioCoreService>();
+    ASSERT_NE(audioCoreService, nullptr);
+    AudioDeviceDescriptor desc;
+    desc.deviceType_ = DEVICE_TYPE_BLUETOOTH_A2DP;
+    desc.isEnable_ = true;
+    EXPECT_NO_THROW(audioCoreService->OnDeviceInfoUpdated(desc, DeviceInfoUpdateCommand::ENABLE_UPDATE));
+}
+
+/**
+ * @tc.name   : Test AudioCoreService::OnDeviceInfoUpdated
+ * @tc.number : OnDeviceInfoUpdated_003
+ * @tc.desc   : Test OnDeviceInfoUpdated with NearLink media usage update can be called without crash.
+ */
+HWTEST_F(AudioCoreServiceUnitTest, OnDeviceInfoUpdated_003, TestSize.Level1)
+{
+    auto audioCoreService = std::make_shared<AudioCoreService>();
+    ASSERT_NE(audioCoreService, nullptr);
+    AudioDeviceDescriptor desc;
+    desc.deviceType_ = DEVICE_TYPE_NEARLINK;
+    desc.deviceUsage_ = DeviceUsage::MEDIA;
+    EXPECT_NO_THROW(audioCoreService->OnDeviceInfoUpdated(desc, DeviceInfoUpdateCommand::USAGE_UPDATE));
+}
+
+/**
+ * @tc.name   : Test AudioCoreService::OnDeviceInfoUpdated
+ * @tc.number : OnDeviceInfoUpdated_004
+ * @tc.desc   : Test OnDeviceInfoUpdated with NearLink non-media usage update can be called without crash.
+ */
+HWTEST_F(AudioCoreServiceUnitTest, OnDeviceInfoUpdated_004, TestSize.Level1)
+{
+    auto audioCoreService = std::make_shared<AudioCoreService>();
+    ASSERT_NE(audioCoreService, nullptr);
+    AudioDeviceDescriptor desc;
+    desc.deviceType_ = DEVICE_TYPE_NEARLINK;
+    desc.deviceUsage_ = DeviceUsage::VOICE;
+    EXPECT_NO_THROW(audioCoreService->OnDeviceInfoUpdated(desc, DeviceInfoUpdateCommand::USAGE_UPDATE));
+}
+
+/**
+ * @tc.name   : Test AudioCoreService::IsWirelessMediaDeviceAvailable
+ * @tc.number : IsWirelessMediaDeviceAvailable_001
+ * @tc.desc   : Test IsWirelessMediaDeviceAvailable returns true for enabled A2DP device.
+ */
+HWTEST_F(AudioCoreServiceUnitTest, IsWirelessMediaDeviceAvailable_001, TestSize.Level1)
+{
+    auto audioCoreService = std::make_shared<AudioCoreService>();
+    ASSERT_NE(audioCoreService, nullptr);
+    AudioDeviceDescriptor desc;
+    desc.deviceType_ = DEVICE_TYPE_BLUETOOTH_A2DP;
+    desc.isEnable_ = true;
+    EXPECT_TRUE(audioCoreService->IsWirelessMediaDeviceAvailable(desc, DeviceInfoUpdateCommand::ENABLE_UPDATE));
+}
+
+/**
+ * @tc.name   : Test AudioCoreService::IsWirelessMediaDeviceAvailable
+ * @tc.number : IsWirelessMediaDeviceAvailable_002
+ * @tc.desc   : Test IsWirelessMediaDeviceAvailable returns false for disabled A2DP device.
+ */
+HWTEST_F(AudioCoreServiceUnitTest, IsWirelessMediaDeviceAvailable_002, TestSize.Level1)
+{
+    auto audioCoreService = std::make_shared<AudioCoreService>();
+    ASSERT_NE(audioCoreService, nullptr);
+    AudioDeviceDescriptor desc;
+    desc.deviceType_ = DEVICE_TYPE_BLUETOOTH_A2DP;
+    desc.isEnable_ = false;
+    EXPECT_FALSE(audioCoreService->IsWirelessMediaDeviceAvailable(desc, DeviceInfoUpdateCommand::ENABLE_UPDATE));
+}
+
+/**
+ * @tc.name   : Test AudioCoreService::IsWirelessMediaDeviceAvailable
+ * @tc.number : IsWirelessMediaDeviceAvailable_003
+ * @tc.desc   : Test IsWirelessMediaDeviceAvailable returns true for NearLink device with MEDIA usage.
+ */
+HWTEST_F(AudioCoreServiceUnitTest, IsWirelessMediaDeviceAvailable_003, TestSize.Level1)
+{
+    auto audioCoreService = std::make_shared<AudioCoreService>();
+    ASSERT_NE(audioCoreService, nullptr);
+    AudioDeviceDescriptor desc;
+    desc.deviceType_ = DEVICE_TYPE_NEARLINK;
+    desc.deviceUsage_ = DeviceUsage::MEDIA;
+    EXPECT_TRUE(audioCoreService->IsWirelessMediaDeviceAvailable(desc, DeviceInfoUpdateCommand::USAGE_UPDATE));
+}
+
+/**
+ * @tc.name   : Test AudioCoreService::IsWirelessMediaDeviceAvailable
+ * @tc.number : IsWirelessMediaDeviceAvailable_004
+ * @tc.desc   : Test IsWirelessMediaDeviceAvailable returns false for NearLink device with VOICE usage.
+ */
+HWTEST_F(AudioCoreServiceUnitTest, IsWirelessMediaDeviceAvailable_004, TestSize.Level1)
+{
+    auto audioCoreService = std::make_shared<AudioCoreService>();
+    ASSERT_NE(audioCoreService, nullptr);
+    AudioDeviceDescriptor desc;
+    desc.deviceType_ = DEVICE_TYPE_NEARLINK;
+    desc.deviceUsage_ = DeviceUsage::VOICE;
+    EXPECT_FALSE(audioCoreService->IsWirelessMediaDeviceAvailable(desc, DeviceInfoUpdateCommand::USAGE_UPDATE));
+}
+
+/**
+ * @tc.name   : Test AudioCoreService::IsWirelessMediaDeviceAvailable
+ * @tc.number : IsWirelessMediaDeviceAvailable_005
+ * @tc.desc   : Test IsWirelessMediaDeviceAvailable returns true for NearLink device with ALL_USAGE.
+ */
+HWTEST_F(AudioCoreServiceUnitTest, IsWirelessMediaDeviceAvailable_005, TestSize.Level1)
+{
+    auto audioCoreService = std::make_shared<AudioCoreService>();
+    ASSERT_NE(audioCoreService, nullptr);
+    AudioDeviceDescriptor desc;
+    desc.deviceType_ = DEVICE_TYPE_NEARLINK;
+    desc.deviceUsage_ = DeviceUsage::ALL_USAGE;
+    EXPECT_TRUE(audioCoreService->IsWirelessMediaDeviceAvailable(desc, DeviceInfoUpdateCommand::USAGE_UPDATE));
+}
+
+/**
+ * @tc.name   : Test AudioCoreService::IsWirelessMediaDeviceAvailable
+ * @tc.number : IsWirelessMediaDeviceAvailable_006
+ * @tc.desc   : Test IsWirelessMediaDeviceAvailable returns false for NearLink device with ENABLE_UPDATE.
+ */
+HWTEST_F(AudioCoreServiceUnitTest, IsWirelessMediaDeviceAvailable_006, TestSize.Level1)
+{
+    auto audioCoreService = std::make_shared<AudioCoreService>();
+    ASSERT_NE(audioCoreService, nullptr);
+    AudioDeviceDescriptor desc;
+    desc.deviceType_ = DEVICE_TYPE_NEARLINK;
+    desc.isEnable_ = true;
+    EXPECT_FALSE(audioCoreService->IsWirelessMediaDeviceAvailable(desc, DeviceInfoUpdateCommand::ENABLE_UPDATE));
+}
+
+/**
+ * @tc.name   : Test AudioCoreService::IsWirelessMediaDeviceAvailable
+ * @tc.number : IsWirelessMediaDeviceAvailable_007
+ * @tc.desc   : Test IsWirelessMediaDeviceAvailable returns false for non-wireless device with media usage.
+ */
+HWTEST_F(AudioCoreServiceUnitTest, IsWirelessMediaDeviceAvailable_007, TestSize.Level1)
+{
+    auto audioCoreService = std::make_shared<AudioCoreService>();
+    ASSERT_NE(audioCoreService, nullptr);
+    AudioDeviceDescriptor desc;
+    desc.deviceType_ = DEVICE_TYPE_SPEAKER;
+    desc.deviceUsage_ = DeviceUsage::MEDIA;
+    EXPECT_FALSE(audioCoreService->IsWirelessMediaDeviceAvailable(desc, DeviceInfoUpdateCommand::USAGE_UPDATE));
+}
+
+/**
  * @tc.name   : Test AudioCoreService::SetFirstScreenOn
  * @tc.number : SetFirstScreenOn_001
  * @tc.desc   : Test SetFirstScreenOn sets the flag.
@@ -8674,8 +8824,12 @@ HWTEST_F(AudioCoreServiceUnitTest, UltraFastRecordingSourceTypes_001, TestSize.L
     EXPECT_EQ(stream->audioFlag_, AUDIO_INPUT_FLAG_FAST);
     prop->format_ = SAMPLE_S32LE;
     coreService->UpdateRecordStreamInfo(stream);
+    // Changing the hardware profile does not relax the Primary S16LE client requirement.
+    EXPECT_EQ(stream->audioFlag_, AUDIO_INPUT_FLAG_FAST);
+    stream->streamInfo_.format = SAMPLE_S16LE;
+    coreService->UpdateRecordStreamInfo(stream);
     EXPECT_EQ(stream->audioFlag_, AUDIO_INPUT_FLAG_ULTRA_FAST);
-    // XML can declare an ultra-fast profile outside the legacy mmap client specifications.
+    //  A matching XML rate can select ultra-fast independently of legacy mmap rate support.
     stream->streamInfo_.samplingRate = SAMPLE_RATE_16000;
     prop->sampleRate_ = SAMPLE_RATE_16000;
     coreService->UpdateRecordStreamInfo(stream);
@@ -8691,6 +8845,29 @@ HWTEST_F(AudioCoreServiceUnitTest, UltraFastRecordingSourceTypes_001, TestSize.L
     device->supportPipeMap_[AUDIO_INPUT_FLAG_ULTRA_FAST] = pipe;
     config.deviceInfoMap[{DEVICE_TYPE_USB_ARM_HEADSET, INPUT_DEVICE}] = {device};
     desc->deviceType_ = DEVICE_TYPE_USB_ARM_HEADSET;
+    const std::vector<std::pair<std::string, AudioFlag>> halCapabilityCases = {
+        {"source_rate:48000;source_fast:48000;source_ufast:48000", AUDIO_INPUT_FLAG_ULTRA_FAST},
+        {"source_rate:48000;source_fast:48000", AUDIO_INPUT_FLAG_FAST},
+        {"source_rate:48000", AUDIO_INPUT_FLAG_NORMAL},
+        {"source_rate:48000;source_ufast:48000", AUDIO_INPUT_FLAG_NORMAL},
+        {"source_rate:48000;source_fast:48000;source_ufast:0|invalid", AUDIO_INPUT_FLAG_FAST},
+        {"source_rate:48000;source_fast:48000;source_ufast:48000", AUDIO_INPUT_FLAG_ULTRA_FAST},
+    };
+    for (auto flag : {AUDIO_FLAG_ULTRA_FAST, AUDIO_FLAG_MMAP}) {
+        // Retain the original request when reselecting after a fast fallback or device switch.
+        stream->capturerInfo_.capturerFlags = flag;
+        desc->audioStreamInfo_.clear();
+        stream->audioFlag_ = AUDIO_INPUT_FLAG_ULTRA_FAST;
+        coreService->UpdateRecordStreamInfo(stream);
+        EXPECT_EQ(stream->audioFlag_, AUDIO_INPUT_FLAG_NORMAL);
+        for (const auto &[parameters, expected] : halCapabilityCases) {
+            desc->UpdateDeviceInfoByAudioParameters(parameters);
+            coreService->UpdateRecordStreamInfo(stream);
+            EXPECT_EQ(stream->audioFlag_, expected) << parameters;
+            EXPECT_EQ(stream->capturerInfo_.originalFlag, AUDIO_FLAG_ULTRA_FAST);
+        }
+    }
+    stream->capturerInfo_.capturerFlags = AUDIO_FLAG_ULTRA_FAST;
     stream->streamInfo_ = AudioStreamInfo(SAMPLE_RATE_16000, ENCODING_PCM, SAMPLE_S16LE, MONO, CH_LAYOUT_MONO);
     coreService->UpdateRecordStreamInfo(stream);
     EXPECT_EQ(stream->audioFlag_, AUDIO_INPUT_FLAG_ULTRA_FAST);
@@ -8706,9 +8883,13 @@ HWTEST_F(AudioCoreServiceUnitTest, UltraFastRecordingSourceTypes_001, TestSize.L
     coreService->UpdateRecordStreamInfo(stream);
     EXPECT_EQ(stream->audioFlag_, AUDIO_INPUT_FLAG_NORMAL);
     stream->capturerInfo_.capturerFlags = AUDIO_FLAG_ULTRA_FAST;
-    stream->appInfo_.appTokenId = 0;
     coreService->UpdateRecordStreamInfo(stream);
-    EXPECT_EQ(stream->audioFlag_, AUDIO_INPUT_FLAG_NORMAL);
+    EXPECT_EQ(stream->audioFlag_, AUDIO_INPUT_FLAG_ULTRA_FAST);
+    SetSelfTokenID(tokenId);
+    OHOS::Security::AccessToken::AccessTokenKit::ReloadNativeTokenInfo();
+    stream->appInfo_.appTokenId = static_cast<uint32_t>(tokenId);
+    coreService->UpdateRecordStreamInfo(stream);
+    EXPECT_EQ(stream->audioFlag_, AUDIO_INPUT_FLAG_ULTRA_FAST);
     config.deviceInfoMap = savedDevices;
     config.adapterInfoMap = savedAdapters;
     SetSelfTokenID(savedToken);

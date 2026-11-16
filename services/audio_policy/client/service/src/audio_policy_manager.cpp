@@ -2079,6 +2079,17 @@ int32_t AudioPolicyManager::GetHardwareOutputSamplingRate(const std::shared_ptr<
     return ret;
 }
 
+int32_t AudioPolicyManager::GetRealStreamInfoByDevice(const std::shared_ptr<AudioDeviceDescriptor> &device,
+    int32_t uid, AudioStreamInfo &streamInfo, bool &hasStream)
+{
+    hasStream = false;
+    streamInfo = {};
+    CHECK_AND_RETURN_RET_LOG(device != nullptr && uid >= -1, ERR_INVALID_PARAM, "Invalid query parameters");
+    const sptr<IAudioPolicy> gsp = GetAudioPolicyManagerProxy();
+    CHECK_AND_RETURN_RET_LOG(gsp != nullptr, ERR_OPERATION_FAILED, "Audio policy manager proxy is null");
+    return gsp->GetRealStreamInfoByDevice(device, uid, streamInfo, hasStream);
+}
+
 vector<sptr<MicrophoneDescriptor>> AudioPolicyManager::GetAudioCapturerMicrophoneDescriptors(int32_t sessionID)
 {
     const sptr<IAudioPolicy> gsp = GetAudioPolicyManagerProxy();
@@ -3490,15 +3501,15 @@ int32_t AudioPolicyManager::SetSplitModeReady()
 }
 
 int32_t AudioPolicyManager::GetPreferredOutputDeviceExtByFilter(const sptr<AudioRendererFilter> &filter,
-    std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices, bool &isInSplitCastMode, int32_t &splitCastAppUid)
+    std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices, bool &isInSplitCastMode, int32_t &splitCastUid)
 {
     devices.clear();
     isInSplitCastMode = false;
-    splitCastAppUid = INVALID_UID;
+    splitCastUid = INVALID_UID;
     CHECK_AND_RETURN_RET(filter != nullptr, ERR_INVALID_PARAM);
     const sptr<IAudioPolicy> proxy = GetAudioPolicyManagerProxy();
     CHECK_AND_RETURN_RET(proxy != nullptr, ERR_OPERATION_FAILED);
-    return proxy->GetPreferredOutputDeviceExtByFilter(*filter, devices, isInSplitCastMode, splitCastAppUid);
+    return proxy->GetPreferredOutputDeviceExtByFilter(*filter, devices, isInSplitCastMode, splitCastUid);
 }
 
 int32_t AudioPolicyManager::LoadSplitModule(const std::string &splitArgs, const std::string &networkId)
@@ -4155,6 +4166,14 @@ int32_t AudioPolicyManager::UpdateSafeVolumeByStrMode()
     CHECK_AND_RETURN_RET(gsp != nullptr, ERROR);
 
     return gsp->UpdateSafeVolumeByStrMode();
+}
+
+int32_t AudioPolicyManager::FactoryResetVolumeParameters()
+{
+    const sptr<IAudioPolicy> gsp = GetAudioPolicyManagerProxy();
+    CHECK_AND_RETURN_RET(gsp != nullptr, ERROR);
+
+    return gsp->FactoryResetVolumeParameters();
 }
 
 int32_t AudioPolicyManager::RecordBootAnimationClientStateTime(const BootAnimationInfo &info)
