@@ -20,6 +20,8 @@
 #include "securec.h"
 #include "audio_engine_log.h"
 #include <cinttypes>
+#include <memory>
+#include <vector>
 
 namespace OHOS {
 namespace AudioStandard {
@@ -444,4 +446,187 @@ extern "C" int32_t AudioFormatCalcMemLength(AudioPcmFormat format, int32_t chann
         return AUDIO_PCM_ALGO_ERR_INVALID_PARAM;
     }
     return static_cast<int32_t>(length);
+}
+
+// ---------------------------------------------------------------------------
+// Unified PCM resampler facade (declared in audio_proresampler_process.h):
+// resampling with integrated channel/format conversion in one call, PCM in /
+// PCM out -- the joint-conversion shape direct callers had with PulseAudio's
+// pa_resampler. Thin composition of the single-purpose atoms above:
+// PCM -> float -> (downmix) -> ProResampler -> (upmix) -> PCM.
+// The resampler runs on min(inChannel, outChannel) channels: polyphase
+// filtering is per-channel linear, so downmix-then-resample equals
+// resample-then-downmix (likewise for the mono->stereo copy), at half the
+// cost of resampling the wider geometry.
+namespace {
+constexpr int32_t PCM_FACADE_MIN_SAMPLE_RATE = 8000;
+constexpr int32_t PCM_FACADE_MAX_SAMPLE_RATE = 384000;
+constexpr int32_t PCM_FACADE_MAX_QUALITY = 10;
+constexpr int32_t PCM_FACADE_CHANNEL_MONO = 1;
+constexpr int32_t PCM_FACADE_CHANNEL_STEREO = 2;
+constexpr float PCM_FACADE_DOWNMIX_GAIN = 0.5f;
+
+struct PcmResamplerContext {
+    int32_t inChannel;
+    int32_t outChannel;
+    AudioPcmFormat inFormat;
+    AudioPcmFormat outFormat;
+    bool needResample; // false when rates are equal: frames pass through
+    std::unique_ptr<OHOS::AudioStandard::HPAE::ProResampler> resampler;
+    std::vector<float> convBuf;  // input PCM as interleaved float
+    std::vector<float> workBuf;  // downmix staging (2 -> 1 only)
+    std::vector<float> finalBuf; // resampled / upmixed staging at output geometry
+};
+} // namespace
+
+extern "C" AudioPcmResamplerHandle AudioPcmResamplerCreate(int32_t inRate, int32_t inChannel,
+    AudioPcmFormat inFormat, int32_t outRate, int32_t outChannel, AudioPcmFormat outFormat,
+    int32_t quality)
+{
+    if (inRate < PCM_FACADE_MIN_SAMPLE_RATE || inRate > PCM_FACADE_MAX_SAMPLE_RATE ||
+        outRate < PCM_FACADE_MIN_SAMPLE_RATE || outRate > PCM_FACADE_MAX_SAMPLE_RATE ||
+        (inChannel != PCM_FACADE_CHANNEL_MONO && inChannel != PCM_FACADE_CHANNEL_STEREO) ||
+        (outChannel != PCM_FACADE_CHANNEL_MONO && outChannel != PCM_FACADE_CHANNEL_STEREO) ||
+        quality < 0 || quality > PCM_FACADE_MAX_QUALITY ||
+        GetPcmFormatBytes(inFormat) == 0 || GetPcmFormatBytes(outFormat) == 0) {
+        AUDIO_ERR_LOG("AudioPcmResamplerCreate invalid params, inRate: %{public}d, outRate: "
+            "%{public}d, inChannel: %{public}d, outChannel: %{public}d, quality: %{public}d",
+            inRate, outRate, inChannel, outChannel, quality);
+        return nullptr;
+    }
+
+    PcmResamplerContext *ctx = new (std::nothrow) PcmResamplerContext();
+    if (ctx == nullptr) {
+        AUDIO_ERR_LOG("AudioPcmResamplerCreate allocate context failed");
+        return nullptr;
+    }
+    ctx->inChannel = inChannel;
+    ctx->outChannel = outChannel;
+    ctx->inFormat = inFormat;
+    ctx->outFormat = outFormat;
+    ctx->needResample = inRate != outRate;
+    if (ctx->needResample) {
+        // downmix before / upmix after, so the resampler always runs on the narrower geometry
+        int32_t resampleChannels = inChannel < outChannel ? inChannel : outChannel;
+        ctx->resampler.reset(new (std::nothrow) OHOS::AudioStandard::HPAE::ProResampler(
+            static_cast<uint32_t>(inRate), static_cast<uint32_t>(outRate),
+            static_cast<uint32_t>(resampleChannels), static_cast<uint32_t>(quality)));
+        if (ctx->resampler == nullptr) {
+            AUDIO_ERR_LOG("AudioPcmResamplerCreate allocate resampler failed");
+            delete ctx;
+            return nullptr;
+        }
+    }
+    AUDIO_INFO_LOG("AudioPcmResamplerCreate success, in: %{public}d Hz %{public}d ch, out: "
+        "%{public}d Hz %{public}d ch, needResample: %{public}d", inRate, inChannel, outRate,
+        outChannel, static_cast<int32_t>(ctx->needResample));
+    return static_cast<AudioPcmResamplerHandle>(ctx);
+}
+
+extern "C" int32_t AudioPcmResamplerProcess(AudioPcmResamplerHandle handle, const void *inData,
+    int32_t inFrameLen, void *outData, int32_t outFrameLen)
+{
+    if (handle == nullptr || inData == nullptr || outData == nullptr || inFrameLen <= 0 ||
+        outFrameLen <= 0) {
+        AUDIO_ERR_LOG("AudioPcmResamplerProcess invalid params, inFrameLen: %{public}d, "
+            "outFrameLen: %{public}d", inFrameLen, outFrameLen);
+        return AUDIO_PCM_ALGO_ERR_INVALID_PARAM;
+    }
+    PcmResamplerContext *ctx = static_cast<PcmResamplerContext *>(handle);
+    if (!ctx->needResample && inFrameLen != outFrameLen) {
+        AUDIO_ERR_LOG("AudioPcmResamplerProcess equal rates require outFrameLen == inFrameLen, "
+            "in: %{public}d, out: %{public}d", inFrameLen, outFrameLen);
+        return AUDIO_PCM_ALGO_ERR_INVALID_PARAM;
+    }
+
+    // stage 1: input PCM -> interleaved float at the input geometry
+    ctx->convBuf.resize(static_cast<size_t>(inFrameLen) * ctx->inChannel);
+    int32_t ret = ConvertPcmToFloat(ctx->inFormat, inData, inFrameLen * ctx->inChannel,
+        ctx->convBuf.data());
+    if (ret != AUDIO_PCM_ALGO_SUCCESS) {
+        AUDIO_ERR_LOG("AudioPcmResamplerProcess convert input failed, ret: %{public}d", ret);
+        return ret;
+    }
+    const float *cur = ctx->convBuf.data();
+    int32_t curChannels = ctx->inChannel;
+
+    // stage 2: downmix first when shrinking (2 -> 1), so the resampler runs mono
+    if (ctx->inChannel == PCM_FACADE_CHANNEL_STEREO && ctx->outChannel == PCM_FACADE_CHANNEL_MONO) {
+        ctx->workBuf.resize(static_cast<size_t>(inFrameLen));
+        for (int32_t i = 0; i < inFrameLen; i++) {
+            ctx->workBuf[static_cast<size_t>(i)] =
+                (cur[static_cast<size_t>(i) * PCM_FACADE_CHANNEL_STEREO] +
+                cur[static_cast<size_t>(i) * PCM_FACADE_CHANNEL_STEREO + 1]) * PCM_FACADE_DOWNMIX_GAIN;
+        }
+        cur = ctx->workBuf.data();
+        curChannels = PCM_FACADE_CHANNEL_MONO;
+    }
+
+    // stage 3: resample on the (possibly reduced) channel count
+    const float *src = cur;
+    int32_t srcFrames = inFrameLen;
+    int32_t srcChannels = curChannels;
+    if (ctx->needResample) {
+        ctx->finalBuf.resize(static_cast<size_t>(outFrameLen) * curChannels);
+        int32_t resRet = ctx->resampler->Process(cur, static_cast<uint32_t>(inFrameLen),
+            ctx->finalBuf.data(), static_cast<uint32_t>(outFrameLen));
+        if (resRet != RESAMPLER_ERR_SUCCESS) {
+            AUDIO_ERR_LOG("AudioPcmResamplerProcess resample failed, ret: %{public}d", resRet);
+            return AUDIO_PCM_ALGO_ERR_OPERATION_FAILED;
+        }
+        src = ctx->finalBuf.data();
+        srcFrames = outFrameLen;
+        // srcChannels stays curChannels
+    }
+
+    // stage 4: upmix when expanding (1 -> 2), after the resampler
+    if (srcChannels == PCM_FACADE_CHANNEL_MONO && ctx->outChannel == PCM_FACADE_CHANNEL_STEREO) {
+        size_t monoSamples = static_cast<size_t>(srcFrames);
+        ctx->finalBuf.resize(monoSamples * PCM_FACADE_CHANNEL_STEREO);
+        if (src == ctx->finalBuf.data()) {
+            // resampled in place: expand from the tail so each source sample is
+            // read before its slot can be overwritten (write indices 2i/2i+1
+            // only ever cover slots above i for the not-yet-processed prefix)
+            for (int32_t i = srcFrames - 1; i >= 0; i--) {
+                size_t mono = static_cast<size_t>(i);
+                float sample = ctx->finalBuf[mono];
+                ctx->finalBuf[mono * PCM_FACADE_CHANNEL_STEREO] = sample;
+                ctx->finalBuf[mono * PCM_FACADE_CHANNEL_STEREO + 1] = sample;
+            }
+        } else {
+            // bypassed resampling: source lives in convBuf, write linearly
+            for (int32_t i = 0; i < srcFrames; i++) {
+                size_t mono = static_cast<size_t>(i);
+                float sample = src[mono];
+                ctx->finalBuf[mono * PCM_FACADE_CHANNEL_STEREO] = sample;
+                ctx->finalBuf[mono * PCM_FACADE_CHANNEL_STEREO + 1] = sample;
+            }
+        }
+        src = ctx->finalBuf.data();
+        srcChannels = PCM_FACADE_CHANNEL_STEREO;
+    }
+
+    // stage 5: interleaved float -> output PCM
+    return ConvertFloatToPcm(ctx->outFormat, src, srcFrames * ctx->outChannel, outData);
+}
+
+extern "C" int32_t AudioPcmResamplerGetDelayFrames(AudioPcmResamplerHandle handle)
+{
+    if (handle == nullptr) {
+        AUDIO_ERR_LOG("AudioPcmResamplerGetDelayFrames null handle");
+        return AUDIO_PCM_ALGO_ERR_INVALID_PARAM;
+    }
+    PcmResamplerContext *ctx = static_cast<PcmResamplerContext *>(handle);
+    if (!ctx->needResample) {
+        return 0;
+    }
+    return static_cast<int32_t>(ctx->resampler->GetDelayFrames());
+}
+
+extern "C" void AudioPcmResamplerDestroy(AudioPcmResamplerHandle handle)
+{
+    if (handle == nullptr) {
+        return;
+    }
+    delete static_cast<PcmResamplerContext *>(handle);
 }

@@ -52,6 +52,11 @@
     AudioMixerDestroy;
     AudioPcmUpmixMonoToStereo;
     AudioPcmDownmixStereoToMono;
+    # unified PCM resampler (joint rate+channel+format conversion, PCM in/out)
+    AudioPcmResamplerCreate;
+    AudioPcmResamplerProcess;
+    AudioPcmResamplerGetDelayFrames;
+    AudioPcmResamplerDestroy;
 
     # ---- mixing-table free functions (channel_converter/src/mixer_utils.cpp) ----
     # SetDefaultChannelLayout is called BY NAME from audio_service

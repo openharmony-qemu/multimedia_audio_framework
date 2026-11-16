@@ -200,6 +200,56 @@ extern "C" {
      */
     int32_t AudioFormatCalcMemLength(AudioPcmFormat format, int32_t channels, int32_t sampleCount);
 
+    /* ---- unified PCM resampler (joint conversion) ----
+       Converts between full PCM geometries -- sample rate + channel count +
+       sample format -- in one call, PCM in / PCM out. This is the joint-
+       conversion shape direct callers had with PulseAudio's pa_resampler;
+       internally it stays a thin composition of the single-purpose atoms
+       above. The resampler runs on min(inChannel, outChannel) channels
+       (per-channel linear filtering makes downmix/resample order equivalent),
+       so mono<->stereo geometries resample at half the wider-geometry cost. */
+    typedef void* AudioPcmResamplerHandle;
+
+    /**
+     * @brief Create a unified PCM resampler.
+     * @param inRate Input sample rate, [8000, 384000]; may equal outRate
+     *               (resampling is bypassed, only channel/format convert).
+     * @param inChannel Input channel count, 1 (mono) or 2 (stereo).
+     * @param inFormat Input sample format (one of the four AudioPcmFormat values).
+     * @param outRate Output sample rate, [8000, 384000].
+     * @param outChannel Output channel count, 1 or 2.
+     * @param outFormat Output sample format.
+     * @param quality 0~10; 1 = engine realtime-chain level (recommended),
+     *                10 = highest. Steady-state added latency is 0 at any level.
+     * @return Handle, or nullptr on invalid parameters.
+     */
+    AudioPcmResamplerHandle AudioPcmResamplerCreate(int32_t inRate, int32_t inChannel,
+        AudioPcmFormat inFormat, int32_t outRate, int32_t outChannel, AudioPcmFormat outFormat,
+        int32_t quality);
+
+    /**
+     * @brief Convert one block. inFrameLen is frames (per channel).
+     *        outData must hold round(inFrameLen * outRate / inRate) frames of
+     *        the output geometry when the rates differ (inFrameLen frames when
+     *        equal) -- the fixed-length contract of ProResampler::Process.
+     *        Handles are not locked: use one handle per thread.
+     * @return int32_t AUDIO_PCM_ALGO_SUCCESS on success, negative error code otherwise.
+     */
+    int32_t AudioPcmResamplerProcess(AudioPcmResamplerHandle handle, const void* inData,
+        int32_t inFrameLen, void* outData, int32_t outFrameLen);
+
+    /**
+     * @brief Sub-ms zero-fill count of the last Process call (filter warm-up),
+     *        0 when resampling is bypassed.
+     * @return int32_t Delay frames (>= 0), or a negative error code on a null handle.
+     */
+    int32_t AudioPcmResamplerGetDelayFrames(AudioPcmResamplerHandle handle);
+
+    /**
+     * @brief Release the resampler handle. Passing nullptr is a safe no-op.
+     */
+    void AudioPcmResamplerDestroy(AudioPcmResamplerHandle handle);
+
 #ifdef __cplusplus
 }
 #endif
