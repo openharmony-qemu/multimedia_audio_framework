@@ -1648,7 +1648,7 @@ int32_t AudioCoreService::StartClientForRecord(uint32_t sessionId,
     CheckAndSetCurrentInputDevice(deviceDesc, GetRealUid(streamDesc));
     audioActiveDevice_.UpdateActiveDeviceRoute(deviceDesc->deviceType_, DeviceFlag::INPUT_DEVICES_FLAG,
         pipeManager_->QueryPipeIdBySessionId(streamDesc->sessionId_), deviceDesc->networkId_);
-    streamCollector_.UpdateCapturerDeviceInfo(sessionId, deviceDesc);
+    streamCollector_.UpdateCapturerDeviceInfo(deviceDesc);
     DeviceType curOutputDeviceType = audioActiveDevice_.GetCurrentOutputDeviceType();
     if (deviceDesc->deviceType_ == DEVICE_TYPE_BLUETOOTH_SCO &&
         (curOutputDeviceType == DEVICE_TYPE_BLUETOOTH_A2DP || curOutputDeviceType == DEVICE_TYPE_BLUETOOTH_SCO)) {
@@ -2426,36 +2426,10 @@ int32_t AudioCoreService::GetCurrentCapturerChangeInfos(
         }
     }
 #else
-    UpdateCapturerDeviceInfoByActiveDevice(audioCapturerChangeInfos, inputDevices,
-        hasBTPermission, hasSystemPermission);
-#endif
-    return status;
-}
-
-void AudioCoreService::UpdateCapturerDeviceInfoByActiveDevice(
-    vector<shared_ptr<AudioCapturerChangeInfo>> &audioCapturerChangeInfos,
-    vector<shared_ptr<AudioDeviceDescriptor>> &inputDevices,
-    bool hasBTPermission, bool hasSystemPermission)
-{
     DeviceType activeDeviceType = audioActiveDevice_.GetCurrentInputDeviceType();
     DeviceRole activeDeviceRole = INPUT_DEVICE;
-    if (Util::IsEnhancedRoutingSupported()) {
-        for (std::shared_ptr<AudioDeviceDescriptor> desc : inputDevices) {
-            if ((desc->deviceType_ != activeDeviceType) || (desc->deviceRole_ != activeDeviceRole)) {
-                continue;
-            }
-            size_t capturerInfosSize = audioCapturerChangeInfos.size();
-            for (size_t i = 0; i < capturerInfosSize; i++) {
-                CHECK_AND_CONTINUE(audioCapturerChangeInfos[i] != nullptr);
-                UpdateCapturerInfoWhenNoPermission(audioCapturerChangeInfos[i], hasSystemPermission);
-            }
-            break;
-        }
-    } else {
-        for (std::shared_ptr<AudioDeviceDescriptor> desc : inputDevices) {
-            if ((desc->deviceType_ != activeDeviceType) || (desc->deviceRole_ != activeDeviceRole)) {
-                continue;
-            }
+    for (std::shared_ptr<AudioDeviceDescriptor> desc : inputDevices) {
+        if ((desc->deviceType_ == activeDeviceType) && (desc->deviceRole_ == activeDeviceRole)) {
             size_t capturerInfosSize = audioCapturerChangeInfos.size();
             for (size_t i = 0; i < capturerInfosSize; i++) {
                 CHECK_AND_CONTINUE(audioCapturerChangeInfos[i] != nullptr);
@@ -2468,6 +2442,8 @@ void AudioCoreService::UpdateCapturerDeviceInfoByActiveDevice(
             break;
         }
     }
+#endif
+    return status;
 }
 
 std::vector<std::shared_ptr<AudioDeviceDescriptor>> AudioCoreService::GetExcludedDevices(
@@ -2519,16 +2495,7 @@ int32_t AudioCoreService::RegisterTracker(AudioMode &mode, AudioStreamChangeInfo
             std::make_shared<AudioDeviceDescriptor>(audioRouterSelectStrategy_
             .Get1stCurrentOutputDevice(uid)), false, false);
     }
-    int32_t ret = streamCollector_.RegisterTracker(mode, streamChangeInfo, object);
-    if (mode == AUDIO_MODE_RECORD) {
-        CHECK_AND_RETURN_RET_LOG(pipeManager_ != nullptr, ret, "pipeManager_ is nullptr");
-        auto streamDesc = pipeManager_->GetStreamDescById(streamChangeInfo.audioCapturerChangeInfo.sessionId);
-        CHECK_AND_RETURN_RET_LOG(streamDesc != nullptr, ret, "streamDesc is nullptr");
-        auto inputDeviceInfo = streamDesc->GetMainNewDeviceDesc();
-        CHECK_AND_RETURN_RET_LOG(inputDeviceInfo != nullptr, ret, "inputDeviceInfo is nullptr");
-        streamCollector_.UpdateCapturerDeviceInfo(streamChangeInfo.audioCapturerChangeInfo.sessionId, inputDeviceInfo);
-    }
-    return ret;
+    return streamCollector_.RegisterTracker(mode, streamChangeInfo, object);
 }
 
 void AudioCoreService::MarkServerStreamCreated(uint32_t sessionId)
