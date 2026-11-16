@@ -453,11 +453,16 @@ extern "C" int32_t AudioFormatCalcMemLength(AudioPcmFormat format, int32_t chann
 // resampling with integrated channel/format conversion in one call, PCM in /
 // PCM out -- the joint-conversion shape direct callers had with PulseAudio's
 // pa_resampler. Thin composition of the single-purpose atoms above:
-// PCM -> float -> (downmix) -> ProResampler -> (upmix) -> PCM.
-// The resampler runs on min(inChannel, outChannel) channels: polyphase
-// filtering is per-channel linear, so downmix-then-resample equals
-// resample-then-downmix (likewise for the mono->stereo copy), at half the
-// cost of resampling the wider geometry.
+// PCM -> float -> (downmix) -> polyphase core -> (upmix) -> PCM.
+// The resampling stage drives the C engine directly with its native streaming
+// semantics (per-call consume/produce counts returned, fractional remainder
+// carried inside the engine state) so 5 ms ticks at 48k -> 44.1k yield the
+// true 220/221 alternation instead of a fixed-length zero-padded block --
+// no dropped samples, no duration drift, exactly what pa_resampler_run did.
+// The engine runs on min(inChannel, outChannel) channels: polyphase filtering
+// is per-channel linear, so downmix-then-resample equals resample-then-
+// downmix (likewise for the mono->stereo copy), at half the cost of
+// resampling the wider geometry.
 namespace {
 constexpr int32_t PCM_FACADE_MIN_SAMPLE_RATE = 8000;
 constexpr int32_t PCM_FACADE_MAX_SAMPLE_RATE = 384000;
@@ -472,7 +477,7 @@ struct PcmResamplerContext {
     AudioPcmFormat inFormat;
     AudioPcmFormat outFormat;
     bool needResample; // false when rates are equal: frames pass through
-    std::unique_ptr<OHOS::AudioStandard::HPAE::ProResampler> resampler;
+    SingleStagePolyphaseResamplerState *state; // C engine, null when bypassed
     std::vector<float> convBuf;  // input PCM as interleaved float
     std::vector<float> workBuf;  // downmix staging (2 -> 1 only)
     std::vector<float> finalBuf; // resampled / upmixed staging at output geometry
@@ -504,18 +509,21 @@ extern "C" AudioPcmResamplerHandle AudioPcmResamplerCreate(int32_t inRate, int32
     ctx->outChannel = outChannel;
     ctx->inFormat = inFormat;
     ctx->outFormat = outFormat;
+    ctx->state = nullptr;
     ctx->needResample = inRate != outRate;
     if (ctx->needResample) {
-        // downmix before / upmix after, so the resampler always runs on the narrower geometry
+        // downmix before / upmix after, so the engine always runs on the narrower geometry;
+        // Init takes the raw rates (gcd reduction happens inside), SkipHalfTaps aligns phase
         int32_t resampleChannels = inChannel < outChannel ? inChannel : outChannel;
-        ctx->resampler.reset(new (std::nothrow) OHOS::AudioStandard::HPAE::ProResampler(
-            static_cast<uint32_t>(inRate), static_cast<uint32_t>(outRate),
-            static_cast<uint32_t>(resampleChannels), static_cast<uint32_t>(quality)));
-        if (ctx->resampler == nullptr) {
-            AUDIO_ERR_LOG("AudioPcmResamplerCreate allocate resampler failed");
+        int32_t err = RESAMPLER_ERR_SUCCESS;
+        ctx->state = SingleStagePolyphaseResamplerInit(static_cast<uint32_t>(resampleChannels),
+            static_cast<uint32_t>(inRate), static_cast<uint32_t>(outRate), quality, &err);
+        if (ctx->state == nullptr) {
+            AUDIO_ERR_LOG("AudioPcmResamplerCreate engine init failed, err: %{public}d", err);
             delete ctx;
             return nullptr;
         }
+        SingleStagePolyphaseResamplerSkipHalfTaps(ctx->state);
     }
     AUDIO_INFO_LOG("AudioPcmResamplerCreate success, in: %{public}d Hz %{public}d ch, out: "
         "%{public}d Hz %{public}d ch, needResample: %{public}d", inRate, inChannel, outRate,
@@ -524,18 +532,19 @@ extern "C" AudioPcmResamplerHandle AudioPcmResamplerCreate(int32_t inRate, int32
 }
 
 extern "C" int32_t AudioPcmResamplerProcess(AudioPcmResamplerHandle handle, const void *inData,
-    int32_t inFrameLen, void *outData, int32_t outFrameLen)
+    int32_t inFrameLen, void *outData, int32_t outFrameCapacity, int32_t *outFrameCount)
 {
-    if (handle == nullptr || inData == nullptr || outData == nullptr || inFrameLen <= 0 ||
-        outFrameLen <= 0) {
+    if (handle == nullptr || inData == nullptr || outData == nullptr || outFrameCount == nullptr ||
+        inFrameLen <= 0 || outFrameCapacity <= 0) {
         AUDIO_ERR_LOG("AudioPcmResamplerProcess invalid params, inFrameLen: %{public}d, "
-            "outFrameLen: %{public}d", inFrameLen, outFrameLen);
+            "outFrameCapacity: %{public}d", inFrameLen, outFrameCapacity);
         return AUDIO_PCM_ALGO_ERR_INVALID_PARAM;
     }
     PcmResamplerContext *ctx = static_cast<PcmResamplerContext *>(handle);
-    if (!ctx->needResample && inFrameLen != outFrameLen) {
-        AUDIO_ERR_LOG("AudioPcmResamplerProcess equal rates require outFrameLen == inFrameLen, "
-            "in: %{public}d, out: %{public}d", inFrameLen, outFrameLen);
+    if (!ctx->needResample && outFrameCapacity < inFrameLen) {
+        // bypassed engine emits inFrameLen frames: the buffer must hold them all
+        AUDIO_ERR_LOG("AudioPcmResamplerProcess equal rates require capacity >= inFrameLen, "
+            "in: %{public}d, capacity: %{public}d", inFrameLen, outFrameCapacity);
         return AUDIO_PCM_ALGO_ERR_INVALID_PARAM;
     }
 
@@ -550,7 +559,7 @@ extern "C" int32_t AudioPcmResamplerProcess(AudioPcmResamplerHandle handle, cons
     const float *cur = ctx->convBuf.data();
     int32_t curChannels = ctx->inChannel;
 
-    // stage 2: downmix first when shrinking (2 -> 1), so the resampler runs mono
+    // stage 2: downmix first when shrinking (2 -> 1), so the engine runs mono
     if (ctx->inChannel == PCM_FACADE_CHANNEL_STEREO && ctx->outChannel == PCM_FACADE_CHANNEL_MONO) {
         ctx->workBuf.resize(static_cast<size_t>(inFrameLen));
         for (int32_t i = 0; i < inFrameLen; i++) {
@@ -562,24 +571,28 @@ extern "C" int32_t AudioPcmResamplerProcess(AudioPcmResamplerHandle handle, cons
         curChannels = PCM_FACADE_CHANNEL_MONO;
     }
 
-    // stage 3: resample on the (possibly reduced) channel count
+    // stage 3: resample on the (possibly reduced) channel count, streaming:
+    // the engine reports how many frames this call actually produced and
+    // carries the fractional remainder forward for the next call
     const float *src = cur;
     int32_t srcFrames = inFrameLen;
     int32_t srcChannels = curChannels;
     if (ctx->needResample) {
-        ctx->finalBuf.resize(static_cast<size_t>(outFrameLen) * curChannels);
-        int32_t resRet = ctx->resampler->Process(cur, static_cast<uint32_t>(inFrameLen),
-            ctx->finalBuf.data(), static_cast<uint32_t>(outFrameLen));
+        ctx->finalBuf.resize(static_cast<size_t>(outFrameCapacity) * curChannels);
+        uint32_t inLen = static_cast<uint32_t>(inFrameLen);
+        uint32_t outLen = static_cast<uint32_t>(outFrameCapacity);
+        int32_t resRet = SingleStagePolyphaseResamplerProcess(ctx->state, cur, &inLen,
+            ctx->finalBuf.data(), &outLen);
         if (resRet != RESAMPLER_ERR_SUCCESS) {
             AUDIO_ERR_LOG("AudioPcmResamplerProcess resample failed, ret: %{public}d", resRet);
             return AUDIO_PCM_ALGO_ERR_OPERATION_FAILED;
         }
         src = ctx->finalBuf.data();
-        srcFrames = outFrameLen;
+        srcFrames = static_cast<int32_t>(outLen);
         // srcChannels stays curChannels
     }
 
-    // stage 4: upmix when expanding (1 -> 2), after the resampler
+    // stage 4: upmix when expanding (1 -> 2), after the engine
     if (srcChannels == PCM_FACADE_CHANNEL_MONO && ctx->outChannel == PCM_FACADE_CHANNEL_STEREO) {
         size_t monoSamples = static_cast<size_t>(srcFrames);
         ctx->finalBuf.resize(monoSamples * PCM_FACADE_CHANNEL_STEREO);
@@ -594,7 +607,7 @@ extern "C" int32_t AudioPcmResamplerProcess(AudioPcmResamplerHandle handle, cons
                 ctx->finalBuf[mono * PCM_FACADE_CHANNEL_STEREO + 1] = sample;
             }
         } else {
-            // bypassed resampling: source lives in convBuf, write linearly
+            // bypassed engine: source lives in convBuf, write linearly
             for (int32_t i = 0; i < srcFrames; i++) {
                 size_t mono = static_cast<size_t>(i);
                 float sample = src[mono];
@@ -607,20 +620,13 @@ extern "C" int32_t AudioPcmResamplerProcess(AudioPcmResamplerHandle handle, cons
     }
 
     // stage 5: interleaved float -> output PCM
-    return ConvertFloatToPcm(ctx->outFormat, src, srcFrames * ctx->outChannel, outData);
-}
-
-extern "C" int32_t AudioPcmResamplerGetDelayFrames(AudioPcmResamplerHandle handle)
-{
-    if (handle == nullptr) {
-        AUDIO_ERR_LOG("AudioPcmResamplerGetDelayFrames null handle");
-        return AUDIO_PCM_ALGO_ERR_INVALID_PARAM;
+    ret = ConvertFloatToPcm(ctx->outFormat, src, srcFrames * ctx->outChannel, outData);
+    if (ret != AUDIO_PCM_ALGO_SUCCESS) {
+        AUDIO_ERR_LOG("AudioPcmResamplerProcess convert output failed, ret: %{public}d", ret);
+        return ret;
     }
-    PcmResamplerContext *ctx = static_cast<PcmResamplerContext *>(handle);
-    if (!ctx->needResample) {
-        return 0;
-    }
-    return static_cast<int32_t>(ctx->resampler->GetDelayFrames());
+    *outFrameCount = srcFrames;
+    return AUDIO_PCM_ALGO_SUCCESS;
 }
 
 extern "C" void AudioPcmResamplerDestroy(AudioPcmResamplerHandle handle)
@@ -628,5 +634,9 @@ extern "C" void AudioPcmResamplerDestroy(AudioPcmResamplerHandle handle)
     if (handle == nullptr) {
         return;
     }
-    delete static_cast<PcmResamplerContext *>(handle);
+    PcmResamplerContext *ctx = static_cast<PcmResamplerContext *>(handle);
+    if (ctx->state != nullptr) {
+        SingleStagePolyphaseResamplerFree(ctx->state);
+    }
+    delete ctx;
 }
