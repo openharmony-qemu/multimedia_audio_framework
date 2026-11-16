@@ -81,6 +81,7 @@ AudioEffectService::~AudioEffectService()
 
 void AudioEffectService::EffectServiceInit()
 {
+    std::lock_guard<std::mutex> lock(effectConfigMutex_);
     AUDIO_INFO_LOG("In");
     // load XML
     std::unique_ptr<AudioEffectConfigParser> effectConfigParser = std::make_unique<AudioEffectConfigParser>();
@@ -91,27 +92,38 @@ void AudioEffectService::EffectServiceInit()
 
 void AudioEffectService::GetAvailableEffects(std::vector<Effect> &availableEffects)
 {
+    std::lock_guard<std::mutex> lock(effectConfigMutex_);
     availableEffects = availableEffects_;
 }
 
 void AudioEffectService::GetOriginalEffectConfig(OriginalEffectConfig &oriEffectConfig)
 {
+    std::lock_guard<std::mutex> lock(effectConfigMutex_);
     oriEffectConfig = oriEffectConfig_;
 }
 
 void AudioEffectService::UpdateAvailableEffects(std::vector<Effect> &newAvailableEffects)
 {
-    availableEffects_ = newAvailableEffects;
+    {
+        std::lock_guard<std::mutex> lock(effectConfigMutex_);
+        availableEffects_ = newAvailableEffects;
+    }
+    // Keep any post-update hooks OUTSIDE the lock scope above: dependent-decision refreshes
+    // (e.g. accompany decision from karaoke integration) must not run under effectConfigMutex_,
+    // because IsAudioSeparationEffectSupported() re-acquires this mutex and the decision
+    // setters take their own mutex_.
 }
 
 int32_t AudioEffectService::QueryEffectManagerSceneMode(SupportedEffectConfig &supportedEffectConfig)
 {
+    std::lock_guard<std::mutex> lock(effectConfigMutex_);
     supportedEffectConfig = supportedEffectConfig_;
     return existDefault_;
 }
 
 void AudioEffectService::GetSupportedEffectConfig(SupportedEffectConfig &supportedEffectConfig)
 {
+    std::lock_guard<std::mutex> lock(effectConfigMutex_);
     supportedEffectConfig = supportedEffectConfig_;
 }
 
@@ -588,12 +600,14 @@ void AudioEffectService::UpdateDuplicateProcessNew(std::vector<std::string> &ava
 
 void AudioEffectService::BuildSupportedEffectConfig()
 {
+    std::lock_guard<std::mutex> lock(effectConfigMutex_);
     // Build supportedEffectConfig from parsed XML, must run after EffectServiceInit and before BuildAvailableAEConfig.
     UpdateAvailableAEConfig(oriEffectConfig_);
 }
 
 void AudioEffectService::BuildAvailableAEConfig()
 {
+    std::lock_guard<std::mutex> lock(effectConfigMutex_);
     std::vector<std::string> availableLayout;
     existDefault_ = 1;
     if (oriEffectConfig_.effectChains.size() == 0) {
@@ -637,16 +651,19 @@ void AudioEffectService::BuildAvailableAEConfig()
 
 void AudioEffectService::SetMasterSinkAvailable()
 {
+    std::lock_guard<std::mutex> lock(effectConfigMutex_);
     isMasterSinkAvailable_ = true;
 }
 
 void AudioEffectService::SetEffectChainManagerAvailable()
 {
+    std::lock_guard<std::mutex> lock(effectConfigMutex_);
     isEffectChainManagerAvailable_ = true;
 }
 
 bool AudioEffectService::CanLoadEffectSinks()
 {
+    std::lock_guard<std::mutex> lock(effectConfigMutex_);
     return (isMasterSinkAvailable_ && isEffectChainManagerAvailable_);
 }
 
@@ -721,6 +738,7 @@ void AudioEffectService::ConstructDefaultEffectProperty(const std::string &chain
 
 void AudioEffectService::ConstructEffectChainManagerParam(EffectChainManagerParam &effectChainMgrParam)
 {
+    std::lock_guard<std::mutex> lock(effectConfigMutex_);
     effectChainMgrParam.maxExtraNum = oriEffectConfig_.postProcess.maxExtSceneNum;
     std::string sceneType;
 
@@ -742,6 +760,7 @@ void AudioEffectService::ConstructEffectChainManagerParam(EffectChainManagerPara
 
 void AudioEffectService::ConstructEnhanceChainManagerParam(EffectChainManagerParam &enhanceChainMgrParam)
 {
+    std::lock_guard<std::mutex> lock(effectConfigMutex_);
     std::unordered_map<std::string, std::string> &map = enhanceChainMgrParam.sceneTypeToChainNameMap;
     std::unordered_map<std::string, std::string> &enhanceDefaultProperty = enhanceChainMgrParam.effectDefaultProperty;
     enhanceChainMgrParam.maxExtraNum = oriEffectConfig_.preProcess.maxExtSceneNum;
@@ -793,12 +812,14 @@ int32_t AudioEffectService::AddSupportedPropertyByDeviceInner(const DeviceType& 
 int32_t AudioEffectService::AddSupportedAudioEffectPropertyByDevice(const DeviceType &deviceType,
     std::set<std::pair<std::string, std::string>> &mergedSet)
 {
+    std::lock_guard<std::mutex> lock(effectConfigMutex_);
     return AddSupportedPropertyByDeviceInner(deviceType, mergedSet, device2EffectPropertySet_);
 }
 
 int32_t AudioEffectService::AddSupportedAudioEnhancePropertyByDevice(const DeviceType &deviceType,
     std::set<std::pair<std::string, std::string>> &mergedSet)
 {
+    std::lock_guard<std::mutex> lock(effectConfigMutex_);
     return AddSupportedPropertyByDeviceInner(deviceType, mergedSet, device2EnhancePropertySet_);
 }
 
@@ -930,6 +951,7 @@ void AudioEffectService::UpdateVoipByAppMuteHintLocked(bool enable, uint32_t tri
 
 bool AudioEffectService::IsAudioSeparationEffectSupported()
 {
+    std::lock_guard<std::mutex> lock(effectConfigMutex_);
     AUDIO_INFO_LOG("IsAudioSeparationEffectSupported called");
     return std::any_of(availableEffects_.begin(), availableEffects_.end(),
         [](const Effect &effect) { return effect.name == "audio_aiss_enhance"; });
@@ -937,6 +959,8 @@ bool AudioEffectService::IsAudioSeparationEffectSupported()
 
 int32_t AudioEffectService::SetAudioSeparationEffectEnabled(bool enabled, int32_t uid, int64_t streamId)
 {
+    // Deliberately not holding effectConfigMutex_: the HPAE sync call below must stay out of the lock, and
+    // the availableEffects_ check is a benign TOCTOU since it is only written during boot.
     AUDIO_INFO_LOG("SetAudioSeparationEffectEnabled: enabled=%{public}d, uid=%{public}d, streamId=%{public}" PRId64,
         enabled, uid, streamId);
     CHECK_AND_RETURN_RET_LOG(IsAudioSeparationEffectSupported(), ERR_NOT_SUPPORTED,
