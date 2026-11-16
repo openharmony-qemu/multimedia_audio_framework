@@ -235,8 +235,9 @@ static void ResamplerFacadeFuzz(const uint8_t *data, size_t size)
         TEST_FORMATS[GetData<uint32_t>() % TEST_FORMATS.size()]);
     int32_t quality = static_cast<int32_t>(GetData<uint8_t>() % (MAX_FUZZ_QUALITY + 1));
 
-    AudioPcmResamplerHandle handle = AudioPcmResamplerCreate(inRate, inChannel, format, outRate,
-        outChannel, format, quality);
+    const AudioPcmGeometry inGeo = {inRate, inChannel, format};
+    const AudioPcmGeometry outGeo = {outRate, outChannel, format};
+    AudioPcmResamplerHandle handle = AudioPcmResamplerCreate(&inGeo, &outGeo, quality);
     if (handle == nullptr) {
         return; // fuzz geometry outside the facade gates was rejected at create
     }

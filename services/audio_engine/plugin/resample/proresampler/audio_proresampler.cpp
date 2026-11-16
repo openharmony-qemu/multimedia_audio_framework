@@ -536,19 +536,21 @@ static void ExpandMonoFloatToStereo(const float *src, int32_t frames, std::vecto
 }
 } // namespace
 
-extern "C" AudioPcmResamplerHandle AudioPcmResamplerCreate(int32_t inRate, int32_t inChannel,
-    AudioPcmFormat inFormat, int32_t outRate, int32_t outChannel, AudioPcmFormat outFormat,
-    int32_t quality)
+extern "C" AudioPcmResamplerHandle AudioPcmResamplerCreate(const AudioPcmGeometry *in,
+    const AudioPcmGeometry *out, int32_t quality)
 {
-    if (inRate < PCM_FACADE_MIN_SAMPLE_RATE || inRate > PCM_FACADE_MAX_SAMPLE_RATE ||
-        outRate < PCM_FACADE_MIN_SAMPLE_RATE || outRate > PCM_FACADE_MAX_SAMPLE_RATE ||
-        (inChannel != PCM_FACADE_CHANNEL_MONO && inChannel != PCM_FACADE_CHANNEL_STEREO) ||
-        (outChannel != PCM_FACADE_CHANNEL_MONO && outChannel != PCM_FACADE_CHANNEL_STEREO) ||
+    if (in == nullptr || out == nullptr || in->sampleRate < PCM_FACADE_MIN_SAMPLE_RATE ||
+        in->sampleRate > PCM_FACADE_MAX_SAMPLE_RATE ||
+        out->sampleRate < PCM_FACADE_MIN_SAMPLE_RATE ||
+        out->sampleRate > PCM_FACADE_MAX_SAMPLE_RATE ||
+        (in->channel != PCM_FACADE_CHANNEL_MONO && in->channel != PCM_FACADE_CHANNEL_STEREO) ||
+        (out->channel != PCM_FACADE_CHANNEL_MONO && out->channel != PCM_FACADE_CHANNEL_STEREO) ||
         quality < 0 || quality > PCM_FACADE_MAX_QUALITY ||
-        GetPcmFormatBytes(inFormat) == 0 || GetPcmFormatBytes(outFormat) == 0) {
+        GetPcmFormatBytes(in->format) == 0 || GetPcmFormatBytes(out->format) == 0) {
         AUDIO_ERR_LOG("AudioPcmResamplerCreate invalid params, inRate: %{public}d, outRate: "
             "%{public}d, inChannel: %{public}d, outChannel: %{public}d, quality: %{public}d",
-            inRate, outRate, inChannel, outChannel, quality);
+            in == nullptr ? 0 : in->sampleRate, out == nullptr ? 0 : out->sampleRate,
+            in == nullptr ? 0 : in->channel, out == nullptr ? 0 : out->channel, quality);
         return nullptr;
     }
 
@@ -557,19 +559,20 @@ extern "C" AudioPcmResamplerHandle AudioPcmResamplerCreate(int32_t inRate, int32
         AUDIO_ERR_LOG("AudioPcmResamplerCreate allocate context failed");
         return nullptr;
     }
-    ctx->inChannel = inChannel;
-    ctx->outChannel = outChannel;
-    ctx->inFormat = inFormat;
-    ctx->outFormat = outFormat;
+    ctx->inChannel = in->channel;
+    ctx->outChannel = out->channel;
+    ctx->inFormat = in->format;
+    ctx->outFormat = out->format;
     ctx->state = nullptr;
-    ctx->needResample = inRate != outRate;
+    ctx->needResample = in->sampleRate != out->sampleRate;
     if (ctx->needResample) {
         // downmix before / upmix after, so the engine always runs on the narrower geometry;
         // Init takes the raw rates (gcd reduction happens inside), SkipHalfTaps aligns phase
-        int32_t resampleChannels = inChannel < outChannel ? inChannel : outChannel;
+        int32_t resampleChannels = in->channel < out->channel ? in->channel : out->channel;
         int32_t err = RESAMPLER_ERR_SUCCESS;
-        ctx->state = SingleStagePolyphaseResamplerInit(static_cast<uint32_t>(resampleChannels),
-            static_cast<uint32_t>(inRate), static_cast<uint32_t>(outRate), quality, &err);
+        ctx->state = SingleStagePolyphaseResamplerInit(
+            static_cast<uint32_t>(resampleChannels), static_cast<uint32_t>(in->sampleRate),
+            static_cast<uint32_t>(out->sampleRate), quality, &err);
         if (ctx->state == nullptr) {
             AUDIO_ERR_LOG("AudioPcmResamplerCreate engine init failed, err: %{public}d", err);
             delete ctx;
@@ -578,8 +581,8 @@ extern "C" AudioPcmResamplerHandle AudioPcmResamplerCreate(int32_t inRate, int32
         SingleStagePolyphaseResamplerSkipHalfTaps(ctx->state);
     }
     AUDIO_INFO_LOG("AudioPcmResamplerCreate success, in: %{public}d Hz %{public}d ch, out: "
-        "%{public}d Hz %{public}d ch, needResample: %{public}d", inRate, inChannel, outRate,
-        outChannel, static_cast<int32_t>(ctx->needResample));
+        "%{public}d Hz %{public}d ch, needResample: %{public}d", in->sampleRate, in->channel,
+        out->sampleRate, out->channel, static_cast<int32_t>(ctx->needResample));
     return static_cast<AudioPcmResamplerHandle>(ctx);
 }
 

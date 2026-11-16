@@ -214,22 +214,25 @@ extern "C" {
        resample at half the wider-geometry cost. */
     typedef void* AudioPcmResamplerHandle;
 
+    /* Full PCM geometry: sample rate + channel count + sample format, the
+       direct-call counterpart of PulseAudio's pa_sample_spec. */
+    typedef struct AudioPcmGeometry {
+        int32_t sampleRate; /* [8000, 384000] */
+        int32_t channel;    /* 1 (mono) or 2 (stereo) */
+        AudioPcmFormat format;
+    } AudioPcmGeometry;
+
     /**
      * @brief Create a unified PCM resampler.
-     * @param inRate Input sample rate, [8000, 384000]; may equal outRate
-     *               (resampling is bypassed, only channel/format convert).
-     * @param inChannel Input channel count, 1 (mono) or 2 (stereo).
-     * @param inFormat Input sample format (one of the four AudioPcmFormat values).
-     * @param outRate Output sample rate, [8000, 384000].
-     * @param outChannel Output channel count, 1 or 2.
-     * @param outFormat Output sample format.
+     * @param in Input geometry. Its sample rate may equal the output's
+     *           (resampling is bypassed, only channel/format convert).
+     * @param out Output geometry.
      * @param quality 0~10; 1 = engine realtime-chain level (recommended),
      *                10 = highest. Steady-state added latency is 0 at any level.
      * @return Handle, or nullptr on invalid parameters.
      */
-    AudioPcmResamplerHandle AudioPcmResamplerCreate(int32_t inRate, int32_t inChannel,
-        AudioPcmFormat inFormat, int32_t outRate, int32_t outChannel, AudioPcmFormat outFormat,
-        int32_t quality);
+    AudioPcmResamplerHandle AudioPcmResamplerCreate(const AudioPcmGeometry* in,
+        const AudioPcmGeometry* out, int32_t quality);
 
     /**
      * @brief Convert one block, streaming semantics. inFrameLen is frames
