@@ -553,6 +553,7 @@ void SleAudioDeviceManager::UpdateRecordedSessions(std::unordered_map<uint32_t, 
             SLE_AUDIO_STREAM_VOICE_CALL) {
             continue;
         }
+        AUDIO_INFO_LOG("migrate voip session %{public}d to voice call", session.sessionId);
         voiceCallSessionUidMap.insert_or_assign(session.sessionId, sessionIt->second);
         sessionUidMap.erase(sessionIt);
     }
@@ -580,29 +581,15 @@ void SleAudioDeviceManager::MigrateVirtualCallStreams()
     // 迁移成功，需要将已启动的voip流停掉
     {
         std::lock_guard<std::mutex> lock(startedSleStreamTypeMutex_);
-        auto deviceIt = startedSleStreamType_.find(deviceAddr);
-        if (deviceIt == startedSleStreamType_.end()) {
-            // 设备在迁移期间被移除，不写入迁移结果
-            return;
-        }
-        auto &deviceMap = deviceIt->second;
+        // 更新缓存记录：把 voip 流转换为 voice call 流
+        auto &deviceMap = startedSleStreamType_.find(deviceAddr)->second;
         auto &voiceCallInfo = deviceMap[SLE_AUDIO_STREAM_VOICE_CALL];
         auto voipIt = deviceMap.find(SLE_AUDIO_STREAM_VOIP);
-        if (voipIt == deviceMap.end()) {
-            // 设备记录在迁移窗口内被删除后又以其它类型重建，旧 voip 记录已不存在
-            StopPlaying(deviceAddr, SLE_AUDIO_STREAM_VOIP);
-            // 只有重建出来的空 voice call 记录才回收，避免误停窗口内新起的通话流
-            if (voiceCallInfo.sessionUidMap.empty()) {
-                StopPlaying(deviceAddr, SLE_AUDIO_STREAM_VOICE_CALL);
-                deviceMap.erase(SLE_AUDIO_STREAM_VOICE_CALL);
-            }
-            return;
-        }
-
-        // 更新缓存记录：把 voip 流转换为 voice call 流
         UpdateRecordedSessions(voipIt->second.sessionUidMap, voiceCallInfo.sessionUidMap, voipSessions);
         // 只有 VOIP 记录里没有剩余会话时才真正停止 VOIP 流，避免误停仍在虚拟通话的流。
         if (voipIt->second.sessionUidMap.empty() && voipIt->second.isStarted) {
+            AUDIO_INFO_LOG("stop voip stream %{public}s",
+                AudioPolicyUtils::GetInstance().GetEncryptAddr(deviceAddr).c_str());
             StopPlaying(deviceAddr, SLE_AUDIO_STREAM_VOIP);
             voipIt->second.isStarted = false;
         }
