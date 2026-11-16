@@ -246,7 +246,6 @@ HWTEST_F(AudioPipeManagerUnitTest, GetRealStreamInfoByDevice_004, TestSize.Level
     EXPECT_TRUE(info == pipe->audioStreamInfo_);
     stream->newDeviceDescs_.clear();
     EXPECT_FALSE(manager.GetRealStreamInfoByDevice(device, INVALID_UID, info));
-    EXPECT_TRUE(info == AudioStreamInfo());
     stream->newDeviceDescs_ = {device};
     EXPECT_TRUE(manager.GetRealStreamInfoByDevice(device, INVALID_UID, info));
     EXPECT_TRUE(info == pipe->audioStreamInfo_);

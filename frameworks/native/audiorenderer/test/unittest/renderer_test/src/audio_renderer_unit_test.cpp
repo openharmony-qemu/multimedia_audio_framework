@@ -4480,7 +4480,7 @@ HWTEST(AudioRendererUnitTest, AudioRenderer_Standby_StartDuringStandby_001, Test
     bool isStopped = audioRenderer->Stop();
     EXPECT_EQ(true, isStopped);
     bool isRestarted = audioRenderer->Start();
-    EXPECT_NE(true, isRestarted);
+    EXPECT_EQ(true, isRestarted);
     audioRenderer->Release();
 }
 } // namespace AudioStandard

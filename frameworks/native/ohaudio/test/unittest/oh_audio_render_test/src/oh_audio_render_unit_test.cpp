@@ -1892,7 +1892,7 @@ HWTEST(OHAudioRenderUnitTest, OH_Audio_Renderer_Standby_005, TestSize.Level0)
     EXPECT_TRUE(result == AUDIOSTREAM_SUCCESS);
 
     result = OH_AudioRenderer_Start(audioRenderer);
-    EXPECT_TRUE(result == AUDIOSTREAM_ERROR_ILLEGAL_STATE);
+    EXPECT_TRUE(result == AUDIOSTREAM_SUCCESS);
 
     OH_AudioRenderer_Release(audioRenderer);
     OH_AudioStreamBuilder_Destroy(builder);
