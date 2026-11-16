@@ -482,6 +482,58 @@ struct PcmResamplerContext {
     std::vector<float> workBuf;  // downmix staging (2 -> 1 only)
     std::vector<float> finalBuf; // resampled / upmixed staging at output geometry
 };
+
+// Downmixes interleaved stereo float to mono float (2 -> 1) into workBuf.
+static void DownmixStereoFloat(const float *stereo, int32_t frames, std::vector<float> &workBuf)
+{
+    workBuf.resize(static_cast<size_t>(frames));
+    for (int32_t i = 0; i < frames; i++) {
+        workBuf[static_cast<size_t>(i)] =
+            (stereo[static_cast<size_t>(i) * PCM_FACADE_CHANNEL_STEREO] +
+            stereo[static_cast<size_t>(i) * PCM_FACADE_CHANNEL_STEREO + 1]) * PCM_FACADE_DOWNMIX_GAIN;
+    }
+}
+
+// Runs the streaming polyphase stage into finalBuf; returns the frames produced
+// this call (the engine carries the fractional remainder forward), or a
+// negative AUDIO_PCM_ALGO error code.
+static int32_t RunStreamingResample(SingleStagePolyphaseResamplerState *state, const float *in,
+    int32_t inFrameLen, int32_t outFrameCapacity, int32_t channels, std::vector<float> &finalBuf)
+{
+    finalBuf.resize(static_cast<size_t>(outFrameCapacity) * channels);
+    uint32_t inLen = static_cast<uint32_t>(inFrameLen);
+    uint32_t outLen = static_cast<uint32_t>(outFrameCapacity);
+    int32_t resRet = SingleStagePolyphaseResamplerProcess(state, in, &inLen, finalBuf.data(),
+        &outLen);
+    if (resRet != RESAMPLER_ERR_SUCCESS) {
+        AUDIO_ERR_LOG("AudioPcmResamplerProcess resample failed, ret: %{public}d", resRet);
+        return AUDIO_PCM_ALGO_ERR_OPERATION_FAILED;
+    }
+    return static_cast<int32_t>(outLen);
+}
+
+// Expands mono float to interleaved stereo (1 -> 2) inside buf. When src
+// aliases buf the expansion runs from the tail so every source sample is read
+// before its slot can be overwritten; otherwise a linear pass copies from src.
+static void ExpandMonoFloatToStereo(const float *src, int32_t frames, std::vector<float> &buf)
+{
+    buf.resize(static_cast<size_t>(frames) * PCM_FACADE_CHANNEL_STEREO);
+    if (src == buf.data()) {
+        for (int32_t i = frames - 1; i >= 0; i--) {
+            size_t mono = static_cast<size_t>(i);
+            float sample = buf[mono];
+            buf[mono * PCM_FACADE_CHANNEL_STEREO] = sample;
+            buf[mono * PCM_FACADE_CHANNEL_STEREO + 1] = sample;
+        }
+    } else {
+        for (int32_t i = 0; i < frames; i++) {
+            size_t mono = static_cast<size_t>(i);
+            float sample = src[mono];
+            buf[mono * PCM_FACADE_CHANNEL_STEREO] = sample;
+            buf[mono * PCM_FACADE_CHANNEL_STEREO + 1] = sample;
+        }
+    }
+}
 } // namespace
 
 extern "C" AudioPcmResamplerHandle AudioPcmResamplerCreate(int32_t inRate, int32_t inChannel,
@@ -561,12 +613,7 @@ extern "C" int32_t AudioPcmResamplerProcess(AudioPcmResamplerHandle handle, cons
 
     // stage 2: downmix first when shrinking (2 -> 1), so the engine runs mono
     if (ctx->inChannel == PCM_FACADE_CHANNEL_STEREO && ctx->outChannel == PCM_FACADE_CHANNEL_MONO) {
-        ctx->workBuf.resize(static_cast<size_t>(inFrameLen));
-        for (int32_t i = 0; i < inFrameLen; i++) {
-            ctx->workBuf[static_cast<size_t>(i)] =
-                (cur[static_cast<size_t>(i) * PCM_FACADE_CHANNEL_STEREO] +
-                cur[static_cast<size_t>(i) * PCM_FACADE_CHANNEL_STEREO + 1]) * PCM_FACADE_DOWNMIX_GAIN;
-        }
+        DownmixStereoFloat(cur, inFrameLen, ctx->workBuf);
         cur = ctx->workBuf.data();
         curChannels = PCM_FACADE_CHANNEL_MONO;
     }
@@ -576,47 +623,20 @@ extern "C" int32_t AudioPcmResamplerProcess(AudioPcmResamplerHandle handle, cons
     // carries the fractional remainder forward for the next call
     const float *src = cur;
     int32_t srcFrames = inFrameLen;
-    int32_t srcChannels = curChannels;
     if (ctx->needResample) {
-        ctx->finalBuf.resize(static_cast<size_t>(outFrameCapacity) * curChannels);
-        uint32_t inLen = static_cast<uint32_t>(inFrameLen);
-        uint32_t outLen = static_cast<uint32_t>(outFrameCapacity);
-        int32_t resRet = SingleStagePolyphaseResamplerProcess(ctx->state, cur, &inLen,
-            ctx->finalBuf.data(), &outLen);
-        if (resRet != RESAMPLER_ERR_SUCCESS) {
-            AUDIO_ERR_LOG("AudioPcmResamplerProcess resample failed, ret: %{public}d", resRet);
-            return AUDIO_PCM_ALGO_ERR_OPERATION_FAILED;
+        int32_t produced = RunStreamingResample(ctx->state, cur, inFrameLen, outFrameCapacity,
+            curChannels, ctx->finalBuf);
+        if (produced < 0) {
+            return produced;
         }
         src = ctx->finalBuf.data();
-        srcFrames = static_cast<int32_t>(outLen);
-        // srcChannels stays curChannels
+        srcFrames = produced;
     }
 
     // stage 4: upmix when expanding (1 -> 2), after the engine
-    if (srcChannels == PCM_FACADE_CHANNEL_MONO && ctx->outChannel == PCM_FACADE_CHANNEL_STEREO) {
-        size_t monoSamples = static_cast<size_t>(srcFrames);
-        ctx->finalBuf.resize(monoSamples * PCM_FACADE_CHANNEL_STEREO);
-        if (src == ctx->finalBuf.data()) {
-            // resampled in place: expand from the tail so each source sample is
-            // read before its slot can be overwritten (write indices 2i/2i+1
-            // only ever cover slots above i for the not-yet-processed prefix)
-            for (int32_t i = srcFrames - 1; i >= 0; i--) {
-                size_t mono = static_cast<size_t>(i);
-                float sample = ctx->finalBuf[mono];
-                ctx->finalBuf[mono * PCM_FACADE_CHANNEL_STEREO] = sample;
-                ctx->finalBuf[mono * PCM_FACADE_CHANNEL_STEREO + 1] = sample;
-            }
-        } else {
-            // bypassed engine: source lives in convBuf, write linearly
-            for (int32_t i = 0; i < srcFrames; i++) {
-                size_t mono = static_cast<size_t>(i);
-                float sample = src[mono];
-                ctx->finalBuf[mono * PCM_FACADE_CHANNEL_STEREO] = sample;
-                ctx->finalBuf[mono * PCM_FACADE_CHANNEL_STEREO + 1] = sample;
-            }
-        }
+    if (curChannels == PCM_FACADE_CHANNEL_MONO && ctx->outChannel == PCM_FACADE_CHANNEL_STEREO) {
+        ExpandMonoFloatToStereo(src, srcFrames, ctx->finalBuf);
         src = ctx->finalBuf.data();
-        srcChannels = PCM_FACADE_CHANNEL_STEREO;
     }
 
     // stage 5: interleaved float -> output PCM
