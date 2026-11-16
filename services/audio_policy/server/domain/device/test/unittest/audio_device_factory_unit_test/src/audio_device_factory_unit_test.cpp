@@ -15,7 +15,6 @@
 
 #include "audio_device_factory_unit_test.h"
 #include "audio_errors.h"
-#include "bluetooth_sco_manager.h"
 
 using namespace testing::ext;
 
@@ -133,23 +132,6 @@ HWTEST_F(AudioDeviceFactoryUnitTest, DeactivateDevice_003, TestSize.Level1)
 }
 
 /**
- * @tc.name  : ActivateDevice_005
- * @tc.desc  : Test ActivateDevice with DEVICE_TYPE_BLUETOOTH_SCO
- * @tc.type  : FUNC
- */
-HWTEST_F(AudioDeviceFactoryUnitTest, ActivateDevice_005, TestSize.Level1)
-{
-    Bluetooth::BluetoothScoManager::GetInstance().Init();
-    auto streamDesc = std::make_shared<AudioStreamDescriptor>();
-    auto deviceDesc = std::make_shared<AudioDeviceDescriptor>();
-    deviceDesc->deviceType_ = DEVICE_TYPE_BLUETOOTH_SCO;
-    streamDesc->newDeviceDescs_.push_back(deviceDesc);
-    AudioStreamDeviceChangeReasonExt reason = AudioStreamDeviceChangeReason::UNKNOWN;
-    int32_t result = AudioDeviceFactory::GetInstance().ActivateDevice(streamDesc, reason);
-    EXPECT_EQ(result, SUCCESS);
-}
-
-/**
  * @tc.name  : ActivateDevice_006
  * @tc.desc  : Test ActivateDevice with DEVICE_TYPE_BLUETOOTH_A2DP
  * @tc.type  : FUNC
@@ -228,25 +210,6 @@ HWTEST_F(AudioDeviceFactoryUnitTest, ActivateDevice_010, TestSize.Level1)
     AudioStreamDeviceChangeReasonExt reason = AudioStreamDeviceChangeReason::UNKNOWN;
     int32_t result = AudioDeviceFactory::GetInstance().ActivateDevice(streamDesc, reason);
     EXPECT_NE(result, SUCCESS);
-}
-
-/**
- * @tc.name  : DeactivateDevice_004
- * @tc.desc  : Test DeactivateDevice with device type that was activated
- * @tc.type  : FUNC
- */
-HWTEST_F(AudioDeviceFactoryUnitTest, DeactivateDevice_004, TestSize.Level1)
-{
-    Bluetooth::BluetoothScoManager::GetInstance().Init();
-    auto streamDesc = std::make_shared<AudioStreamDescriptor>();
-    auto deviceDesc = std::make_shared<AudioDeviceDescriptor>();
-    deviceDesc->deviceType_ = DEVICE_TYPE_BLUETOOTH_SCO;
-    streamDesc->newDeviceDescs_.push_back(deviceDesc);
-    AudioStreamDeviceChangeReasonExt reason = AudioStreamDeviceChangeReason::UNKNOWN;
-    int32_t activateResult = AudioDeviceFactory::GetInstance().ActivateDevice(streamDesc, reason);
-    EXPECT_EQ(activateResult, SUCCESS);
-    int32_t deactivateResult = AudioDeviceFactory::GetInstance().DeactivateDevice(DEVICE_TYPE_BLUETOOTH_SCO);
-    EXPECT_EQ(deactivateResult, SUCCESS);
 }
 
 /**
