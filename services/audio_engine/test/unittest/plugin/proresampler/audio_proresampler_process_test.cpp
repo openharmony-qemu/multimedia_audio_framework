@@ -1331,6 +1331,37 @@ constexpr float FACADE_SINE_AMPLITUDE = 0.3f;
 constexpr float FACADE_SINE_FREQ_HZ = 440.0f;
 constexpr float FACADE_PI = 3.14159265f;
 constexpr int32_t FACADE_S16_TOLERANCE_LSB = 2; // float-order swap + quantization
+
+// Manual order-swapped reference for StereoToMono_001: downmix stereo to mono in
+// the float domain, then resample mono with the C engine. Writes the produced
+// frame count to engineOut and the converted S16 samples to manualOut.
+static void RunManualDownmixThenResample(const std::vector<int16_t> &stereoIn,
+    std::vector<int16_t> &manualOut, uint32_t &engineOut)
+{
+    engineOut = 0;
+    std::vector<float> inFloat(stereoIn.size());
+    ASSERT_EQ(ConvertPcmToFloat(AUDIO_PCM_S16_LE, stereoIn.data(),
+        FACADE_FRAMES_20MS_48000 * FACADE_STEREO, inFloat.data()), AUDIO_PCM_ALGO_SUCCESS);
+    std::vector<float> mixedFloat(FACADE_FRAMES_20MS_48000);
+    for (int32_t i = 0; i < FACADE_FRAMES_20MS_48000; i++) {
+        mixedFloat[static_cast<size_t>(i)] = (inFloat[static_cast<size_t>(i) * FACADE_STEREO] +
+            inFloat[static_cast<size_t>(i) * FACADE_STEREO + 1]) * 0.5f;
+    }
+    int32_t err = RESAMPLER_ERR_SUCCESS;
+    SingleStagePolyphaseResamplerState* state = SingleStagePolyphaseResamplerInit(FACADE_MONO,
+        FACADE_RATE_48000, FACADE_RATE_44100, FACADE_QUALITY_FAST, &err);
+    ASSERT_NE(state, nullptr);
+    ASSERT_EQ(SingleStagePolyphaseResamplerSkipHalfTaps(state), RESAMPLER_ERR_SUCCESS);
+    std::vector<float> engineFloat(FACADE_FRAMES_20MS_44100 + FACADE_CAPACITY_MARGIN);
+    uint32_t engineIn = FACADE_FRAMES_20MS_48000;
+    engineOut = FACADE_FRAMES_20MS_44100 + FACADE_CAPACITY_MARGIN;
+    ASSERT_EQ(SingleStagePolyphaseResamplerProcess(state, mixedFloat.data(), &engineIn,
+        engineFloat.data(), &engineOut), RESAMPLER_ERR_SUCCESS);
+    SingleStagePolyphaseResamplerFree(state);
+    manualOut.resize(engineOut);
+    ASSERT_EQ(ConvertFloatToPcm(AUDIO_PCM_S16_LE, engineFloat.data(),
+        static_cast<int32_t>(engineOut), manualOut.data()), AUDIO_PCM_ALGO_SUCCESS);
+}
 } // namespace
 
 /*
@@ -1426,30 +1457,11 @@ HWTEST_F(AudioPcmResamplerFacadeTest, AudioPcmResamplerFacade_StereoToMono_001, 
     EXPECT_GT(facadeFrames, 0);
 
     // manual swapped order: downmix in the float domain first, then resample mono
-    std::vector<float> inFloat(stereoIn.size());
-    ASSERT_EQ(ConvertPcmToFloat(AUDIO_PCM_S16_LE, stereoIn.data(),
-        FACADE_FRAMES_20MS_48000 * FACADE_STEREO, inFloat.data()), AUDIO_PCM_ALGO_SUCCESS);
-    std::vector<float> mixedFloat(FACADE_FRAMES_20MS_48000);
-    for (int32_t i = 0; i < FACADE_FRAMES_20MS_48000; i++) {
-        mixedFloat[static_cast<size_t>(i)] = (inFloat[static_cast<size_t>(i) * FACADE_STEREO] +
-            inFloat[static_cast<size_t>(i) * FACADE_STEREO + 1]) * 0.5f;
-    }
-    int32_t err = RESAMPLER_ERR_SUCCESS;
-    SingleStagePolyphaseResamplerState* state = SingleStagePolyphaseResamplerInit(FACADE_MONO,
-        FACADE_RATE_48000, FACADE_RATE_44100, FACADE_QUALITY_FAST, &err);
-    ASSERT_NE(state, nullptr);
-    ASSERT_EQ(SingleStagePolyphaseResamplerSkipHalfTaps(state), RESAMPLER_ERR_SUCCESS);
-    std::vector<float> engineFloat(FACADE_FRAMES_20MS_44100 + FACADE_CAPACITY_MARGIN);
-    uint32_t engineIn = FACADE_FRAMES_20MS_48000;
-    uint32_t engineOut = FACADE_FRAMES_20MS_44100 + FACADE_CAPACITY_MARGIN;
-    ASSERT_EQ(SingleStagePolyphaseResamplerProcess(state, mixedFloat.data(), &engineIn,
-        engineFloat.data(), &engineOut), RESAMPLER_ERR_SUCCESS);
-    SingleStagePolyphaseResamplerFree(state);
-    std::vector<int16_t> manualOut(engineOut);
-    ASSERT_EQ(ConvertFloatToPcm(AUDIO_PCM_S16_LE, engineFloat.data(),
-        static_cast<int32_t>(engineOut), manualOut.data()), AUDIO_PCM_ALGO_SUCCESS);
+    std::vector<int16_t> manualOut;
+    uint32_t engineOut = 0;
+    RunManualDownmixThenResample(stereoIn, manualOut, engineOut);
 
-    EXPECT_EQ(facadeFrames, static_cast<int32_t>(engineOut));
+    ASSERT_EQ(facadeFrames, static_cast<int32_t>(engineOut));
     for (int32_t i = 0; i < facadeFrames; i++) {
         EXPECT_LE(std::abs(static_cast<int32_t>(facadeOut[static_cast<size_t>(i)]) -
             static_cast<int32_t>(manualOut[static_cast<size_t>(i)])), FACADE_S16_TOLERANCE_LSB)
