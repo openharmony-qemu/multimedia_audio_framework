@@ -1959,12 +1959,32 @@ HWTEST_F(AudioPolicyServiceFourthUnitTest, CheckDynamicCapturerConfig_001, TestS
     AudioModuleInfo moduleInfo = {
         .rate = "8000",
         .format = "s16le",
+        .channels = "6",
+        .channelLayout = std::to_string(CH_LAYOUT_5POINT1),
     };
     manager.dynamicCapturerConfig_[ClassType::TYPE_USB] = moduleInfo;
 
     manager.CheckDynamicCapturerConfig(streamDesc, info);
     EXPECT_EQ(info->format_, SAMPLE_S16LE);
     EXPECT_EQ(info->sampleRate_, 8000);
+    EXPECT_EQ(info->channels_, CHANNEL_6);
+    EXPECT_EQ(info->channelLayout_, CH_LAYOUT_5POINT1);
+
+    info->sampleRate_ = 44100;
+    info->format_ = SAMPLE_U8;
+    moduleInfo.channels = "2";
+    manager.dynamicCapturerConfig_[ClassType::TYPE_USB] = moduleInfo;
+    manager.CheckDynamicCapturerConfig(streamDesc, info);
+    EXPECT_EQ(info->format_, SAMPLE_U8);
+    EXPECT_EQ(info->sampleRate_, 44100);
+    EXPECT_EQ(info->channels_, CHANNEL_6);
+    EXPECT_EQ(info->channelLayout_, CH_LAYOUT_5POINT1);
+
+    moduleInfo.channels = "invalid";
+    manager.dynamicCapturerConfig_[ClassType::TYPE_USB] = moduleInfo;
+    manager.CheckDynamicCapturerConfig(streamDesc, info);
+    EXPECT_EQ(info->channels_, CHANNEL_6);
+    EXPECT_EQ(info->channelLayout_, CH_LAYOUT_5POINT1);
 
     manager.dynamicCapturerConfig_.clear();
     info->format_ = SAMPLE_U8;

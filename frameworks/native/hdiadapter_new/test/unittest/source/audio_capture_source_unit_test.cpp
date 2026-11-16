@@ -1485,6 +1485,49 @@ HWTEST_F(AudioCaptureSourceUnitTest, InitAudioSampleAttr_Interphone_001, TestSiz
 }
 
 /**
+ * @tc.name   : Test capture channel count to layout fallback
+ * @tc.number : GetChannelLayoutByChannelCount_001
+ * @tc.desc   : Test 6-channel layout and existing/default mappings
+ */
+HWTEST_F(AudioCaptureSourceUnitTest, GetChannelLayoutByChannelCount_001, TestSize.Level1)
+{
+    EXPECT_EQ(AudioCaptureSource::GetChannelLayoutByChannelCount(MONO), CH_LAYOUT_MONO);
+    EXPECT_EQ(AudioCaptureSource::GetChannelLayoutByChannelCount(STEREO), CH_LAYOUT_STEREO);
+    EXPECT_EQ(AudioCaptureSource::GetChannelLayoutByChannelCount(CHANNEL_4), CH_LAYOUT_QUAD);
+    EXPECT_EQ(AudioCaptureSource::GetChannelLayoutByChannelCount(CHANNEL_6), CH_LAYOUT_5POINT1);
+    EXPECT_EQ(AudioCaptureSource::GetChannelLayoutByChannelCount(CHANNEL_8), CH_LAYOUT_7POINT1);
+    EXPECT_EQ(AudioCaptureSource::GetChannelLayoutByChannelCount(CHANNEL_10), CH_LAYOUT_7POINT1POINT2);
+    EXPECT_EQ(AudioCaptureSource::GetChannelLayoutByChannelCount(CHANNEL_12), CH_LAYOUT_7POINT1POINT4);
+    EXPECT_EQ(AudioCaptureSource::GetChannelLayoutByChannelCount(CHANNEL_16), CH_LAYOUT_9POINT1POINT6);
+    EXPECT_EQ(AudioCaptureSource::GetChannelLayoutByChannelCount(0), CH_LAYOUT_STEREO);
+}
+
+/**
+ * @tc.name   : Test 6-channel sample attributes
+ * @tc.number : InitAudioSampleAttr_SixChannels_001
+ * @tc.desc   : Test fallback fixes a mismatched layout without changing channel count
+ */
+HWTEST_F(AudioCaptureSourceUnitTest, InitAudioSampleAttr_SixChannels_001, TestSize.Level1)
+{
+    auto captureSource = std::make_shared<AudioCaptureSource>(TEST_CAPUTRE_ID);
+    ASSERT_NE(captureSource, nullptr);
+    captureSource->attr_.channel = CHANNEL_6;
+    captureSource->attr_.channelLayout = CH_LAYOUT_STEREO;
+    captureSource->attr_.sampleRate = SAMPLE_RATE_48000;
+    captureSource->attr_.format = SAMPLE_S16LE;
+
+    struct AudioSampleAttributes param = {};
+    captureSource->InitAudioSampleAttr(param);
+    EXPECT_EQ(param.channelCount, CHANNEL_6);
+    EXPECT_EQ(param.channelLayout, CH_LAYOUT_5POINT1);
+
+    captureSource->attr_.channelLayout = CH_LAYOUT_5POINT1;
+    captureSource->InitAudioSampleAttr(param);
+    EXPECT_EQ(param.channelCount, CHANNEL_6);
+    EXPECT_EQ(param.channelLayout, CH_LAYOUT_5POINT1);
+}
+
+/**
  * @tc.name   : Test GetMultiDeviceUniqueId API
  * @tc.number : GetMultiDeviceUniqueId_001
  * @tc.desc   : Test GetMultiDeviceUniqueId for primary extra typec capturer
