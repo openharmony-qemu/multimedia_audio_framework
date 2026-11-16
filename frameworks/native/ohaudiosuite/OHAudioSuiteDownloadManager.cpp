@@ -28,14 +28,15 @@
 #include "audio_suite_download_manager.h"
 #include "native_audio_common.h"
 #include "securec.h"
+#include "audio_suite_common.h"
 
 using OHOS::AudioStandard::OHAudioSuiteDownloadManager;
+using OHOS::AudioStandard::AudioSuite::DOWNLOAD_ERROR_NETWORK;
+using OHOS::AudioStandard::AudioSuite::DOWNLOAD_ERROR_STORAGE_NOT_ENOUGH;
+using OHOS::AudioStandard::AudioSuite::DOWNLOAD_FEATURE_NAME_MAX_LEN;
 
 namespace {
-static constexpr size_t DOWNLOAD_FEATURE_NAME_MAX_LEN = 256;
 static constexpr int32_t DOWNLOAD_SYSTEM_PERMISSION_DENIED = 202;
-static constexpr int32_t DOWNLOAD_ERROR_NETWORK = 503;
-static constexpr int32_t DOWNLOAD_ERROR_STORAGE_NOT_ENOUGH = 402;
 }
 
 static int32_t ConvertToApiResult(int32_t errCode, int32_t defaultResult)

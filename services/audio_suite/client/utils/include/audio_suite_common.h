@@ -82,6 +82,21 @@ static constexpr int32_t SPACE_RENDER_MAX_EXPAND_ANGLE = 360;
 static constexpr float SPACE_RENDER_MIN_EXPAND_RADIUS = 1.0f;
 static constexpr float SPACE_RENDER_MAX_EXPAND_RADIUS = 5.0f;
 
+// Download domain constants (R04 single source). 503/402 are engine business error codes
+// received via IAudioSuiteDownloadCallback (cross-process input contract; the engine
+// implementation lives out of this repo). 6800302/6800501/6800502 are reported errorCode
+// field values, aligned with public AUDIOCOMMON_RESULT_* (kits/c/common/native_audio_common.h)
+// and enum AudioErrors (inner_api audiocommon audio_info.h). Values and semantics must
+// never change (error code contract).
+static constexpr int32_t DOWNLOAD_ERROR_NETWORK = 503;
+static constexpr int32_t DOWNLOAD_ERROR_STORAGE_NOT_ENOUGH = 402;
+static constexpr int32_t RESULT_ERROR_SERVICE_DIED = 6800302;
+static constexpr int32_t ERROR_NETWORK = 6800501;
+static constexpr int32_t ERROR_STORAGE_NOT_ENOUGH = 6800502;
+// Max length of a download feature name; internal mirror of the kits struct dimension
+// (native_audio_suite_download_manager.h: char featureName[256]).
+static constexpr size_t DOWNLOAD_FEATURE_NAME_MAX_LEN = 256;
+
 static const std::unordered_map<std::string, std::vector<std::string>> OPTIONS_FIELD_NAMES = {
     {"AudioEqualizerFrequencyBandGains",
         {"band0", "band1", "band2", "band3", "band4", "band5", "band6", "band7", "band8", "band9"}},
