@@ -344,6 +344,7 @@ HWTEST_F(HpaeManagerUnitTest, IHpaeCaptureStreamManagerTest, TestSize.Level1)
     EXPECT_EQ(hpaeManager_->OpenAudioPort(audioModuleInfo), SUCCESS);
     WaitForMsgProcessing(hpaeManager_);
     hpaeManager_->SetDefaultSource(audioModuleInfo.name);
+    int32_t portId = callback->GetPortId();
     HpaeStreamInfo streamInfo = GetCaptureStreamInfo();
     hpaeManager_->CreateStream(streamInfo);
     WaitForMsgProcessing(hpaeManager_);
@@ -3683,21 +3684,21 @@ HWTEST_F(HpaeManagerUnitTest, NonCoreSinkCloseFallsBackToVirtualRender, TestSize
     EXPECT_EQ(hpaeManager_->CreateStream(streamInfo), SUCCESS);
     WaitForMsgProcessing(hpaeManager_);
     hpaeManager_->Start(streamInfo.streamClassType, streamInfo.sessionId);  // RUNNING path moves back
-    WaitForMsgProcessing(hpaeManager_);
+    WaitForMsgProcessingStable(hpaeManager_);
     // close the non-core sink: its streams fall back to Virtual_Render
     EXPECT_EQ(hpaeManager_->CloseOutAudioPort(secondSink.name), SUCCESS);
-    WaitForMsgProcessing(hpaeManager_);
+    WaitForMsgProcessingStable(hpaeManager_);
     EXPECT_EQ(hpaeManager_->GetAllSinkInputs(), SUCCESS);
-    WaitForMsgProcessing(hpaeManager_);
+    WaitForMsgProcessingStable(hpaeManager_);
     std::vector<SinkInput> sinkInputs = callback->GetSinkInputs();
     EXPECT_EQ(sinkInputs.size(), 1);  // stream survives the close
     EXPECT_EQ(sinkInputs[0].sinkName == "Virtual_Render", true);
     EXPECT_EQ(hpaeManager_->idPreferSinkNameMap_[streamInfo.sessionId] == secondSink.name, true);
     // re-open the closed sink: the RUNNING stream migrates back from Virtual_Render
     EXPECT_EQ(hpaeManager_->OpenAudioPort(secondSink), SUCCESS);
-    WaitForMsgProcessing(hpaeManager_);
+    WaitForMsgProcessingStable(hpaeManager_);
     EXPECT_EQ(hpaeManager_->GetAllSinkInputs(), SUCCESS);
-    WaitForMsgProcessing(hpaeManager_);
+    WaitForMsgProcessingStable(hpaeManager_);
     sinkInputs = callback->GetSinkInputs();
     EXPECT_EQ(sinkInputs.size(), 1);
     EXPECT_EQ(sinkInputs[0].sinkName == secondSink.name, true);
