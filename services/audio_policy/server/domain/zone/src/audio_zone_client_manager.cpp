@@ -72,29 +72,32 @@ void AudioZoneClientManager::DispatchEvent(std::shared_ptr<AudioZoneEvent> event
         AUDIO_DEBUG_LOG("dispatch zone %{public}d event %{public}d to client %{public}d",
             event->zoneId, event->type, event->clientPid);
     }
-
-    std::lock_guard<std::mutex> lock(clientMutex_);
-    CHECK_AND_RETURN_LOG(handler_ != nullptr, "handler is null");
-    CHECK_AND_RETURN_LOG(clients_.find(event->clientPid) != clients_.end(),
-        "client %{public}d not register", event->clientPid);
-
+    sptr<IStandardAudioZoneClient> temp = nullptr;
+    {
+        std::lock_guard<std::mutex> lock(clientMutex_);
+        CHECK_AND_RETURN_LOG(clients_.find(event->clientPid) != clients_.end(),
+            "client %{public}d not register", event->clientPid);
+        temp = clients_[event->clientPid];
+    }
+    
+    CHECK_AND_RETURN_LOG(temp != nullptr, "client is nullptr");
     switch (event->type) {
         case AudioZoneEventType::AUDIO_ZONE_ADD_EVENT:
-            clients_[event->clientPid]->OnAudioZoneAdd(*(event->descriptor));
+            temp->OnAudioZoneAdd(*(event->descriptor));
             break;
         case AudioZoneEventType::AUDIO_ZONE_REMOVE_EVENT:
-            clients_[event->clientPid]->OnAudioZoneRemove(event->zoneId);
+            temp->OnAudioZoneRemove(event->zoneId);
             break;
         case AudioZoneEventType::AUDIO_ZONE_CHANGE_EVENT:
-            clients_[event->clientPid]->OnAudioZoneChange(event->zoneId,
+            temp->OnAudioZoneChange(event->zoneId,
                 *(event->descriptor), static_cast<int32_t>(event->zoneChangeReason));
             break;
         case AudioZoneEventType::AUDIO_ZONE_INTERRUPT_EVENT:
             if (event->deviceTag.empty()) {
-                clients_[event->clientPid]->OnInterruptEvent(event->zoneId,
+                temp->OnInterruptEvent(event->zoneId,
                     ToIpcInterrupts(event->interrupts), static_cast<int32_t>(event->zoneInterruptReason));
             } else {
-                clients_[event->clientPid]->OnInterruptEvent(event->zoneId,
+                temp->OnInterruptEvent(event->zoneId,
                     event->deviceTag, ToIpcInterrupts(event->interrupts),
                     static_cast<int32_t>(event->zoneInterruptReason));
             }
