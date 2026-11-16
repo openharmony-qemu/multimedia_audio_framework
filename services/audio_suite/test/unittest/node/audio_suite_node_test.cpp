@@ -536,7 +536,7 @@ HWTEST_F(AudioSuiteNodeTest, GetNodeParameter_ConcurrentLazyInit_001, TestSize.L
 
     // With mutex: all calls should succeed (or all fail if so doesn't exist),
     // but no crash and no data race.
-    EXPECT_EQ(failCount.load(), THREAD_COUNT);
+    EXPECT_EQ(successCount.load(), THREAD_COUNT);
 }
 
 }  // namespace
