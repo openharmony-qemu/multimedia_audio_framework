@@ -193,9 +193,11 @@ static void ResamplerFacadeProcessFuzz(AudioPcmResamplerHandle handle, int32_t i
         if (inFrames <= 0) {
             continue;
         }
-        // streaming capacity: the ratio's ceiling plus margin; inFrames on equal rates
+        // streaming capacity: the ratio's ceiling plus margin; inFrames on equal rates;
+        // the inRate > 0 literal guard covers the ceil division below (rates come from
+        // TEST_RATES which are always positive, but the checker does not propagate that)
         int32_t outCapacity = inFrames;
-        if (inRate != outRate) {
+        if (inRate > 0 && inRate != outRate) {
             int64_t scaled = (static_cast<int64_t>(inFrames) * outRate + inRate - 1) / inRate;
             scaled += RESAMPLER_FACADE_CAPACITY_MARGIN;
             if (scaled > MAX_FUZZ_SAMPLE_COUNT) {
