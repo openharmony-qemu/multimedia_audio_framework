@@ -1159,7 +1159,7 @@ HWTEST(SleAudioDeviceManagerUnitTest, UpdateSleStreamTypeCount_002, TestSize.Lev
  * @tc.name  : Test UpdateSleStreamTypeCount when the stream moves out of nearlink.
  * @tc.number: UpdateSleStreamTypeCount_003
  * @tc.desc  : Test the old nearlink stream type record is removed when the stream moves to a non-nearlink
- *             device or to another nearlink device.
+ *             device or to another nearlink device, and the isRemoved path does not stop the old stream twice.
  */
 HWTEST(SleAudioDeviceManagerUnitTest, UpdateSleStreamTypeCount_003, TestSize.Level1)
 {
@@ -1214,6 +1214,24 @@ HWTEST(SleAudioDeviceManagerUnitTest, UpdateSleStreamTypeCount_003, TestSize.Lev
     EXPECT_EQ(callback->stoppedStreamTypes[1].first, newDeviceAddr);
     EXPECT_EQ(callback->stoppedStreamTypes[1].second, SLE_AUDIO_STREAM_MUSIC);
     EXPECT_EQ(sleAudioDeviceManager_->startedSleStreamType_.count(speakerDesc->macAddress_), 0u);
+
+    // The stream is removed while moving to another nearlink device: the isRemoved path drops the record again
+    // but must not stop the old stream twice.
+    constexpr int32_t removedSessionId = 1040;
+    streamDesc->sessionId_ = removedSessionId;
+    streamDesc->oldDeviceDescs_[0] = oldDeviceDesc;
+    streamDesc->newDeviceDescs_[0] = newDeviceDesc;
+    sleAudioDeviceManager_->UpdateStreamTypeMap(oldDeviceAddr, SLE_AUDIO_STREAM_MUSIC, removedSessionId, true);
+    EXPECT_EQ(sleAudioDeviceManager_->StartPlaying(oldDeviceAddr, SLE_AUDIO_STREAM_MUSIC), SUCCESS);
+    callback->stoppedStreamTypes.clear();
+    sleAudioDeviceManager_->UpdateSleStreamTypeCount(streamDesc, true);
+    oldTypeMap = sleAudioDeviceManager_->GetNearlinkStreamTypeMapByDevice(oldDeviceAddr);
+    EXPECT_EQ(oldTypeMap[SLE_AUDIO_STREAM_MUSIC].count(removedSessionId), 0u);
+    newTypeMap = sleAudioDeviceManager_->GetNearlinkStreamTypeMapByDevice(newDeviceAddr);
+    EXPECT_EQ(newTypeMap[SLE_AUDIO_STREAM_MUSIC].count(removedSessionId), 1u);
+    ASSERT_EQ(callback->stoppedStreamTypes.size(), 1u);
+    EXPECT_EQ(callback->stoppedStreamTypes[0].first, oldDeviceAddr);
+    EXPECT_EQ(callback->stoppedStreamTypes[0].second, SLE_AUDIO_STREAM_MUSIC);
 }
 
 /**
