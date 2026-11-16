@@ -183,6 +183,40 @@ static void MixerFuzz(const uint8_t *data, size_t size)
     AudioMixerDestroy(nullptr);
 }
 
+// Drives several streaming process blocks; extracted to keep the nesting of
+// ResamplerFacadeFuzz within the codecheck limit. Consumes fuzz data in a fixed order.
+static void ResamplerFacadeProcessFuzz(AudioPcmResamplerHandle handle, int32_t inRate,
+    int32_t outRate, int32_t inChannel, int32_t outChannel, int32_t bytesPerSample)
+{
+    for (int32_t block = 0; block < RESAMPLER_FACADE_LOOP_COUNT; block++) {
+        int32_t inFrames = static_cast<int32_t>(GetData<uint32_t>() % MAX_FUZZ_SAMPLE_COUNT);
+        if (inFrames <= 0) {
+            continue;
+        }
+        // streaming capacity: the ratio's ceiling plus margin; inFrames on equal rates
+        int32_t outCapacity = inFrames;
+        if (inRate != outRate) {
+            int64_t scaled = (static_cast<int64_t>(inFrames) * outRate + inRate - 1) / inRate;
+            scaled += RESAMPLER_FACADE_CAPACITY_MARGIN;
+            if (scaled > MAX_FUZZ_SAMPLE_COUNT) {
+                continue;
+            }
+            outCapacity = static_cast<int32_t>(scaled);
+        }
+        int64_t inBytes = static_cast<int64_t>(inFrames) * inChannel * bytesPerSample;
+        int64_t outBytes = static_cast<int64_t>(outCapacity) * outChannel * bytesPerSample;
+        if (inBytes > MAX_FUZZ_BUFFER_BYTES || outBytes > MAX_FUZZ_BUFFER_BYTES) {
+            continue;
+        }
+        vector<uint8_t> pcm(static_cast<size_t>(inBytes), 0);
+        FillBuffer(pcm.data(), pcm.size());
+        vector<uint8_t> out(static_cast<size_t>(outBytes), 0);
+        int32_t outFrames = 0;
+        (void)AudioPcmResamplerProcess(handle, pcm.data(), inFrames, out.data(), outCapacity,
+            &outFrames);
+    }
+}
+
 // Drives the unified PCM resampler facade lifecycle: fuzz-derived geometry
 // pairs (rate/channel/format/quality) through create, several streaming
 // process blocks with capacity-shaped buffers, and destroy.
@@ -206,33 +240,7 @@ static void ResamplerFacadeFuzz(const uint8_t *data, size_t size)
     }
     int32_t bytesPerSample = AudioFormatCalcMemLength(format, 1, 1); // 1 frame * 1 channel
     if (bytesPerSample > 0) {
-        for (int32_t block = 0; block < RESAMPLER_FACADE_LOOP_COUNT; block++) {
-            int32_t inFrames = static_cast<int32_t>(GetData<uint32_t>() % MAX_FUZZ_SAMPLE_COUNT);
-            if (inFrames <= 0) {
-                continue;
-            }
-            // streaming capacity: the ratio's ceiling plus margin; inFrames on equal rates
-            int32_t outCapacity = inFrames;
-            if (inRate != outRate) {
-                int64_t scaled = (static_cast<int64_t>(inFrames) * outRate + inRate - 1) / inRate;
-                scaled += RESAMPLER_FACADE_CAPACITY_MARGIN;
-                if (scaled > MAX_FUZZ_SAMPLE_COUNT) {
-                    continue;
-                }
-                outCapacity = static_cast<int32_t>(scaled);
-            }
-            int64_t inBytes = static_cast<int64_t>(inFrames) * inChannel * bytesPerSample;
-            int64_t outBytes = static_cast<int64_t>(outCapacity) * outChannel * bytesPerSample;
-            if (inBytes > MAX_FUZZ_BUFFER_BYTES || outBytes > MAX_FUZZ_BUFFER_BYTES) {
-                continue;
-            }
-            vector<uint8_t> pcm(static_cast<size_t>(inBytes), 0);
-            FillBuffer(pcm.data(), pcm.size());
-            vector<uint8_t> out(static_cast<size_t>(outBytes), 0);
-            int32_t outFrames = 0;
-            (void)AudioPcmResamplerProcess(handle, pcm.data(), inFrames, out.data(), outCapacity,
-                &outFrames);
-        }
+        ResamplerFacadeProcessFuzz(handle, inRate, outRate, inChannel, outChannel, bytesPerSample);
     }
     AudioPcmResamplerDestroy(handle);
     AudioPcmResamplerDestroy(nullptr);
