@@ -3083,6 +3083,11 @@ void RendererInServer::SetNonInterruptMute(const bool muteFlag)
     }
 }
 
+bool RendererInServer::HasCachedHistoryData() const
+{
+    return stream_ != nullptr ? stream_->HasCachedHistoryData() : false;
+}
+
 RestoreStatus RendererInServer::RestoreSession(RestoreInfo restoreInfo)
 {
     RestoreStatus restoreStatus = audioServerBuffer_->SetRestoreStatus(NEED_RESTORE);

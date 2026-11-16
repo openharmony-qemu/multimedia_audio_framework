@@ -897,6 +897,16 @@ void AudioService::SetNonInterruptMute(const uint32_t sessionId, const bool mute
     SetNonInterruptMuteForProcess(sessionId, muteFlag);
 }
 
+bool AudioService::HasCachedHistoryData(const uint32_t sessionId)
+{
+    std::unique_lock<std::mutex> lock(rendererMapMutex_);
+    CHECK_AND_RETURN_RET(allRendererMap_.count(sessionId), false);
+    std::shared_ptr<RendererInServer> renderer = allRendererMap_[sessionId].lock();
+    lock.unlock();
+    CHECK_AND_RETURN_RET_LOG(renderer != nullptr, false, "rendererinserver is null");
+    return renderer->HasCachedHistoryData();
+}
+
 void AudioService::SetNonInterruptMuteForProcess(const uint32_t sessionId, const bool muteFlag)
 {
     AUDIO_INFO_LOG("Cannot find sessionId");

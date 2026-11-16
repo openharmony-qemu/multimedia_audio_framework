@@ -248,6 +248,8 @@ public:
 
     int32_t SetNonInterruptMute(uint32_t sessionId, bool muteFlag) override;
 
+    int32_t HasCachedHistoryData(uint32_t sessionId, bool &hasData) override;
+
     int32_t SetOffloadMode(uint32_t sessionId, int32_t state, bool isAppBack) override;
 
     int32_t UnsetOffloadMode(uint32_t sessionId) override;

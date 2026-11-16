@@ -796,6 +796,25 @@ void AudioInterruptService::UpdateAudioFocusCheckMuteFlag(const int32_t zoneId, 
         AUDIO_INFO_LOG("Same app has same-type stream, update isCheckMuteStream flag");
         audioInterrupt.isCheckMuteStream = false;
     }
+    if (audioInterrupt.isCheckMuteStream && HasCachedHistoryData(audioInterrupt.streamId)) {
+        AUDIO_INFO_LOG("Cached history data, update isCheckMuteStream flag");
+        audioInterrupt.isCheckMuteStream = false;
+    }
+}
+
+bool AudioInterruptService::HasCachedHistoryData(uint32_t streamId)
+{
+    const sptr<IStandardAudioService> gsp = GetAudioServerProxy();
+    std::string identity = IPCSkeleton::ResetCallingIdentity();
+    if (gsp == nullptr) {
+        AUDIO_ERR_LOG("error for g_adProxy null");
+        IPCSkeleton::SetCallingIdentity(identity);
+        return false;
+    }
+    bool hasData = false;
+    gsp->HasCachedHistoryData(streamId, hasData);
+    IPCSkeleton::SetCallingIdentity(identity);
+    return hasData;
 }
 
 void AudioInterruptService::HandlePausedTimeout(int32_t zoneId, uint32_t streamId)

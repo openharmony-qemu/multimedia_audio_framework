@@ -3458,6 +3458,16 @@ int32_t AudioServer::SetNonInterruptMute(uint32_t sessionId, bool muteFlag)
     return SUCCESS;
 }
 
+int32_t AudioServer::HasCachedHistoryData(uint32_t sessionId, bool &hasData)
+{
+    AUDIO_INFO_LOG("sessionId_: %{public}u", sessionId);
+    int32_t callingUid = IPCSkeleton::GetCallingUid();
+    CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifyIsAudio(), ERR_PERMISSION_DENIED,
+        "Refused for %{public}d", callingUid);
+    hasData = AudioService::GetInstance()->HasCachedHistoryData(sessionId);
+    return SUCCESS;
+}
+
 int32_t AudioServer::RestoreSession(uint32_t sessionID, const RestoreInfoIpc &restoreInfoIpc)
 {
     const RestoreInfo &restoreInfo = restoreInfoIpc.restoreInfo;
