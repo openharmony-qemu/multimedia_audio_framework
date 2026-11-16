@@ -5967,6 +5967,98 @@ HWTEST_F(AudioCoreServicePrivateTest, BuildDefaultArmModuleInfo_UnknownFormat, T
     EXPECT_EQ(info.bufferSize, std::to_string(expected));
 }
 
+class SleAudioOperationCallbackTest : public IStandardSleAudioOperationCallback {
+public:
+    sptr<IRemoteObject> AsObject() override
+    {
+        return nullptr;
+    }
+
+    int32_t GetSleAudioDeviceList(std::vector<AudioDeviceDescriptor> &devices) override
+    {
+        return SUCCESS;
+    }
+
+    int32_t GetSleVirtualAudioDeviceList(std::vector<AudioDeviceDescriptor> &devices) override
+    {
+        return SUCCESS;
+    }
+
+    int32_t IsInBandRingOpen(const std::string &device, bool &ret) override
+    {
+        ret = true;
+        return SUCCESS;
+    }
+
+    int32_t GetSupportStreamType(const std::string &device, uint32_t &retType) override
+    {
+        retType = SLE_AUDIO_STREAM_NONE;
+        return SUCCESS;
+    }
+
+    int32_t SetActiveSinkDevice(const std::string &device, uint32_t streamType, int32_t &ret) override
+    {
+        ret = SUCCESS;
+        return SUCCESS;
+    }
+
+    // Switch to simulate a failure of the nearlink service when restarting the migrated stream.
+    bool startPlayingFail = false;
+
+    int32_t StartPlaying(const std::string &device, uint32_t streamType, int32_t timeoutMs, int32_t &ret) override
+    {
+        ret = startPlayingFail ? ERROR : SUCCESS;
+        return ret;
+    }
+
+    // Records the stream type notified to the nearlink service, so cases can verify which stream is stopped.
+    std::vector<std::pair<std::string, uint32_t>> stoppedStreamTypes;
+
+    int32_t StopPlaying(const std::string &device, uint32_t streamType, int32_t &ret) override
+    {
+        stoppedStreamTypes.emplace_back(device, streamType);
+        ret = SUCCESS;
+        return SUCCESS;
+    }
+
+    int32_t ConnectAllowedProfiles(const std::string &remoteAddr, int32_t &ret) override
+    {
+        ret = SUCCESS;
+        return SUCCESS;
+    }
+
+    int32_t SetDeviceAbsVolume(const std::string &remoteAddr, uint32_t volume, uint32_t streamType,
+        int32_t &ret) override
+    {
+        ret = SUCCESS;
+        return SUCCESS;
+    }
+
+    int32_t SendUserSelection(const std::string &device, uint32_t streamType, int32_t eventType, int32_t &ret) override
+    {
+        ret = SUCCESS;
+        return SUCCESS;
+    }
+
+    int32_t GetRenderPosition(const std::string &device, uint32_t &delayValue) override
+    {
+        delayValue = 0;
+        return SUCCESS;
+    }
+
+    int32_t GetDeviceProductId(const std::string &remoteAddr, std::string &productId) override
+    {
+        productId = "";
+        return SUCCESS;
+    }
+
+    int32_t IsAudioLoopbackSupported(const std::string &remoteAddr, bool &ret) override
+    {
+        ret = !remoteAddr.empty();
+        return SUCCESS;
+    }
+};
+
 /**
  * @tc.name  : Test AudioCoreService::NotifyVirtualCallChanged.
  * @tc.number: NotifyVirtualCallChanged_001
