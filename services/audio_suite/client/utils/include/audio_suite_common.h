@@ -62,6 +62,26 @@ static constexpr float AUDIO_VOICE_MORPHING_PITCH_MIN = 0.3f;
 static constexpr float AUDIO_VOICE_MORPHING_PITCH_MAX = 3.0f;
 static constexpr float AUDIO_VOICE_MORPHING_PITCH_DEFAULT = 0.0f;
 
+// Parameter range definitions (single source, shared by frameworks and services validation)
+// Equalizer frequency band gains: [-10, 10]
+static constexpr int32_t EQ_FREQUENCY_BAND_GAINS_MIN = -10;
+static constexpr int32_t EQ_FREQUENCY_BAND_GAINS_MAX = 10;
+// Tempo and pitch: speed [0.5, 10.0], pitch [0.1, 5.0]
+static constexpr float SPEED_RATE_MIN = 0.5f;
+static constexpr float SPEED_RATE_MAX = 10.0f;
+static constexpr float PITCH_RATE_MIN = 0.1f;
+static constexpr float PITCH_RATE_MAX = 5.0f;
+// Space render: cartesian point distance [-5.0, 5.0], surround time [2.0, 40.0],
+// expand angle (0, 360) exclusive, expand radius [1.0, 5.0]
+static constexpr float SPACE_RENDER_MIN_CART_POINT_DISTANCE = -5.0f;
+static constexpr float SPACE_RENDER_MAX_CART_POINT_DISTANCE = 5.0f;
+static constexpr float SPACE_RENDER_MIN_TIME = 2.0f;
+static constexpr float SPACE_RENDER_MAX_TIME = 40.0f;
+static constexpr int32_t SPACE_RENDER_MIN_EXPAND_ANGLE = 0;
+static constexpr int32_t SPACE_RENDER_MAX_EXPAND_ANGLE = 360;
+static constexpr float SPACE_RENDER_MIN_EXPAND_RADIUS = 1.0f;
+static constexpr float SPACE_RENDER_MAX_EXPAND_RADIUS = 5.0f;
+
 static const std::unordered_map<std::string, std::vector<std::string>> OPTIONS_FIELD_NAMES = {
     {"AudioEqualizerFrequencyBandGains",
         {"band0", "band1", "band2", "band3", "band4", "band5", "band6", "band7", "band8", "band9"}},
