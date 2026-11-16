@@ -1058,6 +1058,117 @@ HWTEST(SleAudioDeviceManagerUnitTest, UpdateStreamTypeMap_003, TestSize.Level1)
 }
 
 /**
+ * @tc.name  : Test AddStreamTypeSessionLocked when the session is re-added with a new stream type.
+ * @tc.number: AddStreamTypeSessionLocked_001
+ * @tc.desc  : Test the stale record of the session is dropped with or without stopping the old stream, the record
+ *             shared by another session is kept, and the owner uid is refreshed under the same type.
+ */
+HWTEST(SleAudioDeviceManagerUnitTest, AddStreamTypeSessionLocked_001, TestSize.Level1)
+{
+    std::shared_ptr<SleAudioDeviceManager> sleAudioDeviceManager_ =
+        std::make_shared<SleAudioDeviceManager>();
+    sptr<IStandardSleAudioOperationCallbackTest> callback =
+        new(std::nothrow) IStandardSleAudioOperationCallbackTest();
+    sleAudioDeviceManager_->SetSleAudioOperationCallback(callback);
+
+    const std::string deviceAddr = "AddSessionLockedDevice";
+    sleAudioDeviceManager_->AddStreamTypeSessionLocked(deviceAddr, SLE_AUDIO_STREAM_VOICE_CALL, 6001, 100);
+    // The session registered again under the same type keeps the latest owner uid and the record is not cleaned.
+    sleAudioDeviceManager_->AddStreamTypeSessionLocked(deviceAddr, SLE_AUDIO_STREAM_VOICE_CALL, 6001, 200);
+    EXPECT_EQ(sleAudioDeviceManager_->startedSleStreamType_[deviceAddr]
+        [SLE_AUDIO_STREAM_VOICE_CALL].sessionUidMap[6001], 200);
+
+    EXPECT_EQ(sleAudioDeviceManager_->StartPlaying(deviceAddr, SLE_AUDIO_STREAM_VOICE_CALL), SUCCESS);
+    sleAudioDeviceManager_->AddStreamTypeSessionLocked(deviceAddr, SLE_AUDIO_STREAM_VOICE_CALL, 6002, 100);
+
+    // The stale type still owns another session, so it keeps running after the session moves to a new type.
+    sleAudioDeviceManager_->AddStreamTypeSessionLocked(deviceAddr, SLE_AUDIO_STREAM_MUSIC, 6001, 200);
+    EXPECT_TRUE(callback->stoppedStreamTypes.empty());
+    EXPECT_TRUE(sleAudioDeviceManager_->startedSleStreamType_[deviceAddr]
+        [SLE_AUDIO_STREAM_VOICE_CALL].isStarted);
+    EXPECT_EQ(sleAudioDeviceManager_->startedSleStreamType_[deviceAddr]
+        [SLE_AUDIO_STREAM_VOICE_CALL].sessionUidMap.count(6001), 0u);
+    EXPECT_EQ(sleAudioDeviceManager_->startedSleStreamType_[deviceAddr]
+        [SLE_AUDIO_STREAM_MUSIC].sessionUidMap[6001], 200);
+
+    // The last session of a started type moves to a new type, the old stream is stopped once.
+    sleAudioDeviceManager_->AddStreamTypeSessionLocked(deviceAddr, SLE_AUDIO_STREAM_VOIP, 6002, 100);
+    ASSERT_EQ(callback->stoppedStreamTypes.size(), 1u);
+    EXPECT_EQ(callback->stoppedStreamTypes[0].first, deviceAddr);
+    EXPECT_EQ(callback->stoppedStreamTypes[0].second, SLE_AUDIO_STREAM_VOICE_CALL);
+    EXPECT_FALSE(sleAudioDeviceManager_->startedSleStreamType_[deviceAddr]
+        [SLE_AUDIO_STREAM_VOICE_CALL].isStarted);
+
+    // The last session of a type that was never started moves to a new type, no stop request is sent.
+    sleAudioDeviceManager_->AddStreamTypeSessionLocked(deviceAddr, SLE_AUDIO_STREAM_VOICE_CALL, 6001, 200);
+    EXPECT_EQ(callback->stoppedStreamTypes.size(), 1u);
+    EXPECT_FALSE(sleAudioDeviceManager_->startedSleStreamType_[deviceAddr]
+        [SLE_AUDIO_STREAM_MUSIC].isStarted);
+    EXPECT_TRUE(sleAudioDeviceManager_->startedSleStreamType_[deviceAddr]
+        [SLE_AUDIO_STREAM_MUSIC].sessionUidMap.empty());
+
+    // A session that was never recorded is added without touching the other records.
+    sleAudioDeviceManager_->AddStreamTypeSessionLocked(deviceAddr, SLE_AUDIO_STREAM_MUSIC, 6003, 300);
+    EXPECT_EQ(callback->stoppedStreamTypes.size(), 1u);
+    EXPECT_EQ(sleAudioDeviceManager_->startedSleStreamType_[deviceAddr]
+        [SLE_AUDIO_STREAM_MUSIC].sessionUidMap[6003], 300);
+}
+
+/**
+ * @tc.name  : Test RemoveStreamTypeSessionLocked when the session is recorded under another stream type.
+ * @tc.number: RemoveStreamTypeSessionLocked_001
+ * @tc.desc  : Test the recorded session is dropped from the type that owns it, the stream is stopped once when no
+ *             other session shares it, and a device or session without record is ignored.
+ */
+HWTEST(SleAudioDeviceManagerUnitTest, RemoveStreamTypeSessionLocked_001, TestSize.Level1)
+{
+    std::shared_ptr<SleAudioDeviceManager> sleAudioDeviceManager_ =
+        std::make_shared<SleAudioDeviceManager>();
+    sptr<IStandardSleAudioOperationCallbackTest> callback =
+        new(std::nothrow) IStandardSleAudioOperationCallbackTest();
+    sleAudioDeviceManager_->SetSleAudioOperationCallback(callback);
+
+    constexpr uint32_t removedSessionId = 5001;
+    constexpr uint32_t keptSessionId = 5002;
+    const std::string deviceAddr = "RemoveSessionLockedDevice";
+
+    // The device was never recorded, the removal is ignored.
+    sleAudioDeviceManager_->RemoveStreamTypeSessionLocked("UnknownRemoveDevice", removedSessionId);
+    EXPECT_TRUE(sleAudioDeviceManager_->GetNearlinkStreamTypeMapByDevice("UnknownRemoveDevice").empty());
+    EXPECT_TRUE(callback->stoppedStreamTypes.empty());
+
+    sleAudioDeviceManager_->UpdateStreamTypeMap(deviceAddr, SLE_AUDIO_STREAM_VOICE_CALL, removedSessionId, true);
+    sleAudioDeviceManager_->UpdateStreamTypeMap(deviceAddr, SLE_AUDIO_STREAM_VOICE_CALL, keptSessionId, true);
+    sleAudioDeviceManager_->UpdateStreamTypeMap(deviceAddr, SLE_AUDIO_STREAM_MUSIC, 5003, true);
+    EXPECT_EQ(sleAudioDeviceManager_->StartPlaying(deviceAddr, SLE_AUDIO_STREAM_VOICE_CALL), SUCCESS);
+
+    // The recorded type differs from the other types of the device, only the entry owning the session is touched.
+    sleAudioDeviceManager_->RemoveStreamTypeSessionLocked(deviceAddr, removedSessionId);
+    auto streamTypeMap = sleAudioDeviceManager_->GetNearlinkStreamTypeMapByDevice(deviceAddr);
+    EXPECT_EQ(streamTypeMap[SLE_AUDIO_STREAM_VOICE_CALL].count(removedSessionId), 0u);
+    EXPECT_EQ(streamTypeMap[SLE_AUDIO_STREAM_VOICE_CALL].count(keptSessionId), 1u);
+    EXPECT_EQ(streamTypeMap[SLE_AUDIO_STREAM_MUSIC].count(5003), 1u);
+    // Another session still shares the stream, so it keeps running.
+    EXPECT_TRUE(callback->stoppedStreamTypes.empty());
+    EXPECT_TRUE(sleAudioDeviceManager_->startedSleStreamType_[deviceAddr]
+        [SLE_AUDIO_STREAM_VOICE_CALL].isStarted);
+
+    // The last session of the stream is removed, the stream is stopped once.
+    sleAudioDeviceManager_->RemoveStreamTypeSessionLocked(deviceAddr, keptSessionId);
+    ASSERT_EQ(callback->stoppedStreamTypes.size(), 1u);
+    EXPECT_EQ(callback->stoppedStreamTypes[0].first, deviceAddr);
+    EXPECT_EQ(callback->stoppedStreamTypes[0].second, SLE_AUDIO_STREAM_VOICE_CALL);
+    EXPECT_FALSE(sleAudioDeviceManager_->startedSleStreamType_[deviceAddr]
+        [SLE_AUDIO_STREAM_VOICE_CALL].isStarted);
+
+    // A session that was never recorded is ignored and the remaining records are kept.
+    sleAudioDeviceManager_->RemoveStreamTypeSessionLocked(deviceAddr, 5004);
+    EXPECT_EQ(callback->stoppedStreamTypes.size(), 1u);
+    streamTypeMap = sleAudioDeviceManager_->GetNearlinkStreamTypeMapByDevice(deviceAddr);
+    EXPECT_EQ(streamTypeMap[SLE_AUDIO_STREAM_MUSIC].count(5003), 1u);
+}
+
+/**
  * @tc.name  : Test UpdateSleStreamTypeCount
  * @tc.number: UpdateSleStreamTypeCount_001
  * @tc.desc  : Test SleAudioDeviceManager::UpdateSleStreamTypeCount
@@ -1232,6 +1343,85 @@ HWTEST(SleAudioDeviceManagerUnitTest, UpdateSleStreamTypeCount_003, TestSize.Lev
     ASSERT_EQ(callback->stoppedStreamTypes.size(), 1u);
     EXPECT_EQ(callback->stoppedStreamTypes[0].first, oldDeviceAddr);
     EXPECT_EQ(callback->stoppedStreamTypes[0].second, SLE_AUDIO_STREAM_MUSIC);
+}
+
+/**
+ * @tc.name  : Test UpdateSleStreamTypeCount when the moved stream is not running or removed.
+ * @tc.number: UpdateSleStreamTypeCount_004
+ * @tc.desc  : Test the old record is removed when the stream moves out of nearlink, the new record is removed
+ *             when the stream is not running, and the isRemoved path does not stop the old stream twice.
+ */
+HWTEST(SleAudioDeviceManagerUnitTest, UpdateSleStreamTypeCount_004, TestSize.Level1)
+{
+    std::shared_ptr<SleAudioDeviceManager> sleAudioDeviceManager_ =
+        std::make_shared<SleAudioDeviceManager>();
+    sptr<IStandardSleAudioOperationCallbackTest> callback =
+        new(std::nothrow) IStandardSleAudioOperationCallbackTest();
+    sleAudioDeviceManager_->SetSleAudioOperationCallback(callback);
+
+    constexpr uint32_t stoppedSessionId = 1050;
+    constexpr uint32_t standbySessionId = 1051;
+    const std::string stoppedFromAddr = "MoveStoppedFromDevice";
+    const std::string stoppedToAddr = "MoveStoppedToDevice";
+    const std::string standbyFromAddr = "MoveStandbyFromDevice";
+    const std::string standbyToAddr = "MoveStandbyToDevice";
+
+    // The stopped stream was recorded on both devices before it is reported as stopped on the new device.
+    sleAudioDeviceManager_->UpdateStreamTypeMap(stoppedFromAddr, SLE_AUDIO_STREAM_MUSIC, stoppedSessionId, true);
+    EXPECT_EQ(sleAudioDeviceManager_->StartPlaying(stoppedFromAddr, SLE_AUDIO_STREAM_MUSIC), SUCCESS);
+    sleAudioDeviceManager_->UpdateStreamTypeMap(stoppedToAddr, SLE_AUDIO_STREAM_MUSIC, stoppedSessionId, true);
+    EXPECT_EQ(sleAudioDeviceManager_->StartPlaying(stoppedToAddr, SLE_AUDIO_STREAM_MUSIC), SUCCESS);
+
+    std::shared_ptr<AudioDeviceDescriptor> stoppedFromDesc =
+        std::make_shared<AudioDeviceDescriptor>(DEVICE_TYPE_NEARLINK, OUTPUT_DEVICE);
+    stoppedFromDesc->macAddress_ = stoppedFromAddr;
+    std::shared_ptr<AudioDeviceDescriptor> stoppedToDesc =
+        std::make_shared<AudioDeviceDescriptor>(DEVICE_TYPE_NEARLINK, OUTPUT_DEVICE);
+    stoppedToDesc->macAddress_ = stoppedToAddr;
+    std::shared_ptr<AudioStreamDescriptor> stoppedDesc = std::make_shared<AudioStreamDescriptor>();
+    stoppedDesc->sessionId_ = stoppedSessionId;
+    stoppedDesc->audioMode_ = AUDIO_MODE_PLAYBACK;
+    stoppedDesc->rendererInfo_.streamUsage = STREAM_USAGE_MEDIA;
+    stoppedDesc->streamStatus_ = STREAM_STATUS_STOPPED;
+    stoppedDesc->oldDeviceDescs_.push_back(stoppedFromDesc);
+    stoppedDesc->newDeviceDescs_.push_back(stoppedToDesc);
+
+    // The stopped stream moves to another nearlink device: the old record is removed and the new one is not added.
+    sleAudioDeviceManager_->UpdateSleStreamTypeCount(stoppedDesc, false);
+    ASSERT_EQ(callback->stoppedStreamTypes.size(), 2u);
+    EXPECT_EQ(callback->stoppedStreamTypes[0].first, stoppedFromAddr);
+    EXPECT_EQ(callback->stoppedStreamTypes[1].first, stoppedToAddr);
+    EXPECT_TRUE(sleAudioDeviceManager_->GetNearlinkStreamTypeMapByDevice(stoppedFromAddr).empty());
+    EXPECT_TRUE(sleAudioDeviceManager_->GetNearlinkStreamTypeMapByDevice(stoppedToAddr).empty());
+
+    // The standby stream was recorded on both devices before the move is reported.
+    sleAudioDeviceManager_->UpdateStreamTypeMap(standbyFromAddr, SLE_AUDIO_STREAM_MUSIC, standbySessionId, true);
+    EXPECT_EQ(sleAudioDeviceManager_->StartPlaying(standbyFromAddr, SLE_AUDIO_STREAM_MUSIC), SUCCESS);
+    sleAudioDeviceManager_->UpdateStreamTypeMap(standbyToAddr, SLE_AUDIO_STREAM_MUSIC, standbySessionId, true);
+    EXPECT_EQ(sleAudioDeviceManager_->StartPlaying(standbyToAddr, SLE_AUDIO_STREAM_MUSIC), SUCCESS);
+
+    std::shared_ptr<AudioDeviceDescriptor> standbyFromDesc =
+        std::make_shared<AudioDeviceDescriptor>(DEVICE_TYPE_NEARLINK, OUTPUT_DEVICE);
+    standbyFromDesc->macAddress_ = standbyFromAddr;
+    std::shared_ptr<AudioDeviceDescriptor> standbyToDesc =
+        std::make_shared<AudioDeviceDescriptor>(DEVICE_TYPE_NEARLINK, OUTPUT_DEVICE);
+    standbyToDesc->macAddress_ = standbyToAddr;
+    std::shared_ptr<AudioStreamDescriptor> standbyDesc = std::make_shared<AudioStreamDescriptor>();
+    standbyDesc->sessionId_ = standbySessionId;
+    standbyDesc->audioMode_ = AUDIO_MODE_PLAYBACK;
+    standbyDesc->rendererInfo_.streamUsage = STREAM_USAGE_MEDIA;
+    standbyDesc->streamStatus_ = STREAM_STATUS_STARTED;
+    standbyDesc->isStandby_.store(true);
+    standbyDesc->oldDeviceDescs_.push_back(standbyFromDesc);
+    standbyDesc->newDeviceDescs_.push_back(standbyToDesc);
+
+    // The standby stream moves with isRemoved: both records are removed and the old stream is stopped only once.
+    sleAudioDeviceManager_->UpdateSleStreamTypeCount(standbyDesc, true);
+    ASSERT_EQ(callback->stoppedStreamTypes.size(), 4u);
+    EXPECT_EQ(callback->stoppedStreamTypes[2].first, standbyFromAddr);
+    EXPECT_EQ(callback->stoppedStreamTypes[3].first, standbyToAddr);
+    EXPECT_TRUE(sleAudioDeviceManager_->GetNearlinkStreamTypeMapByDevice(standbyFromAddr).empty());
+    EXPECT_TRUE(sleAudioDeviceManager_->GetNearlinkStreamTypeMapByDevice(standbyToAddr).empty());
 }
 
 /**
