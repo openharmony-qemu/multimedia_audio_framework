@@ -3817,6 +3817,13 @@ int32_t AudioCoreService::ForceRemoveSleStreamType(std::shared_ptr<AudioStreamDe
     return SUCCESS;
 }
 
+void AudioCoreService::NotifyVirtualCallChanged()
+{
+    // The started nearlink stream types are the single source of truth, so the voip streams are migrated directly
+    // from the recorded sessions instead of walking the pipes of the stream manager.
+    sleAudioDeviceManager_.MigrateVirtualCallStreams();
+}
+
 void AudioCoreService::DeactivateBluetoothDevice(bool isRunning)
 {
     CHECK_AND_RETURN(isRunning);

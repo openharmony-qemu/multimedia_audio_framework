@@ -267,6 +267,13 @@ int32_t AudioCoreService::EventEntry::LoadSplitModule(const std::string &splitAr
     return coreService_->LoadSplitModule(splitArgs, networkId);
 }
 
+void AudioCoreService::EventEntry::NotifyVirtualCallChanged()
+{
+    std::lock_guard<std::shared_mutex> lock(eventMutex_);
+    AUDIO_INFO_LOG("withlock virtual call changed");
+    coreService_->NotifyVirtualCallChanged();
+}
+
 int32_t AudioCoreService::EventEntry::SetAudioRouteSelectorCallback(
     const AudioPipeSelector::AudioRouteSelectorCallback &callback)
 {
