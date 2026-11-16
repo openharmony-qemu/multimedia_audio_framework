@@ -494,17 +494,17 @@ static void DownmixStereoFloat(const float *stereo, int32_t frames, std::vector<
     }
 }
 
-// Runs the streaming polyphase stage into finalBuf; returns the frames produced
+// Runs the streaming polyphase stage into ctx->finalBuf; returns the frames produced
 // this call (the engine carries the fractional remainder forward), or a
 // negative AUDIO_PCM_ALGO error code.
-static int32_t RunStreamingResample(SingleStagePolyphaseResamplerState *state, const float *in,
-    int32_t inFrameLen, int32_t outFrameCapacity, int32_t channels, std::vector<float> &finalBuf)
+static int32_t RunStreamingResample(PcmResamplerContext *ctx, const float *in,
+    int32_t inFrameLen, int32_t outFrameCapacity, int32_t channels)
 {
-    finalBuf.resize(static_cast<size_t>(outFrameCapacity) * channels);
+    ctx->finalBuf.resize(static_cast<size_t>(outFrameCapacity) * channels);
     uint32_t inLen = static_cast<uint32_t>(inFrameLen);
     uint32_t outLen = static_cast<uint32_t>(outFrameCapacity);
-    int32_t resRet = SingleStagePolyphaseResamplerProcess(state, in, &inLen, finalBuf.data(),
-        &outLen);
+    int32_t resRet = SingleStagePolyphaseResamplerProcess(ctx->state, in, &inLen,
+        ctx->finalBuf.data(), &outLen);
     if (resRet != RESAMPLER_ERR_SUCCESS) {
         AUDIO_ERR_LOG("AudioPcmResamplerProcess resample failed, ret: %{public}d", resRet);
         return AUDIO_PCM_ALGO_ERR_OPERATION_FAILED;
@@ -636,8 +636,8 @@ extern "C" int32_t AudioPcmResamplerProcess(AudioPcmResamplerHandle handle, cons
     const float *src = cur;
     int32_t srcFrames = inFrameLen;
     if (ctx->needResample) {
-        int32_t produced = RunStreamingResample(ctx->state, cur, inFrameLen, outFrameCapacity,
-            curChannels, ctx->finalBuf);
+        int32_t produced = RunStreamingResample(ctx, cur, inFrameLen, outFrameCapacity,
+            curChannels);
         if (produced < 0) {
             return produced;
         }
