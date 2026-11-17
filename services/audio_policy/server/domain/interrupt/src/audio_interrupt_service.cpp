@@ -2218,10 +2218,9 @@ void AudioInterruptService::ProcessExistInterrupt(std::list<std::pair<AudioInter
     if (IsCanMixInterrupt(incomingInterrupt, iterActive->first)) {
         UpdateHintTypeForExistingSession(incomingInterrupt, focusEntry);
     }
-    if (focusEntry.hintType == INTERRUPT_HINT_STOP || focusEntry.hintType == INTERRUPT_HINT_PAUSE) {
-        if (CheckAudioConcurrencyForInterrupt(iterActive->first, incomingInterrupt)) {
-            return;
-        }
+    if (focusEntry.hintType == INTERRUPT_HINT_STOP || focusEntry.hintType == INTERRUPT_HINT_PAUSE ||
+        focusEntry.hintType == INTERRUPT_HINT_MUTE) {
+        CHECK_AND_RETURN(!CheckAudioConcurrencyForInterrupt(iterActive->first, incomingInterrupt));
     }
     MuteCheckFocusStrategy(focusEntry, *iterActive, incomingInterrupt);
     switch (focusEntry.hintType) {
@@ -2697,7 +2696,8 @@ bool AudioInterruptService::FocusEntryContinue(std::list<std::pair<AudioInterrup
             CanMixForSession(incomingInterrupt, iterActive->first, focusEntry)) {
         return true;
     }
-    if (((focusEntry.actionOn == INCOMING && focusEntry.hintType == INTERRUPT_HINT_PAUSE) || focusEntry.isReject) &&
+    if (((focusEntry.actionOn == INCOMING && (focusEntry.hintType == INTERRUPT_HINT_PAUSE ||
+        focusEntry.hintType == INTERRUPT_HINT_MUTE)) || focusEntry.isReject) &&
         (IsAudioSourceConcurrency((iterActive->first).audioFocusType.sourceType, incomingSourceType,
         (iterActive->first).currencySources.sourcesTypes, incomingConcurrentSources) ||
         // if the rejection is caused by the existing peeling recording, just ignore it
@@ -3297,6 +3297,7 @@ bool AudioInterruptService::EvaluateWhetherContinue(const AudioInterrupt &incomi
     &inprocessing, AudioFocusEntry &focusEntry, bool bConcurrency)
 {
     if (focusEntry.hintType == INTERRUPT_HINT_MUTE) {
+        CHECK_AND_RETURN_RET(!bConcurrency, true);
         AUDIO_INFO_LOG("sessionId: %{public}u can not skip", inprocessing.streamId);
         return false;
     }
