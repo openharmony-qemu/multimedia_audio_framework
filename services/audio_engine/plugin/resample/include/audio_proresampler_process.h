@@ -200,6 +200,58 @@ extern "C" {
      */
     int32_t AudioFormatCalcMemLength(AudioPcmFormat format, int32_t channels, int32_t sampleCount);
 
+    /* ---- unified PCM resampler (joint conversion) ----
+       Converts between full PCM geometries -- sample rate + channel count +
+       sample format -- in one call, PCM in / PCM out. This is the joint-
+       conversion shape direct callers had with PulseAudio's pa_resampler.
+       The resampling stage is streaming: each call consumes the given input
+       block and produces the frames the ratio actually yields (220/221
+       alternating for 48k -> 44.1k at 5 ms ticks), with the fractional
+       remainder carried inside the handle -- no zero padding, no dropped
+       samples, total duration conserved. The engine runs on
+       min(inChannel, outChannel) channels (per-channel linear filtering makes
+       downmix/resample order equivalent), so mono<->stereo geometries
+       resample at half the wider-geometry cost. */
+    typedef void* AudioPcmResamplerHandle;
+
+    /* Full PCM geometry: sample rate + channel count + sample format, the
+       direct-call counterpart of PulseAudio's pa_sample_spec. */
+    typedef struct AudioPcmGeometry {
+        int32_t sampleRate; /* [8000, 384000] */
+        int32_t channel;    /* 1 (mono) or 2 (stereo) */
+        AudioPcmFormat format;
+    } AudioPcmGeometry;
+
+    /**
+     * @brief Create a unified PCM resampler.
+     * @param in Input geometry. Its sample rate may equal the output's
+     *           (resampling is bypassed, only channel/format convert).
+     * @param out Output geometry.
+     * @param quality 0~10; 1 = engine realtime-chain level (recommended),
+     *                10 = highest. Steady-state added latency is 0 at any level.
+     * @return Handle, or nullptr on invalid parameters.
+     */
+    AudioPcmResamplerHandle AudioPcmResamplerCreate(const AudioPcmGeometry* in,
+        const AudioPcmGeometry* out, int32_t quality);
+
+    /**
+     * @brief Convert one block, streaming semantics. inFrameLen is frames
+     *        (per channel); *outFrameCount receives the frames actually
+     *        produced this call (the ratio's true yield, e.g. 220 or 221 for
+     *        240 frames at 48k -> 44.1k; inFrameLen when rates are equal).
+     *        outData capacity should be at least
+     *        ceil(inFrameLen * outRate / inRate) + a few frames of margin.
+     *        Handles are not locked: use one handle per thread.
+     * @return int32_t AUDIO_PCM_ALGO_SUCCESS on success, negative error code otherwise.
+     */
+    int32_t AudioPcmResamplerProcess(AudioPcmResamplerHandle handle, const void* inData,
+        int32_t inFrameLen, void* outData, int32_t outFrameCapacity, int32_t* outFrameCount);
+
+    /**
+     * @brief Release the resampler handle. Passing nullptr is a safe no-op.
+     */
+    void AudioPcmResamplerDestroy(AudioPcmResamplerHandle handle);
+
 #ifdef __cplusplus
 }
 #endif

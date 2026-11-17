@@ -1301,3 +1301,316 @@ HWTEST_F(AudioProResamplerProcessTest, SingleStagePolyphaseResamplerSetRate_07, 
 
     SingleStagePolyphaseResamplerFree(state);
 }
+
+// ---------------------------------------------------------------------------
+// Unified PCM resampler facade (AudioPcmResampler*): joint rate+channel+format
+// conversion, PCM in / PCM out, streaming semantics.
+class AudioPcmResamplerFacadeTest : public testing::Test {
+public:
+    void SetUp() {}
+    void TearDown() {}
+};
+
+namespace {
+constexpr int32_t FACADE_QUALITY_FAST = 1;
+constexpr int32_t FACADE_RATE_44100 = 44100;
+constexpr int32_t FACADE_RATE_48000 = 48000;
+constexpr int32_t FACADE_MONO = 1;
+constexpr int32_t FACADE_STEREO = 2;
+constexpr int32_t FACADE_FRAMES_20MS_44100 = 882; // 44100 / 50
+constexpr int32_t FACADE_FRAMES_20MS_48000 = 960; // 48000 / 50
+constexpr int32_t FACADE_FRAMES_5MS_48000 = 240;  // FAST tick: 5 ms at 48 kHz
+constexpr int32_t FACADE_FAST_TICKS = 50;
+constexpr int32_t FACADE_FAST_EXPECTED_TOTAL = 11025; // 50 * 240 * 44100 / 48000
+constexpr int32_t FACADE_FAST_TOTAL_TOLERANCE = 25;   // filter warm-up group delay
+constexpr int32_t FACADE_CAPACITY_MARGIN = 8;
+constexpr int32_t FACADE_STEADY_TICK = 2; // ticks >= this are past warm-up
+constexpr int32_t FACADE_FAST_TICK_MIN_OUT = 220;
+constexpr int32_t FACADE_FAST_TICK_MAX_OUT = 221;
+constexpr float FACADE_SINE_AMPLITUDE = 0.3f;
+constexpr float FACADE_SINE_FREQ_HZ = 440.0f;
+constexpr float FACADE_PI = 3.14159265f;
+constexpr int32_t FACADE_S16_TOLERANCE_LSB = 2; // float-order swap + quantization
+
+// Manual order-swapped reference for StereoToMono_001: downmix stereo to mono in
+// the float domain, then resample mono with the C engine. Writes the produced
+// frame count to engineOut and the converted S16 samples to manualOut.
+static void RunManualDownmixThenResample(const std::vector<int16_t> &stereoIn,
+    std::vector<int16_t> &manualOut, uint32_t &engineOut)
+{
+    engineOut = 0;
+    std::vector<float> inFloat(stereoIn.size());
+    ASSERT_EQ(ConvertPcmToFloat(AUDIO_PCM_S16_LE, stereoIn.data(),
+        FACADE_FRAMES_20MS_48000 * FACADE_STEREO, inFloat.data()), AUDIO_PCM_ALGO_SUCCESS);
+    std::vector<float> mixedFloat(FACADE_FRAMES_20MS_48000);
+    for (int32_t i = 0; i < FACADE_FRAMES_20MS_48000; i++) {
+        mixedFloat[static_cast<size_t>(i)] = (inFloat[static_cast<size_t>(i) * FACADE_STEREO] +
+            inFloat[static_cast<size_t>(i) * FACADE_STEREO + 1]) * 0.5f;
+    }
+    int32_t err = RESAMPLER_ERR_SUCCESS;
+    SingleStagePolyphaseResamplerState* state = SingleStagePolyphaseResamplerInit(FACADE_MONO,
+        FACADE_RATE_48000, FACADE_RATE_44100, FACADE_QUALITY_FAST, &err);
+    ASSERT_NE(state, nullptr);
+    ASSERT_EQ(SingleStagePolyphaseResamplerSkipHalfTaps(state), RESAMPLER_ERR_SUCCESS);
+    std::vector<float> engineFloat(FACADE_FRAMES_20MS_44100 + FACADE_CAPACITY_MARGIN);
+    uint32_t engineIn = FACADE_FRAMES_20MS_48000;
+    engineOut = FACADE_FRAMES_20MS_44100 + FACADE_CAPACITY_MARGIN;
+    ASSERT_EQ(SingleStagePolyphaseResamplerProcess(state, mixedFloat.data(), &engineIn,
+        engineFloat.data(), &engineOut), RESAMPLER_ERR_SUCCESS);
+    SingleStagePolyphaseResamplerFree(state);
+    manualOut.resize(engineOut);
+    ASSERT_EQ(ConvertFloatToPcm(AUDIO_PCM_S16_LE, engineFloat.data(),
+        static_cast<int32_t>(engineOut), manualOut.data()), AUDIO_PCM_ALGO_SUCCESS);
+}
+} // namespace
+
+/*
+ * @tc.name  : AudioPcmResamplerFacade_EqualManualChain_001
+ * @tc.type  : FUNC
+ * @tc.number: AudioPcmResamplerFacade_EqualManualChain_001
+ * @tc.desc  : mono S16 44.1k -> stereo S16 48k equals the manual atom chain
+ *             (toFloat -> mono C engine -> duplicate -> toPcm): the facade is
+ *             the same composition, so the outputs match sample-exact.
+ */
+HWTEST_F(AudioPcmResamplerFacadeTest, AudioPcmResamplerFacade_EqualManualChain_001, TestSize.Level0)
+{
+    // input: mono S16 sine, 20 ms at 44.1 kHz
+    std::vector<int16_t> monoIn(FACADE_FRAMES_20MS_44100);
+    for (int32_t i = 0; i < FACADE_FRAMES_20MS_44100; i++) {
+        float sample = FACADE_SINE_AMPLITUDE *
+            sinf(2.0f * FACADE_PI * FACADE_SINE_FREQ_HZ * static_cast<float>(i) / FACADE_RATE_44100);
+        monoIn[static_cast<size_t>(i)] = static_cast<int16_t>(sample * 32767.0f);
+    }
+
+    // manual chain: float -> mono engine (streaming) -> duplicate -> PCM
+    std::vector<float> monoFloat(FACADE_FRAMES_20MS_44100);
+    ASSERT_EQ(ConvertPcmToFloat(AUDIO_PCM_S16_LE, monoIn.data(), FACADE_FRAMES_20MS_44100,
+        monoFloat.data()), AUDIO_PCM_ALGO_SUCCESS);
+    int32_t err = RESAMPLER_ERR_SUCCESS;
+    SingleStagePolyphaseResamplerState* state = SingleStagePolyphaseResamplerInit(FACADE_MONO,
+        FACADE_RATE_44100, FACADE_RATE_48000, FACADE_QUALITY_FAST, &err);
+    ASSERT_NE(state, nullptr);
+    ASSERT_EQ(SingleStagePolyphaseResamplerSkipHalfTaps(state), RESAMPLER_ERR_SUCCESS);
+    std::vector<float> engineFloat(FACADE_FRAMES_20MS_48000);
+    uint32_t engineIn = FACADE_FRAMES_20MS_44100;
+    uint32_t engineOut = FACADE_FRAMES_20MS_48000;
+    ASSERT_EQ(SingleStagePolyphaseResamplerProcess(state, monoFloat.data(), &engineIn,
+        engineFloat.data(), &engineOut), RESAMPLER_ERR_SUCCESS);
+    SingleStagePolyphaseResamplerFree(state);
+    std::vector<float> manualStereo(static_cast<size_t>(engineOut) * FACADE_STEREO);
+    for (uint32_t i = 0; i < engineOut; i++) {
+        manualStereo[static_cast<size_t>(i) * FACADE_STEREO] = engineFloat[i];
+        manualStereo[static_cast<size_t>(i) * FACADE_STEREO + 1] = engineFloat[i];
+    }
+    std::vector<int16_t> manualOut(manualStereo.size());
+    ASSERT_EQ(ConvertFloatToPcm(AUDIO_PCM_S16_LE, manualStereo.data(),
+        static_cast<int32_t>(manualStereo.size()), manualOut.data()), AUDIO_PCM_ALGO_SUCCESS);
+
+    // facade, one call
+    const AudioPcmGeometry inGeo = {FACADE_RATE_44100, FACADE_MONO, AUDIO_PCM_S16_LE};
+    const AudioPcmGeometry outGeo = {FACADE_RATE_48000, FACADE_STEREO, AUDIO_PCM_S16_LE};
+    AudioPcmResamplerHandle handle = AudioPcmResamplerCreate(&inGeo, &outGeo, FACADE_QUALITY_FAST);
+    ASSERT_NE(handle, nullptr);
+    std::vector<int16_t> facadeOut(static_cast<size_t>(FACADE_FRAMES_20MS_48000 +
+        FACADE_CAPACITY_MARGIN) * FACADE_STEREO);
+    int32_t facadeFrames = 0;
+    EXPECT_EQ(AudioPcmResamplerProcess(handle, monoIn.data(), FACADE_FRAMES_20MS_44100,
+        facadeOut.data(), FACADE_FRAMES_20MS_48000 + FACADE_CAPACITY_MARGIN, &facadeFrames),
+        AUDIO_PCM_ALGO_SUCCESS);
+    EXPECT_EQ(facadeFrames, static_cast<int32_t>(engineOut));
+    for (int32_t i = 0; i < facadeFrames * FACADE_STEREO; i++) {
+        EXPECT_EQ(facadeOut[static_cast<size_t>(i)], manualOut[static_cast<size_t>(i)]) << "i: " << i;
+    }
+    AudioPcmResamplerDestroy(handle);
+}
+
+/*
+ * @tc.name  : AudioPcmResamplerFacade_StereoToMono_001
+ * @tc.type  : FUNC
+ * @tc.number: AudioPcmResamplerFacade_StereoToMono_001
+ * @tc.desc  : stereo 48k -> mono 44.1k (downmix-then-resample): matches the
+ *             manual order-swapped chain within quantization tolerance.
+ */
+HWTEST_F(AudioPcmResamplerFacadeTest, AudioPcmResamplerFacade_StereoToMono_001, TestSize.Level0)
+{
+    // input: stereo S16, decorrelated sines per channel, 20 ms at 48 kHz
+    std::vector<int16_t> stereoIn(FACADE_FRAMES_20MS_48000 * FACADE_STEREO);
+    for (int32_t i = 0; i < FACADE_FRAMES_20MS_48000; i++) {
+        float left = FACADE_SINE_AMPLITUDE *
+            sinf(2.0f * FACADE_PI * FACADE_SINE_FREQ_HZ * static_cast<float>(i) / FACADE_RATE_48000);
+        float right = FACADE_SINE_AMPLITUDE *
+            sinf(2.0f * FACADE_PI * (FACADE_SINE_FREQ_HZ * 2.0f) * static_cast<float>(i) /
+            FACADE_RATE_48000);
+        stereoIn[static_cast<size_t>(i) * FACADE_STEREO] = static_cast<int16_t>(left * 32767.0f);
+        stereoIn[static_cast<size_t>(i) * FACADE_STEREO + 1] = static_cast<int16_t>(right * 32767.0f);
+    }
+
+    const AudioPcmGeometry inGeo = {FACADE_RATE_48000, FACADE_STEREO, AUDIO_PCM_S16_LE};
+    const AudioPcmGeometry outGeo = {FACADE_RATE_44100, FACADE_MONO, AUDIO_PCM_S16_LE};
+    AudioPcmResamplerHandle handle = AudioPcmResamplerCreate(&inGeo, &outGeo, FACADE_QUALITY_FAST);
+    ASSERT_NE(handle, nullptr);
+    std::vector<int16_t> facadeOut(FACADE_FRAMES_20MS_44100 + FACADE_CAPACITY_MARGIN);
+    int32_t facadeFrames = 0;
+    EXPECT_EQ(AudioPcmResamplerProcess(handle, stereoIn.data(), FACADE_FRAMES_20MS_48000,
+        facadeOut.data(), FACADE_FRAMES_20MS_44100 + FACADE_CAPACITY_MARGIN, &facadeFrames),
+        AUDIO_PCM_ALGO_SUCCESS);
+    EXPECT_GT(facadeFrames, 0);
+
+    // manual swapped order: downmix in the float domain first, then resample mono
+    std::vector<int16_t> manualOut;
+    uint32_t engineOut = 0;
+    RunManualDownmixThenResample(stereoIn, manualOut, engineOut);
+
+    ASSERT_EQ(facadeFrames, static_cast<int32_t>(engineOut));
+    for (int32_t i = 0; i < facadeFrames; i++) {
+        EXPECT_LE(std::abs(static_cast<int32_t>(facadeOut[static_cast<size_t>(i)]) -
+            static_cast<int32_t>(manualOut[static_cast<size_t>(i)])), FACADE_S16_TOLERANCE_LSB)
+            << "i: " << i;
+    }
+    AudioPcmResamplerDestroy(handle);
+}
+
+/*
+ * @tc.name  : AudioPcmResamplerFacade_Bypass_001
+ * @tc.type  : FUNC
+ * @tc.number: AudioPcmResamplerFacade_Bypass_001
+ * @tc.desc  : identical geometries pass frames through bit-exact with the
+ *             frame count reported back; a buffer shorter than the input is
+ *             rejected on equal rates.
+ */
+HWTEST_F(AudioPcmResamplerFacadeTest, AudioPcmResamplerFacade_Bypass_001, TestSize.Level0)
+{
+    const AudioPcmGeometry geo = {FACADE_RATE_48000, FACADE_STEREO, AUDIO_PCM_S16_LE};
+    AudioPcmResamplerHandle handle = AudioPcmResamplerCreate(&geo, &geo, FACADE_QUALITY_FAST);
+    ASSERT_NE(handle, nullptr);
+
+    std::vector<int16_t> frames(FACADE_FRAMES_20MS_48000 * FACADE_STEREO);
+    for (size_t i = 0; i < frames.size(); i++) {
+        frames[i] = static_cast<int16_t>((i * 7919) % 65536 - 32768); // deterministic nonzero
+    }
+    std::vector<int16_t> out(frames.size());
+    int32_t outFrames = 0;
+    EXPECT_EQ(AudioPcmResamplerProcess(handle, frames.data(), FACADE_FRAMES_20MS_48000, out.data(),
+        FACADE_FRAMES_20MS_48000, &outFrames), AUDIO_PCM_ALGO_SUCCESS);
+    EXPECT_EQ(outFrames, FACADE_FRAMES_20MS_48000);
+    EXPECT_EQ(out, frames);
+
+    // equal rates: bypass emits inFrameLen frames, the buffer must hold them all
+    std::vector<int16_t> shortOut(frames.size());
+    EXPECT_EQ(AudioPcmResamplerProcess(handle, frames.data(), FACADE_FRAMES_20MS_48000,
+        shortOut.data(), FACADE_FRAMES_20MS_48000 - 1, &outFrames),
+        AUDIO_PCM_ALGO_ERR_INVALID_PARAM);
+    AudioPcmResamplerDestroy(handle);
+}
+
+/*
+ * @tc.name  : AudioPcmResamplerFacade_RateEqualChannelExpand_001
+ * @tc.type  : FUNC
+ * @tc.number: AudioPcmResamplerFacade_RateEqualChannelExpand_001
+ * @tc.desc  : equal-rate mono -> stereo expansion duplicates every sample to
+ *             both channels bit-exact.
+ */
+HWTEST_F(AudioPcmResamplerFacadeTest, AudioPcmResamplerFacade_RateEqualChannelExpand_001,
+    TestSize.Level0)
+{
+    const AudioPcmGeometry inGeo = {FACADE_RATE_48000, FACADE_MONO, AUDIO_PCM_S16_LE};
+    const AudioPcmGeometry outGeo = {FACADE_RATE_48000, FACADE_STEREO, AUDIO_PCM_S16_LE};
+    AudioPcmResamplerHandle handle = AudioPcmResamplerCreate(&inGeo, &outGeo, FACADE_QUALITY_FAST);
+    ASSERT_NE(handle, nullptr);
+
+    std::vector<int16_t> monoIn(FACADE_FRAMES_20MS_48000);
+    for (int32_t i = 0; i < FACADE_FRAMES_20MS_48000; i++) {
+        monoIn[static_cast<size_t>(i)] = static_cast<int16_t>((i * 104729) % 65536 - 32768);
+    }
+    std::vector<int16_t> stereoOut(FACADE_FRAMES_20MS_48000 * FACADE_STEREO);
+    int32_t outFrames = 0;
+    EXPECT_EQ(AudioPcmResamplerProcess(handle, monoIn.data(), FACADE_FRAMES_20MS_48000,
+        stereoOut.data(), FACADE_FRAMES_20MS_48000, &outFrames), AUDIO_PCM_ALGO_SUCCESS);
+    EXPECT_EQ(outFrames, FACADE_FRAMES_20MS_48000);
+    for (int32_t i = 0; i < FACADE_FRAMES_20MS_48000; i++) {
+        EXPECT_EQ(stereoOut[static_cast<size_t>(i) * FACADE_STEREO], monoIn[static_cast<size_t>(i)]);
+        EXPECT_EQ(stereoOut[static_cast<size_t>(i) * FACADE_STEREO + 1],
+            monoIn[static_cast<size_t>(i)]);
+    }
+    AudioPcmResamplerDestroy(handle);
+}
+
+/*
+ * @tc.name  : AudioPcmResamplerFacade_FastTick5ms_001
+ * @tc.type  : FUNC
+ * @tc.number: AudioPcmResamplerFacade_FastTick5ms_001
+ * @tc.desc  : the FAST low-latency shape -- 5 ms ticks, 48k -> 44.1k stereo:
+ *             steady ticks produce the true 220/221 alternation and the
+ *             accumulated output conserves duration (no dropped samples,
+ *             no zero-padding drift).
+ */
+HWTEST_F(AudioPcmResamplerFacadeTest, AudioPcmResamplerFacade_FastTick5ms_001, TestSize.Level0)
+{
+    const AudioPcmGeometry inGeo = {FACADE_RATE_48000, FACADE_STEREO, AUDIO_PCM_S16_LE};
+    const AudioPcmGeometry outGeo = {FACADE_RATE_44100, FACADE_STEREO, AUDIO_PCM_S16_LE};
+    AudioPcmResamplerHandle handle = AudioPcmResamplerCreate(&inGeo, &outGeo, FACADE_QUALITY_FAST);
+    ASSERT_NE(handle, nullptr);
+
+    const int32_t capacity = FACADE_FAST_TICK_MAX_OUT + FACADE_CAPACITY_MARGIN;
+    std::vector<int16_t> tickIn(FACADE_FRAMES_5MS_48000 * FACADE_STEREO);
+    std::vector<int16_t> tickOut(static_cast<size_t>(capacity) * FACADE_STEREO);
+    int64_t totalFrames = 0;
+    for (int32_t tick = 0; tick < FACADE_FAST_TICKS; tick++) {
+        for (int32_t i = 0; i < FACADE_FRAMES_5MS_48000; i++) {
+            int64_t sampleIndex = static_cast<int64_t>(tick) * FACADE_FRAMES_5MS_48000 + i;
+            float sample = FACADE_SINE_AMPLITUDE * sinf(2.0f * FACADE_PI *
+                FACADE_SINE_FREQ_HZ * static_cast<float>(sampleIndex) / FACADE_RATE_48000);
+            int16_t quantized = static_cast<int16_t>(sample * 32767.0f);
+            tickIn[static_cast<size_t>(i) * FACADE_STEREO] = quantized;
+            tickIn[static_cast<size_t>(i) * FACADE_STEREO + 1] = quantized;
+        }
+        int32_t outFrames = 0;
+        ASSERT_EQ(AudioPcmResamplerProcess(handle, tickIn.data(), FACADE_FRAMES_5MS_48000,
+            tickOut.data(), capacity, &outFrames), AUDIO_PCM_ALGO_SUCCESS);
+        EXPECT_GT(outFrames, 0);
+        if (tick >= FACADE_STEADY_TICK) {
+            // 240 * 44100 / 48000 = 220.5: the engine alternates 220 / 221
+            EXPECT_GE(outFrames, FACADE_FAST_TICK_MIN_OUT);
+            EXPECT_LE(outFrames, FACADE_FAST_TICK_MAX_OUT);
+        }
+        totalFrames += outFrames;
+    }
+    // duration conservation: total output ~= 50 * 220.5 minus filter warm-up
+    EXPECT_GE(totalFrames, FACADE_FAST_EXPECTED_TOTAL - FACADE_FAST_TOTAL_TOLERANCE);
+    EXPECT_LE(totalFrames, FACADE_FAST_EXPECTED_TOTAL);
+    AudioPcmResamplerDestroy(handle);
+}
+
+/*
+ * @tc.name  : AudioPcmResamplerFacade_Invalid_001
+ * @tc.type  : FUNC
+ * @tc.number: AudioPcmResamplerFacade_Invalid_001
+ * @tc.desc  : invalid creation and process parameters are rejected.
+ */
+HWTEST_F(AudioPcmResamplerFacadeTest, AudioPcmResamplerFacade_Invalid_001, TestSize.Level0)
+{
+    constexpr int32_t outOfRangeRate = 4000;
+    constexpr int32_t unsupportedChannel = 3;
+    constexpr int32_t outOfRangeQuality = 11;
+    const AudioPcmGeometry goodIn = {FACADE_RATE_44100, FACADE_MONO, AUDIO_PCM_S16_LE};
+    const AudioPcmGeometry goodOut = {FACADE_RATE_48000, FACADE_STEREO, AUDIO_PCM_S16_LE};
+    const AudioPcmGeometry badRate = {outOfRangeRate, FACADE_MONO, AUDIO_PCM_S16_LE};
+    EXPECT_EQ(AudioPcmResamplerCreate(&badRate, &goodOut, FACADE_QUALITY_FAST), nullptr);
+    const AudioPcmGeometry badChannel = {FACADE_RATE_44100, unsupportedChannel, AUDIO_PCM_S16_LE};
+    EXPECT_EQ(AudioPcmResamplerCreate(&badChannel, &goodOut, FACADE_QUALITY_FAST), nullptr);
+    const AudioPcmGeometry badFormat = {FACADE_RATE_44100, FACADE_MONO,
+        static_cast<AudioPcmFormat>(20)};
+    EXPECT_EQ(AudioPcmResamplerCreate(&badFormat, &goodOut, FACADE_QUALITY_FAST), nullptr);
+    EXPECT_EQ(AudioPcmResamplerCreate(&goodIn, &goodOut, outOfRangeQuality), nullptr);
+    EXPECT_EQ(AudioPcmResamplerCreate(nullptr, &goodOut, FACADE_QUALITY_FAST), nullptr);
+
+    int16_t sample = 1000;
+    int16_t outSample = 0;
+    int32_t outFrames = 0;
+    EXPECT_EQ(AudioPcmResamplerProcess(nullptr, &sample, 1, &outSample, 1, &outFrames),
+        AUDIO_PCM_ALGO_ERR_INVALID_PARAM);
+    EXPECT_EQ(AudioPcmResamplerProcess(nullptr, &sample, 1, &outSample, 1, nullptr),
+        AUDIO_PCM_ALGO_ERR_INVALID_PARAM);
+    AudioPcmResamplerDestroy(nullptr); // must not crash
+    SUCCEED();
+}
