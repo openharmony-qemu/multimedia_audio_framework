@@ -1507,6 +1507,7 @@ bool RendererInClientInner::PauseAudioStream(StateChangeCmdType cmdType)
 
     FutexTool::FutexWake(clientBuffer_->GetFutex());
     statusLock.unlock();
+    ExitStandby();
 
     // in plan: call HiSysEventWrite
     int64_t param = -1;
@@ -1651,6 +1652,7 @@ bool RendererInClientInner::StopAudioStream()
     waitLock.unlock();
     FutexTool::FutexWake(clientBuffer_->GetFutex());
     statusLock.unlock();
+    ExitStandby();
     HandleStopSuccess();
     return true;
 }
@@ -1680,6 +1682,7 @@ bool RendererInClientInner::ReleaseAudioStream(bool releaseRunner, bool isSwitch
     }
     UpdateStreamState(RELEASED);
     statusLock.unlock();
+    ExitStandby();
 
     Trace trace("RendererInClientInner::ReleaseAudioStream " + std::to_string(sessionId_));
     if (ipcStream_ != nullptr) {
@@ -2052,6 +2055,7 @@ void RendererInClientInner::GetSwitchInfo(IAudioStream::SwitchInfo& info)
     info.lastFramePosAndTimePair = lastFramePosAndTimePair_;
     info.lastFramePosAndTimePairWithSpeed = lastFramePosAndTimePairWithSpeed_;
     info.target = renderTarget_;
+    info.isStandby = isStandby_.load(std::memory_order_acquire);
 
     GetStreamSwitchInfo(info);
 
@@ -2588,6 +2592,13 @@ int32_t RendererInClientInner::SetStandby(bool on)
 bool RendererInClientInner::IsStandby() const
 {
     return isStandby_.load(std::memory_order_acquire);
+}
+
+void RendererInClientInner::ExitStandby()
+{
+    CHECK_AND_RETURN_LOG(isStandby_.load(std::memory_order_acquire), "Not in standby state, skip");
+    AUDIO_INFO_LOG("Exit standby state");
+    SetStandby(false);
 }
 
 bool RendererInClientInner::GetStopFlag() const

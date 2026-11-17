@@ -241,6 +241,7 @@ public:
     int32_t SetOffloadDataCallbackState(int32_t cbState) override;
     int32_t SetStandby(bool on) override;
     bool IsStandby() const override;
+    void ExitStandby();
     void NotifyRouteUpdate(const StreamFlagInfo &flagInfo, const std::string &networkId) override;
     bool GetStopFlag() const override;
     void SetAudioHapticsSyncId(const int32_t &audioHapticsSyncId) override;
