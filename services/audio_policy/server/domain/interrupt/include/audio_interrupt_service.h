@@ -337,6 +337,8 @@ private:
     void SendInterruptEvent(AudioFocuState oldState, AudioFocuState newState,
         std::list<std::pair<AudioInterrupt, AudioFocuState>>::iterator &iterActive, bool &removeFocusInfo,
         bool isMediaPrivacyDevice = false);
+    void SendInterruptEventByState(AudioFocuState oldState, AudioFocuState newState,
+        const AudioInterrupt &audioInterrupt, bool &removeFocusInfo, bool isMediaPrivacyDevice = false);
     void SendInterruptEventCallback(const InterruptEventInternal &interruptEvent,
         const uint32_t &streamId, const AudioInterrupt &audioInterrupt);
     void CollectInterruptDfx(const InterruptEventInternal &interruptEvent, const AudioInterrupt &audioInterrupt);

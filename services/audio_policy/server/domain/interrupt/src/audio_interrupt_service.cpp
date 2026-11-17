@@ -2252,6 +2252,13 @@ void AudioInterruptService::ProcessExistInterrupt(std::list<std::pair<AudioInter
             if (iterActive->second == ACTIVE) {
                 iterActive->second = MUTED;
                 interruptEvent.hintType = focusEntry.hintType;
+            } else if (iterActive->second == DUCK) {
+                // DUCK -> MUTED, need unduck after mute
+                InterruptEventInternal forceMute {INTERRUPT_TYPE_BEGIN, INTERRUPT_FORCE, INTERRUPT_HINT_MUTE, 1.0f};
+                SendInterruptEventCallback(forceMute, iterActive->first.streamId, iterActive->first);
+                InterruptEventInternal forceUnduck {INTERRUPT_TYPE_BEGIN, INTERRUPT_FORCE, INTERRUPT_HINT_UNDUCK, 1.0f};
+                SendInterruptEventCallback(forceUnduck, iterActive->first.streamId, iterActive->first);
+                iterActive->second = MUTED;
             }
             break;
         default:
@@ -3400,20 +3407,28 @@ void AudioInterruptService::SendInterruptEvent(AudioFocuState oldState, AudioFoc
     bool isMediaPrivacyDevice)
 {
     AudioInterrupt audioInterrupt = iterActive->first;
-    uint32_t streamId = audioInterrupt.streamId;
 
     CHECK_AND_CALL_FUNC_RETURN_LOG(handler_ != nullptr,
         StreamDfxManager::GetInstance().SendAudioErrorEvent(audioInterrupt.uid,
             INTERRUPT_CALLBACK_NULL_POINTER, "handler is nullptr", false),
         "handler is nullptr");
 
-    InterruptEventInternal forceActive {INTERRUPT_TYPE_END, INTERRUPT_FORCE, INTERRUPT_HINT_RESUME, 1.0f};
+    SendInterruptEventByState(oldState, newState, audioInterrupt, removeFocusInfo, isMediaPrivacyDevice);
+    iterActive->second = newState;
+}
+
+void AudioInterruptService::SendInterruptEventByState(AudioFocuState oldState, AudioFocuState newState,
+    const AudioInterrupt &audioInterrupt, bool &removeFocusInfo, bool isMediaPrivacyDevice)
+{
+    uint32_t streamId = audioInterrupt.streamId;
     // RESUME event should be INTERRUPT_SHARE. But mark it as INTERRUPT_FORCE here for state checking.
     // The force type will be changed to INTERRUPT_SHARE in client.
+    InterruptEventInternal forceActive {INTERRUPT_TYPE_END, INTERRUPT_FORCE, INTERRUPT_HINT_RESUME, 1.0f};
     InterruptEventInternal forceUnduck {INTERRUPT_TYPE_END, INTERRUPT_FORCE, INTERRUPT_HINT_UNDUCK, 1.0f};
     InterruptEventInternal forceDuck {INTERRUPT_TYPE_END, INTERRUPT_FORCE, INTERRUPT_HINT_DUCK,
         GetDuckFactorForStreams(audioInterrupt, audioInterrupt)}; // to do
     InterruptEventInternal forcePause {INTERRUPT_TYPE_END, INTERRUPT_FORCE, INTERRUPT_HINT_PAUSE, 1.0f};
+    InterruptEventInternal forceMute {INTERRUPT_TYPE_END, INTERRUPT_FORCE, INTERRUPT_HINT_MUTE, 1.0f};
     InterruptEventInternal forceUnmute {INTERRUPT_TYPE_END, INTERRUPT_FORCE, INTERRUPT_HINT_UNMUTE, 1.0f};
     switch (newState) {
         case ACTIVE:
@@ -3430,18 +3445,31 @@ void AudioInterruptService::SendInterruptEvent(AudioFocuState oldState, AudioFoc
                 HandleResumeFromPause(audioInterrupt, forceActive, newState, removeFocusInfo, isMediaPrivacyDevice);
             } else if (oldState == ACTIVE) {
                 SendInterruptEventCallback(forceDuck, streamId, audioInterrupt);
+            } else if (oldState == MUTED) {
+                SendInterruptEventCallback(forceDuck, streamId, audioInterrupt);
+                SendInterruptEventCallback(forceUnmute, streamId, audioInterrupt);
             }
             break;
         case PAUSE:
             if (oldState == DUCK) {
                 SendInterruptEventCallback(forceUnduck, streamId, audioInterrupt);
+            } else if (oldState == MUTED) {
+                SendInterruptEventCallback(forceUnmute, streamId, audioInterrupt);
             }
             SendInterruptEventCallback(forcePause, streamId, audioInterrupt);
+            break;
+        case MUTED:
+            SendInterruptEventCallback(forceMute, streamId, audioInterrupt);
+            if (oldState == DUCK) {
+                SendInterruptEventCallback(forceUnduck, streamId, audioInterrupt);
+            } else if (oldState == PAUSE) {
+                SendInterruptEventCallback(forceActive, streamId, audioInterrupt);
+                removeFocusInfo = true;
+            }
             break;
         default:
             break;
     }
-    iterActive->second = newState;
 }
 
 void AudioInterruptService::SendInterruptEventCallback(const InterruptEventInternal &interruptEvent,

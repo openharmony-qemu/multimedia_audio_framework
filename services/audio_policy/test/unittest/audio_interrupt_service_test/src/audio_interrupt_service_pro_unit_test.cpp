@@ -1394,5 +1394,163 @@ HWTEST_F(AudioInterruptServiceUnitTest, StartVoipStreamByUid_002, TestSize.Level
     EXPECT_EQ(zone->audioFocusInfoList.size(), 1);
     EXPECT_EQ(zone->audioFocusInfoList.front().first.streamId, skipInterrupt.streamId);
 }
+
+/*
+* @tc.name  : Test ProcessExistInterrupt_005
+* @tc.number: ProcessExistInterrupt_005
+* @tc.desc  : Test ProcessExistInterrupt INTERRUPT_HINT_MUTE case when iterActive->second == DUCK
+*             (DUCK -> MUTED, need unduck after mute)
+*/
+HWTEST(AudioInterruptServiceProUnitTest, ProcessExistInterrupt_005, TestSize.Level1)
+{
+    auto audioInterruptService = std::make_shared<AudioInterruptService>();
+    ASSERT_NE(audioInterruptService, nullptr);
+    audioInterruptService->dfxCollector_ = std::make_unique<AudioInterruptDfxCollector>();
+    ASSERT_NE(audioInterruptService->dfxCollector_, nullptr);
+
+    AudioInterrupt audioInterrupt;
+    audioInterrupt.audioFocusType.sourceType = SOURCE_TYPE_MIC;
+    std::list<std::pair<AudioInterrupt, AudioFocuState>> focusInfoList;
+    focusInfoList.push_back({audioInterrupt, DUCK});
+    AudioFocusEntry audioFocusEntry;
+    audioFocusEntry.hintType = INTERRUPT_HINT_MUTE;
+    InterruptEventInternal interruptEvent {INTERRUPT_TYPE_BEGIN, INTERRUPT_FORCE,
+        INTERRUPT_HINT_NONE, 1.0f};
+    bool removeFocusInfo = false;
+    auto iterActive = focusInfoList.begin();
+    AudioInterrupt incomingInterrupt;
+    incomingInterrupt.audioFocusType.sourceType = SOURCE_TYPE_MIC;
+
+    audioInterruptService->ProcessExistInterrupt(iterActive, audioFocusEntry,
+        incomingInterrupt, removeFocusInfo, interruptEvent);
+    EXPECT_EQ(iterActive->second, MUTED);
+    EXPECT_FALSE(removeFocusInfo);
+}
+
+/**
+* @tc.name  : Test SendInterruptEvent_001
+* @tc.number: SendInterruptEvent_001
+* @tc.desc  : Test SendInterruptEvent ACTIVE -> PAUSE / ACTIVE -> MUTED transitions
+*/
+HWTEST_F(AudioInterruptServiceUnitTest, SendInterruptEvent_001, TestSize.Level1)
+{
+    auto audioInterruptService = std::make_shared<AudioInterruptService>();
+    ASSERT_NE(audioInterruptService, nullptr);
+    audioInterruptService->dfxCollector_ = std::make_unique<AudioInterruptDfxCollector>();
+    ASSERT_NE(audioInterruptService->dfxCollector_, nullptr);
+    audioInterruptService->handler_ = std::make_shared<AudioPolicyServerHandler>();
+    ASSERT_NE(audioInterruptService->handler_, nullptr);
+
+    std::list<std::pair<AudioInterrupt, AudioFocuState>> focusInfoList;
+    AudioInterrupt audioInterrupt;
+    audioInterrupt.streamId = 10001;
+    bool removeFocusInfo = false;
+
+    // ACTIVE -> PAUSE: oldState == ACTIVE, sends forcePause
+    focusInfoList.push_back({audioInterrupt, ACTIVE});
+    auto iterActive = focusInfoList.begin();
+    audioInterruptService->SendInterruptEvent(ACTIVE, PAUSE, iterActive, removeFocusInfo);
+    EXPECT_EQ(iterActive->second, PAUSE);
+    EXPECT_FALSE(removeFocusInfo);
+
+    // ACTIVE -> MUTED: oldState not DUCK/PAUSE, sends forceMute only
+    focusInfoList.clear();
+    focusInfoList.push_back({audioInterrupt, ACTIVE});
+    iterActive = focusInfoList.begin();
+    removeFocusInfo = false;
+    audioInterruptService->SendInterruptEvent(ACTIVE, MUTED, iterActive, removeFocusInfo);
+    EXPECT_EQ(iterActive->second, MUTED);
+    EXPECT_FALSE(removeFocusInfo);
+}
+
+/**
+* @tc.name  : Test SendInterruptEvent_002
+* @tc.number: SendInterruptEvent_002
+* @tc.desc  : Test SendInterruptEvent MUTED -> ACTIVE / MUTED -> DUCK / MUTED -> PAUSE transitions
+*/
+HWTEST_F(AudioInterruptServiceUnitTest, SendInterruptEvent_002, TestSize.Level1)
+{
+    auto audioInterruptService = std::make_shared<AudioInterruptService>();
+    ASSERT_NE(audioInterruptService, nullptr);
+    audioInterruptService->dfxCollector_ = std::make_unique<AudioInterruptDfxCollector>();
+    ASSERT_NE(audioInterruptService->dfxCollector_, nullptr);
+    audioInterruptService->handler_ = std::make_shared<AudioPolicyServerHandler>();
+    ASSERT_NE(audioInterruptService->handler_, nullptr);
+
+    std::list<std::pair<AudioInterrupt, AudioFocuState>> focusInfoList;
+    AudioInterrupt audioInterrupt;
+    audioInterrupt.streamId = 10001;
+    bool removeFocusInfo = false;
+
+    // MUTED -> ACTIVE: oldState == MUTED, sends forceUnmute
+    focusInfoList.push_back({audioInterrupt, MUTED});
+    auto iterActive = focusInfoList.begin();
+    audioInterruptService->SendInterruptEvent(MUTED, ACTIVE, iterActive, removeFocusInfo);
+    EXPECT_EQ(iterActive->second, ACTIVE);
+    EXPECT_FALSE(removeFocusInfo);
+
+    // MUTED -> DUCK: oldState == MUTED, sends forceDuck + forceUnmute
+    focusInfoList.clear();
+    focusInfoList.push_back({audioInterrupt, MUTED});
+    iterActive = focusInfoList.begin();
+    removeFocusInfo = false;
+    audioInterruptService->SendInterruptEvent(MUTED, DUCK, iterActive, removeFocusInfo);
+    EXPECT_EQ(iterActive->second, DUCK);
+    EXPECT_FALSE(removeFocusInfo);
+
+    // MUTED -> PAUSE: oldState == MUTED, sends forceUnmute + forcePause
+    focusInfoList.clear();
+    focusInfoList.push_back({audioInterrupt, MUTED});
+    iterActive = focusInfoList.begin();
+    removeFocusInfo = false;
+    audioInterruptService->SendInterruptEvent(MUTED, PAUSE, iterActive, removeFocusInfo);
+    EXPECT_EQ(iterActive->second, PAUSE);
+    EXPECT_FALSE(removeFocusInfo);
+}
+
+/**
+* @tc.name  : Test SendInterruptEvent_003
+* @tc.number: SendInterruptEvent_003
+* @tc.desc  : Test SendInterruptEvent DUCK -> MUTED / PAUSE -> MUTED / MUTED -> MUTED transitions
+*/
+HWTEST_F(AudioInterruptServiceUnitTest, SendInterruptEvent_003, TestSize.Level1)
+{
+    auto audioInterruptService = std::make_shared<AudioInterruptService>();
+    ASSERT_NE(audioInterruptService, nullptr);
+    audioInterruptService->dfxCollector_ = std::make_unique<AudioInterruptDfxCollector>();
+    ASSERT_NE(audioInterruptService->dfxCollector_, nullptr);
+    audioInterruptService->handler_ = std::make_shared<AudioPolicyServerHandler>();
+    ASSERT_NE(audioInterruptService->handler_, nullptr);
+
+    std::list<std::pair<AudioInterrupt, AudioFocuState>> focusInfoList;
+    AudioInterrupt audioInterrupt;
+    audioInterrupt.streamId = 10001;
+    bool removeFocusInfo = false;
+
+    // DUCK -> MUTED: oldState == DUCK, sends forceMute + forceUnduck
+    focusInfoList.push_back({audioInterrupt, DUCK});
+    auto iterActive = focusInfoList.begin();
+    audioInterruptService->SendInterruptEvent(DUCK, MUTED, iterActive, removeFocusInfo);
+    EXPECT_EQ(iterActive->second, MUTED);
+    EXPECT_FALSE(removeFocusInfo);
+
+    // PAUSE -> MUTED: oldState == PAUSE, sends forceMute + forceActive, removeFocusInfo = true
+    focusInfoList.clear();
+    focusInfoList.push_back({audioInterrupt, PAUSE});
+    iterActive = focusInfoList.begin();
+    removeFocusInfo = false;
+    audioInterruptService->SendInterruptEvent(PAUSE, MUTED, iterActive, removeFocusInfo);
+    EXPECT_EQ(iterActive->second, MUTED);
+    EXPECT_TRUE(removeFocusInfo);
+
+    // MUTED -> MUTED: oldState not DUCK/PAUSE, sends forceMute only
+    focusInfoList.clear();
+    focusInfoList.push_back({audioInterrupt, MUTED});
+    iterActive = focusInfoList.begin();
+    removeFocusInfo = false;
+    audioInterruptService->SendInterruptEvent(MUTED, MUTED, iterActive, removeFocusInfo);
+    EXPECT_EQ(iterActive->second, MUTED);
+    EXPECT_FALSE(removeFocusInfo);
+}
 } // namespace AudioStandard
 } // namespace OHOS
