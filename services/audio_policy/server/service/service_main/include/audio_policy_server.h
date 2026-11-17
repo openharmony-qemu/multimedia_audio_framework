@@ -864,6 +864,7 @@ public:
 
     void CheckConnectedDevice();
     void SetDeviceConnectedFlagFalseAfterDuration();
+    int32_t ActivateAudioSessionAndAudioScene(const int32_t ownerPid, const int32_t appUid, const int32_t mode);
 
     int32_t UpdateDeviceInfo(const std::shared_ptr<AudioDeviceDescriptor> &deviceDesc, int32_t command) override;
     int32_t SetSleAudioOperationCallback(const sptr<IRemoteObject> &object) override;
@@ -1029,6 +1030,8 @@ private:
     int32_t UpdateAudioSceneAfterActivateSession(const int32_t zoneId, const int32_t callerPid,
         const AudioSessionStrategy &strategy, const bool isStandalone, const bool stateChangeCallbackFlag = false,
         int32_t callerUid = INVALID_UID);
+    int32_t ProcessActivateAudioSession(const int32_t callerPid, const int32_t callerUid,
+        const AudioSessionStrategy &strategy, const bool isStandalone, const bool stateChangeCallbackFlag);
     bool IsScreenOnAdjustVolume();
     bool ShouldNotifyForLegacyVolume(int32_t volumeLevel);
     int32_t VerifyUidAndPid(const int32_t uid, const int32_t pid);

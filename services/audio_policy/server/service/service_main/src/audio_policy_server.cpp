@@ -3365,7 +3365,7 @@ int32_t AudioPolicyServer::ActivateAudioInterrupt(
         audioInterrupt.streamId);
     int32_t ret = -1;
     if (StandaloneModeManager::GetInstance().CheckAndRecordStandaloneApp(audioInterrupt.uid,
-        false, audioInterrupt.streamId)) {
+        audioInterrupt.pid, false, audioInterrupt.streamId)) {
         return SUCCESS;
     } else {
         ret = UpdateAudioSceneAfterActivateInterrupt(zoneId, audioInterrupt, isUpdatedAudioStrategy);
@@ -3394,11 +3394,28 @@ int32_t AudioPolicyServer::UpdateAudioSceneAfterActivateInterrupt(int32_t zoneId
     return result.retCode;
 }
 
+int32_t AudioPolicyServer::ActivateAudioSessionAndAudioScene(const int32_t ownerPid, const int32_t appUid,
+    const int32_t mode)
+{
+    CHECK_AND_RETURN_RET_LOG(static_cast<AudioConcurrencyMode>(mode) == AudioConcurrencyMode::DEFAULT, SUCCESS,
+        "mode is not DEFAULT");
+    int32_t appPid = StandaloneModeManager::GetInstance().GetAppPidByUid(appUid);
+    CHECK_AND_RETURN_RET_LOG(appPid != -1, SUCCESS, "appPid is invalied");
+    CHECK_AND_RETURN_RET_LOG(sessionService_.IsAudioSessionActivated(appPid), SUCCESS, "audiosession not active");
+ 
+    AudioConcurrencyMode audioSessionMode = sessionService_.GetSessionStrategy(appPid);
+    AudioSessionStrategy strategy{audioSessionMode};
+ 
+    return ProcessActivateAudioSession(appPid, appUid, strategy, false, true);
+}
+
 int32_t AudioPolicyServer::SetAppConcurrencyMode(const int32_t appUid, const int32_t mode)
 {
     if (interruptService_ != nullptr) {
         bool ret = PermissionUtil::VerifySystemPermission();
         CHECK_AND_RETURN_RET_LOG(ret, ERR_PERMISSION_DENIED, "SetAppConcurrencyMode: No system permission");
+        int32_t result = ActivateAudioSessionAndAudioScene(IPCSkeleton::GetCallingPid(), appUid, mode);
+        CHECK_AND_RETURN_RET_LOG(result == SUCCESS, result, "ActivateAudioSessionAndAudioScene failed");
         return StandaloneModeManager::GetInstance().SetAppConcurrencyMode(IPCSkeleton::GetCallingPid(), appUid, mode);
     }
     return ERR_UNKNOWN;
@@ -5917,13 +5934,18 @@ int32_t AudioPolicyServer::ActivateAudioSession(int32_t strategyIn, const bool s
 
     int32_t callerPid = IPCSkeleton::GetCallingPid();
     int32_t callerUid = IPCSkeleton::GetCallingUid();
+    bool isStandalone = StandaloneModeManager::GetInstance().CheckAndRecordStandaloneApp(
+        callerUid, callerPid, true);
+    return ProcessActivateAudioSession(callerPid, callerUid, strategy, isStandalone, stateChangeCallbackFlag);
+}
+
+int32_t AudioPolicyServer::ProcessActivateAudioSession(const int32_t callerPid, const int32_t callerUid,
+    const AudioSessionStrategy &strategy, const bool isStandalone, const bool stateChangeCallbackFlag)
+{
     StreamUsage streamUsage = interruptService_->GetAudioSessionStreamUsage(callerPid);
     int32_t zoneId = AudioZoneService::GetInstance().FindAudioZone(callerUid, streamUsage, OUTPUT_DEVICE);
     AUDIO_INFO_LOG("activate audio session with concurrencyMode %{public}d for pid %{public}d, zoneId %{public}d, "
         "streamUsage:%{public}d", static_cast<int32_t>(strategy.concurrencyMode), callerPid, zoneId, streamUsage);
-
-    bool isStandalone = StandaloneModeManager::GetInstance().CheckAndRecordStandaloneApp(
-        IPCSkeleton::GetCallingUid(), true);
     int32_t ret = UpdateAudioSceneAfterActivateSession(zoneId, callerPid, strategy, isStandalone,
         stateChangeCallbackFlag, callerUid);
     if ((ret == SUCCESS) && (sessionService_.IsSessionNeedToFetchOutputDevice(callerPid)) &&
