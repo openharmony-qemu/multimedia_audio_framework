@@ -62,6 +62,41 @@ static constexpr float AUDIO_VOICE_MORPHING_PITCH_MIN = 0.3f;
 static constexpr float AUDIO_VOICE_MORPHING_PITCH_MAX = 3.0f;
 static constexpr float AUDIO_VOICE_MORPHING_PITCH_DEFAULT = 0.0f;
 
+// Parameter range definitions (single source, shared by frameworks and services validation)
+// Equalizer frequency band gains: [-10, 10]
+static constexpr int32_t EQ_FREQUENCY_BAND_GAINS_MIN = -10;
+static constexpr int32_t EQ_FREQUENCY_BAND_GAINS_MAX = 10;
+// Tempo and pitch: speed [0.5, 10.0], pitch [0.1, 5.0]
+static constexpr float SPEED_RATE_MIN = 0.5f;
+static constexpr float SPEED_RATE_MAX = 10.0f;
+static constexpr float PITCH_RATE_MIN = 0.1f;
+static constexpr float PITCH_RATE_MAX = 5.0f;
+// Space render: cartesian point distance [-5.0, 5.0], surround time [2.0, 40.0],
+// expand angle (0, 360) exclusive, expand radius [1.0, 5.0]
+static constexpr float SPACE_RENDER_MIN_CART_POINT_DISTANCE = -5.0f;
+static constexpr float SPACE_RENDER_MAX_CART_POINT_DISTANCE = 5.0f;
+static constexpr float SPACE_RENDER_MIN_TIME = 2.0f;
+static constexpr float SPACE_RENDER_MAX_TIME = 40.0f;
+static constexpr int32_t SPACE_RENDER_MIN_EXPAND_ANGLE = 0;
+static constexpr int32_t SPACE_RENDER_MAX_EXPAND_ANGLE = 360;
+static constexpr float SPACE_RENDER_MIN_EXPAND_RADIUS = 1.0f;
+static constexpr float SPACE_RENDER_MAX_EXPAND_RADIUS = 5.0f;
+
+// Download domain constants (R04 single source). 503/402 are engine business error codes
+// received via IAudioSuiteDownloadCallback (cross-process input contract; the engine
+// implementation lives out of this repo). 6800302/6800501/6800502 are reported errorCode
+// field values, aligned with public AUDIOCOMMON_RESULT_* (kits/c/common/native_audio_common.h)
+// and enum AudioErrors (inner_api audiocommon audio_info.h). Values and semantics must
+// never change (error code contract).
+static constexpr int32_t DOWNLOAD_ERROR_NETWORK = 503;
+static constexpr int32_t DOWNLOAD_ERROR_STORAGE_NOT_ENOUGH = 402;
+static constexpr int32_t RESULT_ERROR_SERVICE_DIED = 6800302;
+static constexpr int32_t ERROR_NETWORK = 6800501;
+static constexpr int32_t ERROR_STORAGE_NOT_ENOUGH = 6800502;
+// Max length of a download feature name; internal mirror of the kits struct dimension
+// (native_audio_suite_download_manager.h: char featureName[256]).
+static constexpr size_t DOWNLOAD_FEATURE_NAME_MAX_LEN = 256;
+
 static const std::unordered_map<std::string, std::vector<std::string>> OPTIONS_FIELD_NAMES = {
     {"AudioEqualizerFrequencyBandGains",
         {"band0", "band1", "band2", "band3", "band4", "band5", "band6", "band7", "band8", "band9"}},

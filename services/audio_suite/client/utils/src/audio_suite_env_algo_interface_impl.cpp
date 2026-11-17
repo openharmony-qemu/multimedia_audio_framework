@@ -199,7 +199,8 @@ int32_t AudioSuiteEnvAlgoInterfaceImpl::Apply(std::vector<uint8_t *> &pcmInBuf, 
     IMEDIA_INT16 *bufIn = reinterpret_cast<IMEDIA_INT16 *>(pcmInBuf[0]);
     IMEDIA_INT16 *pcmOut = reinterpret_cast<IMEDIA_INT16 *>(pcmOutBuf[0]);
     if (libHandle_ == nullptr) {
-        AUDIO_INFO_LOG("Apply: libHandle_ == nullptr");
+        AUDIO_ERR_LOG("Apply: libHandle_ == nullptr");
+        return ERROR;
     }
     AUDIO_DEBUG_LOG("iMedia_Env_Apply Start");
 

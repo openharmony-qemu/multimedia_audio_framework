@@ -68,3 +68,22 @@ HWTEST_F(AudioSuiteEnvAlgoInterfaceImplTest, AudioSuiteEnvAlgoInterfaceImplTest,
     EXPECT_EQ(envAlgo.Deinit(), 0);
     delete[] tempBuffer;
 }
+
+class AudioSuiteEnvAlgoDefenceTest : public testing::Test {
+public:
+    void SetUp() {};
+    void TearDown() {};
+};
+
+HWTEST_F(AudioSuiteEnvAlgoDefenceTest, AudioSuiteEnvAlgoDefenceTest001, TestSize.Level0)
+{
+    NodeParameter nc;
+    nc.soName = "libimedia_sws.z.so";
+    nc.soPath = "/system/lib64/";
+    AudioSuiteEnvAlgoInterfaceImpl envAlgo(nc);
+
+    uint8_t dummy = 0;
+    std::vector<uint8_t*> pcmIn{&dummy};
+    std::vector<uint8_t*> pcmOut{&dummy};
+    EXPECT_LT(envAlgo.Apply(pcmIn, pcmOut), 0);
+}
