@@ -17,6 +17,7 @@
 #define VA_DEVICE_MANAGER_H
 
 #include <functional>
+#include <mutex>
 #include <iremote_broker.h>
 #include <unordered_map>
 #include "audio_errors.h"
@@ -83,6 +84,8 @@ private:
     std::unordered_map<std::string, sptr<IVADeviceController>> connectedVADeviceMap_;
 
     std::mutex statusMutex_;
+    // Serializes VA device online and offline state updates. Death registration stays outside.
+    std::mutex vaOperationMutex_;
 
     void AddVADeviceToAdapter(const std::shared_ptr<VADevice> &vaDevice);
 
@@ -103,6 +106,16 @@ private:
 
     void UpdateNoiseReductionCapability(const std::shared_ptr<VADevice> &vaDevice,
         const std::shared_ptr<AudioDeviceDescriptor> &descriptor);
+
+    void RegisterVADeviceAndNotifyOnline(const std::shared_ptr<VADevice> &vaDevice,
+        const sptr<IVADeviceController> &controller, const std::shared_ptr<AudioDeviceDescriptor> &descriptor);
+    void SaveVADeviceInfoAndStreamProp(const std::shared_ptr<VADevice> &vaDevice,
+        const sptr<IVADeviceController> &controller);
+    void AddControllerDeathRecipient(const std::shared_ptr<VADevice> &vaDevice,
+        const sptr<IVADeviceController> &controller);
+    void RemoveVADeviceAndNotifyOffline(const std::shared_ptr<VADevice> &vaDevice,
+        const std::shared_ptr<AudioDeviceDescriptor> &descriptor);
+    bool EraseConnectedVADevice(const std::shared_ptr<VADevice> &vaDevice, bool &needUnregisterAdapter);
 };
 } //namespace AudioStandard
 } //namespace OHOS
