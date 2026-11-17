@@ -145,6 +145,7 @@ void AudioPnpServer::OpenAndReadInput()
             OnPnpDeviceStatusChanged(eventInfo_);
         }
     } while (g_inputRunThread);
+    AudioInputThread::AudioPnpInputClose();
     return;
 }
 
