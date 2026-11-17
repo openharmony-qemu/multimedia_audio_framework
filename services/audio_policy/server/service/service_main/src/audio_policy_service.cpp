@@ -945,7 +945,7 @@ int32_t AudioPolicyService::OffloadGetRenderPosition(uint32_t &delayValue, uint6
         GetA2dpOffloadFlag(), curOutputDeviceType);
     int32_t ret = SUCCESS;
     if (curOutputDeviceType == DEVICE_TYPE_BLUETOOTH_A2DP &&
-        !IsCommonRemote(audioActiveDevice_.GetCurrentOutputDeviceNetworkId()) &&
+        !IsRemote(audioActiveDevice_.GetCurrentOutputDeviceNetworkId()) &&
         GetA2dpOffloadFlag() == A2DP_OFFLOAD) {
         ret = Bluetooth::AudioA2dpManager::GetRenderPosition(delayValue, sendDataSize, timeStamp);
     } else {

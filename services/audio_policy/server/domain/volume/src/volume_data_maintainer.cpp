@@ -912,7 +912,7 @@ std::string VolumeDataMaintainer::GetVolumeKeyForDataShare(DeviceType deviceType
         deviceKey += "_sco"; // special
     }
 
-    if (IsCommonRemote(networkId) && deviceType == DEVICE_TYPE_SPEAKER) {
+    if (IsRemote(networkId) && deviceType == DEVICE_TYPE_SPEAKER) {
         deviceKey += "_distributed";
     }
 
@@ -923,7 +923,7 @@ std::string VolumeDataMaintainer::GetVolumeValueMapKey(std::shared_ptr<AudioDevi
 {
     auto deviceGroupType = GetDeviceGroupTypeByDeviceType(device->getType());
     std::string deviceGroupStr = std::to_string(static_cast<int32_t>(deviceGroupType));
-    if (device->deviceType_ == DEVICE_TYPE_SPEAKER && device->IsCommonRemote()) {
+    if (device->deviceType_ == DEVICE_TYPE_SPEAKER && device->IsRemote()) {
         deviceGroupStr = "DMSDP"; // distributed speaker.
     }
 #ifdef FEATURE_AUDIO_ZONE_VOLUME

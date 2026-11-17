@@ -1941,7 +1941,7 @@ std::string AudioPipeManager::GetModuleName(std::shared_ptr<AudioPipeInfo> pipeI
     CHECK_AND_RETURN_RET_LOG(pipeInfo != nullptr, "", "pipe is nullptr");
     auto networkId = pipeInfo->moduleInfo_.networkId;
     auto deviceRole = pipeInfo->pipeRole_ == PIPE_ROLE_OUTPUT ? OUTPUT_DEVICE : INPUT_DEVICE;
-    std::string moduleName = IsCommonRemote(networkId) ?
+    std::string moduleName = IsRemote(networkId) ?
         AudioPolicyUtils::GetInstance().GetRemoteModuleName(networkId, deviceRole) : "";
     return moduleName;
 }

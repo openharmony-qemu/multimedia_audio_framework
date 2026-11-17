@@ -2455,14 +2455,14 @@ std::string Hide(const std::string &str)
 
 std::string ConvertNetworkId(const std::string &networkId)
 {
-    if (!networkId.empty() && IsCommonRemote(networkId)) {
+    if (!networkId.empty() && IsRemote(networkId)) {
         return REMOTE_NETWORK_ID;
     }
 
     return networkId;
 }
 
-bool IsCommonRemote(const std::string &networkId)
+bool IsRemote(const std::string &networkId)
 {
     return networkId != LOCAL_NETWORK_ID;
 }

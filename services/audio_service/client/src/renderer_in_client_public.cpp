@@ -895,7 +895,7 @@ void RendererInClientInner::NotifyRouteUpdate(const StreamFlagInfo &flagInfo, co
     // offload speed operation
     std::lock_guard lock(speedMutex_);
     bool isOffload = routeFlag & (AUDIO_OUTPUT_FLAG_COMPRESS_OFFLOAD | AUDIO_OUTPUT_FLAG_LOWPOWER);
-    bool curIsHdiSpeed = isOffload && (IsCommonRemote(networkId) || (eStreamType_ == STREAM_MOVIE &&
+    bool curIsHdiSpeed = isOffload && (IsRemote(networkId) || (eStreamType_ == STREAM_MOVIE &&
         rendererInfo_.originalFlag == AUDIO_FLAG_PCM_OFFLOAD));
     CHECK_AND_RETURN(curIsHdiSpeed != isHdiSpeed_.load());
     AUDIO_INFO_LOG("need set speed to hdi: %{public}s", curIsHdiSpeed ? "true" : "false");

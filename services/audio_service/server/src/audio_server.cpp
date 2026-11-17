@@ -1175,7 +1175,7 @@ int32_t AudioServer::TrySetAudioEffectParameterToRemote(std::vector<std::pair<st
             ++it;
         }
     }
-    CHECK_AND_RETURN_RET(IsCommonRemote(networkId) &&
+    CHECK_AND_RETURN_RET(IsRemote(networkId) &&
         PolicyHandler::GetInstance().IsValidNetworkIdForSendEffectParam(networkId), ERR_NOT_SUPPORTED);
 
     AUDIO_INFO_LOG("found match device, networkId: %{public}s", GetEncryptStr(networkId).c_str());
@@ -1734,7 +1734,7 @@ int32_t AudioServer::GetAudioParameter(const std::string& networkId, int32_t key
 const std::string AudioServer::GetAudioParameterInner(const std::string& networkId, const AudioParamKey key,
     const std::string& condition)
 {
-    if (!IsCommonRemote(networkId)) {
+    if (!IsRemote(networkId)) {
         AudioXCollie audioXCollie("GetAudioParameter", TIME_OUT_SECONDS,
             nullptr, nullptr, AUDIO_XCOLLIE_FLAG_LOG | AUDIO_XCOLLIE_FLAG_RECOVERY);
         if (key == AudioParamKey::USB_DEVICE) {
@@ -1941,7 +1941,7 @@ int32_t AudioServer::SetIORoutes(std::vector<std::pair<DeviceType, DeviceFlag>> 
     if (Util::IsEnhancedRoutingSupported()) {
         return SetIORoutesForSpecificPipe(type, flag, deviceTypes, pipeId, networkId);
     } else {
-        int32_t ret = !IsCommonRemote(networkId) ? SetIORoutes(type, flag, deviceTypes) :
+        int32_t ret = !IsRemote(networkId) ? SetIORoutes(type, flag, deviceTypes) :
             SetIORoutesForRemote(flag, deviceTypes, networkId);
         return ret;
     }
@@ -1953,7 +1953,7 @@ int32_t AudioServer::SetIORoutesForSpecificPipe(const DeviceType type, const Dev
     std::shared_ptr<IAudioRenderSink> sink = nullptr;
     std::shared_ptr<IAudioCaptureSource> source = nullptr;
     if (pipeId == DEFAULT_PIPE_ID) { // Default pipe id is used for modem communication and wifi-soundbox
-        sink = !IsCommonRemote(networkId) ? GetSinkByProp(HDI_ID_TYPE_PRIMARY, HDI_ID_INFO_DEFAULT, true) :
+        sink = !IsRemote(networkId) ? GetSinkByProp(HDI_ID_TYPE_PRIMARY, HDI_ID_INFO_DEFAULT, true) :
             GetSinkByProp(HDI_ID_TYPE_REMOTE, networkId, true);
         source = GetSourceByProp(HDI_ID_TYPE_PRIMARY, HDI_ID_INFO_DEFAULT, false);
     } else {

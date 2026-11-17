@@ -680,7 +680,7 @@ void AudioPolicyServer::TriggerMuteCheck()
 
     std::set<std::string> deviceClassSet;
     for (auto info : infos) {
-        if (info == nullptr || info->outputDeviceInfo.IsCommonRemote()) {
+        if (info == nullptr || info->outputDeviceInfo.IsRemote()) {
             continue;
         }
         auto deviceType = info->outputDeviceInfo.getType();

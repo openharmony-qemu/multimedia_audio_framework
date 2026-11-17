@@ -860,7 +860,7 @@ HWTEST_F(AudioDeviceStatusExtendedTest, GetDefaultAvailableDevicesByUsage_MultiB
     int32_t localMicCount = 0;
     int32_t remoteMicCount = 0;
     for (const auto &desc : result) {
-        if (!desc->IsCommonRemote()) {
+        if (!desc->IsRemote()) {
             EXPECT_EQ(desc->deviceType_, DEVICE_TYPE_MIC);
             localMicCount++;
         } else if (desc->networkId_ == "remoteNetworkId") {

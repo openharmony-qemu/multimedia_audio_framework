@@ -290,7 +290,7 @@ int32_t AudioGroupManager::Init()
     int32_t ret = AudioPolicyManager::GetInstance().GetNetworkIdByGroupId(groupId_, netWorkId);
     if (ret == SUCCESS) {
         netWorkId_ = netWorkId;
-        connectType_ = !IsCommonRemote(netWorkId_) ? CONNECT_TYPE_LOCAL : CONNECT_TYPE_DISTRIBUTED;
+        connectType_ = !IsRemote(netWorkId_) ? CONNECT_TYPE_LOCAL : CONNECT_TYPE_DISTRIBUTED;
         AUDIO_INFO_LOG("AudioGroupManager::init set networkId %{public}s.", netWorkId_.c_str());
     } else {
         AUDIO_ERR_LOG("AudioGroupManager::init failed, has no valid group");
@@ -353,7 +353,7 @@ int32_t AudioGroupManager::UnsetRingerModeCallback(const int32_t clientId,
 int32_t AudioGroupManager::SetRingerMode(AudioRingerMode ringMode) const
 {
     AUDIO_INFO_LOG("ringer mode: %{public}d", ringMode);
-    CHECK_AND_RETURN_RET_LOG(!IsCommonRemote(netWorkId_), ERROR,
+    CHECK_AND_RETURN_RET_LOG(!IsRemote(netWorkId_), ERROR,
         "AudioGroupManager::SetRingerMode is not supported for local device.");
     /* Call Audio Policy SetRingerMode */
     return AudioPolicyManager::GetInstance().SetRingerMode(ringMode);
@@ -362,7 +362,7 @@ int32_t AudioGroupManager::SetRingerMode(AudioRingerMode ringMode) const
 AudioRingerMode AudioGroupManager::GetRingerMode() const
 {
     /* Call Audio Policy GetRingerMode */
-    CHECK_AND_RETURN_RET_LOG(!IsCommonRemote(netWorkId_), AudioRingerMode::RINGER_MODE_NORMAL,
+    CHECK_AND_RETURN_RET_LOG(!IsRemote(netWorkId_), AudioRingerMode::RINGER_MODE_NORMAL,
         "AudioGroupManager::SetRingerMode is not supported for local device.");
     return (AudioPolicyManager::GetInstance().GetRingerMode());
 }
@@ -370,7 +370,7 @@ AudioRingerMode AudioGroupManager::GetRingerMode() const
 int32_t AudioGroupManager::SetMicrophoneMute(bool isMute)
 {
     /* Call Audio Policy GetRingerMode */
-    CHECK_AND_RETURN_RET_LOG(!IsCommonRemote(netWorkId_), ERROR,
+    CHECK_AND_RETURN_RET_LOG(!IsRemote(netWorkId_), ERROR,
         "AudioGroupManager::SetRingerMode is not supported for local device.");
     return AudioPolicyManager::GetInstance().SetMicrophoneMuteAudioConfig(isMute);
 }
@@ -378,14 +378,14 @@ int32_t AudioGroupManager::SetMicrophoneMute(bool isMute)
 int32_t AudioGroupManager::SetMicrophoneMutePersistent(const bool isMute, const PolicyType type)
 {
     AUDIO_INFO_LOG("Set persistent mic mute state, isMute is %{public}d", isMute);
-    CHECK_AND_RETURN_RET_LOG(!IsCommonRemote(netWorkId_), ERROR,
+    CHECK_AND_RETURN_RET_LOG(!IsRemote(netWorkId_), ERROR,
         "Failed due to not supported for local device.");
     return AudioPolicyManager::GetInstance().SetMicrophoneMutePersistent(isMute, type);
 }
 
 bool AudioGroupManager::GetPersistentMicMuteState()
 {
-    CHECK_AND_RETURN_RET_LOG(!IsCommonRemote(netWorkId_), ERROR,
+    CHECK_AND_RETURN_RET_LOG(!IsRemote(netWorkId_), ERROR,
         "AudioGroupManager::GetPersistentMicMuteState is not supported for local device.");
     return AudioPolicyManager::GetInstance().GetPersistentMicMuteState();
 }
@@ -393,7 +393,7 @@ bool AudioGroupManager::GetPersistentMicMuteState()
 bool AudioGroupManager::IsMicrophoneMuteLegacy()
 {
     /* Call Audio Policy GetRingerMode */
-    CHECK_AND_RETURN_RET_LOG(!IsCommonRemote(netWorkId_), false,
+    CHECK_AND_RETURN_RET_LOG(!IsRemote(netWorkId_), false,
         "AudioGroupManager::SetRingerMode is not supported for local device.");
     return AudioPolicyManager::GetInstance().IsMicrophoneMuteLegacy();
 }
@@ -401,7 +401,7 @@ bool AudioGroupManager::IsMicrophoneMuteLegacy()
 bool AudioGroupManager::IsMicrophoneMute()
 {
     /* Call Audio Policy GetRingerMode */
-    CHECK_AND_RETURN_RET_LOG(!IsCommonRemote(netWorkId_), false,
+    CHECK_AND_RETURN_RET_LOG(!IsRemote(netWorkId_), false,
         "AudioGroupManager::SetRingerMode is not supported for local device.");
     return AudioPolicyManager::GetInstance().IsMicrophoneMute();
 }
@@ -424,7 +424,7 @@ int32_t AudioGroupManager::UnsetMicStateChangeCallback(
 
 bool AudioGroupManager::IsVolumeUnadjustable()
 {
-    CHECK_AND_RETURN_RET_LOG(!IsCommonRemote(netWorkId_), ERROR, "is only supported for LOCAL_NETWORK_ID.");
+    CHECK_AND_RETURN_RET_LOG(!IsRemote(netWorkId_), ERROR, "is only supported for LOCAL_NETWORK_ID.");
     return AudioPolicyManager::GetInstance().IsVolumeUnadjustable();
 }
 
@@ -441,7 +441,7 @@ int32_t AudioGroupManager::AdjustSystemVolumeByStep(AudioVolumeType volumeType, 
 float AudioGroupManager::GetSystemVolumeInDb(AudioVolumeType volumeType, int32_t volumeLevel, DeviceType deviceType)
 {
     /* Call Audio Policy GetSystemVolumeInDb */
-    CHECK_AND_RETURN_RET_LOG(!IsCommonRemote(netWorkId_), static_cast<float>(ERROR),
+    CHECK_AND_RETURN_RET_LOG(!IsRemote(netWorkId_), static_cast<float>(ERROR),
         "is only supported for LOCAL_NETWORK_ID.");
     return AudioPolicyManager::GetInstance().GetSystemVolumeInDb(volumeType, volumeLevel, deviceType);
 }

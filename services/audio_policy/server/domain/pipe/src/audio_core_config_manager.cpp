@@ -408,12 +408,12 @@ int32_t AudioCoreConfigManager::GetVoipRendererFlag(const std::string &sinkPortN
     const AudioSamplingRate &samplingRate)
 {
     // VoIP stream has three mode for different products.
-    if (enableFastVoip_ && (sinkPortName == PRIMARY_SPEAKER && !IsCommonRemote(networkId))) {
+    if (enableFastVoip_ && (sinkPortName == PRIMARY_SPEAKER && !IsRemote(networkId))) {
         if (samplingRate != SAMPLE_RATE_48000 && samplingRate != SAMPLE_RATE_16000) {
             return AUDIO_FLAG_NORMAL;
         }
         return AUDIO_FLAG_VOIP_FAST;
-    } else if (!normalVoipFlag_ && (sinkPortName == PRIMARY_SPEAKER) && (!IsCommonRemote(networkId))) {
+    } else if (!normalVoipFlag_ && (sinkPortName == PRIMARY_SPEAKER) && (!IsRemote(networkId))) {
         AUDIO_INFO_LOG("Direct VoIP mode is supported for the device");
         return AUDIO_FLAG_VOIP_DIRECT;
     }
@@ -598,7 +598,7 @@ bool AudioCoreConfigManager::IsUltraFastRecordingDeviceSupported(const AudioStre
     CHECK_AND_RETURN_RET(streamInfo.encoding == ENCODING_PCM, false);
     for (const auto &device : devices) {
         CHECK_AND_CONTINUE(device != nullptr && device->deviceRole_ == INPUT_DEVICE &&
-            !device->IsCommonRemote());
+            !device->IsRemote());
         auto deviceInfo = audioPolicyConfig_.GetAdapterDeviceInfo(device->deviceType_, INPUT_DEVICE,
             device->networkId_, AUDIO_INPUT_FLAG_ULTRA_FAST, 0, "", device->isUnidirectional_);
         CHECK_AND_CONTINUE(deviceInfo != nullptr && !deviceInfo->isSimulated_);

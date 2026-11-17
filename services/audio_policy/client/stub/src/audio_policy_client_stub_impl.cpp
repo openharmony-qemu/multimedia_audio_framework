@@ -368,14 +368,14 @@ std::vector<std::shared_ptr<AudioDeviceDescriptor>> AudioPolicyClientStubImpl::D
     switch (flag) {
         case DeviceFlag::ALL_DEVICES_FLAG:
             for (std::shared_ptr<AudioDeviceDescriptor> var : desc) {
-                if (!var->IsCommonRemote()) {
+                if (!var->IsRemote()) {
                     descRet.insert(descRet.end(), var);
                 }
             }
             break;
         case DeviceFlag::ALL_DISTRIBUTED_DEVICES_FLAG:
             for (std::shared_ptr<AudioDeviceDescriptor> var : desc) {
-                if (var->IsCommonRemote()) {
+                if (var->IsRemote()) {
                     descRet.insert(descRet.end(), var);
                 }
             }
@@ -387,7 +387,7 @@ std::vector<std::shared_ptr<AudioDeviceDescriptor>> AudioPolicyClientStubImpl::D
         case DeviceFlag::INPUT_DEVICES_FLAG:
             role = flag == INPUT_DEVICES_FLAG ? INPUT_DEVICE : OUTPUT_DEVICE;
             for (std::shared_ptr<AudioDeviceDescriptor> var : desc) {
-                if (!var->IsCommonRemote() && var->deviceRole_ == role) {
+                if (!var->IsRemote() && var->deviceRole_ == role) {
                     descRet.insert(descRet.end(), var);
                 }
             }
@@ -396,7 +396,7 @@ std::vector<std::shared_ptr<AudioDeviceDescriptor>> AudioPolicyClientStubImpl::D
         case DeviceFlag::DISTRIBUTED_INPUT_DEVICES_FLAG:
             role = flag == DISTRIBUTED_INPUT_DEVICES_FLAG ? INPUT_DEVICE : OUTPUT_DEVICE;
             for (std::shared_ptr<AudioDeviceDescriptor> var : desc) {
-                if (var->IsCommonRemote() && var->deviceRole_ == role) {
+                if (var->IsRemote() && var->deviceRole_ == role) {
                     descRet.insert(descRet.end(), var);
                 }
             }
