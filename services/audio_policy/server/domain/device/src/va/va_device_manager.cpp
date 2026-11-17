@@ -166,6 +166,7 @@ void VADeviceManager::OnDevicesDisconnected(const std::shared_ptr<VADevice> &vaD
     AUDIO_INFO_LOG("disconnecting va device: {\"name\":\"%{public}s\", \"type\":\"%{public}d\"}",
         vaDevice->configuration_.name_.c_str(), vaDevice->configuration_.type_);
     std::shared_ptr<AudioDeviceDescriptor> descriptor = ConvertVADeviceToDescriptor(vaDevice);
+    CHECK_AND_RETURN_LOG(descriptor != nullptr, "descriptor is nullptr");
     RemoveVADeviceAndNotifyOffline(vaDevice, descriptor);
 }
 
