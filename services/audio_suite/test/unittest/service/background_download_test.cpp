@@ -348,6 +348,65 @@ HWTEST_F(BackgroundDownloadTest, ReadPendingTasksFromFile_WrongAttrName_001, Tes
     EXPECT_TRUE(value.empty());
 }
 
+/**
+ * @tc.name  WritePendingTasksFile_Success_001
+ * @tc.desc  Test WritePendingTasksFile with valid feature list, verifying file is
+ *           written correctly and can be read back.
+ */
+HWTEST_F(BackgroundDownloadTest, WritePendingTasksFile_Success_001, TestSize.Level0)
+{
+    auto bg = std::make_shared<BackgroundDownload>([](const std::string&) { return SUCCESS; });
+    bg->WritePendingTasksFile("testFeat:0");
+    std::string content = bg->ReadPendingTasksFromFile();
+    EXPECT_FALSE(content.empty());
+    EXPECT_NE(content.find("testFeat"), std::string::npos);
+}
+ 
+/**
+ * @tc.name  WritePendingTasksFile_EmptyFeatureList_001
+ * @tc.desc  Test WritePendingTasksFile with empty feature list, verifying
+ *           DeletePendingTasksFile is called and file is removed.
+ */
+HWTEST_F(BackgroundDownloadTest, WritePendingTasksFile_EmptyFeatureList_001, TestSize.Level0)
+{
+    auto bg = std::make_shared<BackgroundDownload>([](const std::string&) { return SUCCESS; });
+    bg->WritePendingTasksFile("testFeat:0");
+    EXPECT_FALSE(bg->ReadPendingTasksFromFile().empty());
+    bg->WritePendingTasksFile("");
+    EXPECT_TRUE(bg->ReadPendingTasksFromFile().empty());
+}
+ 
+/**
+ * @tc.name  WritePendingTasksFile_OverwriteCorrupt_001
+ * @tc.desc  Test WritePendingTasksFile overwriting a corrupt file, verifying fopen("w")
+ *           truncates and valid content is written correctly.
+ */
+HWTEST_F(BackgroundDownloadTest, WritePendingTasksFile_OverwriteCorrupt_001, TestSize.Level0)
+{
+    ASSERT_TRUE(WriteRawFile("corrupt garbage data <<<"));
+    auto bg = std::make_shared<BackgroundDownload>([](const std::string&) { return SUCCESS; });
+    bg->WritePendingTasksFile("validFeat:0");
+    std::string content = bg->ReadPendingTasksFromFile();
+    EXPECT_FALSE(content.empty());
+    EXPECT_NE(content.find("validFeat"), std::string::npos);
+}
+ 
+/**
+ * @tc.name  WritePendingTasksFile_MultiFeature_001
+ * @tc.desc  Test WritePendingTasksFile with multiple features separated by semicolon,
+ *           verifying all features are persisted and can be read back.
+ */
+HWTEST_F(BackgroundDownloadTest, WritePendingTasksFile_MultiFeature_001, TestSize.Level0)
+{
+    auto bg = std::make_shared<BackgroundDownload>([](const std::string&) { return SUCCESS; });
+    bg->WritePendingTasksFile("featA:0;featB:1");
+    std::string content = bg->ReadPendingTasksFromFile();
+    EXPECT_FALSE(content.empty());
+    EXPECT_NE(content.find("featA"), std::string::npos);
+    EXPECT_NE(content.find("featB"), std::string::npos);
+    EXPECT_NE(content.find(";"), std::string::npos);
+}
+
 } // namespace AudioSuite
 } // namespace AudioStandard
 } // namespace OHOS

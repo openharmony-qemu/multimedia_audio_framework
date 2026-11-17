@@ -430,7 +430,7 @@ void BackgroundDownload::DeletePendingTasksFile()
 {
     CHECK_AND_RETURN_LOG(unlink(PERSISTENT_FILE_PATH.c_str()) == 0 || errno == ENOENT,
                          "Failed to delete XML file: errno=%{public}d", errno);
-    AUDIO_INFO_LOG("Pending queue empty, XML file deleted");
+    AUDIO_INFO_LOG("XML file deleted successfully");
 }
 
 void BackgroundDownload::ClearPersistedData()
@@ -458,12 +458,28 @@ void BackgroundDownload::WritePendingTasksFile(const std::string& featureList)
         AUDIO_ERR_LOG("Write failed: written=%{public}zu, expected=%{public}zu, errno=%{public}d",
             written, xmlContent.size(), errno);
         fclose(fp);
-        unlink(PERSISTENT_FILE_PATH.c_str());
+        DeletePendingTasksFile();
         return;
     }
-    JUDGE_AND_ERR_LOG(fflush(fp) != 0, "fflush failed: errno=%{public}d", errno);
-    JUDGE_AND_ERR_LOG(fsync(fileno(fp)) != 0, "fsync failed: errno=%{public}d", errno);
-    CHECK_AND_RETURN_LOG(fclose(fp) == 0, "fclose failed: errno=%{public}d", errno);
+
+    if (fflush(fp) != 0) {
+        AUDIO_ERR_LOG("fflush failed: errno=%{public}d", errno);
+        fclose(fp);
+        DeletePendingTasksFile();
+        return;
+    }
+
+    if (fsync(fileno(fp)) != 0) {
+        AUDIO_ERR_LOG("fsync failed: errno=%{public}d", errno);
+        fclose(fp);
+        DeletePendingTasksFile();
+        return;
+    }
+
+    if (fclose(fp) != 0) {
+        AUDIO_ERR_LOG("fclose failed: errno=%{public}d, data already fsynced, keep file", errno);
+        return;
+    }
     AUDIO_INFO_LOG("Persisted pending downloads: %{public}s", featureList.c_str());
 }
 
