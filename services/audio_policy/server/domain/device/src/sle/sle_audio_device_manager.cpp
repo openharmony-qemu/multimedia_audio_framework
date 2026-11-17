@@ -545,10 +545,11 @@ void SleAudioDeviceManager::UpdateRecordedSessions(std::unordered_map<uint32_t, 
     for (const auto &session : voipSessions) {
         auto sessionIt = sessionUidMap.find(session.sessionId);
         if (sessionIt == sessionUidMap.end()) {
-            // 会话在迁移窗口内已被停止，不再写回
+            // The session was stopped during the migration window, so it is not written back.
             continue;
         }
-        // 会话可能在窗口内被重新启动为虚拟通话，只有仍需要转换的会话才迁移。
+        // The session may have been restarted as a virtual call in the migration window, so only the sessions
+        // that still need conversion are migrated.
         if (ConvertVirtualCallStreamType(SLE_AUDIO_STREAM_VOIP, sessionIt->second) !=
             SLE_AUDIO_STREAM_VOICE_CALL) {
             continue;
@@ -578,15 +579,16 @@ void SleAudioDeviceManager::MigrateVirtualCallStreams()
         return;
     }
 
-    // 迁移成功，需要将已启动的voip流停掉
+    // The migration succeeds, so the started voip stream must be stopped.
     {
         std::lock_guard<std::mutex> lock(startedSleStreamTypeMutex_);
-        // 更新缓存记录：把 voip 流转换为 voice call 流
+        // Update the cache record: convert the voip stream to the voice call stream.
         auto &deviceMap = startedSleStreamType_.find(deviceAddr)->second;
         auto &voiceCallInfo = deviceMap[SLE_AUDIO_STREAM_VOICE_CALL];
         auto voipIt = deviceMap.find(SLE_AUDIO_STREAM_VOIP);
         UpdateRecordedSessions(voipIt->second.sessionUidMap, voiceCallInfo.sessionUidMap, voipSessions);
-        // 只有 VOIP 记录里没有剩余会话时才真正停止 VOIP 流，避免误停仍在虚拟通话的流。
+        // Stop the VOIP stream only when the VOIP record has no session left, so that the stream still used by a
+        // virtual call is not stopped by mistake.
         if (voipIt->second.sessionUidMap.empty() && voipIt->second.isStarted) {
             AUDIO_INFO_LOG("stop voip stream %{public}s",
                 AudioPolicyUtils::GetInstance().GetEncryptAddr(deviceAddr).c_str());
