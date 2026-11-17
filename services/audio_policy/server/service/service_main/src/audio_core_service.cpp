@@ -1812,12 +1812,15 @@ void AudioCoreService::UpdateFocusStandby(uint32_t streamId, bool isStandby)
     CHECK_AND_RETURN_LOG(pipeManager_ != nullptr, "pipeManager_ is nullptr");
     if (isStandby) {
         pipeManager_->AddFocusStandby(streamId);
+        AUDIO_INFO_LOG("UpdateFocusStandby streamId:%{public}u", streamId);
+        FetchOutputDeviceAndRoute("NotifyStreamStandby");
+        FetchInputDeviceAndRoute("NotifyStreamStandby");
     } else {
         pipeManager_->RemoveFocusStandby(streamId);
+        AUDIO_INFO_LOG("UpdateFocusStandbyResume streamId:%{public}u", streamId);
+        FetchOutputDeviceAndRoute("NotifyStreamStandbyResume");
+        FetchInputDeviceAndRoute("NotifyStreamStandbyResume");
     }
-    std::string caller = isStandby ? "FocusStandby" : "FocusStandbyResume";
-    FetchOutputDeviceAndRoute(caller);
-    FetchInputDeviceAndRoute(caller);
 }
 
 // Notify silent state change, update stream silent flag and all wireless devices silent state

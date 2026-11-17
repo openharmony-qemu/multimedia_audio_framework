@@ -2084,7 +2084,8 @@ void AudioInterruptService::OnAppStateChanged(int32_t pid, int32_t appState)
     }
     for (uint32_t streamId : deferredStreams) {
         AUDIO_INFO_LOG("trigger deferred standby, pid %{public}d streamId %{public}u", pid, streamId);
-        UpdateStreamFocusStateToStandby(pid, streamId);
+        int32_t ret = UpdateStreamFocusStateToStandby(pid, streamId);
+        CHECK_AND_CONTINUE(ret != SUCCESS);
         NotifyCoreServiceStandby(streamId, true);
     }
 }
@@ -2093,8 +2094,6 @@ void AudioInterruptService::NotifyCoreServiceStandby(uint32_t streamId, bool isS
 {
     CHECK_AND_RETURN(policyServer_ != nullptr);
     CHECK_AND_RETURN(policyServer_->coreService_ != nullptr);
-    AUDIO_INFO_LOG("notify core service focus standby, streamId %{public}u isStandby %{public}d",
-        streamId, isStandby);
     policyServer_->coreService_->UpdateFocusStandby(streamId, isStandby);
 }
 

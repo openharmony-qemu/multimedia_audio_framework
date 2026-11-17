@@ -199,13 +199,6 @@ public:
 
     AudioScene GetHighestPriorityAudioSceneFromAllZones();
     int32_t FindAudioZoneByStreamId(const uint32_t streamId);
-    void ClearPendingStandby(int32_t pid, uint32_t streamId);
-    void CleanInvalidPendingStandby(int32_t pid);
-    std::unordered_set<uint32_t> GetActiveStreamsByPid(int32_t pid);
-    void GetStreamInfoForStandby(int32_t pid, uint32_t streamId,
-        AudioStreamType &streamType, bool &hasFakeFocus);
-    bool IsStandbyStreamType(AudioStreamType streamType);
-    void NotifyCoreServiceStandby(uint32_t streamId, bool isStandby);
     bool IsAudioStreamActive(const AudioFocuState &state);
     int32_t SetAudioSessionBehavior(const int32_t callerPid, const uint32_t behavior,
         int32_t callerUid = INVALID_UID);
@@ -218,6 +211,13 @@ public:
     void HandlePausedTimeout(int32_t zoneId, uint32_t streamId);
 
 private:
+    void ClearPendingStandby(int32_t pid, uint32_t streamId);
+    void CleanInvalidPendingStandby(int32_t pid);
+    std::unordered_set<uint32_t> GetActiveStreamsByPid(int32_t pid);
+    void GetStreamInfoForStandby(int32_t pid, uint32_t streamId,
+        AudioStreamType &streamType, bool &hasFakeFocus);
+    bool IsStandbyStreamType(AudioStreamType streamType);
+    void NotifyCoreServiceStandby(uint32_t streamId, bool isStandby);
     static constexpr int32_t ZONEID_DEFAULT = 0;
     static constexpr int32_t ZONEID_INVALID = -1;
     static constexpr float DUCK_FACTOR = 0.2f;
