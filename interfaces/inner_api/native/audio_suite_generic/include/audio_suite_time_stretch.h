@@ -80,14 +80,14 @@ public:
     /**
      * @brief Get the minimum work buffer size (algorithmic startup frames)
      * @return Returns the minimum number of frames required for the algorithm to produce
-     *         its first output. Returns 0 if the processor is not initialized.
+     *         its first output. Returns ERR_INVALID_HANDLE if the processor is not initialized.
      */
     virtual int32_t GetMinWorkBufferSize() const = 0;
 
     /**
      * @brief Get the number of unprocessed input frames still pending in the algorithm
      * @return Returns the number of input frames that have been written to the algorithm
-     *         but not yet consumed. Returns 0 if the processor is not initialized.
+     *         but not yet consumed. Returns ERR_INVALID_HANDLE if the processor is not initialized.
      */
     virtual int32_t GetUnprocessedDataSizes() const = 0;
 
