@@ -377,6 +377,7 @@ public:
     void NotifyStandbyStatus(uint32_t sessionId, bool standbyStatus);
     int32_t NotifyStreamStandby(int32_t pid, uint32_t streamId);
     int32_t NotifyStreamStandbyResume(int32_t pid, uint32_t streamId);
+    void UpdateFocusStandby(uint32_t streamId, bool isStandby);
     void SetStreamInterruptMute(uint32_t streamId, bool mute);
     bool IsStreamActive(uint32_t streamId);
     // Notify silent state change

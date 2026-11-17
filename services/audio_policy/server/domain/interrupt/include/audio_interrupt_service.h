@@ -205,6 +205,7 @@ public:
     void GetStreamInfoForStandby(int32_t pid, uint32_t streamId,
         AudioStreamType &streamType, bool &hasFakeFocus);
     bool IsStandbyStreamType(AudioStreamType streamType);
+    void NotifyCoreServiceStandby(uint32_t streamId, bool isStandby);
     bool IsAudioStreamActive(const AudioFocuState &state);
     int32_t SetAudioSessionBehavior(const int32_t callerPid, const uint32_t behavior,
         int32_t callerUid = INVALID_UID);

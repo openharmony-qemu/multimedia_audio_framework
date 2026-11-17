@@ -1984,13 +1984,19 @@ int32_t AudioInterruptService::NotifyStreamStandby(int32_t pid, uint32_t streamI
             pid, streamId, pendingStandbyMap_[pid].size(), pendingStandbyMap_.size());
         return SUCCESS;
     }
-    return UpdateStreamFocusStateToStandby(pid, streamId);
+    int32_t ret = UpdateStreamFocusStateToStandby(pid, streamId);
+    CHECK_AND_RETURN_RET(ret == SUCCESS, ret);
+    NotifyCoreServiceStandby(streamId, true);
+    return ret;
 }
 
 int32_t AudioInterruptService::NotifyStreamStandbyResume(int32_t pid, uint32_t streamId)
 {
     ClearPendingStandby(pid, streamId);
-    return UpdateStreamFocusStateToActive(pid, streamId);
+    int32_t ret = UpdateStreamFocusStateToActive(pid, streamId);
+    CHECK_AND_RETURN_RET(ret == SUCCESS, ret);
+    NotifyCoreServiceStandby(streamId, false);
+    return ret;
 }
 
 void AudioInterruptService::ClearPendingStandby(int32_t pid, uint32_t streamId)
@@ -2079,7 +2085,17 @@ void AudioInterruptService::OnAppStateChanged(int32_t pid, int32_t appState)
     for (uint32_t streamId : deferredStreams) {
         AUDIO_INFO_LOG("trigger deferred standby, pid %{public}d streamId %{public}u", pid, streamId);
         UpdateStreamFocusStateToStandby(pid, streamId);
+        NotifyCoreServiceStandby(streamId, true);
     }
+}
+
+void AudioInterruptService::NotifyCoreServiceStandby(uint32_t streamId, bool isStandby)
+{
+    CHECK_AND_RETURN(policyServer_ != nullptr);
+    CHECK_AND_RETURN(policyServer_->coreService_ != nullptr);
+    AUDIO_INFO_LOG("notify core service focus standby, streamId %{public}u isStandby %{public}d",
+        streamId, isStandby);
+    policyServer_->coreService_->UpdateFocusStandby(streamId, isStandby);
 }
 
 int32_t AudioInterruptService::UpdateStreamFocusStateToStandby(int32_t pid, uint32_t streamId)

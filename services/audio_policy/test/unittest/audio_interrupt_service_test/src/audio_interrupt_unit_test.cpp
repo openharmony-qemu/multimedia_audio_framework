@@ -6343,6 +6343,31 @@ HWTEST_F(AudioInterruptUnitTest, NotifyStreamStandby_003, TestSize.Level1)
 }
 
 /**
+* @tc.name  : Test NotifyStreamStandby
+* @tc.number: NotifyStreamStandby_004
+* @tc.desc  : Test NotifyStreamStandby when UpdateStreamFocusStateToStandby fails
+*/
+HWTEST_F(AudioInterruptUnitTest, NotifyStreamStandby_004, TestSize.Level1)
+{
+    auto interruptServiceTest = GetTnterruptServiceTest();
+    interruptServiceTest->Init(GetPolicyServerTest());
+    interruptServiceTest->SetCallbackHandler(GetServerHandlerTest());
+    interruptServiceTest->zonesMap_.clear();
+    interruptServiceTest->zonesMap_[0] = std::make_shared<AudioInterruptZone>();
+    // Fake focus for pid 9999, passes whitelist check via hasFakeFocus
+    AudioInterrupt fakeFocusEntry;
+    fakeFocusEntry.streamId = 888;
+    fakeFocusEntry.pid = 9999;
+    fakeFocusEntry.isAudioSessionInterrupt = true;
+    interruptServiceTest->zonesMap_[0]->audioFocusInfoList.emplace_back(fakeFocusEntry, ACTIVE);
+
+    // streamId 999 not in zone and not in session, UpdateStreamFocusStateToStandby fails
+    // CHECK_AND_RETURN_RET skips NotifyCoreServiceStandby, returns error
+    int32_t ret = interruptServiceTest->NotifyStreamStandby(9999, 999);
+    EXPECT_NE(ret, SUCCESS);
+}
+
+/**
 * @tc.name  : Test ClearPendingStandby
 * @tc.number: ClearPendingStandby_001
 * @tc.desc  : Test ClearPendingStandby: set becomes empty / not empty / pid not in map
