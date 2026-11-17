@@ -155,9 +155,9 @@ void VADeviceManager::AddControllerDeathRecipient(const std::shared_ptr<VADevice
     std::shared_ptr<VADevice> vaDeviceForCb = vaDevice;
     sptr<VADeviceDeathRecipient> recipient = new (std::nothrow) VADeviceDeathRecipient(
         [vaDeviceForCb]() { VADeviceManager::GetInstance().OnDevicesDisconnected(vaDeviceForCb); });
-    CHECK_AND_RETURN(recipient != nullptr);
-    CHECK_AND_RETURN_LOG(controllerObj->AddDeathRecipient(recipient),
-        "AddDeathRecipient failed for va device: %{public}s", vaDevice->configuration_.name_.c_str());
+    CHECK_AND_CALL_FUNC_RETURN_LOG(recipient != nullptr && controllerObj->AddDeathRecipient(recipient),
+        OnDevicesDisconnected(vaDevice), "AddDeathRecipient failed for va device: %{public}s",
+        vaDevice->configuration_.name_.c_str());
 }
 
 void VADeviceManager::OnDevicesDisconnected(const std::shared_ptr<VADevice> &vaDevice)
