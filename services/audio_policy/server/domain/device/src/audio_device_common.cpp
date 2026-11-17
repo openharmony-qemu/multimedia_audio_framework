@@ -110,7 +110,7 @@ static const std::vector<std::string> SourceNames = {
 
 static bool IsDistributedOutput(const AudioDeviceDescriptor &desc)
 {
-    return desc.deviceType_ == DEVICE_TYPE_SPEAKER && desc.IsNormalRemote();
+    return desc.deviceType_ == DEVICE_TYPE_SPEAKER && desc.IsCommonRemote();
 }
 
 #ifdef EXCLUDE_INDIRECT_USB_INPUT_DEVICE
@@ -235,7 +235,7 @@ void AudioDeviceCommon::UpdateDeviceInfo(AudioDeviceDescriptor &deviceInfo,
     }
 
     deviceInfo.isLowLatencyDevice_ = HasLowLatencyCapability(deviceInfo.deviceType_,
-        desc->IsNormalRemote());
+        desc->IsCommonRemote());
 
     if (hasSystemPermission) {
         deviceInfo.networkId_ = desc->networkId_;
@@ -402,7 +402,7 @@ void AudioDeviceCommon::UpdateConnectedDevicesWhenConnectingForOutputDevice(
     }
     info = { STREAM_USAGE_VOICE_COMMUNICATION, "updateConnectedDescWhenCon_2", ROUTER_TYPE_USER_SELECT };
     info.isRunning = true; // Treat the stream as running for device selection and force-select judgment
-    if (!audioDescriptor->IsNormalRemote() && audioDescriptor->IsSameDeviceDesc(
+    if (!audioDescriptor->IsCommonRemote() && audioDescriptor->IsSameDeviceDesc(
         *audioRouterCenter_.FetchOutputDevices(info).front()) && (usage & VOICE) == VOICE) {
         AudioPolicyUtils::GetInstance().SetPreferredDevice(AUDIO_CALL_RENDER,
             std::make_shared<AudioDeviceDescriptor>(), CLEAR_UID,
@@ -429,7 +429,7 @@ bool AudioDeviceCommon::NeedClearPreferredMediaRenderer(const std::shared_ptr<Au
     }
 
     CHECK_AND_RETURN_RET(updated != nullptr, false);
-    if (updated->IsNormalRemote()) {
+    if (updated->IsCommonRemote()) {
         return false;
     }
 
@@ -659,7 +659,7 @@ int32_t AudioDeviceCommon::MoveToLocalOutputDevice(std::vector<SinkInput> sinkIn
 {
     AUDIO_INFO_LOG("Start for [%{public}zu] sink-inputs", sinkInputIds.size());
     // check
-    CHECK_AND_RETURN_RET_LOG(!localDeviceDescriptor->IsNormalRemote(),
+    CHECK_AND_RETURN_RET_LOG(!localDeviceDescriptor->IsCommonRemote(),
         ERR_INVALID_OPERATION, "failed: not a local device.");
 
     // start move.

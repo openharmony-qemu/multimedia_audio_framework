@@ -1730,7 +1730,7 @@ void AudioVolumeManager::UpdateGroupInfo(GroupType type, std::string groupName, 
 {
     std::lock_guard<std::mutex> lock(volumeGroupsMutex_);
     ConnectType connectType = CONNECT_TYPE_LOCAL;
-    if (IsNormalRemote(networkId)) {
+    if (IsCommonRemote(networkId)) {
         connectType = CONNECT_TYPE_DISTRIBUTED;
     }
     if (type == GroupType::VOLUME_TYPE) {

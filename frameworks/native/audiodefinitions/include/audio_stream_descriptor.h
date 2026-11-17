@@ -450,7 +450,7 @@ public:
     {
         std::lock_guard<std::mutex> lock(lock_);
         for (auto &device : newDeviceDescs_) {
-            if (device != nullptr && device->IsNormalRemote()) {
+            if (device != nullptr && device->IsCommonRemote()) {
                 return true;
             }
         }

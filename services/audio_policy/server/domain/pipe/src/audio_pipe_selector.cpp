@@ -181,7 +181,7 @@ static bool IsVoiceRecognitionMicInEcSupportedInputDeviceType(DeviceType deviceT
 static bool IsVoiceRecognitionMicInEcSupportedInputDevice(
     const std::shared_ptr<AudioDeviceDescriptor> &deviceDesc)
 {
-    return deviceDesc != nullptr && !deviceDesc->IsNormalRemote() &&
+    return deviceDesc != nullptr && !deviceDesc->IsCommonRemote() &&
         IsVoiceRecognitionMicInEcSupportedInputDeviceType(deviceDesc->deviceType_);
 }
 
@@ -352,7 +352,7 @@ static void FillEcParamsFromStreamInfo(const AudioStreamInfo &streamInfo, AudioM
 static bool IsCamcorderMicInSupportedInputDevice(
     const std::shared_ptr<AudioDeviceDescriptor> &deviceDesc)
 {
-    return deviceDesc != nullptr && !deviceDesc->IsNormalRemote() &&
+    return deviceDesc != nullptr && !deviceDesc->IsCommonRemote() &&
         Util::IsCamcorderMicInSupportedInputDeviceType(deviceDesc->deviceType_);
 }
 
@@ -1838,12 +1838,12 @@ bool AudioPipeSelector::IsSameAdapter(std::shared_ptr<AudioStreamDescriptor> str
     for (auto deviceDescA : streamDescA->newDeviceDescs_) {
         CHECK_AND_CONTINUE(deviceDescA != nullptr);
         std::string portNameA = GetPortName(deviceDescA, streamDescA);
-        bool isRemoteA = deviceDescA->IsNormalRemote();
+        bool isRemoteA = deviceDescA->IsCommonRemote();
         hasRemote = isRemoteA ? true : hasRemote;
         for (auto deviceDescB : streamDescB->newDeviceDescs_) {
             CHECK_AND_CONTINUE(deviceDescB != nullptr);
             std::string portNameB = GetPortName(deviceDescB, streamDescB);
-            bool isRemoteB = deviceDescB->IsNormalRemote();
+            bool isRemoteB = deviceDescB->IsCommonRemote();
             hasRemote = isRemoteB ? true : hasRemote;
             CHECK_AND_RETURN_RET(!(isRemoteA == isRemoteB && portNameA == portNameB), true);
         }
@@ -2758,11 +2758,11 @@ bool AudioPipeSelector::IsPipeMatch(const std::shared_ptr<AudioStreamDescriptor>
 #ifdef MULTI_BUS_ENABLE
     auto deviceType = streamDesc->GetMainNewDeviceType();
     if (!AudioPolicyUtils::GetInstance().IsMultiBusDevice(deviceType)) {
-        CHECK_AND_RETURN_RET(deviceDesc != nullptr && deviceDesc->IsNormalRemote(), true);
+        CHECK_AND_RETURN_RET(deviceDesc != nullptr && deviceDesc->IsCommonRemote(), true);
     }
     CHECK_AND_RETURN_RET(deviceDesc != nullptr && deviceDesc->macAddress_ != pipeInfo->moduleInfo_.busAddress, true);
 #endif
-    CHECK_AND_RETURN_RET(deviceDesc != nullptr && deviceDesc->IsNormalRemote(), true);
+    CHECK_AND_RETURN_RET(deviceDesc != nullptr && deviceDesc->IsCommonRemote(), true);
 
     return pipeInfo->IsSameNetworkId(deviceDesc->networkId_);
 }

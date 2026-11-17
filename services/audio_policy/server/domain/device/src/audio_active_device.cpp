@@ -415,7 +415,7 @@ void AudioActiveDevice::NotifyUserSelectionEventForInput(std::shared_ptr<AudioDe
 void AudioActiveDevice::NotifyUserSelectionEventToRemote(std::shared_ptr<AudioDeviceDescriptor> desc)
 {
     CHECK_AND_RETURN_LOG(desc != nullptr, "desc is nullptr");
-    CHECK_AND_RETURN(desc->IsNormalRemote());
+    CHECK_AND_RETURN(desc->IsCommonRemote());
     UpdateActiveDeviceRoute(desc->deviceType_, DeviceFlag::DISTRIBUTED_OUTPUT_DEVICES_FLAG, DEFAULT_PIPE_ID,
         desc->networkId_);
 }
@@ -423,7 +423,7 @@ void AudioActiveDevice::NotifyUserSelectionEventToRemote(std::shared_ptr<AudioDe
 void AudioActiveDevice::NotifyUserDisSelectionEventToRemote(std::shared_ptr<AudioDeviceDescriptor> desc)
 {
     CHECK_AND_RETURN_LOG(desc != nullptr, "desc is nullptr");
-    CHECK_AND_RETURN(desc->IsNormalRemote());
+    CHECK_AND_RETURN(desc->IsCommonRemote());
     ReleaseActiveDeviceRoute(desc->deviceType_, DeviceFlag::DISTRIBUTED_OUTPUT_DEVICES_FLAG, desc->networkId_);
 }
 
@@ -445,7 +445,7 @@ void AudioActiveDevice::WriteOutputRouteChangeEvent(std::shared_ptr<AudioDeviceD
 bool AudioActiveDevice::IsDeviceActive(DeviceType deviceType)
 {
     AUDIO_DEBUG_LOG("type [%{public}d]", deviceType);
-    CHECK_AND_RETURN_RET(!IsNormalRemote(GetCurrentOutputDeviceNetworkId()), false);
+    CHECK_AND_RETURN_RET(!IsCommonRemote(GetCurrentOutputDeviceNetworkId()), false);
     return GetCurrentOutputDeviceType() == deviceType;
 }
 
@@ -669,7 +669,7 @@ bool AudioActiveDevice::IsDeviceInActiveOutputDevices(DeviceType type, bool isRe
     auto isExist = std::find_if(activeOutputDevices_.begin(), activeOutputDevices_.end(),
         [type, isRemote](std::shared_ptr<AudioDeviceDescriptor> &device) {
             return device->deviceType_ == type &&
-                isRemote == device->IsNormalRemote();
+                isRemote == device->IsCommonRemote();
         });
     return isExist != activeOutputDevices_.end();
 }

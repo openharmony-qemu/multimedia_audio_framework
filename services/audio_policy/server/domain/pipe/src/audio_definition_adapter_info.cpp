@@ -154,7 +154,7 @@ std::shared_ptr<AdapterDeviceInfo> AudioPolicyConfigData::GetAdapterDeviceInfo(D
     }
 
     std::string targetAdapterName = "";
-    if (IsNormalRemote(networkId_)) {
+    if (IsCommonRemote(networkId_)) {
         targetAdapterName = "remote";
     } else {
         if (type_ == DEVICE_TYPE_USB_ARM_HEADSET && (flags & AUDIO_INPUT_FLAG_ULTRA_FAST) != 0) {

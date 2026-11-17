@@ -880,7 +880,7 @@ bool AudioDeviceDescriptor::IsPairedDeviceDesc(const AudioDeviceDescriptor &devi
 
 bool AudioDeviceDescriptor::IsDistributedSpeaker() const
 {
-    return deviceType_ == DEVICE_TYPE_SPEAKER && IsNormalRemote();
+    return deviceType_ == DEVICE_TYPE_SPEAKER && IsCommonRemote();
 }
 
 bool AudioDeviceDescriptor::IsA2dpOffload() const
@@ -895,18 +895,18 @@ bool AudioDeviceDescriptor::IsSystemVisibility() const
 
 bool AudioDeviceDescriptor::IsSpeakerOrEarpiece() const
 {
-    return (!IsNormalRemote() && deviceType_ == DEVICE_TYPE_SPEAKER) ||
+    return (!IsCommonRemote() && deviceType_ == DEVICE_TYPE_SPEAKER) ||
         deviceType_ == DEVICE_TYPE_EARPIECE;
 }
 
-bool AudioDeviceDescriptor::IsNormalRemote() const
+bool AudioDeviceDescriptor::IsCommonRemote() const
 {
     return networkId_ != LOCAL_NETWORK_ID;
 }
 
 bool AudioDeviceDescriptor::IsRemoteDevice() const
 {
-    return IsNormalRemote() || deviceType_ == DEVICE_TYPE_REMOTE_CAST;
+    return IsCommonRemote() || deviceType_ == DEVICE_TYPE_REMOTE_CAST;
 }
 
 HdPlaybackMode AudioDeviceDescriptor::GetHdPlaybackMode() const
@@ -923,10 +923,10 @@ void AudioDeviceDescriptor::Dump(std::string &dumpString)
 
 std::string AudioDeviceDescriptor::GetName()
 {
-    if (IsNormalRemote() && deviceType_ == DEVICE_TYPE_SPEAKER) {
+    if (IsCommonRemote() && deviceType_ == DEVICE_TYPE_SPEAKER) {
         return "DMSDP";
     }
-    if (IsNormalRemote() && deviceType_ == DEVICE_TYPE_MIC) {
+    if (IsCommonRemote() && deviceType_ == DEVICE_TYPE_MIC) {
         return "Remote_Mic";
     }
     return GetDeviceTypeString();
@@ -994,7 +994,7 @@ DeviceStreamInfo AudioDeviceDescriptor::GetDeviceStreamInfo(void) const
 
 void AudioDeviceDescriptor::BuildCapabilitiesFromDeviceStreamInfo()
 {
-    if ((deviceType_ == DEVICE_TYPE_SPEAKER && IsNormalRemote()) ||
+    if ((deviceType_ == DEVICE_TYPE_SPEAKER && IsCommonRemote()) ||
         deviceType_ == DEVICE_TYPE_USB_ARM_HEADSET || isUnidirectional_) {
         capabilities_.clear();
         for (const auto &deviceStreamInfo : audioStreamInfo_) {
