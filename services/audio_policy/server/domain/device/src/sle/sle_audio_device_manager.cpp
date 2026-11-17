@@ -548,8 +548,8 @@ void SleAudioDeviceManager::UpdateRecordedSessions(std::unordered_map<uint32_t, 
             // The session was stopped during the migration window, so it is not written back.
             continue;
         }
-        // The session may have been restarted as a virtual call in the migration window, so only the sessions
-        // that still need conversion are migrated.
+        // The session may have been restarted as a virtual call in the migration window,
+        // so only the sessions that still need conversion are migrated.
         if (ConvertVirtualCallStreamType(SLE_AUDIO_STREAM_VOIP, sessionIt->second) !=
             SLE_AUDIO_STREAM_VOICE_CALL) {
             continue;
