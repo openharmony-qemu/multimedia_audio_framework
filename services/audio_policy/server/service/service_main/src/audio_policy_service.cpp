@@ -17,6 +17,7 @@
 #endif
 
 #include "audio_policy_service.h"
+#include "audio_utils.h"
 #include <ability_manager_client.h>
 #include <dlfcn.h>
 #include "iservice_registry.h"
@@ -944,7 +945,7 @@ int32_t AudioPolicyService::OffloadGetRenderPosition(uint32_t &delayValue, uint6
         GetA2dpOffloadFlag(), curOutputDeviceType);
     int32_t ret = SUCCESS;
     if (curOutputDeviceType == DEVICE_TYPE_BLUETOOTH_A2DP &&
-        audioActiveDevice_.GetCurrentOutputDeviceNetworkId() == LOCAL_NETWORK_ID &&
+        !IsNormalRemote(audioActiveDevice_.GetCurrentOutputDeviceNetworkId()) &&
         GetA2dpOffloadFlag() == A2DP_OFFLOAD) {
         ret = Bluetooth::AudioA2dpManager::GetRenderPosition(delayValue, sendDataSize, timeStamp);
     } else {

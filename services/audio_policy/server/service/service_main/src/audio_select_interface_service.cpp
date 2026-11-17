@@ -367,7 +367,7 @@ void AudioSelectInterfaceService::SelectOutputDeviceLog(sptr<AudioRendererFilter
 {
     AUDIO_WARNING_LOG("[ADeviceEvent] uid[%{public}d] type[%{public}d] islocal [%{public}d] mac[%{public}s] " \
         "streamUsage[%{public}d] callerUid[%{public}d] audioDeviceSelectMode[%{public}d]", audioRendererFilter->uid,
-        selectedDesc[0]->deviceType_, selectedDesc[0]->networkId_ == LOCAL_NETWORK_ID,
+        selectedDesc[0]->deviceType_, !selectedDesc[0]->IsNormalRemote(),
         AudioPolicyUtils::GetInstance().GetEncryptAddr(selectedDesc[0]->macAddress_).c_str(),
         audioRendererFilter->rendererInfo.streamUsage, IPCSkeleton::GetCallingUid(), audioDeviceSelectMode);
     CHECK_AND_CALL_FUNC_RETURN(selectedDesc.size() == 1 && selectedDesc[0] &&
@@ -476,7 +476,7 @@ void AudioSelectInterfaceService::HandleFetchDeviceChange(const AudioStreamDevic
     coreService->ReloadSourceForDeviceChange(currentInputDevice, currentOutputDevice, caller);
     CHECK_AND_RETURN_LOG(audioA2dpOffloadManager_ != nullptr, "audioA2dpOffloadManager_ is nullptr");
     if ((currentOutputDevice.deviceType_ != DEVICE_TYPE_BLUETOOTH_A2DP) ||
-        (currentOutputDevice.networkId_ != LOCAL_NETWORK_ID)) {
+        currentOutputDevice.IsNormalRemote()) {
         audioA2dpOffloadManager_->UpdateA2dpOffloadFlagForA2dpDeviceOut();
     } else {
         audioA2dpOffloadManager_->UpdateA2dpOffloadFlagForAllStream(currentOutputDevice.deviceType_);
@@ -659,7 +659,7 @@ int32_t AudioSelectInterfaceService::ExcludeOutputDevices(AudioDeviceUsage audio
 
     if (audioA2dpOffloadManager_ != nullptr) {
         if ((currentOutputDevice.deviceType_ != DEVICE_TYPE_BLUETOOTH_A2DP) ||
-            (currentOutputDevice.networkId_ != LOCAL_NETWORK_ID)) {
+            currentOutputDevice.IsNormalRemote()) {
             audioA2dpOffloadManager_->UpdateA2dpOffloadFlagForA2dpDeviceOut();
         } else {
             audioA2dpOffloadManager_->UpdateA2dpOffloadFlagForAllStream(currentOutputDevice.deviceType_);
@@ -758,7 +758,7 @@ int32_t AudioSelectInterfaceService::UnexcludeOutputDevices(AudioDeviceUsage aud
         currentInputDevice, currentOutputDevice, "UnexcludeOutputDevices");
     if (audioA2dpOffloadManager_ != nullptr) {
         if ((currentOutputDevice.deviceType_ != DEVICE_TYPE_BLUETOOTH_A2DP) ||
-            (currentOutputDevice.networkId_ != LOCAL_NETWORK_ID)) {
+            currentOutputDevice.IsNormalRemote()) {
             audioA2dpOffloadManager_->UpdateA2dpOffloadFlagForA2dpDeviceOut();
         } else {
             audioA2dpOffloadManager_->UpdateA2dpOffloadFlagForAllStream(currentOutputDevice.deviceType_);

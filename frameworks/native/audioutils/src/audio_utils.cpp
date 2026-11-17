@@ -2455,11 +2455,16 @@ std::string Hide(const std::string &str)
 
 std::string ConvertNetworkId(const std::string &networkId)
 {
-    if (!networkId.empty() && networkId != LOCAL_NETWORK_ID) {
+    if (!networkId.empty() && IsNormalRemote(networkId)) {
         return REMOTE_NETWORK_ID;
     }
 
     return networkId;
+}
+
+bool IsNormalRemote(const std::string &networkId)
+{
+    return networkId != LOCAL_NETWORK_ID;
 }
 
 uint32_t GenerateUniqueID(AudioHdiUniqueIDBase base, uint32_t offset)

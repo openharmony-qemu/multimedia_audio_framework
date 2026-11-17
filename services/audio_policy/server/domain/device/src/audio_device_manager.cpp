@@ -216,7 +216,7 @@ void AudioDeviceManager::FillArrayWhenDeviceAttrMatch(const shared_ptr<AudioDevi
 
 void AudioDeviceManager::AddRemoteRenderDev(const shared_ptr<AudioDeviceDescriptor> &devDesc)
 {
-    if ((devDesc->networkId_ != LOCAL_NETWORK_ID || devDesc->deviceType_ == DEVICE_TYPE_REMOTE_CAST) &&
+    if ((devDesc->IsNormalRemote() || devDesc->deviceType_ == DEVICE_TYPE_REMOTE_CAST) &&
         devDesc->deviceRole_ == DeviceRole::OUTPUT_DEVICE) {
         remoteRenderDevices_.push_back(devDesc);
     }
@@ -224,7 +224,7 @@ void AudioDeviceManager::AddRemoteRenderDev(const shared_ptr<AudioDeviceDescript
 
 void AudioDeviceManager::AddRemoteCaptureDev(const shared_ptr<AudioDeviceDescriptor> &devDesc)
 {
-    if (devDesc->networkId_ != LOCAL_NETWORK_ID && devDesc->deviceRole_ == DeviceRole::INPUT_DEVICE) {
+    if (devDesc->IsNormalRemote() && devDesc->deviceRole_ == DeviceRole::INPUT_DEVICE) {
         remoteCaptureDevices_.push_back(devDesc);
     }
 }
@@ -634,7 +634,7 @@ void AudioDeviceManager::AddNewDevice(const std::shared_ptr<AudioDeviceDescripto
     }
     AddConnectedDevices(devDesc);
 
-    if (devDesc->networkId_ != LOCAL_NETWORK_ID || devDesc->deviceType_ == DEVICE_TYPE_REMOTE_CAST) {
+    if (devDesc->IsNormalRemote() || devDesc->deviceType_ == DEVICE_TYPE_REMOTE_CAST) {
         AddRemoteRenderDev(devDesc);
         AddRemoteCaptureDev(devDesc);
     } else {
@@ -1127,14 +1127,14 @@ void AudioDeviceManager::GetDefaultAvailableDevicesByUsage(AudioDeviceUsage usag
             audioDeviceDescriptors.push_back(make_shared<AudioDeviceDescriptor>(speaker_));
         }
         AddMatchedDevice(connectedDevices_, audioDeviceDescriptors, [](const AudioDeviceDescriptor &desc) {
-            return desc.deviceType_ == DEVICE_TYPE_SPEAKER && desc.networkId_ != LOCAL_NETWORK_ID;
+            return desc.deviceType_ == DEVICE_TYPE_SPEAKER && desc.IsNormalRemote();
         });
     }
 
     if (((usage & MEDIA_INPUT_DEVICES) != 0) || ((usage & CALL_INPUT_DEVICES) != 0)) {
 #ifdef MULTI_BUS_ENABLE
         AddMatchedDevice(connectedDevices_, audioDeviceDescriptors, [](const AudioDeviceDescriptor &desc) {
-            return desc.deviceType_ == DEVICE_TYPE_MIC && desc.networkId_ == LOCAL_NETWORK_ID;
+            return desc.deviceType_ == DEVICE_TYPE_MIC && !desc.IsNormalRemote();
         });
 #else
         if (defalutMic_ != nullptr) {
@@ -1142,7 +1142,7 @@ void AudioDeviceManager::GetDefaultAvailableDevicesByUsage(AudioDeviceUsage usag
         }
 #endif
         AddMatchedDevice(connectedDevices_, audioDeviceDescriptors, [](const AudioDeviceDescriptor &desc) {
-            return desc.deviceType_ == DEVICE_TYPE_MIC && desc.networkId_ != LOCAL_NETWORK_ID;
+            return desc.deviceType_ == DEVICE_TYPE_MIC && desc.IsNormalRemote();
         });
     }
 
@@ -1151,7 +1151,7 @@ void AudioDeviceManager::GetDefaultAvailableDevicesByUsage(AudioDeviceUsage usag
             audioDeviceDescriptors.push_back(make_shared<AudioDeviceDescriptor>(earpiece_));
         }
         AddMatchedDevice(connectedDevices_, audioDeviceDescriptors, [](const AudioDeviceDescriptor &desc) {
-            return desc.deviceType_ == DEVICE_TYPE_EARPIECE && desc.networkId_ != LOCAL_NETWORK_ID;
+            return desc.deviceType_ == DEVICE_TYPE_EARPIECE && desc.IsNormalRemote();
         });
     }
 }
@@ -1162,7 +1162,7 @@ void AudioDeviceManager::GetRemoteAvailableDevicesByUsage(AudioDeviceUsage usage
 {
     if ((usage & MEDIA_OUTPUT_DEVICES) != 0) {
         for (const auto &desc : connectedDevices_) {
-            if (desc->deviceType_ == DEVICE_TYPE_REMOTE_CAST && desc->networkId_ == LOCAL_NETWORK_ID) {
+            if (desc->deviceType_ == DEVICE_TYPE_REMOTE_CAST && !desc->IsNormalRemote()) {
                 audioDeviceDescriptor.push_back(make_shared<AudioDeviceDescriptor>(*desc));
             }
         }
@@ -1236,7 +1236,7 @@ void AudioDeviceManager::ReorderAudioDevices(
 {
     std::vector<std::shared_ptr<AudioDeviceDescriptor>> nonLocalSpeakerDevices;
     for (auto &desc : audioDeviceDescriptors) {
-        if (desc->deviceType_ == DEVICE_TYPE_SPEAKER && desc->networkId_ != LOCAL_NETWORK_ID) {
+        if (desc->deviceType_ == DEVICE_TYPE_SPEAKER && desc->IsNormalRemote()) {
             nonLocalSpeakerDevices.push_back(std::move(desc));
         }
     }
@@ -1361,7 +1361,7 @@ void AudioDeviceManager::UpdateEarpieceStatus(const bool hasEarPiece)
 
 void AudioDeviceManager::AddBtToOtherList(const shared_ptr<AudioDeviceDescriptor> &devDesc)
 {
-    if (devDesc->networkId_ != LOCAL_NETWORK_ID) {
+    if (devDesc->IsNormalRemote()) {
         AddRemoteRenderDev(devDesc);
         AddRemoteCaptureDev(devDesc);
     } else {
@@ -1374,7 +1374,7 @@ void AudioDeviceManager::AddBtToOtherList(const shared_ptr<AudioDeviceDescriptor
 
 void AudioDeviceManager::RemoveBtFromOtherList(const AudioDeviceDescriptor &devDesc)
 {
-    if (devDesc.networkId_ != LOCAL_NETWORK_ID) {
+    if (devDesc.IsNormalRemote()) {
         RemoveRemoteDevices(devDesc);
     } else {
         RemoveCommunicationDevices(devDesc);
@@ -1586,7 +1586,7 @@ bool AudioDeviceManager::ExistSameRemoteDeviceByMacAddress(std::shared_ptr<Audio
     std::vector<shared_ptr<AudioDeviceDescriptor>> descs;
     GetDefaultAvailableDevicesByUsage(MEDIA_OUTPUT_DEVICES, descs);
     for (const auto &ds : descs) {
-        CHECK_AND_CONTINUE(ds->networkId_ != LOCAL_NETWORK_ID && !ds->macAddress_.empty());
+        CHECK_AND_CONTINUE(ds->IsNormalRemote() && !ds->macAddress_.empty());
         if (ds->macAddress_ == desc->macAddress_) {
             AUDIO_INFO_LOG("same mac remote hicar exist, skip a2dp");
             return true;
@@ -1606,7 +1606,7 @@ int32_t AudioDeviceManager::GetDevicePriority(const std::shared_ptr<AudioDeviceD
     if (DeviceAttrMatch(desc, TYPE_PUBLIC, OUTPUT_DEVICE, ALL_USAGE)) {
         return PRIORITY_PUBLIC;
     }
-    if (desc->deviceType_ == DEVICE_TYPE_SPEAKER && desc->networkId_ != LOCAL_NETWORK_ID) {
+    if (desc->deviceType_ == DEVICE_TYPE_SPEAKER && desc->IsNormalRemote()) {
         return PRIORITY_DISTRIBUTED;
     }
     if (desc->deviceType_ == DEVICE_TYPE_REMOTE_CAST) {

@@ -915,7 +915,7 @@ std::set<int32_t> AudioStreamCollector::GetSessionIdsOnRemoteDeviceByStreamUsage
     for (const auto &changeInfo : audioRendererChangeInfos_) {
         if (changeInfo->rendererInfo.streamUsage == streamUsage &&
             changeInfo->outputDeviceInfo.deviceType_ == DEVICE_TYPE_SPEAKER &&
-            changeInfo->outputDeviceInfo.networkId_ != LOCAL_NETWORK_ID) {
+            changeInfo->outputDeviceInfo.IsNormalRemote()) {
             sessionIdSet.insert(changeInfo->sessionId);
         }
     }

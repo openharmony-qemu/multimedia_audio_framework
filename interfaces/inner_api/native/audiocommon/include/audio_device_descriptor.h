@@ -176,7 +176,7 @@ public:
 
     bool IsSpeakerOrEarpiece() const;
 
-    bool IsRemote() const;
+    bool IsNormalRemote() const;
 
     bool IsRemoteDevice() const;
 

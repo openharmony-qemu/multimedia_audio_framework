@@ -542,7 +542,7 @@ bool AudioService::ShouldBeDualTone(const AudioProcessConfig &config, const std:
     if (deviceInfo.deviceType_ == DEVICE_TYPE_WIRED_HEADSET || deviceInfo.deviceType_ == DEVICE_TYPE_WIRED_HEADPHONES ||
         deviceInfo.deviceType_ == DEVICE_TYPE_BLUETOOTH_A2DP || deviceInfo.deviceType_ == DEVICE_TYPE_USB_HEADSET ||
         deviceInfo.deviceType_ == DEVICE_TYPE_USB_ARM_HEADSET || deviceInfo.deviceType_ == DEVICE_TYPE_REMOTE_CAST ||
-        (deviceInfo.deviceType_ == DEVICE_TYPE_SPEAKER && deviceInfo.networkId_ != std::string(LOCAL_NETWORK_ID)) ||
+        (deviceInfo.deviceType_ == DEVICE_TYPE_SPEAKER && deviceInfo.IsNormalRemote()) ||
         deviceInfo.deviceType_ == DEVICE_TYPE_HEARING_AID) {
         switch (config.rendererInfo.streamUsage) {
             case STREAM_USAGE_ALARM:
@@ -721,11 +721,11 @@ bool AudioService::IsEndpointTypeVoip(const AudioProcessConfig &config, AudioDev
 {
     if (config.rendererInfo.streamUsage == STREAM_USAGE_VOICE_COMMUNICATION ||
         config.rendererInfo.streamUsage == STREAM_USAGE_VIDEO_COMMUNICATION) {
-        return config.rendererInfo.originalFlag == AUDIO_FLAG_VOIP_FAST || deviceInfo.networkId_ != LOCAL_NETWORK_ID;
+        return config.rendererInfo.originalFlag == AUDIO_FLAG_VOIP_FAST || deviceInfo.IsNormalRemote();
     }
 
     if (config.capturerInfo.sourceType == SOURCE_TYPE_VOICE_COMMUNICATION) {
-        return config.capturerInfo.originalFlag == AUDIO_FLAG_VOIP_FAST || deviceInfo.networkId_ != LOCAL_NETWORK_ID;
+        return config.capturerInfo.originalFlag == AUDIO_FLAG_VOIP_FAST || deviceInfo.IsNormalRemote();
     }
     return false;
 }

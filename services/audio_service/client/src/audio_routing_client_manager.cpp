@@ -67,7 +67,7 @@ RecommendInputDevices AudioRoutingClientManager::ConvertRecommendInputDevices(
     }
 
     auto it = std::find_if(descs.begin(), descs.end(), [](const auto &desc) {
-        return desc && desc->deviceType_ == DEVICE_TYPE_MIC && desc->networkId_ == LOCAL_NETWORK_ID;
+        return desc && desc->deviceType_ == DEVICE_TYPE_MIC && !desc->IsNormalRemote();
     });
     if (it != descs.end()) {
         auto desc = *it;

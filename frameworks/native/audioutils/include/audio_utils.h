@@ -258,6 +258,7 @@ float CapMax(float v);
 
 std::string GetEncryptStr(const std::string &str);
 std::string ConvertNetworkId(const std::string &networkId);
+bool IsNormalRemote(const std::string &networkId);
 std::string Hide(const std::string &str);
 
 enum ConvertHdiFormat {

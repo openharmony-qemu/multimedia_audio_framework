@@ -287,8 +287,8 @@ void AudioConnectedDevice::SetDisplayName(const std::string &deviceName, bool is
 {
     std::shared_lock<std::shared_mutex> lock(mutex_);
     for (const auto& deviceInfo : connectedDevices_) {
-        if ((isLocalDevice && deviceInfo->networkId_ == LOCAL_NETWORK_ID) ||
-            (!isLocalDevice && deviceInfo->networkId_ != LOCAL_NETWORK_ID)) {
+        if ((isLocalDevice && !deviceInfo->IsNormalRemote()) ||
+            (!isLocalDevice && deviceInfo->IsNormalRemote())) {
             deviceInfo->displayName_ = deviceName;
         }
     }
@@ -333,7 +333,7 @@ void AudioConnectedDevice::WriteDmDeviceChangedEvent(const DmDevice &dmDevice, b
 
 void AudioConnectedDevice::UpdateDeviceDesc4DmDevice(AudioDeviceDescriptor &deviceDesc)
 {
-    if (deviceDesc.deviceType_ == DEVICE_TYPE_SPEAKER && deviceDesc.networkId_ != LOCAL_NETWORK_ID) {
+    if (deviceDesc.deviceType_ == DEVICE_TYPE_SPEAKER && deviceDesc.IsNormalRemote()) {
         lock_guard<mutex> lg(dmDeviceMtx_);
         auto it = dmDeviceMap_.find(deviceDesc.networkId_);
         if (it != dmDeviceMap_.end()) {
@@ -389,21 +389,21 @@ std::vector<std::shared_ptr<AudioDeviceDescriptor>> AudioConnectedDevice::GetDev
         if (device == nullptr) {
             continue;
         }
-        bool filterAllLocal = deviceFlag == DeviceFlag::ALL_DEVICES_FLAG && device->networkId_ == LOCAL_NETWORK_ID;
+        bool filterAllLocal = deviceFlag == DeviceFlag::ALL_DEVICES_FLAG && !device->IsNormalRemote();
         bool filterLocalOutput = deviceFlag == DeviceFlag::OUTPUT_DEVICES_FLAG
-            && device->networkId_ == LOCAL_NETWORK_ID
+            && !device->IsNormalRemote()
             && device->deviceRole_ == DeviceRole::OUTPUT_DEVICE;
         bool filterLocalInput = deviceFlag == DeviceFlag::INPUT_DEVICES_FLAG
-            && device->networkId_ == LOCAL_NETWORK_ID
+            && !device->IsNormalRemote()
             && device->deviceRole_ == DeviceRole::INPUT_DEVICE;
 
         bool filterAllRemote = deviceFlag == DeviceFlag::ALL_DISTRIBUTED_DEVICES_FLAG
-            && device->networkId_ != LOCAL_NETWORK_ID;
+            && device->IsNormalRemote();
         bool filterRemoteOutput = deviceFlag == DeviceFlag::DISTRIBUTED_OUTPUT_DEVICES_FLAG
-            && (device->networkId_ != LOCAL_NETWORK_ID || device->deviceType_ == DEVICE_TYPE_REMOTE_CAST)
+            && (device->IsNormalRemote() || device->deviceType_ == DEVICE_TYPE_REMOTE_CAST)
             && device->deviceRole_ == DeviceRole::OUTPUT_DEVICE;
         bool filterRemoteInput = deviceFlag == DeviceFlag::DISTRIBUTED_INPUT_DEVICES_FLAG
-            && device->networkId_ != LOCAL_NETWORK_ID
+            && device->IsNormalRemote()
             && device->deviceRole_ == DeviceRole::INPUT_DEVICE;
 
         if (filterAllLocal || filterLocalOutput || filterLocalInput || filterAllRemote || filterRemoteOutput
