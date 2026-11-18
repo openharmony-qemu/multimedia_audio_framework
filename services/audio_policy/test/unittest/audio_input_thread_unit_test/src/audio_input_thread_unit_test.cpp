@@ -28,40 +28,88 @@ void AudioInputThreadUnitTest::TearDown(void) {}
 
 /**
 * @tc.name  : Test AudioInputThread.
-* @tc.number: AudioRecoveryDeviceUnitTest_001.
+* @tc.number: AudioInputThreadUnitTest_001.
 * @tc.desc  : Test AudioAnalogHeadsetDeviceCheck.
 */
 HWTEST_F(AudioInputThreadUnitTest, AudioInputThreadUnitTest_001, TestSize.Level1)
 {
     input_event evt;
     evt.code = SW_HEADPHONE_INSERT;
-    auto audioInputThread = std::make_shared<AudioInputThread>();
-    auto result = audioInputThread->AudioAnalogHeadsetDeviceCheck(evt);
+    auto result = AudioInputThread::AudioAnalogHeadsetDeviceCheck(evt);
     EXPECT_EQ(result, SUCCESS);
 
     evt.code = SW_MICROPHONE_INSERT;
-    result = audioInputThread->AudioAnalogHeadsetDeviceCheck(evt);
+    result = AudioInputThread::AudioAnalogHeadsetDeviceCheck(evt);
     EXPECT_EQ(result, SUCCESS);
 
     evt.code = SW_LINEOUT_INSERT;
-    result = audioInputThread->AudioAnalogHeadsetDeviceCheck(evt);
+    result = AudioInputThread::AudioAnalogHeadsetDeviceCheck(evt);
     EXPECT_EQ(result, SUCCESS);
 
     evt.code = SW_LINEIN_INSERT;
-    result = audioInputThread->AudioAnalogHeadsetDeviceCheck(evt);
+    result = AudioInputThread::AudioAnalogHeadsetDeviceCheck(evt);
     EXPECT_EQ(result, ERROR);
 }
 
 /**
 * @tc.name  : Test AudioInputThread.
-* @tc.number: AudioRecoveryDeviceUnitTest_002.
-* @tc.desc  : Test AudioPnpInputPollAndRead.
+* @tc.number: AudioInputThreadUnitTest_002.
+* @tc.desc  : Test AudioPnpInputOpen.
 */
 HWTEST_F(AudioInputThreadUnitTest, AudioInputThreadUnitTest_002, TestSize.Level1)
 {
-    auto audioInputThread = std::make_shared<AudioInputThread>();
-    auto result = audioInputThread->AudioPnpInputOpen();
+    auto result = AudioInputThread::AudioPnpInputOpen();
     EXPECT_EQ(result, SUCCESS);
+}
+
+/**
+* @tc.name  : Test AudioInputThread.
+* @tc.number: AudioInputThreadUnitTest_003.
+* @tc.desc  : Test AudioPnpInputClose without open.
+*/
+HWTEST_F(AudioInputThreadUnitTest, AudioInputThreadUnitTest_003, TestSize.Level1)
+{
+    auto result = AudioInputThread::AudioPnpInputClose();
+    EXPECT_EQ(result, SUCCESS);
+}
+
+/**
+* @tc.name  : Test AudioInputThread.
+* @tc.number: AudioInputThreadUnitTest_004.
+* @tc.desc  : Test AudioPnpInputClose after open.
+*/
+HWTEST_F(AudioInputThreadUnitTest, AudioInputThreadUnitTest_004, TestSize.Level1)
+{
+    AudioInputThread::AudioPnpInputOpen();
+    auto result = AudioInputThread::AudioPnpInputClose();
+    EXPECT_EQ(result, SUCCESS);
+}
+
+/**
+* @tc.name  : Test AudioInputThread.
+* @tc.number: AudioInputThreadUnitTest_005.
+* @tc.desc  : Test AudioPnpInputClose called repeatedly.
+*/
+HWTEST_F(AudioInputThreadUnitTest, AudioInputThreadUnitTest_005, TestSize.Level1)
+{
+    AudioInputThread::AudioPnpInputOpen();
+    auto result = AudioInputThread::AudioPnpInputClose();
+    EXPECT_EQ(result, SUCCESS);
+    result = AudioInputThread::AudioPnpInputClose();
+    EXPECT_EQ(result, SUCCESS);
+}
+
+/**
+* @tc.name  : Test AudioInputThread.
+* @tc.number: AudioInputThreadUnitTest_006.
+* @tc.desc  : Test AudioPnpInputOpen and AudioPnpInputClose cycles.
+*/
+HWTEST_F(AudioInputThreadUnitTest, AudioInputThreadUnitTest_006, TestSize.Level1)
+{
+    AudioInputThread::AudioPnpInputOpen();
+    EXPECT_EQ(AudioInputThread::AudioPnpInputClose(), SUCCESS);
+    AudioInputThread::AudioPnpInputOpen();
+    EXPECT_EQ(AudioInputThread::AudioPnpInputClose(), SUCCESS);
 }
 } // namespace AudioStandard
 } // namespace OHOS

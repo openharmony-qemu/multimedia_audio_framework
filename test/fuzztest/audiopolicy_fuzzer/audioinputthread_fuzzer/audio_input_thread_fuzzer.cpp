@@ -16,7 +16,6 @@
 #include <iostream>
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include "audio_input_thread.h"
 #include "audio_errors.h"
 #include <fuzzer/FuzzedDataProvider.h>
@@ -26,13 +25,11 @@ namespace AudioStandard {
 using namespace std;
 
 const size_t THRESHOLD = 10;
-static const uint8_t* RAW_DATA = nullptr;
-static size_t g_dataSize = 0;
-static size_t g_pos;
 
 void AudioPnpInputOpenFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioInputThread::AudioPnpInputOpen();
+    AudioInputThread::AudioPnpInputClose();
 }
 
 void Test(FuzzedDataProvider& fdp)
@@ -41,20 +38,6 @@ void Test(FuzzedDataProvider& fdp)
         AudioPnpInputOpenFuzzTest,
     });
     func(fdp);
-}
-
-void Init(const uint8_t* data, size_t size)
-{
-    if (data == nullptr) {
-        return;
-    }
-    RAW_DATA = data;
-    g_dataSize = size;
-    g_pos = 0;
-}
-
-void Init()
-{
 }
 
 } // namespace AudioStandard
@@ -66,14 +49,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     if (size < OHOS::AudioStandard::THRESHOLD) {
         return 0;
     }
-    OHOS::AudioStandard::Init(data, size);
     FuzzedDataProvider fdp(data, size);
     OHOS::AudioStandard::Test(fdp);
-    return 0;
-}
-
-extern "C" int LLVMFuzzerInitialize(const uint8_t* data, size_t size)
-{
-    OHOS::AudioStandard::Init();
     return 0;
 }
