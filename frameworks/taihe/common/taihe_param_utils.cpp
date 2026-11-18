@@ -1131,6 +1131,31 @@ taihe::array<VolumeGroupInfo> TaiheParamUtils::SetVolumeGroupInfos(
     return taihe::array<VolumeGroupInfo>(result);
 }
 
+SoundCardInfo TaiheParamUtils::ToTaiheSoundCardInfo(const OHOS::AudioStandard::SoundCardInfo &soundCardInfo)
+{
+    SoundCardInfo result = {
+        .name = ToTaiheString(soundCardInfo.name),
+        .vendor = ToTaiheString(soundCardInfo.vendor),
+        .model = ToTaiheString(soundCardInfo.model),
+        .busAddress = ToTaiheString(soundCardInfo.busAddress),
+        .driver = ToTaiheString(soundCardInfo.driver),
+        .cardId = optionaltaihe::string(std::in_place_t{}, ToTaiheString(soundCardInfo.cardId)),
+        .cardType = optional(std::in_place_t{},
+            SoundCardType::from_value(static_cast<int32_t>(soundCardInfo.cardType))),
+    };
+    return result;
+}
+
+taihe::array TaiheParamUtils::ToTaiheSoundCardInfos(
+    const std::vectorOHOS::AudioStandard::SoundCardInfo &soundCardInfos)
+{
+    std::vector result;
+    for (const auto &soundCardInfo : soundCardInfos) {
+        result.emplace_back(ToTaiheSoundCardInfo(soundCardInfo));
+    }
+    return taihe::array(result);
+}
+
 taihe::array<taihe::string> TaiheParamUtils::ToTaiheArrayString(const std::vector<std::string> &src)
 {
     std::vector<::taihe::string> vec;

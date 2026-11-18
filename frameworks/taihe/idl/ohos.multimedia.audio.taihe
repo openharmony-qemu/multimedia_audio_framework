@@ -1640,9 +1640,27 @@ interface AudioCollaborativeManager {
   SetCollaborativePlaybackEnabledForDeviceSync(deviceDescriptor: AudioDeviceDescriptor, enabled: bool): void;
 }
 
+enum SoundCardType: i32 {
+  ONBOARD = 0,
+  USB = 1,
+}
+
+struct SoundCardInfo {
+  name: String;
+  vendor: String;
+  model: String;
+  busAddress: String;
+  driver: String;
+  cardId: Optional<String>;
+  cardType: Optional<SoundCardType>;
+}
+
 interface AudioDeviceEnhanceManager {
   @gen_promise("IsEnhancedRoutingSupported")
   IsEnhancedRoutingSupported(): bool;
+
+  @gen_promise("getSoundCardInfoList")
+  GetSoundCardInfoListSync(): Array;
 
   @gen_promise("selectOutputDevice")
   SelectOutputDeviceSync(deviceDescriptor: AudioDeviceDescriptor): void;

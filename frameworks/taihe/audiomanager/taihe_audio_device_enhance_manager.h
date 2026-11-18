@@ -32,6 +32,7 @@ public:
 
     static AudioDeviceEnhanceManager CreateDeviceEnhanceManagerWrapper();
     bool IsEnhancedRoutingSupported();
+    array GetSoundCardInfoListSync();
     void SelectOutputDeviceSync(AudioDeviceDescriptor deviceDescriptor);
     void SelectOutputDeviceForAudioRendererSync(
         weak::AudioRenderer renderer, AudioDeviceDescriptor deviceDescriptor);

@@ -183,7 +183,7 @@ HWTEST_F(AudioDeviceEnhanceManagerUnitTest, GetSoundCardInfo_001, TestSize.Level
     AUDIO_INFO_LOG("AudioDeviceEnhanceManagerUnitTest GetSoundCardInfo_001 result:%{public}d", result);
 #ifndef AUDIO_FRAMEWORK_FEATURE_SOUNDCARD_INFO
     // Feature switch is off: should return 801
-    EXPECT_EQ(result, ERR_NOT_SUPPORTED);
+    EXPECT_EQ(result, ERR_DEVICE_NOT_SUPPORTED);
 #endif
     // When service is not available, should return empty info
     EXPECT_TRUE(info.IsEmpty());
@@ -318,7 +318,7 @@ HWTEST_F(AudioDeviceEnhanceManagerUnitTest, GetSoundCardInfo_002, TestSize.Level
     EXPECT_TRUE(info.IsEmpty());  // Service not available, should return empty info
 #ifndef AUDIO_FRAMEWORK_FEATURE_SOUNDCARD_INFO
     // Feature switch is off: the out param must not be modified, error code is 801
-    EXPECT_EQ(result, ERR_NOT_SUPPORTED);
+    EXPECT_EQ(result, ERR_DEVICE_NOT_SUPPORTED);
 #endif
 }
 
@@ -336,7 +336,7 @@ HWTEST_F(AudioDeviceEnhanceManagerUnitTest, GetSoundCardInfoList_001, TestSize.L
     AUDIO_INFO_LOG("AudioDeviceEnhanceManagerUnitTest GetSoundCardInfoList_001 result:%{public}d", result);
 #ifndef AUDIO_FRAMEWORK_FEATURE_SOUNDCARD_INFO
     // Feature switch is off: should return 801 and keep the list empty
-    EXPECT_EQ(result, ERR_NOT_SUPPORTED);
+    EXPECT_EQ(result, ERR_DEVICE_NOT_SUPPORTED);
 #endif
     EXPECT_TRUE(soundCardList.empty());
 }
@@ -356,7 +356,7 @@ HWTEST_F(AudioDeviceEnhanceManagerUnitTest, GetSoundCardInfoList_002, TestSize.L
     int32_t result = AudioDeviceEnhanceManager::GetInstance().GetSoundCardInfoList(soundCardList);
     AUDIO_INFO_LOG("AudioDeviceEnhanceManagerUnitTest GetSoundCardInfoList_002 result:%{public}d", result);
 #ifndef AUDIO_FRAMEWORK_FEATURE_SOUNDCARD_INFO
-    EXPECT_EQ(result, ERR_NOT_SUPPORTED);
+    EXPECT_EQ(result, ERR_DEVICE_NOT_SUPPORTED);
 #endif
     EXPECT_EQ(soundCardList.size(), 1);
 }

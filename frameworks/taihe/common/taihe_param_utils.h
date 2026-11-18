@@ -25,6 +25,7 @@
 #include "ability.h"
 #endif
 #include "audio_stream_manager.h"
+#include "audio_device_enhance_manager.h"
 #include "audio_capturer_options.h"
 #include "audio_session_device_info.h"
 #include "timestamp.h"
@@ -113,6 +114,9 @@ public:
         const OHOS::AudioStandard::MicrophoneBlockedInfo &microphoneBlockedInfo);
     static taihe::array<VolumeGroupInfo> SetVolumeGroupInfos(
         const std::vector<OHOS::sptr<OHOS::AudioStandard::VolumeGroupInfo>> &volumeGroupInfos);
+    static SoundCardInfo ToTaiheSoundCardInfo(const OHOS::AudioStandard::SoundCardInfo &soundCardInfo);
+    static taihe::array ToTaiheSoundCardInfos(
+        const std::vectorOHOS::AudioStandard::SoundCardInfo &soundCardInfos);
     static taihe::array<StreamUsage> SetValueStreamUsageArray(
         const std::vector<OHOS::AudioStandard::StreamUsage> &streamUsageArray);
     static taihe::array<AudioVolumeType> SetValueAudioVolumeTypeArray(
