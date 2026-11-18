@@ -509,13 +509,6 @@ int32_t AudioPolicyManager::SetSystemVolumeLevelWithDevice(AudioVolumeType volum
     return gsp->SetSystemVolumeLevelWithDevice(volumeType, volumeLevel, deviceType, volumeFlag, macAddress);
 }
 
-int32_t AudioPolicyManager::SetRingerModeLegacy(AudioRingerMode ringMode)
-{
-    const sptr<IAudioPolicy> gsp = GetAudioPolicyManagerProxy();
-    CHECK_AND_RETURN_RET(gsp != nullptr, -1);
-    return gsp->SetRingerModeLegacy(ringMode);
-}
-
 int32_t AudioPolicyManager::SetRingerMode(AudioRingerMode ringMode)
 {
     const sptr<IAudioPolicy> gsp = GetAudioPolicyManagerProxy();

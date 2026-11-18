@@ -677,20 +677,6 @@ HWTEST(AudioPolicyUnitTest, AudioPolicyServer_016, TestSize.Level1)
 
 /**
 * @tc.name  : Test AudioPolicyServer.
-* @tc.number: AudioPolicyServer_017
-* @tc.desc  : Test SetRingerModeLegacy.
-*/
-HWTEST(AudioPolicyUnitTest, AudioPolicyServer_017, TestSize.Level1)
-{
-    auto policyServerTest = GetPolicyServerUnitTest();
-
-    AudioRingerMode audioRingerMode = AudioRingerMode::RINGER_MODE_NORMAL;
-    int32_t result = policyServerTest->SetRingerModeLegacy(audioRingerMode);
-    EXPECT_EQ(result, 0);
-}
-
-/**
-* @tc.name  : Test AudioPolicyServer.
 * @tc.number: AudioPolicyServer_018
 * @tc.desc  : Test AudioPolicyServer::LoadSplitModule.
 */
