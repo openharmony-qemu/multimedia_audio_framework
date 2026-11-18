@@ -79,6 +79,8 @@ void TransSinkInfoToNodeInfo(const HpaeSinkInfo &sinkInfo, const std::weak_ptr<I
     HpaeNodeInfo &nodeInfo);
 size_t CalculateFrameLenBySampleRate(const uint32_t sampleRate);
 size_t CalculateFrameLenBySampleRate(const AudioSamplingRate sampleRate);
+// Snap a stream rate up to the nearest DSP-supported tier {48k, 96k, 192k}; above 192k is capped.
+AudioSamplingRate SnapUpToSupportedSampleRate(AudioSamplingRate sampleRate);
 
 // Shared silence-buffer helper for sibling node classes that each own a silenceData_ buffer.
 inline HpaePcmBuffer* PrepareSilenceBuffer(HpaePcmBuffer& silence)

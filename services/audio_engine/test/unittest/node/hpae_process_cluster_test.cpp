@@ -719,6 +719,65 @@ HWTEST_F(HpaeProcessClusterTest, testQueryAlgoInputFormat, TestSize.Level0)
     EXPECT_EQ(basicFormat.rate, SAMPLE_RATE_48000);
 }
 
+/**
+ * @tc.name: QueryAlgoInputFormat_LoudnessSnapUp
+ * @tc.type: FUNC
+ * @tc.number: QueryAlgoInputFormat_LoudnessSnapUp
+ * @tc.desc: Loudness algo on: algo input snaps stream rate up to {16k,48k,96k,192k} instead of forcing 48k.
+ */
+HWTEST_F(HpaeProcessClusterTest, QueryAlgoInputFormat_LoudnessSnapUp, TestSize.Level0)
+{
+    HpaeNodeInfo nodeInfo;
+    nodeInfo.nodeId = DEFAULT_NODEID_NUM_FIRST;
+    nodeInfo.frameLen = DEFAULT_FRAMELEN_SECOND;
+    nodeInfo.sessionId = DEFAULT_SESSIONID_NUM_FIRST;
+    nodeInfo.channels = STEREO;
+    nodeInfo.channelLayout = CH_LAYOUT_STEREO;
+    nodeInfo.format = SAMPLE_F32LE;
+    nodeInfo.sceneType = HPAE_SCENE_MUSIC;
+
+    HpaeSinkInfo dummySinkInfo;
+    dummySinkInfo.samplingRate = SAMPLE_RATE_96000;
+    dummySinkInfo.channels = STEREO;
+    dummySinkInfo.channelLayout = CH_LAYOUT_STEREO;
+    HpaeSinkInfo sinkInfo = GetRenderTestSinkInfo();
+
+    // scenario 1: 8k stream snaps up to the 48k tier (mix path has no voip 16k tier)
+    nodeInfo.samplingRate = SAMPLE_RATE_8000;
+    auto dummySinkInputNode = std::make_shared<HpaeSinkInputNode>(nodeInfo);
+    auto cluster = std::make_shared<HpaeProcessCluster>(nodeInfo, dummySinkInfo);
+    ASSERT_EQ(cluster->CreateNodes(dummySinkInputNode), SUCCESS);
+    cluster->Connect(dummySinkInputNode);
+    EXPECT_EQ(cluster->AudioRendererCreate(nodeInfo, sinkInfo), SUCCESS);
+    cluster->SetLoudnessGain(DEFAULT_SESSIONID_NUM_FIRST, LOUDNESS_GAIN);
+    AudioBasicFormat basicFormat;
+    EXPECT_EQ(cluster->QueryAlgoInputFormat(nodeInfo.sessionId, basicFormat), SUCCESS);
+    EXPECT_EQ(basicFormat.rate, SAMPLE_RATE_48000);
+    EXPECT_EQ(basicFormat.audioChannelInfo.numChannels, static_cast<uint32_t>(STEREO));
+
+    // scenario 2: 16k also lands on the 48k tier
+    nodeInfo.samplingRate = SAMPLE_RATE_16000;
+    dummySinkInputNode = std::make_shared<HpaeSinkInputNode>(nodeInfo);
+    cluster = std::make_shared<HpaeProcessCluster>(nodeInfo, dummySinkInfo);
+    ASSERT_EQ(cluster->CreateNodes(dummySinkInputNode), SUCCESS);
+    cluster->Connect(dummySinkInputNode);
+    EXPECT_EQ(cluster->AudioRendererCreate(nodeInfo, sinkInfo), SUCCESS);
+    cluster->SetLoudnessGain(DEFAULT_SESSIONID_NUM_FIRST, LOUDNESS_GAIN);
+    EXPECT_EQ(cluster->QueryAlgoInputFormat(nodeInfo.sessionId, basicFormat), SUCCESS);
+    EXPECT_EQ(basicFormat.rate, SAMPLE_RATE_48000);
+
+    // scenario 3: 96k stream keeps its tier (old code wrongly downsamples to 48k)
+    nodeInfo.samplingRate = SAMPLE_RATE_96000;
+    dummySinkInputNode = std::make_shared<HpaeSinkInputNode>(nodeInfo);
+    cluster = std::make_shared<HpaeProcessCluster>(nodeInfo, dummySinkInfo);
+    ASSERT_EQ(cluster->CreateNodes(dummySinkInputNode), SUCCESS);
+    cluster->Connect(dummySinkInputNode);
+    EXPECT_EQ(cluster->AudioRendererCreate(nodeInfo, sinkInfo), SUCCESS);
+    cluster->SetLoudnessGain(DEFAULT_SESSIONID_NUM_FIRST, LOUDNESS_GAIN);
+    EXPECT_EQ(cluster->QueryAlgoInputFormat(nodeInfo.sessionId, basicFormat), SUCCESS);
+    EXPECT_EQ(basicFormat.rate, SAMPLE_RATE_96000);
+}
+
 HWTEST_F(HpaeProcessClusterTest, testQueryMixInputFormat, TestSize.Level0)
 {
     // SCENE_EXTRA cluster (renderEffectNode_ == nullptr): mixer format = sink format

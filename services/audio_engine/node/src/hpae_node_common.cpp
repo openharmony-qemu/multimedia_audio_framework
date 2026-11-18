@@ -640,6 +640,17 @@ size_t CalculateFrameLenBySampleRate(const AudioSamplingRate sampleRate)
     return CalculateFrameLenBySampleRate(static_cast<uint32_t>(sampleRate));
 }
 
+AudioSamplingRate SnapUpToSupportedSampleRate(AudioSamplingRate sampleRate)
+{
+    if (sampleRate <= AudioSamplingRate::SAMPLE_RATE_48000) {
+        return AudioSamplingRate::SAMPLE_RATE_48000;
+    }
+    if (sampleRate <= AudioSamplingRate::SAMPLE_RATE_96000) {
+        return AudioSamplingRate::SAMPLE_RATE_96000;
+    }
+    return AudioSamplingRate::SAMPLE_RATE_192000;
+}
+
 RendererState ConvertHpaeToRendererState(HpaeSessionState state)
 {
     auto it = g_hapeToRendererStateMap.find(state);
