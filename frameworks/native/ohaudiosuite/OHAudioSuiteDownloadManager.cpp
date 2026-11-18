@@ -105,7 +105,7 @@ int32_t OH_AudioSuite_UnregisterDownloadCallback(
     CHECK_AND_RETURN_RET_LOG(callback != nullptr,
         AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "UnregisterDownloadStatusCallback callback is nullptr");
     CHECK_AND_RETURN_RET_LOG(*callback != nullptr,
-        AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "RegisterDownloadStatusCallback callback function is nullptr");
+        AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "UnregisterDownloadStatusCallback callback function is nullptr");
 
     int32_t ret = OHAudioSuiteDownloadManager::GetInstance().UnregisterDownloadStatusCallback(*callback);
     return ConvertToApiResult(ret, AUDIOCOMMON_RESULT_ERROR_SYSTEM);
