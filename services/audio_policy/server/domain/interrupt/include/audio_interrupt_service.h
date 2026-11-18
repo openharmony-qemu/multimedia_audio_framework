@@ -508,6 +508,7 @@ private:
     void RemoveStreamByPid(const int32_t callerPid);
     void AddStreamByPid(const int32_t callerPid, const std::vector<AudioInterrupt> &streamsInSession);
     void UpdateAudioFocusCheckMuteFlag(const int32_t zoneId, AudioInterrupt &audioInterrupt);
+    bool HasCachedHistoryData(uint32_t streamId);
     void StartPausedStreamMonitor(const int32_t zoneId, const InterruptEventInternal &interruptEvent,
         const AudioInterrupt &incomingInterrupt, const AudioInterrupt &activeInterrupt);
     void StopPausedStreamMonitor(uint32_t streamId);

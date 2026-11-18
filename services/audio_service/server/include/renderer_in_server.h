@@ -189,6 +189,7 @@ public:
     void DumpStreamInfo(std::string &dumpString);
     void DumpStatusInfo(std::string &dumpString);
     void SetNonInterruptMute(const bool muteFlag);
+    bool HasCachedHistoryData() const;
     RestoreStatus RestoreSession(RestoreInfo restoreInfo);
     int32_t StopSession();
     void dualToneStreamInStart();
