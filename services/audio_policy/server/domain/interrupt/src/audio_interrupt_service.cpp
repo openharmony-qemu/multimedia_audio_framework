@@ -3318,6 +3318,7 @@ bool AudioInterruptService::EvaluateWhetherContinue(const AudioInterrupt &incomi
         focusEntry.hintType = INTERRUPT_HINT_PAUSE;
         AUDIO_INFO_LOG("focusEntry.hintType: %{public}d", focusEntry.hintType);
     }
+    StopEventInResumeFocus(incoming, inprocessing, focusEntry);
     return false;
 }
 
@@ -3374,6 +3375,14 @@ std::list<std::pair<AudioInterrupt, AudioFocuState>> AudioInterruptService::Simu
     }
 
     return newAudioFocuInfoList;
+}
+
+void AudioInterruptService::StopEventInResumeFocus(const AudioInterrupt &incoming, const AudioInterrupt &inprocessing,
+    AudioFocusEntry &focusEntry)
+{
+    CHECK_AND_RETURN(interruptDfx_ != nullptr);
+    CHECK_AND_RETURN(focusEntry.hintType == INTERRUPT_HINT_STOP);
+    interruptDfx_->StopEventInResumeFocus(incoming, inprocessing, focusEntry);
 }
 
 bool AudioInterruptService::UpdateFocusStateByHintType(const AudioFocusEntry &focusEntry,

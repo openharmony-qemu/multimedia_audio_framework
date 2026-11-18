@@ -94,6 +94,8 @@ public:
     void GetBehaviorUsageEvent(const AudioInterrupt &audioInterrupt);
     void BackgroundInterruptEvent(const InterruptEventInternal &interruptEvent,
         const AudioInterrupt &activeInterrupt, const AudioInterrupt &incomingInterrupt);
+    void StopEventInResumeFocus(const AudioInterrupt &incoming, const AudioInterrupt &inprocessing,
+        AudioFocusEntry &focusEntry);
 
 private:
     void WriteAudioInterruptErrorEvent(const AudioFocusErrorEvent &interruptError);
