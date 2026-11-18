@@ -1983,7 +1983,7 @@ void AudioCoreService::MoveToNewInputDevice(std::shared_ptr<AudioStreamDescripto
         streamDesc->sessionId_, streamDesc->newDeviceDescs_.front()->deviceType_);
 
     if (pipeManager_->GetUpdateRouteSupport() &&
-streamDesc->newDeviceDescs_.front()->IsRemote()) {
+        streamDesc->newDeviceDescs_.front()->IsRemote()) {
         audioActiveDevice_.UpdateActiveDeviceRoute(streamDesc->newDeviceDescs_.front()->deviceType_,
             DeviceFlag::INPUT_DEVICES_FLAG, pipeInfo->id_,
             streamDesc->newDeviceDescs_.front()->networkId_);
