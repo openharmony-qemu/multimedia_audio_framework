@@ -525,6 +525,8 @@ private:
         const InterruptEventInternal &interruptEvent, const AudioInterrupt &incomingInterrupt,
         bool isMediaPrivacyDevice);
     void SendResumeInterruptEvent(const AudioInterrupt &audioInterrupt);
+    void StopEventInResumeFocus(const AudioInterrupt &incoming, const AudioInterrupt &inprocessing,
+        AudioFocusEntry &focusEntry);
 
     // interrupt members
     sptr<AudioPolicyServer> policyServer_;
