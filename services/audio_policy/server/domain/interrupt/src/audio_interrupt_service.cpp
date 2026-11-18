@@ -2085,7 +2085,7 @@ void AudioInterruptService::OnAppStateChanged(int32_t pid, int32_t appState)
     for (uint32_t streamId : deferredStreams) {
         AUDIO_INFO_LOG("trigger deferred standby, pid %{public}d streamId %{public}u", pid, streamId);
         int32_t ret = UpdateStreamFocusStateToStandby(pid, streamId);
-        CHECK_AND_CONTINUE(ret != SUCCESS);
+        CHECK_AND_CONTINUE(ret == SUCCESS);
         NotifyCoreServiceStandby(streamId, true);
     }
 }
