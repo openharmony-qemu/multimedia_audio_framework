@@ -17,6 +17,7 @@
 #endif
 
 #include "audio_definition_adapter_info.h"
+#include "audio_utils.h"
 #include "audio_device_type.h"
 #include "audio_effect.h"
 #include <algorithm>
@@ -153,7 +154,7 @@ std::shared_ptr<AdapterDeviceInfo> AudioPolicyConfigData::GetAdapterDeviceInfo(D
     }
 
     std::string targetAdapterName = "";
-    if (networkId_ != LOCAL_NETWORK_ID) {
+    if (IsRemote(networkId_)) {
         targetAdapterName = "remote";
     } else {
         if (type_ == DEVICE_TYPE_USB_ARM_HEADSET && (flags & AUDIO_INPUT_FLAG_ULTRA_FAST) != 0) {

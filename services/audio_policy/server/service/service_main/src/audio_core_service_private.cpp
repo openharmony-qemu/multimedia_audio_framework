@@ -1715,7 +1715,7 @@ void AudioCoreService::MoveStreamSink(std::shared_ptr<AudioStreamDescriptor> str
     audioPolicyManager_.GetAllSinkInputs(sinkInputs);
     std::vector<SinkInput> targetSinkInputs = audioOffloadStream_.FilterSinkInputs(streamDesc->sessionId_, sinkInputs);
 
-    auto ret = (newDeviceDesc->networkId_ == LOCAL_NETWORK_ID)
+    auto ret = (!newDeviceDesc->IsRemote())
         ? MoveToLocalOutputDevice(targetSinkInputs, pipeInfo, newDeviceDesc)
         : MoveToRemoteOutputDevice(targetSinkInputs, pipeInfo, newDeviceDesc);
     CHECK_AND_RETURN_LOG(ret == SUCCESS, "Move sink input %{public}d to device %{public}d failed!",
@@ -1807,7 +1807,7 @@ void AudioCoreService::MoveToNewOutputDevice(std::shared_ptr<AudioStreamDescript
     auto pipeDeviceVolumeGroup = AudioPipeManager::GetPipeManager()->GetPipeDeviceVolumeInfoForPipe(pipeInfo);
     AudioAdapterManager::GetInstance().UpdateAudioPipeVolume(pipeDeviceVolumeGroup);
 
-    auto ret = (newDeviceDesc->networkId_ == LOCAL_NETWORK_ID)
+    auto ret = (!newDeviceDesc->IsRemote())
         ? MoveToLocalOutputDevice(targetSinkInputs, pipeInfo, newDeviceDesc)
         : MoveToRemoteOutputDevice(targetSinkInputs, pipeInfo, newDeviceDesc);
     CHECK_AND_CALL_FUNC_RETURN_HILOG(ret == SUCCESS,
@@ -1896,7 +1896,7 @@ int32_t AudioCoreService::MoveToRemoteOutputDevice(std::vector<SinkInput> sinkIn
     DeviceType deviceType = remoteDeviceDescriptor->deviceType_;
 
     // check: networkid
-    CHECK_AND_RETURN_RET_LOG(networkId != LOCAL_NETWORK_ID, ERR_INVALID_OPERATION,
+    CHECK_AND_RETURN_RET_LOG(remoteDeviceDescriptor->IsRemote(), ERR_INVALID_OPERATION,
         "failed: not a remote device.");
 
     uint32_t sinkId = -1; // invalid sink id, use sink name instead.
@@ -1945,7 +1945,7 @@ void AudioCoreService::MoveStreamSource(std::shared_ptr<AudioStreamDescriptor> s
         GetEncryptAddr(streamDesc->newDeviceDescs_.front()->macAddress_).c_str());
 
     // MoveSourceOuputByIndexName
-    auto ret = (streamDesc->newDeviceDescs_.front()->networkId_ == LOCAL_NETWORK_ID)
+    auto ret = (!streamDesc->newDeviceDescs_.front()->IsRemote())
         ? MoveToLocalInputDevice(targetSourceOutputs, streamDesc->newDeviceDescs_.front(), streamDesc->routeFlag_)
         : MoveToRemoteInputDevice(targetSourceOutputs, streamDesc->newDeviceDescs_.front());
     CHECK_AND_RETURN_LOG((ret == SUCCESS), "Move source output %{public}d to device %{public}d failed!",
@@ -1973,7 +1973,7 @@ void AudioCoreService::MoveToNewInputDevice(std::shared_ptr<AudioStreamDescripto
     }
 
     // MoveSourceOuputByIndexName
-    auto ret = (streamDesc->newDeviceDescs_.front()->networkId_ == LOCAL_NETWORK_ID)
+    auto ret = (!streamDesc->newDeviceDescs_.front()->IsRemote())
         ? MoveToLocalInputDevice(targetSourceOutputs, streamDesc->newDeviceDescs_.front(), streamDesc->routeFlag_)
         : MoveToRemoteInputDevice(targetSourceOutputs, streamDesc->newDeviceDescs_.front());
     CHECK_AND_CALL_FUNC_RETURN_LOG(ret == SUCCESS,
@@ -1983,7 +1983,7 @@ void AudioCoreService::MoveToNewInputDevice(std::shared_ptr<AudioStreamDescripto
         streamDesc->sessionId_, streamDesc->newDeviceDescs_.front()->deviceType_);
 
     if (pipeManager_->GetUpdateRouteSupport() &&
-        streamDesc->newDeviceDescs_.front()->networkId_ == LOCAL_NETWORK_ID) {
+        streamDesc->newDeviceDescs_.front()->IsRemote()) {
         audioActiveDevice_.UpdateActiveDeviceRoute(streamDesc->newDeviceDescs_.front()->deviceType_,
             DeviceFlag::INPUT_DEVICES_FLAG, pipeInfo->id_,
             streamDesc->newDeviceDescs_.front()->networkId_);
@@ -1996,7 +1996,7 @@ void AudioCoreService::MoveToNewInputDevice(std::shared_ptr<AudioStreamDescripto
 int32_t AudioCoreService::MoveToLocalInputDevice(std::vector<SourceOutput> sourceOutputs,
     std::shared_ptr<AudioDeviceDescriptor> localDeviceDescriptor, uint32_t routeFlag)
 {
-    CHECK_AND_RETURN_RET_LOG(LOCAL_NETWORK_ID == localDeviceDescriptor->networkId_, ERR_INVALID_OPERATION,
+    CHECK_AND_RETURN_RET_LOG(!localDeviceDescriptor->IsRemote(), ERR_INVALID_OPERATION,
         "failed: not a local device.");
 
     uint32_t sourceId = -1; // invalid source id, use source name instead.
@@ -2024,7 +2024,7 @@ int32_t AudioCoreService::MoveToRemoteInputDevice(std::vector<SourceOutput> sour
     DeviceType deviceType = remoteDeviceDescriptor->deviceType_;
 
     // check: networkid
-    CHECK_AND_RETURN_RET_LOG(networkId != LOCAL_NETWORK_ID, ERR_INVALID_OPERATION,
+    CHECK_AND_RETURN_RET_LOG(remoteDeviceDescriptor->IsRemote(), ERR_INVALID_OPERATION,
         "failed: not a remote device.");
 
     uint32_t sourceId = -1; // invalid sink id, use sink name instead.
@@ -2242,7 +2242,7 @@ void AudioCoreService::HandleRingerOrAlarmerRoute(std::shared_ptr<AudioStreamDes
 void AudioCoreService::HandleNormalOrDualToneRoute(std::shared_ptr<AudioStreamDescriptor> streamDesc,
     InternalDeviceType deviceType, const uint32_t pipeId, StreamUsage streamUsage)
 {
-    CHECK_AND_RETURN_LOG(streamDesc->newDeviceDescs_.front()->networkId_ == LOCAL_NETWORK_ID,
+    CHECK_AND_RETURN_LOG(!streamDesc->newDeviceDescs_.front()->IsRemote(),
         "remote device no need to update route");
     if (isRingDualToneOnPrimarySpeaker_ && streamUsage != STREAM_USAGE_VOICE_MODEM_COMMUNICATION) {
         std::vector<std::pair<InternalDeviceType, DeviceFlag>> activeDevices;
@@ -2441,7 +2441,7 @@ bool AudioCoreService::SelectRingerOrAlarmDevices(std::shared_ptr<AudioStreamDes
                 UpdateDualToneState(false, enableDualHalToneSessionId_);
             }
             ClearRingMuteWhenCallStart(pre, isRingDualToneOnPrimarySpeaker_, streamDesc);
-            if (streamDesc->newDeviceDescs_.front()->networkId_ == LOCAL_NETWORK_ID) {
+            if (!streamDesc->newDeviceDescs_.front()->IsRemote()) {
                 audioActiveDevice_.UpdateActiveDevicesRoute(activeDevices, pipeId);
             }
         }
@@ -2466,7 +2466,7 @@ int32_t AudioCoreService::MoveToLocalOutputDevice(std::vector<SinkInput> sinkInp
     std::shared_ptr<AudioPipeInfo> pipeInfo, std::shared_ptr<AudioDeviceDescriptor> localDeviceDescriptor)
 {
     // check
-    CHECK_AND_RETURN_RET_LOG(LOCAL_NETWORK_ID == localDeviceDescriptor->networkId_,
+    CHECK_AND_RETURN_RET_LOG(!localDeviceDescriptor->IsRemote(),
         ERR_INVALID_OPERATION, "failed: not a local device.");
 
     // start move.
