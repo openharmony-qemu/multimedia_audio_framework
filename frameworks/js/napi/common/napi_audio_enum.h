@@ -379,6 +379,7 @@ private:
     static const std::map<std::string, int32_t> audioSuiteFeatureTypeMap;
     static const std::map<std::string, int32_t> audioSuiteFeatureStatusMap;
     static const std::map<std::string, int32_t> audioSeparationVolumeTypeMap;
+    static const std::map<std::string, int32_t> soundCardTypeMap;
     static std::unique_ptr<AudioParameters> sAudioParameters_;
 
     std::unique_ptr<AudioParameters> audioParameters_;

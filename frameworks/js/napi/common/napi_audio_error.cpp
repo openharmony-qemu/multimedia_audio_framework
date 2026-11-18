@@ -152,7 +152,7 @@ bool NapiAudioError::HandleAudioManagerError(std::shared_ptr<ContextBase> contex
     } else if (audioManagerError == ERR_NO_PERMISSION) {
         context->SignError(NAPI_ERR_NO_PERMISSION, "Permission denied");
         return true;
-    } else if (audioManagerError == ERR_NOT_SUPPORTED) {
+    } else if (audioManagerError == ERR_DEVICE_NOT_SUPPORTED) {
         context->SignError(NAPI_ERR_UNAVAILABLE_ON_DEVICE, "Capability not supported");
         return true;
     }
