@@ -755,13 +755,14 @@ int32_t AudioCoreService::CreateRendererClient(std::shared_ptr<AudioStreamDescri
         AudioBundleManager::GetBundleNameFromUid(GetRealUid(streamDesc)));
 
     UpdateStreamDevicesForCreate(streamDesc, "CreateRendererClient");
-    UpdateLocalSessionIdsFromStreamDesc();
     // Call(Modem/Transfer) stream need special process, because there are no real hdi output or input in fwk.
     // Input also need to be handled because capturer won't be created, only has renderer.
     StreamUsage streamUsage = streamDesc->rendererInfo_.streamUsage;
     if ((streamUsage == STREAM_USAGE_VOICE_MODEM_COMMUNICATION && !streamDesc->rendererInfo_.toneFlag) ||
         streamUsage == STREAM_USAGE_VOICE_TRANSFER_COMMUNICATION) {
-        return CreateCallCommunicationRenderer(streamDesc, flagInfo, sessionId);
+        auto ret = CreateCallCommunicationRenderer(streamDesc, flagInfo, sessionId);
+        UpdateLocalSessionIdsFromStreamDesc();
+        return ret;
     }
     CHECK_AND_RETURN_RET_LOG(streamDesc->newDeviceDescs_.size() > 0
         && streamDesc->newDeviceDescs_.front() != nullptr, ERR_NULL_POINTER, "Invalid deviceDesc");
@@ -786,6 +787,7 @@ int32_t AudioCoreService::CreateRendererClient(std::shared_ptr<AudioStreamDescri
     flagInfo.isSupportUltraFast = (isSupportUltraFast_ || isSupportArmUsbUltraFast_);
     networkId = streamDesc->newDeviceDescs_.front()->networkId_;
     CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, ret, "FetchPipeAndExecute failed");
+    UpdateLocalSessionIdsFromStreamDesc();
     AddSessionId(sessionId);
 
     // xml bus flag (AUDIO_OUTPUT_FLAG_3DA_DIRECT) obtained by pipe routing must be passed
@@ -876,7 +878,6 @@ int32_t AudioCoreService::CreateCapturerClient(
     pipeManager_->UpdateNewDeviceDesc(streamDesc, {inputDeviceDesc});
     HILOG_COMM_INFO("[DeviceFetchInfo] device %{public}s for stream %{public}d",
         streamDesc->GetNewDevicesTypeString().c_str(), sessionId);
-    UpdateLocalSessionIdsFromStreamDesc();
     if (!hasInputDeviceSnapshot && IsVoiceRecognitionMicInEcRequested(streamDesc)) {
         CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifySystemPermission(), ERR_PERMISSION_DENIED,
             "micin/ec capture denied: no system permission");
@@ -892,6 +893,7 @@ int32_t AudioCoreService::CreateCapturerClient(
     // Fetch pipe
     ret = FetchCapturerPipeAndExecute(streamDesc, audioFlag, sessionId);
     CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, ret, "FetchPipeAndExecute failed");
+    UpdateLocalSessionIdsFromStreamDesc();
     AddSessionId(sessionId);
     pipeManager_->RemoveSwitchStream(sessionId);
     streamDesc->SetFutureRoute(AUDIO_FLAG_NONE);
@@ -2940,14 +2942,14 @@ void AudioCoreService::UpdateLocalSessionIdsFromStreamDesc()
 {
     CHECK_AND_RETURN_LOG(pipeManager_ != nullptr, "pipeManager_ is nullptr");
     std::vector<uint32_t> localSessionIds;
-    auto outputStreamDescs = pipeManager_->GetAllOutputStreamDescs();
+    auto outputStreamDescs = pipeManager_->GetAllOutputStreamDescsIncludingModemCopy();
     for (const auto &streamDesc : outputStreamDescs) {
         if (streamDesc == nullptr || streamDesc->IsDeviceRemote()) {
             continue;
         }
         localSessionIds.push_back(streamDesc->sessionId_);
     }
-    auto inputStreamDescs = pipeManager_->GetAllInputStreamDescs();
+    auto inputStreamDescs = pipeManager_->GetAllInputStreamDescsCopy();
     for (const auto &streamDesc : inputStreamDescs) {
         if (streamDesc == nullptr || streamDesc->IsDeviceRemote()) {
             continue;
