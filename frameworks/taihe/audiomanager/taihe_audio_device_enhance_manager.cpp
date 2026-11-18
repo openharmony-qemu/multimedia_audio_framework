@@ -63,6 +63,28 @@ bool AudioDeviceEnhanceManagerImpl::IsEnhancedRoutingSupported()
     return supported;
 }
 
+array AudioDeviceEnhanceManagerImpl::GetSoundCardInfoListSync()
+{
+    std::vector emptyResult;
+    if (audioDeviceEnhanceMngr_ == nullptr) {
+        TaiheAudioError::ThrowErrorAndReturn(TAIHE_ERR_SYSTEM, "audioDeviceEnhanceMngr_ is nullptr");
+        return array<SoundCardInfo>(emptyResult);
+    }
+    std::vectorOHOS::AudioStandard::SoundCardInfo soundCardInfos;
+    int32_t ret = audioDeviceEnhanceMngr_->GetSoundCardInfoList(soundCardInfos);
+    if (ret == OHOS::AudioStandard::ERR_NO_PERMISSION) {
+        TaiheAudioError::ThrowErrorAndReturn(TAIHE_ERR_NO_PERMISSION, "Permission denied");
+        return array<SoundCardInfo>(emptyResult);
+    } else if (ret == OHOS::AudioStandard::ERR_DEVICE_NOT_SUPPORTED) {
+        TaiheAudioError::ThrowErrorAndReturn(TAIHE_ERR_UNAVAILABLE_ON_DEVICE, "Capability not supported");
+        return array<SoundCardInfo>(emptyResult);
+    } else if (ret != OHOS::AudioStandard::SUCCESS) {
+        TaiheAudioError::ThrowErrorAndReturn(TAIHE_ERR_SYSTEM, "GetSoundCardInfoList failed");
+        return array<SoundCardInfo>(emptyResult);
+    }
+    return TaiheParamUtils::ToTaiheSoundCardInfos(soundCardInfos);
+}
+
 void AudioDeviceEnhanceManagerImpl::SelectOutputDeviceSync(AudioDeviceDescriptor deviceDescriptor)
 {
     std::shared_ptr<OHOS::AudioStandard::AudioDeviceDescriptor> selectedAudioDevice =

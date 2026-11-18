@@ -23,6 +23,7 @@
 #include "audio_interrupt_info.h"
 #include "audio_session_device_info.h"
 #include "audio_device_info.h"
+#include "audio_device_enhance_manager.h"
 #include "napi_param_utils.h"
 #include "audio_asr.h"
 #if !defined(ANDROID_PLATFORM) && !defined(IOS_PLATFORM)
@@ -672,6 +673,11 @@ const std::map<std::string, int32_t> NapiAudioEnum::audioSeparationVolumeTypeMap
     {"VOLUME_TYPE_VOCAL", 0},
 };
 
+const std::map<std::string, int32_t> NapiAudioEnum::soundCardTypeMap = {
+    {"ONBOARD", static_cast<int32_t>(SoundCardType::ONBOARD)},
+    {"USB", static_cast<int32_t>(SoundCardType::USB)},
+};
+
 NapiAudioEnum::NapiAudioEnum()
     : env_(nullptr) {
 }
@@ -855,6 +861,7 @@ napi_status NapiAudioEnum::InitAudioEnum(napi_env env, napi_value exports)
         DECLARE_NAPI_PROPERTY("NetworkType", CreateEnumObject(env, audioSuiteNetworkType)),
         DECLARE_NAPI_PROPERTY("AudioSuiteFeatureType", CreateEnumObject(env, audioSuiteFeatureTypeMap)),
         DECLARE_NAPI_PROPERTY("AudioSuiteFeatureStatus", CreateEnumObject(env, audioSuiteFeatureStatusMap)),
+        DECLARE_NAPI_PROPERTY("SoundCardType", CreateEnumObject(env, soundCardTypeMap)),
     };
     return napi_define_properties(env, exports, sizeof(static_prop) / sizeof(static_prop[0]), static_prop);
 }

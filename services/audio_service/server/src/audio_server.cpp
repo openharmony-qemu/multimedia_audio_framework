@@ -972,7 +972,7 @@ void AudioServer::OnStart()
             cachedSoundCardInfo_ = std::make_shared<SoundCardInfo>(info);
             AUDIO_INFO_LOG("Cached sound card info: name=%{public}s", info.name.c_str());
         }
-    } else if (ret != ERR_NOT_SUPPORTED) {
+    } else if (ret != ERR_DEVICE_NOT_SUPPORTED) {
         // Best effort cache warm up, it must not disturb the service startup.
         AUDIO_WARNING_LOG("Get sound card info at startup failed, ret: %{public}d", ret);
     }
