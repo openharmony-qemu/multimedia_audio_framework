@@ -1147,7 +1147,11 @@ SoundCardInfo TaiheParamUtils::ToTaiheSoundCardInfo(const OHOS::AudioStandard::S
 }
 
 taihe::array<SoundCardInfo> TaiheParamUtils::ToTaiheSoundCardInfos(
+<<<<<<< HEAD
     const std::vector<OHOS::AudioStandard::SoundCardInfo> &soundCardInfos)
+=======
+    const std::vectorOHOS::AudioStandard::SoundCardInfo &soundCardInfos)
+>>>>>>> c9718cdfd725063287f13a1ab62ed1bcd99c7744
 {
     std::vector<SoundCardInfo> result;
     for (const auto &soundCardInfo : soundCardInfos) {
