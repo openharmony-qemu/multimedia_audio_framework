@@ -2059,7 +2059,8 @@ napi_value NapiAudioRenderer::SetDefaultOutputDevice(napi_env env, napi_callback
         DeviceType deviceType = static_cast<DeviceType>(context->deviceType);
         context->intValue = napiAudioRenderer->audioRenderer_->SetDefaultOutputDevice(deviceType);
         if (context->intValue != SUCCESS) {
-            context->SignError(NAPI_ERR_ILLEGAL_STATE);
+            AUDIO_ERR_LOG("SetDefaultOutputDevice failed, errCode: %{public}d", context->intValue);
+            context->SignError(NAPI_ERR_ILLEGAL_STATE, "Set default output device fail.");
         }
     };
 
