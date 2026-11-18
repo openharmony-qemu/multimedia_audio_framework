@@ -39,26 +39,6 @@ namespace {
 static constexpr int32_t DOWNLOAD_SYSTEM_PERMISSION_DENIED = 202;
 }
 
-#define CHECK_DOWNLOAD_MANAGER_VALID(downloadManager, apiName) \
-    CHECK_AND_RETURN_RET_LOG(downloadManager != nullptr, AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, \
-        apiName " downloadManager is nullptr"); \
-    CHECK_AND_RETURN_RET_LOG(reinterpret_cast<OHAudioSuiteDownloadManager *>(downloadManager) == \
-        &OHAudioSuiteDownloadManager::GetInstance(), AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, \
-        apiName " downloadManager is invalid")
-
-#define CHECK_FEATURE_NAME_VALID(featureName, apiName) \
-    CHECK_AND_RETURN_RET_LOG(featureName != nullptr, AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, \
-        apiName " featureName is nullptr"); \
-    CHECK_AND_RETURN_RET_LOG(strnlen(featureName, DOWNLOAD_FEATURE_NAME_MAX_LEN) \
-        < DOWNLOAD_FEATURE_NAME_MAX_LEN, AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, \
-        apiName " featureName exceeds the maximum character length")
-
-#define CHECK_DOWNLOAD_CALLBACK_VALID(callback, apiName) \
-    CHECK_AND_RETURN_RET_LOG(callback != nullptr, AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, \
-        apiName " callback is nullptr"); \
-    CHECK_AND_RETURN_RET_LOG(*callback != nullptr, AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, \
-        apiName " callback function is nullptr")
-
 static int32_t ConvertToApiResult(int32_t errCode, int32_t defaultResult)
 {
     using namespace OHOS::AudioStandard;
@@ -100,8 +80,15 @@ int32_t OH_AudioSuite_GetDownloadManager(OH_AudioSuite_DownloadManager **downloa
 int32_t OH_AudioSuite_RegisterDownloadCallback(
     OH_AudioSuite_DownloadManager* downloadManager, const OH_AudioSuite_DownloadCallback* callback)
 {
-    CHECK_DOWNLOAD_MANAGER_VALID(downloadManager, "RegisterDownloadStatusCallback");
-    CHECK_DOWNLOAD_CALLBACK_VALID(callback, "RegisterDownloadStatusCallback");
+    CHECK_AND_RETURN_RET_LOG(downloadManager != nullptr,
+        AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "RegisterDownloadStatusCallback downloadManager is nullptr");
+    CHECK_AND_RETURN_RET_LOG(reinterpret_cast<OHAudioSuiteDownloadManager *>(downloadManager) ==
+        &OHAudioSuiteDownloadManager::GetInstance(), AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM,
+        "RegisterDownloadStatusCallback downloadManager is invalid");
+    CHECK_AND_RETURN_RET_LOG(callback != nullptr,
+        AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "RegisterDownloadStatusCallback callback is nullptr");
+    CHECK_AND_RETURN_RET_LOG(*callback != nullptr,
+        AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "RegisterDownloadStatusCallback callback function is nullptr");
 
     int32_t ret = OHAudioSuiteDownloadManager::GetInstance().RegisterDownloadStatusCallback(*callback);
     return ConvertToApiResult(ret, AUDIOCOMMON_RESULT_ERROR_SYSTEM);
@@ -110,8 +97,15 @@ int32_t OH_AudioSuite_RegisterDownloadCallback(
 int32_t OH_AudioSuite_UnregisterDownloadCallback(
     OH_AudioSuite_DownloadManager* downloadManager, const OH_AudioSuite_DownloadCallback* callback)
 {
-    CHECK_DOWNLOAD_MANAGER_VALID(downloadManager, "UnregisterDownloadStatusCallback");
-    CHECK_DOWNLOAD_CALLBACK_VALID(callback, "UnregisterDownloadStatusCallback");
+    CHECK_AND_RETURN_RET_LOG(downloadManager != nullptr,
+        AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "UnregisterDownloadStatusCallback downloadManager is nullptr");
+    CHECK_AND_RETURN_RET_LOG(reinterpret_cast<OHAudioSuiteDownloadManager *>(downloadManager) ==
+        &OHAudioSuiteDownloadManager::GetInstance(), AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM,
+        "UnregisterDownloadStatusCallback downloadManager is invalid");
+    CHECK_AND_RETURN_RET_LOG(callback != nullptr,
+        AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "UnregisterDownloadStatusCallback callback is nullptr");
+    CHECK_AND_RETURN_RET_LOG(*callback != nullptr,
+        AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "RegisterDownloadStatusCallback callback function is nullptr");
 
     int32_t ret = OHAudioSuiteDownloadManager::GetInstance().UnregisterDownloadStatusCallback(*callback);
     return ConvertToApiResult(ret, AUDIOCOMMON_RESULT_ERROR_SYSTEM);
@@ -120,8 +114,15 @@ int32_t OH_AudioSuite_UnregisterDownloadCallback(
 int32_t OH_AudioSuite_StartDownload(
     OH_AudioSuite_DownloadManager *downloadManager, const char *featureName)
 {
-    CHECK_DOWNLOAD_MANAGER_VALID(downloadManager, "StartDownload");
-    CHECK_FEATURE_NAME_VALID(featureName, "StartDownload");
+    CHECK_AND_RETURN_RET_LOG(downloadManager != nullptr,
+        AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "StartDownload downloadManager is nullptr");
+    CHECK_AND_RETURN_RET_LOG(reinterpret_cast<OHAudioSuiteDownloadManager *>(downloadManager) ==
+        &OHAudioSuiteDownloadManager::GetInstance(), AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM,
+        "StartDownload downloadManager is invalid");
+    CHECK_AND_RETURN_RET_LOG(featureName != nullptr,
+        AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "StartDownload featureName is nullptr");
+    CHECK_AND_RETURN_RET_LOG(strnlen(featureName, DOWNLOAD_FEATURE_NAME_MAX_LEN) < DOWNLOAD_FEATURE_NAME_MAX_LEN,
+        AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "StartDownload featureName exceeds the maximum character length");
 
     int32_t ret = OHAudioSuiteDownloadManager::GetInstance().StartDownload(featureName);
     return ConvertToApiResult(ret, AUDIOCOMMON_RESULT_ERROR_SYSTEM);
@@ -129,8 +130,15 @@ int32_t OH_AudioSuite_StartDownload(
 
 int32_t OH_AudioSuite_PauseDownload(OH_AudioSuite_DownloadManager *downloadManager, const char *featureName)
 {
-    CHECK_DOWNLOAD_MANAGER_VALID(downloadManager, "PauseDownload");
-    CHECK_FEATURE_NAME_VALID(featureName, "PauseDownload");
+    CHECK_AND_RETURN_RET_LOG(downloadManager != nullptr,
+        AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "PauseDownload downloadManager is nullptr");
+    CHECK_AND_RETURN_RET_LOG(reinterpret_cast<OHAudioSuiteDownloadManager *>(downloadManager) ==
+        &OHAudioSuiteDownloadManager::GetInstance(), AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM,
+        "PauseDownload downloadManager is invalid");
+    CHECK_AND_RETURN_RET_LOG(featureName != nullptr,
+        AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "PauseDownload featureName is nullptr");
+    CHECK_AND_RETURN_RET_LOG(strnlen(featureName, DOWNLOAD_FEATURE_NAME_MAX_LEN) < DOWNLOAD_FEATURE_NAME_MAX_LEN,
+        AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "PauseDownload featureName exceeds the maximum character length");
 
     int32_t ret = OHAudioSuiteDownloadManager::GetInstance().PauseDownload(featureName);
     return ConvertToApiResult(ret, AUDIOCOMMON_RESULT_ERROR_SYSTEM);
@@ -138,8 +146,15 @@ int32_t OH_AudioSuite_PauseDownload(OH_AudioSuite_DownloadManager *downloadManag
 
 int32_t OH_AudioSuite_CancelDownload(OH_AudioSuite_DownloadManager *downloadManager, const char *featureName)
 {
-    CHECK_DOWNLOAD_MANAGER_VALID(downloadManager, "CancelDownload");
-    CHECK_FEATURE_NAME_VALID(featureName, "CancelDownload");
+    CHECK_AND_RETURN_RET_LOG(downloadManager != nullptr,
+        AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "CancelDownload downloadManager is nullptr");
+    CHECK_AND_RETURN_RET_LOG(reinterpret_cast<OHAudioSuiteDownloadManager *>(downloadManager) ==
+        &OHAudioSuiteDownloadManager::GetInstance(), AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM,
+        "CancelDownload downloadManager is invalid");
+    CHECK_AND_RETURN_RET_LOG(featureName != nullptr,
+        AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "CancelDownload featureName is nullptr");
+    CHECK_AND_RETURN_RET_LOG(strnlen(featureName, DOWNLOAD_FEATURE_NAME_MAX_LEN) < DOWNLOAD_FEATURE_NAME_MAX_LEN,
+        AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "CancelDownload featureName exceeds the maximum character length");
 
     int32_t ret = OHAudioSuiteDownloadManager::GetInstance().CancelDownload(featureName);
     return ConvertToApiResult(ret, AUDIOCOMMON_RESULT_ERROR_SYSTEM);
@@ -148,8 +163,16 @@ int32_t OH_AudioSuite_CancelDownload(OH_AudioSuite_DownloadManager *downloadMana
 int32_t OH_AudioSuite_StartBackgroundDownload(
     OH_AudioSuite_DownloadManager *downloadManager, const char *featureName)
 {
-    CHECK_DOWNLOAD_MANAGER_VALID(downloadManager, "StartBackgroundDownload");
-    CHECK_FEATURE_NAME_VALID(featureName, "StartBackgroundDownload");
+    CHECK_AND_RETURN_RET_LOG(downloadManager != nullptr,
+        AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "StartBackgroundDownload downloadManager is nullptr");
+    CHECK_AND_RETURN_RET_LOG(reinterpret_cast<OHAudioSuiteDownloadManager *>(downloadManager) ==
+        &OHAudioSuiteDownloadManager::GetInstance(), AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM,
+        "StartBackgroundDownload downloadManager is invalid");
+    CHECK_AND_RETURN_RET_LOG(featureName != nullptr,
+        AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "StartBackgroundDownload featureName is nullptr");
+    CHECK_AND_RETURN_RET_LOG(strnlen(featureName, DOWNLOAD_FEATURE_NAME_MAX_LEN) < DOWNLOAD_FEATURE_NAME_MAX_LEN,
+        AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM,
+        "StartBackgroundDownload featureName exceeds the maximum character length");
 
     int32_t ret = OHAudioSuiteDownloadManager::GetInstance().StartBackgroundDownload(featureName);
     return ConvertToApiResult(ret, AUDIOCOMMON_RESULT_ERROR_SYSTEM);
@@ -158,8 +181,15 @@ int32_t OH_AudioSuite_StartBackgroundDownload(
 int32_t OH_AudioSuite_GetDownloadStatus(
     OH_AudioSuite_DownloadManager *downloadManager, const char *featureName, OH_AudioSuite_DownloadStatusInfo *status)
 {
-    CHECK_DOWNLOAD_MANAGER_VALID(downloadManager, "GetDownloadStatus");
-    CHECK_FEATURE_NAME_VALID(featureName, "GetDownloadStatus");
+    CHECK_AND_RETURN_RET_LOG(downloadManager != nullptr,
+        AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "GetDownloadStatus downloadManager is nullptr");
+    CHECK_AND_RETURN_RET_LOG(reinterpret_cast<OHAudioSuiteDownloadManager *>(downloadManager) ==
+        &OHAudioSuiteDownloadManager::GetInstance(), AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM,
+        "GetDownloadStatus downloadManager is invalid");
+    CHECK_AND_RETURN_RET_LOG(featureName != nullptr,
+        AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "GetDownloadStatus featureName is nullptr");
+    CHECK_AND_RETURN_RET_LOG(strnlen(featureName, DOWNLOAD_FEATURE_NAME_MAX_LEN) < DOWNLOAD_FEATURE_NAME_MAX_LEN,
+        AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "GetDownloadStatus featureName exceeds the maximum character length");
     CHECK_AND_RETURN_RET_LOG(status != nullptr,
         AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "GetDownloadStatus status is nullptr");
 
@@ -169,8 +199,15 @@ int32_t OH_AudioSuite_GetDownloadStatus(
 
 int32_t OH_AudioSuite_UninstallCloudRom(OH_AudioSuite_DownloadManager *downloadManager, const char *featureName)
 {
-    CHECK_DOWNLOAD_MANAGER_VALID(downloadManager, "UninstallCloudRom");
-    CHECK_FEATURE_NAME_VALID(featureName, "UninstallCloudRom");
+    CHECK_AND_RETURN_RET_LOG(downloadManager != nullptr,
+        AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "UninstallCloudRom downloadManager is nullptr");
+    CHECK_AND_RETURN_RET_LOG(reinterpret_cast<OHAudioSuiteDownloadManager *>(downloadManager) ==
+        &OHAudioSuiteDownloadManager::GetInstance(), AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM,
+        "UninstallCloudRom downloadManager is invalid");
+    CHECK_AND_RETURN_RET_LOG(featureName != nullptr,
+        AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "UninstallCloudRom featureName is nullptr");
+    CHECK_AND_RETURN_RET_LOG(strnlen(featureName, DOWNLOAD_FEATURE_NAME_MAX_LEN) < DOWNLOAD_FEATURE_NAME_MAX_LEN,
+        AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "UninstallCloudRom featureName exceeds the maximum character length");
 
     int32_t ret = OHAudioSuiteDownloadManager::GetInstance().UninstallCloudRom(featureName);
     return ConvertToApiResult(ret, AUDIOCOMMON_RESULT_ERROR_SYSTEM);
@@ -208,11 +245,23 @@ int32_t OH_AudioSuite_IsFeatureInstalled(
     const char **featureNames, uint32_t count,
     bool *installStatus, uint32_t installStatusSize)
 {
-    CHECK_DOWNLOAD_MANAGER_VALID(downloadManager, "IsFeatureInstalled");
-    CHECK_AND_RETURN_RET_LOG(installStatus != nullptr,
-        AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "IsFeatureInstalled installStatus is nullptr");
-    CHECK_AND_RETURN_RET_LOG(installStatusSize >= count,
-        AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "IsFeatureInstalled installStatusSize is less than count");
+    if (downloadManager == nullptr) {
+        AUDIO_WARNING_LOG("IsFeatureInstalled downloadManager is nullptr");
+        return AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM;
+    }
+    if (reinterpret_cast<OHAudioSuiteDownloadManager *>(downloadManager) !=
+        &OHAudioSuiteDownloadManager::GetInstance()) {
+        AUDIO_WARNING_LOG("IsFeatureInstalled downloadManager is invalid");
+        return AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM;
+    }
+    if (installStatus == nullptr) {
+        AUDIO_WARNING_LOG("IsFeatureInstalled installStatus is nullptr");
+        return AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM;
+    }
+    if (installStatusSize < count) {
+        AUDIO_WARNING_LOG("IsFeatureInstalled installStatusSize is less than count");
+        return AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM;
+    }
     std::vector<std::string> names;
     if (!ConvertFeatureNameArray(featureNames, count, names)) {
         return AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM;
@@ -227,11 +276,23 @@ int32_t OH_AudioSuite_GetFeatureStatus(
     const char **featureNames, uint32_t count,
     OH_AudioSuite_DownloadStatusInfo *statusInfos, uint32_t statusInfosSize)
 {
-    CHECK_DOWNLOAD_MANAGER_VALID(downloadManager, "GetFeatureStatus");
-    CHECK_AND_RETURN_RET_LOG(statusInfos != nullptr,
-        AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "GetFeatureStatus statusInfos is nullptr");
-    CHECK_AND_RETURN_RET_LOG(statusInfosSize >= count,
-        AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "GetFeatureStatus statusInfosSize is less than count");
+    if (downloadManager == nullptr) {
+        AUDIO_WARNING_LOG("GetFeatureStatus downloadManager is nullptr");
+        return AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM;
+    }
+    if (reinterpret_cast<OHAudioSuiteDownloadManager *>(downloadManager) !=
+        &OHAudioSuiteDownloadManager::GetInstance()) {
+        AUDIO_WARNING_LOG("GetFeatureStatus downloadManager is invalid");
+        return AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM;
+    }
+    if (statusInfos == nullptr) {
+        AUDIO_WARNING_LOG("GetFeatureStatus statusInfos is nullptr");
+        return AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM;
+    }
+    if (statusInfosSize < count) {
+        AUDIO_WARNING_LOG("GetFeatureStatus statusInfosSize is less than count");
+        return AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM;
+    }
     std::vector<std::string> names;
     if (!ConvertFeatureNameArray(featureNames, count, names)) {
         return AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM;
@@ -246,11 +307,23 @@ int32_t OH_AudioSuite_GetNewVersionInfo(
     const char **featureNames, uint32_t count,
     OH_AudioSuite_FeatureVersionInfo *versionInfos, uint32_t versionInfosSize)
 {
-    CHECK_DOWNLOAD_MANAGER_VALID(downloadManager, "GetNewVersionInfo");
-    CHECK_AND_RETURN_RET_LOG(versionInfos != nullptr,
-        AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "GetNewVersionInfo versionInfos is nullptr");
-    CHECK_AND_RETURN_RET_LOG(versionInfosSize >= count,
-        AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "GetNewVersionInfo versionInfosSize is less than count");
+    if (downloadManager == nullptr) {
+        AUDIO_WARNING_LOG("GetNewVersionInfo downloadManager is nullptr");
+        return AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM;
+    }
+    if (reinterpret_cast<OHAudioSuiteDownloadManager *>(downloadManager) !=
+        &OHAudioSuiteDownloadManager::GetInstance()) {
+        AUDIO_WARNING_LOG("GetNewVersionInfo downloadManager is invalid");
+        return AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM;
+    }
+    if (versionInfos == nullptr) {
+        AUDIO_WARNING_LOG("GetNewVersionInfo versionInfos is nullptr");
+        return AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM;
+    }
+    if (versionInfosSize < count) {
+        AUDIO_WARNING_LOG("GetNewVersionInfo versionInfosSize is less than count");
+        return AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM;
+    }
     std::vector<std::string> names;
     if (!ConvertFeatureNameArray(featureNames, count, names)) {
         return AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM;

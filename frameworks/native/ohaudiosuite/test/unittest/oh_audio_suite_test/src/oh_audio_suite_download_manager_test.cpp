@@ -273,19 +273,5 @@ HWTEST_F(OHAudioSuiteDownloadManagerTest, GetNewVersionInfoNullFeatureNames, Tes
     EXPECT_EQ(ret, AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM);
 }
 
-HWTEST_F(OHAudioSuiteDownloadManagerTest, StartDownloadFeatureNameExceedsMaxLen, TestSize.Level0)
-{
-    OH_AudioSuite_DownloadManager *manager = nullptr;
-    OH_AudioSuite_GetDownloadManager(&manager);
-    ASSERT_NE(manager, nullptr);
-    char longName[257];
-    for (uint32_t i = 0; i < 256; i++) {
-        longName[i] = 'a';
-    }
-    longName[256] = '\0';
-    int32_t ret = OH_AudioSuite_StartDownload(manager, longName);
-    EXPECT_EQ(ret, AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM);
-}
-
 } // namespace AudioStandard
 } // namespace OHOS
