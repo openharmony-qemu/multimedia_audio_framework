@@ -119,56 +119,81 @@ void VADeviceManager::OnDevicesConnected(
         vaDevice->configuration_.name_.c_str(), vaDevice->configuration_.type_);
     std::shared_ptr<AudioDeviceDescriptor> descriptor = ConvertVADeviceToDescriptor(vaDevice);
     CHECK_AND_RETURN_LOG(descriptor != nullptr, "descriptor is nullptr");
-    {
-        std::lock_guard<std::mutex> lock(statusMutex_);
-        connectedVADeviceMap_[vaDevice->configuration_.address_] = controller;
+    RegisterVADeviceAndNotifyOnline(vaDevice, controller, descriptor);
+    AddControllerDeathRecipient(vaDevice, controller);
+}
 
-        std::string pipeName;
-        std::string deviceName;
-        DeviceType deviceType;
-        GetVAPipeAndDeviceName(vaDevice->configuration_, pipeName, deviceName, deviceType);
-        AddVADeviceToAdapter(vaDevice);
-        AddVAStreamPropToMap(vaDevice->configuration_.properties_, pipeName, deviceName);
-    }
-    sptr<IRemoteObject> controllerObj = controller->AsObject();
-    if (controllerObj != nullptr) {
-        std::shared_ptr<VADevice> vaDeviceForCb = vaDevice;
-        sptr<VADeviceDeathRecipient> recipient = new (std::nothrow) VADeviceDeathRecipient(
-            [vaDeviceForCb]() { VADeviceManager::GetInstance().OnDevicesDisconnected(vaDeviceForCb); });
-        if (recipient != nullptr && !controllerObj->AddDeathRecipient(recipient)) {
-            AUDIO_ERR_LOG("AddDeathRecipient failed for va device: %{public}s",
-                vaDevice->configuration_.name_.c_str());
-        }
-    }
+void VADeviceManager::RegisterVADeviceAndNotifyOnline(const std::shared_ptr<VADevice> &vaDevice,
+    const sptr<IVADeviceController> &controller, const std::shared_ptr<AudioDeviceDescriptor> &descriptor)
+{
+    std::lock_guard<std::mutex> operationLock(vaOperationMutex_);
+    SaveVADeviceInfoAndStreamProp(vaDevice, controller);
     AudioCoreService::GetCoreService()->GetEventEntry()->OnDeviceStatusUpdated(*descriptor, true);
     CHECK_AND_RETURN(descriptor->isUnidirectional_);
     SetAssociatedMacAddresses(descriptor->macAddress_, false);
     UpdateNoiseReductionCapability(vaDevice, descriptor);
 }
 
+void VADeviceManager::SaveVADeviceInfoAndStreamProp(const std::shared_ptr<VADevice> &vaDevice,
+    const sptr<IVADeviceController> &controller)
+{
+    std::lock_guard<std::mutex> lock(statusMutex_);
+    connectedVADeviceMap_[vaDevice->configuration_.address_] = controller;
+    std::string pipeName;
+    std::string deviceName;
+    DeviceType deviceType;
+    GetVAPipeAndDeviceName(vaDevice->configuration_, pipeName, deviceName, deviceType);
+    AddVADeviceToAdapter(vaDevice);
+    AddVAStreamPropToMap(vaDevice->configuration_.properties_, pipeName, deviceName);
+}
+
+void VADeviceManager::AddControllerDeathRecipient(const std::shared_ptr<VADevice> &vaDevice,
+    const sptr<IVADeviceController> &controller)
+{
+    sptr<IRemoteObject> controllerObj = controller->AsObject();
+    CHECK_AND_RETURN(controllerObj != nullptr);
+    std::shared_ptr<VADevice> vaDeviceForCb = vaDevice;
+    sptr<VADeviceDeathRecipient> recipient = new (std::nothrow) VADeviceDeathRecipient(
+        [vaDeviceForCb]() { VADeviceManager::GetInstance().OnDevicesDisconnected(vaDeviceForCb); });
+    CHECK_AND_CALL_FUNC_RETURN_LOG(recipient != nullptr && controllerObj->AddDeathRecipient(recipient),
+        OnDevicesDisconnected(vaDevice), "AddDeathRecipient failed for va device: %{public}s",
+        vaDevice->configuration_.name_.c_str());
+}
+
 void VADeviceManager::OnDevicesDisconnected(const std::shared_ptr<VADevice> &vaDevice)
 {
     CHECK_AND_RETURN_LOG(vaDevice != nullptr, "invalid parameter: null pointer detected");
     AUDIO_INFO_LOG("disconnecting va device: {\"name\":\"%{public}s\", \"type\":\"%{public}d\"}",
-        vaDevice->configuration_.name_.c_str(),
-        vaDevice->configuration_.type_);
+        vaDevice->configuration_.name_.c_str(), vaDevice->configuration_.type_);
     std::shared_ptr<AudioDeviceDescriptor> descriptor = ConvertVADeviceToDescriptor(vaDevice);
+    CHECK_AND_RETURN_LOG(descriptor != nullptr, "descriptor is nullptr");
+    RemoveVADeviceAndNotifyOffline(vaDevice, descriptor);
+}
+
+void VADeviceManager::RemoveVADeviceAndNotifyOffline(const std::shared_ptr<VADevice> &vaDevice,
+    const std::shared_ptr<AudioDeviceDescriptor> &descriptor)
+{
+    std::lock_guard<std::mutex> operationLock(vaOperationMutex_);
     bool needUnregisterAdapter = false;
-    {
-        std::lock_guard<std::mutex> lock(statusMutex_);
-        auto it = connectedVADeviceMap_.find(vaDevice->configuration_.address_);
-        if (it == connectedVADeviceMap_.end()) {
-            AUDIO_INFO_LOG("va device already disconnected, addressLen=%{public}zu",
-                vaDevice->configuration_.address_.size());
-            return;
-        }
-        connectedVADeviceMap_.erase(it);
-        needUnregisterAdapter = connectedVADeviceMap_.empty();
-    }
+    CHECK_AND_RETURN(EraseConnectedVADevice(vaDevice, needUnregisterAdapter));
     AudioCoreService::GetCoreService()->GetEventEntry()->OnDeviceStatusUpdated(*descriptor, false);
     if (needUnregisterAdapter) {
         config_.UnregisterAdapter(AudioAdapterType::TYPE_VA);
     }
+}
+
+bool VADeviceManager::EraseConnectedVADevice(const std::shared_ptr<VADevice> &vaDevice, bool &needUnregisterAdapter)
+{
+    std::lock_guard<std::mutex> lock(statusMutex_);
+    auto it = connectedVADeviceMap_.find(vaDevice->configuration_.address_);
+    if (it == connectedVADeviceMap_.end()) {
+        AUDIO_INFO_LOG("va device already disconnected, addressLen=%{public}zu",
+            vaDevice->configuration_.address_.size());
+        return false;
+    }
+    connectedVADeviceMap_.erase(it);
+    needUnregisterAdapter = connectedVADeviceMap_.empty();
+    return true;
 }
 
 void VADeviceManager::GetDeviceController(const std::string macAddr, sptr<IRemoteObject> &controller)
