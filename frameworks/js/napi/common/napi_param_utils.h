@@ -56,7 +56,7 @@ constexpr int32_t MAX_VOLUME_PERCENTAGE = 100;
             (context)->status = napi_invalid_arg;                         \
             (context)->errMessage = std::string(message);                      \
             (context)->errCode = code;                      \
-            AUDIO_ERR_LOG("test (" #condition ") failed: " message);           \
+            AUDIO_ERR_LOG("test (" #condition ") failed: " message ", errCode: %{public}d", code); \
             return;                                                    \
         }                                                              \
     } while (0)
@@ -66,7 +66,7 @@ constexpr int32_t MAX_VOLUME_PERCENTAGE = 100;
         if ((context)->status != napi_ok) {                               \
             (context)->errMessage = std::string(message);                      \
             (context)->errCode = code;                      \
-            AUDIO_ERR_LOG("test (context->status == napi_ok) failed: " message);  \
+            AUDIO_ERR_LOG("test (context->status == napi_ok) failed: " message ", errCode: %{public}d", code); \
             return;                                                    \
         }                                                              \
     } while (0)
