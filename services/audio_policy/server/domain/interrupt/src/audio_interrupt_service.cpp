@@ -1968,10 +1968,7 @@ int32_t AudioInterruptService::FindAndUpdateFocusState(uint32_t streamId, AudioF
 
 int32_t AudioInterruptService::NotifyStreamStandby(int32_t pid, uint32_t streamId)
 {
-    AudioStreamType streamType = STREAM_DEFAULT;
-    bool hasFakeFocus = false;
-    GetStreamInfoForStandby(pid, streamId, streamType, hasFakeFocus);
-    CHECK_AND_RETURN_RET_LOG(IsStandbyStreamType(streamType) || hasFakeFocus, SUCCESS,
+    CHECK_AND_RETURN_RET_LOG(IsAllowedStandbyNotify(pid, streamId), SUCCESS,
         "pid %{public}d has no fake focus and streamId %{public}u is not standby stream type", pid, streamId);
     // For System Ability, GetAppState returns CREATE state, notify standby directly.
     bool isForeground = (static_cast<AppExecFwk::AppProcessState>(AudioInterruptUtils::GetAppState(pid)) ==
@@ -1992,22 +1989,43 @@ int32_t AudioInterruptService::NotifyStreamStandby(int32_t pid, uint32_t streamI
 
 int32_t AudioInterruptService::NotifyStreamStandbyResume(int32_t pid, uint32_t streamId)
 {
-    ClearPendingStandby(pid, streamId);
+    CHECK_AND_RETURN_RET_LOG(IsAllowedStandbyNotify(pid, streamId), SUCCESS,
+        "pid %{public}d has no fake focus and streamId %{public}u is not standby stream type", pid, streamId);
+    CHECK_AND_RETURN_RET_LOG(!ClearPendingStandby(pid, streamId), SUCCESS,
+        "pid %{public}d streamId %{public}u standby was deferred, skip resume", pid, streamId);
     int32_t ret = UpdateStreamFocusStateToActive(pid, streamId);
     CHECK_AND_RETURN_RET(ret == SUCCESS, ret);
     NotifyCoreServiceStandby(streamId, false);
     return ret;
 }
 
-void AudioInterruptService::ClearPendingStandby(int32_t pid, uint32_t streamId)
+bool AudioInterruptService::ClearPendingStandby(int32_t pid, uint32_t streamId)
 {
     std::lock_guard<std::mutex> lock(pendingStandbyMutex_);
     auto it = pendingStandbyMap_.find(pid);
-    CHECK_AND_RETURN(it != pendingStandbyMap_.end());
+    CHECK_AND_RETURN_RET(it != pendingStandbyMap_.end(), false);
     it->second.erase(streamId);
     if (it->second.empty()) {
         pendingStandbyMap_.erase(it);
     }
+    return true;
+}
+
+bool AudioInterruptService::IsAllowedStandbyNotify(int32_t pid, uint32_t streamId)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    for (auto &zonePair : zonesMap_) {
+        CHECK_AND_CONTINUE(zonePair.second != nullptr);
+        for (auto &item : zonePair.second->audioFocusInfoList) {
+            if (item.first.streamId == streamId) {
+                return IsStandbyStreamType(item.first.audioFocusType.streamType);
+            }
+            if (item.first.pid == pid && item.first.isAudioSessionInterrupt) {
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 std::unordered_set<uint32_t> AudioInterruptService::GetActiveStreamsByPid(int32_t pid)
@@ -2025,25 +2043,6 @@ std::unordered_set<uint32_t> AudioInterruptService::GetActiveStreamsByPid(int32_
     return streamIds;
 }
 
-void AudioInterruptService::GetStreamInfoForStandby(int32_t pid, uint32_t streamId,
-    AudioStreamType &streamType, bool &hasFakeFocus)
-{
-    std::lock_guard<std::mutex> lock(mutex_);
-    for (auto &zonePair : zonesMap_) {
-        CHECK_AND_CONTINUE(zonePair.second != nullptr);
-        for (auto &item : zonePair.second->audioFocusInfoList) {
-            if (item.first.streamId == streamId) {
-                streamType = item.first.audioFocusType.streamType;
-                return;
-            }
-            if (item.first.pid == pid && item.first.isAudioSessionInterrupt) {
-                hasFakeFocus = true;
-                return;
-            }
-        }
-    }
-}
-
 bool AudioInterruptService::IsStandbyStreamType(AudioStreamType streamType)
 {
     return streamType == STREAM_VOICE_COMMUNICATION ||
@@ -2055,6 +2054,14 @@ bool AudioInterruptService::IsStandbyStreamType(AudioStreamType streamType)
 
 void AudioInterruptService::CleanInvalidPendingStandby(int32_t pid)
 {
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        for (auto &zonePair : zonesMap_) {
+            CHECK_AND_CONTINUE(zonePair.second != nullptr);
+            CHECK_AND_RETURN_LOG(!HasAudioSessionFakeInterrupt(zonePair.first, pid),
+                "pid %{public}d has audio fake interrupt in zone %{public}d, skip clean", pid, zonePair.first);
+        }
+    }
     auto activeStreamIds = GetActiveStreamsByPid(pid);
     std::lock_guard<std::mutex> lock(pendingStandbyMutex_);
     auto mapIt = pendingStandbyMap_.find(pid);

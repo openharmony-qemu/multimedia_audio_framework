@@ -6268,7 +6268,7 @@ HWTEST_F(AudioInterruptUnitTest, NotifyStreamStandby_001, TestSize.Level1)
 /**
 * @tc.name  : Test NotifyStreamStandby
 * @tc.number: NotifyStreamStandby_002
-* @tc.desc  : Test NotifyStreamStandby with stream not found
+* @tc.desc  : Test NotifyStreamStandby when stream not in zone, whitelist check skips
 */
 HWTEST_F(AudioInterruptUnitTest, NotifyStreamStandby_002, TestSize.Level1)
 {
@@ -6279,7 +6279,7 @@ HWTEST_F(AudioInterruptUnitTest, NotifyStreamStandby_002, TestSize.Level1)
     interruptServiceTest->zonesMap_[0] = std::make_shared<AudioInterruptZone>();
 
     int32_t ret = interruptServiceTest->NotifyStreamStandby(-1, 999);
-    EXPECT_EQ(ret, ERR_INVALID_PARAM);
+    EXPECT_EQ(ret, SUCCESS);
 }
 
 /**
@@ -6306,7 +6306,7 @@ HWTEST_F(AudioInterruptUnitTest, NotifyStreamStandbyResume_001, TestSize.Level1)
 /**
 * @tc.name  : Test NotifyStreamStandbyResume
 * @tc.number: NotifyStreamStandbyResume_002
-* @tc.desc  : Test NotifyStreamStandbyResume with stream not found
+* @tc.desc  : Test NotifyStreamStandbyResume when stream not in zone, whitelist check skips
 */
 HWTEST_F(AudioInterruptUnitTest, NotifyStreamStandbyResume_002, TestSize.Level1)
 {
@@ -6317,7 +6317,7 @@ HWTEST_F(AudioInterruptUnitTest, NotifyStreamStandbyResume_002, TestSize.Level1)
     interruptServiceTest->zonesMap_[0] = std::make_shared<AudioInterruptZone>();
 
     int32_t ret = interruptServiceTest->NotifyStreamStandbyResume(-1, 999);
-    EXPECT_EQ(ret, ERR_INVALID_PARAM);
+    EXPECT_EQ(ret, SUCCESS);
 }
 
 
@@ -6365,6 +6365,30 @@ HWTEST_F(AudioInterruptUnitTest, NotifyStreamStandby_004, TestSize.Level1)
     // CHECK_AND_RETURN_RET skips NotifyCoreServiceStandby, returns error
     int32_t ret = interruptServiceTest->NotifyStreamStandby(9999, 999);
     EXPECT_NE(ret, SUCCESS);
+}
+
+/**
+* @tc.name  : Test NotifyStreamStandby
+* @tc.number: NotifyStreamStandby_005
+* @tc.desc  : Test NotifyStreamStandby when stream in zone but not whitelist type
+*/
+HWTEST_F(AudioInterruptUnitTest, NotifyStreamStandby_005, TestSize.Level1)
+{
+    auto interruptServiceTest = GetTnterruptServiceTest();
+    interruptServiceTest->Init(GetPolicyServerTest());
+    interruptServiceTest->SetCallbackHandler(GetServerHandlerTest());
+    interruptServiceTest->zonesMap_.clear();
+    interruptServiceTest->zonesMap_[0] = std::make_shared<AudioInterruptZone>();
+    // MUSIC stream in zone, not in whitelist
+    AudioInterrupt audioInterrupt;
+    audioInterrupt.streamId = 100;
+    audioInterrupt.pid = 9999;
+    audioInterrupt.audioFocusType.streamType = STREAM_MUSIC;
+    interruptServiceTest->zonesMap_[0]->audioFocusInfoList.emplace_back(audioInterrupt, ACTIVE);
+
+    // MUSIC not in whitelist, IsAllowedStandbyNotify returns false, skip
+    int32_t ret = interruptServiceTest->NotifyStreamStandby(9999, 100);
+    EXPECT_EQ(ret, SUCCESS);
 }
 
 /**
@@ -6419,48 +6443,6 @@ HWTEST_F(AudioInterruptUnitTest, GetActiveStreamsByPid_001, TestSize.Level1)
     // pid no match
     streamIds = interruptServiceTest->GetActiveStreamsByPid(9999);
     EXPECT_EQ(streamIds.size(), 0u);
-}
-
-/**
-* @tc.name  : Test GetStreamInfoForStandby
-* @tc.number: GetStreamInfoForStandby_001
-* @tc.desc  : Test GetStreamInfoForStandby: streamId found, fake focus found, neither found
-*/
-HWTEST_F(AudioInterruptUnitTest, GetStreamInfoForStandby_001, TestSize.Level1)
-{
-    auto interruptServiceTest = GetTnterruptServiceTest();
-    interruptServiceTest->Init(GetPolicyServerTest());
-    interruptServiceTest->zonesMap_.clear();
-    interruptServiceTest->zonesMap_[0] = std::make_shared<AudioInterruptZone>();
-    AudioInterrupt streamEntry;
-    streamEntry.streamId = 600;
-    streamEntry.pid = 1001;
-    streamEntry.audioFocusType.streamType = STREAM_RING;
-    interruptServiceTest->zonesMap_[0]->audioFocusInfoList.emplace_back(streamEntry, ACTIVE);
-    AudioInterrupt fakeFocusEntry;
-    fakeFocusEntry.streamId = 700;
-    fakeFocusEntry.pid = 1001;
-    fakeFocusEntry.isAudioSessionInterrupt = true;
-    interruptServiceTest->zonesMap_[0]->audioFocusInfoList.emplace_back(fakeFocusEntry, ACTIVE);
-
-    // streamId found
-    AudioStreamType streamType = STREAM_DEFAULT;
-    bool hasFakeFocus = false;
-    interruptServiceTest->GetStreamInfoForStandby(1001, 600, streamType, hasFakeFocus);
-    EXPECT_EQ(streamType, STREAM_RING);
-
-    // streamId not found, fake focus found
-    streamType = STREAM_DEFAULT;
-    hasFakeFocus = false;
-    interruptServiceTest->GetStreamInfoForStandby(1001, 999, streamType, hasFakeFocus);
-    EXPECT_TRUE(hasFakeFocus);
-
-    // neither found
-    streamType = STREAM_DEFAULT;
-    hasFakeFocus = false;
-    interruptServiceTest->GetStreamInfoForStandby(2001, 999, streamType, hasFakeFocus);
-    EXPECT_EQ(streamType, STREAM_DEFAULT);
-    EXPECT_FALSE(hasFakeFocus);
 }
 
 /**
