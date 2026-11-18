@@ -23,6 +23,8 @@
 #include "audio_policy_log.h"
 #include "audio_utils.h"
 #include "audio_separation_effect_enabled_change_callback.h"
+#undef LOG_DOMAIN
+#define LOG_DOMAIN 0xD002B8B
 
 namespace OHOS {
 namespace AudioStandard {
