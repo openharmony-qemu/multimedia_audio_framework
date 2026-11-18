@@ -18,6 +18,7 @@
 
 #include <dlfcn.h>
 #include <functional>
+#include <mutex>
 #include "audio_suite_base.h"
 #include "audio_suite_capabilities_parser.h"
 #include "imedia_api.h"
@@ -73,6 +74,7 @@ private:
     std::unordered_map<AudioNodeType, NodeParameter> audioSuiteCapabilities_;
     AudioSuiteCapabilitiesParser audioSuiteCapabilitiesParser_;
     std::unordered_map<AudioNodeType, std::function<int32_t(NodeParameter&)>> loadCapabilityFuncs_;
+    std::mutex capabilityMutex_;
 };
 
 class DlHandleGuard {
