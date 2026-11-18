@@ -1139,21 +1139,21 @@ SoundCardInfo TaiheParamUtils::ToTaiheSoundCardInfo(const OHOS::AudioStandard::S
         .model = ToTaiheString(soundCardInfo.model),
         .busAddress = ToTaiheString(soundCardInfo.busAddress),
         .driver = ToTaiheString(soundCardInfo.driver),
-        .cardId = optionaltaihe<taihe::string>(std::in_place_t{}, ToTaiheString(soundCardInfo.cardId)),
+        .cardId = optional<taihe::string>(std::in_place_t{}, ToTaiheString(soundCardInfo.cardId)),
         .cardType = optional<SoundCardType>(std::in_place_t{},
             SoundCardType::from_value(static_cast<int32_t>(soundCardInfo.cardType))),
     };
     return result;
 }
 
-taihe::array<SoundCardType> TaiheParamUtils::ToTaiheSoundCardInfos(
+taihe::array<SoundCardInfo> TaiheParamUtils::ToTaiheSoundCardInfos(
     const std::vectorOHOS::AudioStandard::SoundCardInfo &soundCardInfos)
 {
-    std::vector result;
+    std::vector<SoundCardInfo> result;
     for (const auto &soundCardInfo : soundCardInfos) {
         result.emplace_back(ToTaiheSoundCardInfo(soundCardInfo));
     }
-    return taihe::array<SoundCardType>(result);
+    return taihe::array<SoundCardInfo>(result);
 }
 
 taihe::array<taihe::string> TaiheParamUtils::ToTaiheArrayString(const std::vector<std::string> &src)

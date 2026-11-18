@@ -1660,7 +1660,7 @@ interface AudioDeviceEnhanceManager {
   IsEnhancedRoutingSupported(): bool;
 
   @gen_promise("getSoundCardInfoList")
-  GetSoundCardInfoListSync(): Array<SoundCardType>;
+  GetSoundCardInfoListSync(): Array<SoundCardInfo>;
 
   @gen_promise("selectOutputDevice")
   SelectOutputDeviceSync(deviceDescriptor: AudioDeviceDescriptor): void;

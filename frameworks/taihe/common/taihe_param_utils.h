@@ -115,8 +115,8 @@ public:
     static taihe::array<VolumeGroupInfo> SetVolumeGroupInfos(
         const std::vector<OHOS::sptr<OHOS::AudioStandard::VolumeGroupInfo>> &volumeGroupInfos);
     static SoundCardInfo ToTaiheSoundCardInfo(const OHOS::AudioStandard::SoundCardInfo &soundCardInfo);
-    static taihe::array<SoundCardType> ToTaiheSoundCardInfos(
-        const std::vectorOHOS::AudioStandard::SoundCardInfo &soundCardInfos);
+    static taihe::array<SoundCardInfo> ToTaiheSoundCardInfos(
+        const std::vector<OHOS::AudioStandard::SoundCardInfo> &soundCardInfos);
     static taihe::array<StreamUsage> SetValueStreamUsageArray(
         const std::vector<OHOS::AudioStandard::StreamUsage> &streamUsageArray);
     static taihe::array<AudioVolumeType> SetValueAudioVolumeTypeArray(

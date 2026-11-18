@@ -63,14 +63,14 @@ bool AudioDeviceEnhanceManagerImpl::IsEnhancedRoutingSupported()
     return supported;
 }
 
-array AudioDeviceEnhanceManagerImpl::GetSoundCardInfoListSync()
+array<SoundCardInfo> AudioDeviceEnhanceManagerImpl::GetSoundCardInfoListSync()
 {
-    std::vector emptyResult;
+    std::vector<SoundCardInfo> emptyResult;
     if (audioDeviceEnhanceMngr_ == nullptr) {
         TaiheAudioError::ThrowErrorAndReturn(TAIHE_ERR_SYSTEM, "audioDeviceEnhanceMngr_ is nullptr");
         return array<SoundCardInfo>(emptyResult);
     }
-    std::vectorOHOS::AudioStandard::SoundCardInfo soundCardInfos;
+    std::vector<OHOS::AudioStandard::SoundCardInfo> soundCardInfos;
     int32_t ret = audioDeviceEnhanceMngr_->GetSoundCardInfoList(soundCardInfos);
     if (ret == OHOS::AudioStandard::ERR_NO_PERMISSION) {
         TaiheAudioError::ThrowErrorAndReturn(TAIHE_ERR_NO_PERMISSION, "Permission denied");
