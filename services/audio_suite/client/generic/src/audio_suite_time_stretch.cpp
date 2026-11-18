@@ -44,7 +44,7 @@ constexpr int BIT_16 = 16;
 constexpr int BIT_32 = 32;
 
 const std::string ALGO_SO_PATH = "/system/lib64/chipset-sdk/libaudio_time_stretch.z.so";
-constexpr const char *PREFIX_SYSTEM_LIB64 = "/system/lib64/chipset-sdk/";
+const std::string PREFIX_SYSTEM_LIB64 = "/system/lib64/chipset-sdk/";
 
 constexpr uint32_t MIN_SAMPLE_RATE = 8000;
 constexpr uint32_t MAX_SAMPLE_RATE = 384000;
@@ -293,7 +293,7 @@ int32_t AudioSuiteTimeStretchImpl::LoadAlgorithm()
     char buffer[PATH_MAX] = {0};
     char *canonicalPath = realpath(ALGO_SO_PATH.c_str(), buffer);
     CHECK_AND_RETURN_RET_LOG(canonicalPath != nullptr, ERR_OPERATION_FAILED, "realpath failed");
-    CHECK_AND_RETURN_RET_LOG(strncmp(canonicalPath, PREFIX_SYSTEM_LIB64, strlen(PREFIX_SYSTEM_LIB64)) == 0,
+    CHECK_AND_RETURN_RET_LOG(std::string(canonicalPath).find(PREFIX_SYSTEM_LIB64) == 0,
         ERR_OPERATION_FAILED, "invalid so path, prefix check failed");
 
     soHandle_ = dlopen(canonicalPath, RTLD_NOW);
@@ -333,6 +333,7 @@ int32_t AudioSuiteTimeStretchImpl::LoadAlgoSymbols()
         {"TimeStretchFlush",            reinterpret_cast<void**>(&algoApi_.flush)},
         {"TimeStretchGetSpec",          reinterpret_cast<void**>(&algoApi_.getSpec)},
         {"TimeStretchSamplesAvailable", reinterpret_cast<void**>(&algoApi_.samplesAvailable)},
+        {"TimeStretchInputPending",     reinterpret_cast<void**>(&algoApi_.inputPending)},
     };
     for (const auto &e : entries) {
         *e.target = dlsym(soHandle_, e.name);
@@ -455,16 +456,25 @@ float AudioSuiteTimeStretchImpl::GetPitch() const
     return pitch;
 }
 
-int32_t AudioSuiteTimeStretchImpl::GetDelayFrames() const
+int32_t AudioSuiteTimeStretchImpl::GetMinWorkBufferSize() const
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    if (algoHandle_ == nullptr || algoApi_.getSpec == nullptr) {
-        AUDIO_WARNING_LOG("GetDelayFrames called with invalid state, algoHandle=%{public}p, getSpec=%{public}p, "
-                          "returning default 0", algoHandle_, algoApi_.getSpec);
-        return 0;
-    }
+    CHECK_AND_RETURN_RET_LOG(algoHandle_ != nullptr && algoApi_.getSpec != nullptr, ERR_INVALID_HANDLE,
+        "GetMinWorkBufferSize failed: algoHandle is %{public}s, getSpec is %{public}s",
+        algoHandle_ != nullptr ? "not null" : "null",
+        algoApi_.getSpec != nullptr ? "not null" : "null");
     AudioTimeStretchSpec spec = algoApi_.getSpec(algoHandle_);
     return static_cast<int32_t>(spec.algorithmDelayFrames);
+}
+
+int32_t AudioSuiteTimeStretchImpl::GetUnprocessedDataSizes() const
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    CHECK_AND_RETURN_RET_LOG(algoHandle_ != nullptr && algoApi_.inputPending != nullptr, ERR_INVALID_HANDLE,
+        "GetUnprocessedDataSizes failed: algoHandle is %{public}s, inputPending is %{public}s",
+        algoHandle_ != nullptr ? "not null" : "null",
+        algoApi_.inputPending != nullptr ? "not null" : "null");
+    return algoApi_.inputPending(algoHandle_);
 }
 
 int32_t AudioSuiteTimeStretchImpl::Process(const uint8_t *inputData, int32_t inputSize,

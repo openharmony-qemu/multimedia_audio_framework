@@ -36,6 +36,7 @@ using ChangeSpeedFloatFunc = int32_t (*)(TimeStretchHandle, const float *, float
 using FlushFunc = int32_t (*)(TimeStretchHandle, int32_t *);
 using GetSpecFunc = AudioTimeStretchSpec (*)(TimeStretchHandle);
 using SamplesAvailableFunc = int32_t (*)(TimeStretchHandle);
+using InputPendingFunc = int32_t (*)(TimeStretchHandle);
 
 struct TimeStretchAlgoApi {
     CreateFunc create{nullptr};
@@ -48,6 +49,7 @@ struct TimeStretchAlgoApi {
     FlushFunc flush{nullptr};
     GetSpecFunc getSpec{nullptr};
     SamplesAvailableFunc samplesAvailable{nullptr};
+    InputPendingFunc inputPending{nullptr};
 };
 
 class AudioSuiteTimeStretchImpl : public AudioSuiteTimeStretch {
@@ -60,7 +62,8 @@ public:
     float GetSpeed() const override;
     int32_t SetPitch(float pitch) override;
     float GetPitch() const override;
-    int32_t GetDelayFrames() const override;
+    int32_t GetMinWorkBufferSize() const override;
+    int32_t GetUnprocessedDataSizes() const override;
     int32_t Process(const uint8_t *inputData, int32_t inputSize,
                     uint8_t *outputData, int32_t outputCapacity, int32_t &outSize) override;
     int32_t Flush(uint8_t *outputData, int32_t outputCapacity, int32_t &outSize,

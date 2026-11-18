@@ -398,7 +398,7 @@
               }
             },
             {
-              "type": "none",
+              "type": "so",
               "name": "//foundation/multimedia/audio_framework/services/audio_suite:audio_suite_generic",
               "header": {
                 "header_files": [

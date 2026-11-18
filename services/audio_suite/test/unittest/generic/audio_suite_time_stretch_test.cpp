@@ -282,20 +282,53 @@ HWTEST_F(AudioSuiteTimeStretchTest, SetPitch_GetPitch, TestSize.Level1)
 }
 
 /**
- * @tc.name  : Test AudioSuiteTimeStretch GetDelayFrames.
- * @tc.number: AudioSuiteTimeStretch_GetDelayFrames
- * @tc.desc  : Test GetDelayFrames after Create.
+ * @tc.name  : Test AudioSuiteTimeStretch GetMinWorkBufferSize.
+ * @tc.number: AudioSuiteTimeStretch_GetMinWorkBufferSize
+ * @tc.desc  : Test GetMinWorkBufferSize after Create.
  */
-HWTEST_F(AudioSuiteTimeStretchTest, GetDelayFrames, TestSize.Level1)
+HWTEST_F(AudioSuiteTimeStretchTest, GetMinWorkBufferSize, TestSize.Level1)
 {
-    // After Create: returns actual algorithm delay (non-negative)
+    // After Create: returns actual algorithm startup frames (non-negative)
     {
         auto p = AudioSuiteTimeStretch::Create(SAMPLE_RATE, CHANNELS, SAMPLE_S16LE);
         ASSERT_NE(p, nullptr);
-        int32_t delay = p->GetDelayFrames();
+        int32_t delay = p->GetMinWorkBufferSize();
         EXPECT_GE(delay, 0);
         p.reset();
     }
+}
+
+/**
+ * @tc.name  : Test AudioSuiteTimeStretch GetUnprocessedDataSizes.
+ * @tc.number: AudioSuiteTimeStretch_GetUnprocessedDataSizes
+ * @tc.desc  : Test GetUnprocessedDataSizes before Process, after Process, and after Flush.
+ */
+HWTEST_F(AudioSuiteTimeStretchTest, GetUnprocessedDataSizes, TestSize.Level1)
+{
+    auto p = AudioSuiteTimeStretch::Create(SAMPLE_RATE, CHANNELS, SAMPLE_S16LE);
+    ASSERT_NE(p, nullptr);
+
+    // Before Process: no data written, pending frames should be 0
+    EXPECT_EQ(p->GetUnprocessedDataSizes(), 0);
+
+    // After Process: some input frames may be pending in algorithm
+    auto inputData = GenerateS16Input(TEST_IN_FRAMES, CHANNELS);
+    const int32_t inputSize = TEST_IN_FRAMES * CHANNELS * sizeof(int16_t);
+    const int32_t outCapacity = inputSize * OUTPUT_CAPACITY_X2;
+    std::vector<uint8_t> output(outCapacity, 0);
+    int32_t outSize = 0;
+    EXPECT_EQ(p->Process(reinterpret_cast<const uint8_t *>(inputData.data()), inputSize,
+        output.data(), outCapacity, outSize), SUCCESS);
+    EXPECT_GE(p->GetUnprocessedDataSizes(), 0);
+
+    // After Flush: pending input frames should be drained to 0
+    std::vector<uint8_t> flushOutput(outCapacity, 0);
+    int32_t flushSize = 0;
+    int32_t residualFrames = -1;
+    EXPECT_EQ(p->Flush(flushOutput.data(), outCapacity, flushSize, residualFrames), SUCCESS);
+    EXPECT_EQ(p->GetUnprocessedDataSizes(), 0);
+
+    p.reset();
 }
 
 /**
