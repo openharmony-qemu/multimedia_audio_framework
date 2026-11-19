@@ -231,8 +231,6 @@ public:
 
     int32_t GetActiveInputDevice(int32_t &deviceType) override;
 
-    int32_t SetRingerModeLegacy(int32_t ringMode) override;
-
     int32_t SetRingerMode(int32_t ringMode) override;
 
     void SetLatestMuteStateForUid(int32_t uid, bool setMute);
