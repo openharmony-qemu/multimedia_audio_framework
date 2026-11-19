@@ -1232,6 +1232,9 @@ bool AudioAdapterManager::GetStreamMuteForVolumeSet(std::shared_ptr<AudioDeviceD
     AudioStreamType streamType, int32_t zoneId)
 {
     CHECK_AND_RETURN_RET_LOG(device != nullptr, false, "device is null");
+    if (device->deviceType_ == DEVICE_TYPE_NEARLINK && streamType == STREAM_MUSIC) {
+        return isAbsVolumeMuteNearlink_.load();
+    }
     {
         std::lock_guard<std::mutex> lock(ringerNoMuteDeviceMutex_);
         if (Util::IsDualToneStreamType(streamType) && device->IsSameDeviceDescPtr(ringerNoMuteDevice_)) {
