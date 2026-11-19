@@ -16,6 +16,8 @@
 #include "sle_audio_device_manager_unit_test.h"
 #include "audio_stream_info.h"
 #include "audio_info.h"
+#include "audio_bluetooth_manager.h"
+#include "audio_scene_manager.h"
 
 #include <vector>
 #include <set>
@@ -24,10 +26,15 @@ using namespace testing::ext;
 
 namespace OHOS {
 namespace AudioStandard {
-    void SleAudioDeviceManagerUnitTest::SetUpTestCase(void) {}
-    void SleAudioDeviceManagerUnitTest::TearDownTestCase(void) {}
-    void SleAudioDeviceManagerUnitTest::SetUp(void) {}
-    void SleAudioDeviceManagerUnitTest::TearDown(void) {}
+constexpr uint32_t STOPPED_IN_WINDOW_SESSION_ID = 7008;
+constexpr uint32_t MIGRATED_SESSION_ID = 7009;
+constexpr uint32_t REMAINING_VIRTUAL_SESSION_ID = 7010;
+constexpr int32_t REMAINING_VIRTUAL_UID = 200;
+
+void SleAudioDeviceManagerUnitTest::SetUpTestCase(void) {}
+void SleAudioDeviceManagerUnitTest::TearDownTestCase(void) {}
+void SleAudioDeviceManagerUnitTest::SetUp(void) {}
+void SleAudioDeviceManagerUnitTest::TearDown(void) {}
 
 /**
  * @tc.name  : Test SetSleAudioOperationCallback.
@@ -229,7 +236,7 @@ HWTEST(SleAudioDeviceManagerUnitTest, MixAudioDeviceTest_004, TestSize.Level1)
     EXPECT_EQ(ret, SUCCESS);
 
     uint32_t element = 100;
-    sleAudioDeviceManager_->startedSleStreamType_[device][streamType].sessionIds.insert(element);
+    sleAudioDeviceManager_->startedSleStreamType_[device][streamType].sessionUidMap.insert_or_assign(element, 0);
     ret = sleAudioDeviceManager_->StartPlaying(device, streamType);
     EXPECT_EQ(ret, SUCCESS);
 
@@ -405,7 +412,7 @@ HWTEST(SleAudioDeviceManagerUnitTest, GetSleStreamType_002, TestSize.Level1)
 /**
  * @tc.name  : Test GetSleStreamTypeByStreamUsage.
  * @tc.number: GetSleStreamType_003
- * @tc.desc  : Test SleAudioDeviceManager::GetSleStreamTypeByStreamUsage && GetSleStreamTypeBySourceType.
+ * @tc.desc  : Test the game app classification and the voip conversion to the voice call type.
  */
 HWTEST(SleAudioDeviceManagerUnitTest, GetSleStreamType_003, TestSize.Level1)
 {
@@ -431,48 +438,110 @@ HWTEST(SleAudioDeviceManagerUnitTest, GetSleStreamType_003, TestSize.Level1)
     ret = sleAudioDeviceManager_->GetSleStreamTypeByStreamUsage(streamUsage, gameUid);
     EXPECT_EQ(ret, SLE_AUDIO_STREAM_GAME);
     sleAudioDeviceManager_->clientTypeMap_.clear();
+
+    // The voip type is converted to the voice call type only when the stream uid or the scene owner uid is a
+    // real call.
+    int32_t uid = 100;
+    int32_t ownerUid = 200;
+    auto expectType = [&sleAudioDeviceManager_](int32_t streamUid, uint32_t expect) {
+        EXPECT_EQ(sleAudioDeviceManager_->GetSleStreamTypeByStreamUsage(
+            STREAM_USAGE_VOICE_COMMUNICATION, streamUid), expect);
+        EXPECT_EQ(sleAudioDeviceManager_->GetSleStreamTypeBySourceType(
+            SOURCE_TYPE_VOICE_COMMUNICATION, streamUid), expect);
+    };
+    AudioSceneManager::GetInstance().SetAudioSceneOwnerUid(0);
+    Bluetooth::AudioHfpManager::SetVirtualCall(0, true);
+    expectType(uid, SLE_AUDIO_STREAM_VOIP);
+
+    // The stream uid is registered as a real call.
+    Bluetooth::AudioHfpManager::SetVirtualCall(uid, false);
+    expectType(uid, SLE_AUDIO_STREAM_VOICE_CALL);
+
+    // The owner uid equals the stream uid while both are virtual, the voip type is kept.
+    Bluetooth::AudioHfpManager::SetVirtualCall(0, true);
+    AudioSceneManager::GetInstance().SetAudioSceneOwnerUid(uid);
+    expectType(uid, SLE_AUDIO_STREAM_VOIP);
+
+    // A different owner uid keeps the voip type while it is virtual, otherwise it is converted.
+    AudioSceneManager::GetInstance().SetAudioSceneOwnerUid(ownerUid);
+    expectType(uid, SLE_AUDIO_STREAM_VOIP);
+    Bluetooth::AudioHfpManager::SetVirtualCall(ownerUid, false);
+    expectType(uid, SLE_AUDIO_STREAM_VOICE_CALL);
+    AudioSceneManager::GetInstance().SetAudioSceneOwnerUid(0);
+    Bluetooth::AudioHfpManager::SetVirtualCall(0, true);
 }
 
-/**
- * @tc.name  : Test GetSourceTypesBySleStreamType && GetStreamUsagesBySleStreamType.
- * @tc.number: BySleStreamType_001
- * @tc.desc  : Test SleAudioDeviceManager::GetSourceTypesBySleStreamType && GetStreamUsagesBySleStreamType.
- */
-HWTEST(SleAudioDeviceManagerUnitTest, BySleStreamType_001, TestSize.Level1)
+// Builds a started nearlink stream descriptor for the migration related cases.
+static std::shared_ptr<AudioStreamDescriptor> BuildNearlinkStreamDesc(uint32_t sessionId, int32_t uid,
+    const std::string &deviceAddr, bool isPlayback)
 {
-    std::shared_ptr<SleAudioDeviceManager> sleAudioDeviceManager_ =
-        std::make_shared<SleAudioDeviceManager>();
-    
-    uint32_t streamType_1 = SLE_AUDIO_STREAM_NONE;
-    std::set<StreamUsage> StreamUsage = {};
-    uint32_t streamType_2 = SLE_AUDIO_STREAM_NONE;
-    std::set<SourceType> SourceType = {};
-
-    auto ret = sleAudioDeviceManager_->GetStreamUsagesBySleStreamType(streamType_1);
-    EXPECT_EQ(ret, StreamUsage);
-
-    auto result = sleAudioDeviceManager_->GetSourceTypesBySleStreamType(streamType_2);
-    EXPECT_EQ(result, SourceType);
+    std::shared_ptr<AudioStreamDescriptor> streamDesc = std::make_shared<AudioStreamDescriptor>();
+    streamDesc->sessionId_ = sessionId;
+    streamDesc->audioMode_ = isPlayback ? AUDIO_MODE_PLAYBACK : AUDIO_MODE_RECORD;
+    if (isPlayback) {
+        streamDesc->rendererInfo_.streamUsage = STREAM_USAGE_VOICE_COMMUNICATION;
+    } else {
+        streamDesc->capturerInfo_.sourceType = SOURCE_TYPE_VOICE_COMMUNICATION;
+    }
+    streamDesc->callerUid_ = uid;
+    std::shared_ptr<AudioDeviceDescriptor> deviceDesc = isPlayback ?
+        std::make_shared<AudioDeviceDescriptor>(DEVICE_TYPE_NEARLINK, OUTPUT_DEVICE) :
+        std::make_shared<AudioDeviceDescriptor>(DEVICE_TYPE_NEARLINK_IN, INPUT_DEVICE);
+    deviceDesc->macAddress_ = deviceAddr;
+    streamDesc->newDeviceDescs_.push_back(deviceDesc);
+    streamDesc->streamStatus_ = STREAM_STATUS_STARTED;
+    return streamDesc;
 }
 
-/**
- * @tc.name  : Test GetSourceTypesBySleStreamType && GetStreamUsagesBySleStreamType.
- * @tc.number: BySleStreamType_002
- * @tc.desc  : Test SleAudioDeviceManager::GetSourceTypesBySleStreamType && GetStreamUsagesBySleStreamType.
- */
-HWTEST(SleAudioDeviceManagerUnitTest, BySleStreamType_002, TestSize.Level1)
+// Builds a device descriptor with the given type and mac address.
+static std::shared_ptr<AudioDeviceDescriptor> BuildSleDeviceDesc(DeviceType deviceType,
+    const std::string &deviceAddr)
 {
-    std::shared_ptr<SleAudioDeviceManager> sleAudioDeviceManager_ =
-        std::make_shared<SleAudioDeviceManager>();
-    
-    uint32_t streamType_1 = STREAM_USAGE_INVALID;
-    uint32_t streamType_2 = SOURCE_TYPE_INVALID;
+    std::shared_ptr<AudioDeviceDescriptor> deviceDesc =
+        std::make_shared<AudioDeviceDescriptor>(deviceType, OUTPUT_DEVICE);
+    deviceDesc->macAddress_ = deviceAddr;
+    return deviceDesc;
+}
 
-    auto ret = sleAudioDeviceManager_->GetStreamUsagesBySleStreamType(streamType_1);
-    EXPECT_TRUE(ret.empty());
+// Builds a started media playback stream that moves from the old device to the new device.
+static std::shared_ptr<AudioStreamDescriptor> BuildSleMediaMoveStreamDesc(int32_t sessionId,
+    const std::shared_ptr<AudioDeviceDescriptor> &oldDeviceDesc,
+    const std::shared_ptr<AudioDeviceDescriptor> &newDeviceDesc)
+{
+    std::shared_ptr<AudioStreamDescriptor> streamDesc = std::make_shared<AudioStreamDescriptor>();
+    streamDesc->sessionId_ = sessionId;
+    streamDesc->audioMode_ = AUDIO_MODE_PLAYBACK;
+    streamDesc->rendererInfo_.streamUsage = STREAM_USAGE_MEDIA;
+    streamDesc->streamStatus_ = STREAM_STATUS_STARTED;
+    streamDesc->oldDeviceDescs_.push_back(oldDeviceDesc);
+    streamDesc->newDeviceDescs_.push_back(newDeviceDesc);
+    return streamDesc;
+}
 
-    auto result = sleAudioDeviceManager_->GetSourceTypesBySleStreamType(streamType_2);
-    EXPECT_TRUE(result.empty());
+// Records the session as a started music stream on the device.
+static void AddStartedStreamTypeSession(const std::shared_ptr<SleAudioDeviceManager> &sleAudioDeviceManager,
+    const std::string &deviceAddr, uint32_t sessionId)
+{
+    sleAudioDeviceManager->UpdateStreamTypeMap(deviceAddr, SLE_AUDIO_STREAM_MUSIC, sessionId, true);
+    EXPECT_EQ(sleAudioDeviceManager->StartPlaying(deviceAddr, SLE_AUDIO_STREAM_MUSIC), SUCCESS);
+}
+
+// Expects exactly one stop request recorded for the device and stream type.
+static void ExpectSingleStreamStop(const sptr<IStandardSleAudioOperationCallbackTest> &callback,
+    const std::string &deviceAddr, uint32_t streamType)
+{
+    ASSERT_EQ(callback->stoppedStreamTypes.size(), 1u);
+    EXPECT_EQ(callback->stoppedStreamTypes[0].first, deviceAddr);
+    EXPECT_EQ(callback->stoppedStreamTypes[0].second, streamType);
+}
+
+// Starts the voip playback stream and records it in the nearlink stream type map.
+static void StartRecordedVoipStream(const std::shared_ptr<SleAudioDeviceManager> &sleAudioDeviceManager,
+    const std::shared_ptr<AudioStreamDescriptor> &streamDesc, int32_t streamUid)
+{
+    EXPECT_EQ(sleAudioDeviceManager->StartPlaying(*streamDesc->newDeviceDescs_.front(),
+        STREAM_USAGE_VOICE_COMMUNICATION, streamUid, false), SUCCESS);
+    sleAudioDeviceManager->UpdateSleStreamTypeCount(streamDesc, false);
 }
 
 /**
@@ -973,6 +1042,118 @@ HWTEST(SleAudioDeviceManagerUnitTest, UpdateStreamTypeMap_001, TestSize.Level1)
 }
 
 /**
+ * @tc.name  : Test UpdateStreamTypeMap
+ * @tc.number: UpdateStreamTypeMap_003
+ * @tc.desc  : Test the stale record cleanup when the session is re-added with a new type or stopped, and the
+ *             owner uid is refreshed when the session is registered again under the same type.
+ */
+HWTEST(SleAudioDeviceManagerUnitTest, UpdateStreamTypeMap_003, TestSize.Level1)
+{
+    std::shared_ptr<SleAudioDeviceManager> sleAudioDeviceManager_ =
+        std::make_shared<SleAudioDeviceManager>();
+    sptr<IStandardSleAudioOperationCallbackTest> callback =
+        new(std::nothrow) IStandardSleAudioOperationCallbackTest();
+    sleAudioDeviceManager_->SetSleAudioOperationCallback(callback);
+
+    // Removing a session for a device that was never recorded must not create a record.
+    sleAudioDeviceManager_->UpdateStreamTypeMap("UnknownStreamDevice", SLE_AUDIO_STREAM_VOIP, 2003, false);
+    EXPECT_TRUE(sleAudioDeviceManager_->GetNearlinkStreamTypeMapByDevice("UnknownStreamDevice").empty());
+
+    std::string deviceAddr = "ConvertedStreamDevice";
+    uint32_t addedType = SLE_AUDIO_STREAM_VOICE_CALL;
+    sleAudioDeviceManager_->UpdateStreamTypeMap(deviceAddr, addedType, 2001, true);
+    EXPECT_EQ(sleAudioDeviceManager_->StartPlaying(deviceAddr, addedType), SUCCESS);
+    sleAudioDeviceManager_->UpdateStreamTypeMap(deviceAddr, SLE_AUDIO_STREAM_MUSIC, 2002, true);
+
+    // The stream type derived now (voip) differs from the type recorded when the session was added.
+    sleAudioDeviceManager_->UpdateStreamTypeMap(deviceAddr, SLE_AUDIO_STREAM_VOIP, 2001, false);
+    auto streamTypeMap = sleAudioDeviceManager_->GetNearlinkStreamTypeMapByDevice(deviceAddr);
+    EXPECT_EQ(streamTypeMap.size(), 1);
+    EXPECT_EQ(streamTypeMap[SLE_AUDIO_STREAM_MUSIC].count(2002), 1u);
+    EXPECT_FALSE(sleAudioDeviceManager_->startedSleStreamType_[deviceAddr][addedType].isStarted);
+    ASSERT_EQ(callback->stoppedStreamTypes.size(), 1u);
+    EXPECT_EQ(callback->stoppedStreamTypes[0].first, deviceAddr);
+    EXPECT_EQ(callback->stoppedStreamTypes[0].second, addedType);
+
+    // The same session re-added with a new type must drop the stale record and stop the old type when no other
+    // session shares it.
+    sleAudioDeviceManager_->UpdateStreamTypeMap(deviceAddr, SLE_AUDIO_STREAM_VOICE_CALL, 2003, true);
+    EXPECT_EQ(sleAudioDeviceManager_->StartPlaying(deviceAddr, SLE_AUDIO_STREAM_VOICE_CALL), SUCCESS);
+    sleAudioDeviceManager_->UpdateStreamTypeMap(deviceAddr, SLE_AUDIO_STREAM_MUSIC, 2003, true);
+    EXPECT_TRUE(sleAudioDeviceManager_->startedSleStreamType_[deviceAddr]
+        [SLE_AUDIO_STREAM_VOICE_CALL].sessionUidMap.empty());
+    EXPECT_FALSE(sleAudioDeviceManager_->startedSleStreamType_[deviceAddr]
+        [SLE_AUDIO_STREAM_VOICE_CALL].isStarted);
+    ASSERT_EQ(callback->stoppedStreamTypes.size(), 2u);
+    EXPECT_EQ(callback->stoppedStreamTypes[1].second, SLE_AUDIO_STREAM_VOICE_CALL);
+
+    // The re-added session was never started, its stale record must be dropped without a stop request.
+    std::string multiSessionAddr = "MultiSessionStreamDevice";
+    sleAudioDeviceManager_->UpdateStreamTypeMap(multiSessionAddr, SLE_AUDIO_STREAM_MUSIC, 4003, true);
+    sleAudioDeviceManager_->UpdateStreamTypeMap(multiSessionAddr, SLE_AUDIO_STREAM_VOIP, 4003, true);
+    EXPECT_EQ(callback->stoppedStreamTypes.size(), 2u);
+
+    // The session re-added with a new type must keep the old type running for the remaining session.
+    sleAudioDeviceManager_->UpdateStreamTypeMap(multiSessionAddr, SLE_AUDIO_STREAM_VOIP, 4004, true);
+    EXPECT_EQ(sleAudioDeviceManager_->StartPlaying(multiSessionAddr, SLE_AUDIO_STREAM_VOIP), SUCCESS);
+    sleAudioDeviceManager_->UpdateStreamTypeMap(multiSessionAddr, SLE_AUDIO_STREAM_VOICE_CALL, 4003, true);
+    EXPECT_EQ(callback->stoppedStreamTypes.size(), 2u);
+    EXPECT_TRUE(sleAudioDeviceManager_->startedSleStreamType_[multiSessionAddr]
+        [SLE_AUDIO_STREAM_VOIP].isStarted);
+    auto multiSessionMap = sleAudioDeviceManager_->GetNearlinkStreamTypeMapByDevice(multiSessionAddr);
+    EXPECT_EQ(multiSessionMap[SLE_AUDIO_STREAM_VOIP].count(4004), 1u);
+    EXPECT_EQ(multiSessionMap[SLE_AUDIO_STREAM_VOIP].count(4003), 0u);
+    EXPECT_EQ(multiSessionMap[SLE_AUDIO_STREAM_VOICE_CALL].count(4003), 1u);
+
+    // The session registered again under the same type takes the latest owner uid.
+    std::string uidAddr = "UpdateUidStreamDevice";
+    sleAudioDeviceManager_->UpdateStreamTypeMap(uidAddr, SLE_AUDIO_STREAM_VOICE_CALL, 4005, true, 10);
+    sleAudioDeviceManager_->UpdateStreamTypeMap(uidAddr, SLE_AUDIO_STREAM_VOICE_CALL, 4005, true, 20);
+    EXPECT_EQ(sleAudioDeviceManager_->startedSleStreamType_[uidAddr]
+        [SLE_AUDIO_STREAM_VOICE_CALL].sessionUidMap[4005], 20);
+}
+
+/**
+ * @tc.name  : Test AddStreamTypeSessionLocked when the session switches to another stream type.
+ * @tc.number: AddStreamTypeSessionLocked_001
+ * @tc.desc  : Test the stale type still shared by another session keeps running, the started type without
+ *             session is stopped once, and the type that was never started is cleared without a stop request.
+ */
+HWTEST(SleAudioDeviceManagerUnitTest, AddStreamTypeSessionLocked_001, TestSize.Level1)
+{
+    std::shared_ptr<SleAudioDeviceManager> sleAudioDeviceManager_ =
+        std::make_shared<SleAudioDeviceManager>();
+    sptr<IStandardSleAudioOperationCallbackTest> callback =
+        new(std::nothrow) IStandardSleAudioOperationCallbackTest();
+    sleAudioDeviceManager_->SetSleAudioOperationCallback(callback);
+
+    const std::string deviceAddr = "AddSessionLockedDevice";
+    sleAudioDeviceManager_->AddStreamTypeSessionLocked(deviceAddr, SLE_AUDIO_STREAM_VOICE_CALL, 6101, 0);
+    sleAudioDeviceManager_->AddStreamTypeSessionLocked(deviceAddr, SLE_AUDIO_STREAM_VOICE_CALL, 6102, 0);
+    EXPECT_EQ(sleAudioDeviceManager_->StartPlaying(deviceAddr, SLE_AUDIO_STREAM_VOICE_CALL), SUCCESS);
+
+    // The stale type still owns another session after the switch, so it keeps running.
+    sleAudioDeviceManager_->AddStreamTypeSessionLocked(deviceAddr, SLE_AUDIO_STREAM_MUSIC, 6101, 0);
+    EXPECT_TRUE(callback->stoppedStreamTypes.empty());
+    EXPECT_TRUE(sleAudioDeviceManager_->startedSleStreamType_[deviceAddr]
+        [SLE_AUDIO_STREAM_VOICE_CALL].isStarted);
+
+    // The started type loses its last session, so it is stopped once.
+    sleAudioDeviceManager_->AddStreamTypeSessionLocked(deviceAddr, SLE_AUDIO_STREAM_VOIP, 6102, 0);
+    ASSERT_EQ(callback->stoppedStreamTypes.size(), 1u);
+    EXPECT_EQ(callback->stoppedStreamTypes[0].first, deviceAddr);
+    EXPECT_EQ(callback->stoppedStreamTypes[0].second, SLE_AUDIO_STREAM_VOICE_CALL);
+    EXPECT_FALSE(sleAudioDeviceManager_->startedSleStreamType_[deviceAddr]
+        [SLE_AUDIO_STREAM_VOICE_CALL].isStarted);
+
+    // The type that was never started loses its last session, so no stop request is sent.
+    sleAudioDeviceManager_->AddStreamTypeSessionLocked(deviceAddr, SLE_AUDIO_STREAM_VOICE_CALL, 6101, 0);
+    EXPECT_EQ(callback->stoppedStreamTypes.size(), 1u);
+    EXPECT_TRUE(sleAudioDeviceManager_->startedSleStreamType_[deviceAddr]
+        [SLE_AUDIO_STREAM_MUSIC].sessionUidMap.empty());
+}
+
+/**
  * @tc.name  : Test UpdateSleStreamTypeCount
  * @tc.number: UpdateSleStreamTypeCount_001
  * @tc.desc  : Test SleAudioDeviceManager::UpdateSleStreamTypeCount
@@ -1068,6 +1249,101 @@ HWTEST(SleAudioDeviceManagerUnitTest, UpdateSleStreamTypeCount_002, TestSize.Lev
 
     bool ret_3 =  sleAudioDeviceManager_->IsNearlinkMoveToOtherDevice(streamDesc);
     EXPECT_EQ(ret_3, false);
+}
+
+// Verifies the old nearlink record is dropped and the new one is recorded when the stream moves to another nearlink.
+static void CheckUpdateStreamTypeMovedToNearlink(
+    const std::shared_ptr<SleAudioDeviceManager> &sleAudioDeviceManager,
+    const sptr<IStandardSleAudioOperationCallbackTest> &callback)
+{
+    constexpr int32_t sessionId = 1030;
+    const std::string oldDeviceAddr = "MoveFromNearlinkDevice";
+    const std::string newDeviceAddr = "MoveToNearlinkDevice";
+    auto oldDeviceDesc = BuildSleDeviceDesc(DEVICE_TYPE_NEARLINK, oldDeviceAddr);
+    auto newDeviceDesc = BuildSleDeviceDesc(DEVICE_TYPE_NEARLINK, newDeviceAddr);
+    auto streamDesc = BuildSleMediaMoveStreamDesc(sessionId, oldDeviceDesc, newDeviceDesc);
+
+    AddStartedStreamTypeSession(sleAudioDeviceManager, oldDeviceAddr, sessionId);
+    callback->stoppedStreamTypes.clear();
+    sleAudioDeviceManager->UpdateSleStreamTypeCount(streamDesc, false);
+
+    // The old record is removed, the old stream is stopped once and the new device records the session.
+    auto oldTypeMap = sleAudioDeviceManager->GetNearlinkStreamTypeMapByDevice(oldDeviceAddr);
+    EXPECT_EQ(oldTypeMap[SLE_AUDIO_STREAM_MUSIC].count(sessionId), 0u);
+    EXPECT_FALSE(sleAudioDeviceManager->startedSleStreamType_[oldDeviceAddr]
+        [SLE_AUDIO_STREAM_MUSIC].isStarted);
+    ExpectSingleStreamStop(callback, oldDeviceAddr, SLE_AUDIO_STREAM_MUSIC);
+    auto newTypeMap = sleAudioDeviceManager->GetNearlinkStreamTypeMapByDevice(newDeviceAddr);
+    EXPECT_EQ(newTypeMap[SLE_AUDIO_STREAM_MUSIC].count(sessionId), 1u);
+}
+
+// Verifies the nearlink record is dropped and nothing is recorded when the stream moves to a non-nearlink device.
+static void CheckUpdateStreamTypeMovedOutOfNearlink(
+    const std::shared_ptr<SleAudioDeviceManager> &sleAudioDeviceManager,
+    const sptr<IStandardSleAudioOperationCallbackTest> &callback)
+{
+    constexpr int32_t sessionId = 1030;
+    const std::string nearlinkAddr = "MoveToNearlinkDevice";
+    auto nearlinkDesc = BuildSleDeviceDesc(DEVICE_TYPE_NEARLINK, nearlinkAddr);
+    auto speakerDesc = BuildSleDeviceDesc(DEVICE_TYPE_SPEAKER, "MoveToSpeakerDevice");
+    auto streamDesc = BuildSleMediaMoveStreamDesc(sessionId, nearlinkDesc, speakerDesc);
+
+    AddStartedStreamTypeSession(sleAudioDeviceManager, nearlinkAddr, sessionId);
+    callback->stoppedStreamTypes.clear();
+    sleAudioDeviceManager->UpdateSleStreamTypeCount(streamDesc, false);
+
+    // The old record is removed, the old stream is stopped once and the non-nearlink device is not recorded.
+    auto nearlinkTypeMap = sleAudioDeviceManager->GetNearlinkStreamTypeMapByDevice(nearlinkAddr);
+    EXPECT_EQ(nearlinkTypeMap[SLE_AUDIO_STREAM_MUSIC].count(sessionId), 0u);
+    ExpectSingleStreamStop(callback, nearlinkAddr, SLE_AUDIO_STREAM_MUSIC);
+    EXPECT_EQ(sleAudioDeviceManager->startedSleStreamType_.count(speakerDesc->macAddress_), 0u);
+}
+
+// Verifies the isRemoved path drops the record again without stopping the old stream twice when moving.
+static void CheckUpdateStreamTypeRemovedWhileMovedToNearlink(
+    const std::shared_ptr<SleAudioDeviceManager> &sleAudioDeviceManager,
+    const sptr<IStandardSleAudioOperationCallbackTest> &callback)
+{
+    constexpr int32_t sessionId = 1040;
+    const std::string oldDeviceAddr = "MoveFromNearlinkDevice";
+    const std::string newDeviceAddr = "MoveToNearlinkDevice";
+    auto oldDeviceDesc = BuildSleDeviceDesc(DEVICE_TYPE_NEARLINK, oldDeviceAddr);
+    auto newDeviceDesc = BuildSleDeviceDesc(DEVICE_TYPE_NEARLINK, newDeviceAddr);
+    auto streamDesc = BuildSleMediaMoveStreamDesc(sessionId, oldDeviceDesc, newDeviceDesc);
+
+    AddStartedStreamTypeSession(sleAudioDeviceManager, oldDeviceAddr, sessionId);
+    callback->stoppedStreamTypes.clear();
+    sleAudioDeviceManager->UpdateSleStreamTypeCount(streamDesc, true);
+
+    // The old record is dropped again without a second stop, and the new device records the session.
+    auto oldTypeMap = sleAudioDeviceManager->GetNearlinkStreamTypeMapByDevice(oldDeviceAddr);
+    EXPECT_EQ(oldTypeMap[SLE_AUDIO_STREAM_MUSIC].count(sessionId), 0u);
+    auto newTypeMap = sleAudioDeviceManager->GetNearlinkStreamTypeMapByDevice(newDeviceAddr);
+    EXPECT_EQ(newTypeMap[SLE_AUDIO_STREAM_MUSIC].count(sessionId), 1u);
+    ExpectSingleStreamStop(callback, oldDeviceAddr, SLE_AUDIO_STREAM_MUSIC);
+}
+
+/**
+ * @tc.name  : Test UpdateSleStreamTypeCount when the stream moves out of nearlink.
+ * @tc.number: UpdateSleStreamTypeCount_003
+ * @tc.desc  : Test the old nearlink stream type record is removed when the stream moves to a non-nearlink
+ *             device or to another nearlink device, and the isRemoved path does not stop the old stream twice.
+ */
+HWTEST(SleAudioDeviceManagerUnitTest, UpdateSleStreamTypeCount_003, TestSize.Level1)
+{
+    std::shared_ptr<SleAudioDeviceManager> sleAudioDeviceManager_ =
+        std::make_shared<SleAudioDeviceManager>();
+    sptr<IStandardSleAudioOperationCallbackTest> callback =
+        new(std::nothrow) IStandardSleAudioOperationCallbackTest();
+    sleAudioDeviceManager_->SetSleAudioOperationCallback(callback);
+
+    // The stream moves to another nearlink device: the old record is removed and the new device records it.
+    CheckUpdateStreamTypeMovedToNearlink(sleAudioDeviceManager_, callback);
+    // The stream moves out of nearlink: the old record is removed and the non-nearlink device is not recorded.
+    CheckUpdateStreamTypeMovedOutOfNearlink(sleAudioDeviceManager_, callback);
+    // The stream is removed while moving to another nearlink device: the record is dropped but must not be
+    // stopped twice.
+    CheckUpdateStreamTypeRemovedWhileMovedToNearlink(sleAudioDeviceManager_, callback);
 }
 
 /**
@@ -1442,7 +1718,8 @@ HWTEST(SleAudioDeviceManagerUnitTest, GetNearlinkStreamTypeMapByDevice_003, Test
 /**
  * @tc.name  : Test GetNearlinkStreamTypeMapByDevice
  * @tc.number: GetNearlinkStreamTypeMapByDevice_004
- * @tc.desc  : Test SleAudioDeviceManager::GetNearlinkStreamTypeMapByDevice after session removal
+ * @tc.desc  : Test SleAudioDeviceManager::GetNearlinkStreamTypeMapByDevice after session removal, and the shared
+ *             stream type keeps started.
  */
 HWTEST(SleAudioDeviceManagerUnitTest, GetNearlinkStreamTypeMapByDevice_004, TestSize.Level1)
 {
@@ -1456,6 +1733,7 @@ HWTEST(SleAudioDeviceManagerUnitTest, GetNearlinkStreamTypeMapByDevice_004, Test
 
     sleAudioDeviceManager_->UpdateStreamTypeMap(deviceAddr, streamType, sessionId1, true);
     sleAudioDeviceManager_->UpdateStreamTypeMap(deviceAddr, streamType, sessionId2, true);
+    sleAudioDeviceManager_->startedSleStreamType_[deviceAddr][streamType].isStarted = true;
 
     auto streamTypeMap1 = sleAudioDeviceManager_->GetNearlinkStreamTypeMapByDevice(deviceAddr);
     EXPECT_EQ(streamTypeMap1[streamType].size(), 2);
@@ -1465,6 +1743,80 @@ HWTEST(SleAudioDeviceManagerUnitTest, GetNearlinkStreamTypeMapByDevice_004, Test
     auto streamTypeMap2 = sleAudioDeviceManager_->GetNearlinkStreamTypeMapByDevice(deviceAddr);
     EXPECT_EQ(streamTypeMap2[streamType].size(), 1);
     EXPECT_TRUE(streamTypeMap2[streamType].find(sessionId2) != streamTypeMap2[streamType].end());
+    // The stream type is still shared by sessionId2, the removal must not stop it.
+    EXPECT_TRUE(sleAudioDeviceManager_->startedSleStreamType_[deviceAddr][streamType].isStarted);
+}
+
+/**
+ * @tc.name  : Test ResetSleStreamTypeCount when the device is unknown or records an idle stream type.
+ * @tc.number: ResetSleStreamTypeCount_001
+ * @tc.desc  : Test the empty or unknown device is ignored, the stream type without session is skipped, the stream
+ *             type that still owns a session is stopped once, and the device record is dropped after the reset.
+ */
+HWTEST(SleAudioDeviceManagerUnitTest, ResetSleStreamTypeCount_001, TestSize.Level1)
+{
+    std::shared_ptr<SleAudioDeviceManager> sleAudioDeviceManager_ =
+        std::make_shared<SleAudioDeviceManager>();
+    sptr<IStandardSleAudioOperationCallbackTest> callback =
+        new(std::nothrow) IStandardSleAudioOperationCallbackTest();
+    sleAudioDeviceManager_->SetSleAudioOperationCallback(callback);
+
+    const std::string deviceAddr = "ResetStreamTypeDevice";
+    constexpr uint32_t startedSessionId = 2101;
+    constexpr uint32_t idleSessionId = 2102;
+
+    // The empty and the unknown device are ignored without touching any record or the nearlink service.
+    sleAudioDeviceManager_->ResetSleStreamTypeCount("");
+    sleAudioDeviceManager_->ResetSleStreamTypeCount("UnknownResetDevice");
+    EXPECT_TRUE(callback->stoppedStreamTypes.empty());
+    EXPECT_EQ(callback->setActiveSinkDeviceCalls, 0);
+
+    sleAudioDeviceManager_->UpdateStreamTypeMap(deviceAddr, SLE_AUDIO_STREAM_MUSIC, startedSessionId, true);
+    EXPECT_EQ(sleAudioDeviceManager_->StartPlaying(deviceAddr, SLE_AUDIO_STREAM_MUSIC), SUCCESS);
+    // The voice call record is left without session after its only session is removed, so the reset skips it.
+    sleAudioDeviceManager_->UpdateStreamTypeMap(deviceAddr, SLE_AUDIO_STREAM_VOICE_CALL, idleSessionId, true);
+    sleAudioDeviceManager_->UpdateStreamTypeMap(deviceAddr, SLE_AUDIO_STREAM_VOICE_CALL, idleSessionId, false);
+    callback->stoppedStreamTypes.clear();
+
+    // Only the stream type that still owns a session is stopped, then the whole device record is dropped.
+    sleAudioDeviceManager_->ResetSleStreamTypeCount(deviceAddr);
+    ASSERT_EQ(callback->stoppedStreamTypes.size(), 1u);
+    EXPECT_EQ(callback->stoppedStreamTypes[0].first, deviceAddr);
+    EXPECT_EQ(callback->stoppedStreamTypes[0].second, SLE_AUDIO_STREAM_MUSIC);
+    EXPECT_EQ(callback->setActiveSinkDeviceCalls, 1);
+    EXPECT_EQ(sleAudioDeviceManager_->startedSleStreamType_.count(deviceAddr), 0u);
+    EXPECT_TRUE(sleAudioDeviceManager_->GetNearlinkStreamTypeMapByDevice(deviceAddr).empty());
+}
+
+/**
+ * @tc.name  : Test GetActivatedDevice when no stream, a standby stream and a started stream are recorded.
+ * @tc.number: GetActivatedDevice_001
+ * @tc.desc  : Test no device is activated before any record, the recorded but not started stream is skipped, and the
+ *             started stream reports its device.
+ */
+HWTEST(SleAudioDeviceManagerUnitTest, GetActivatedDevice_001, TestSize.Level1)
+{
+    std::shared_ptr<SleAudioDeviceManager> sleAudioDeviceManager_ =
+        std::make_shared<SleAudioDeviceManager>();
+    sptr<IStandardSleAudioOperationCallbackTest> callback =
+        new(std::nothrow) IStandardSleAudioOperationCallbackTest();
+    sleAudioDeviceManager_->SetSleAudioOperationCallback(callback);
+
+    const std::string standbyAddr = "ActivatedStandbyDevice";
+    const std::string startedAddr = "ActivatedStartedDevice";
+
+    // No device is recorded, no device is activated.
+    EXPECT_TRUE(sleAudioDeviceManager_->GetActivatedDevice().empty());
+
+    sleAudioDeviceManager_->UpdateStreamTypeMap(standbyAddr, SLE_AUDIO_STREAM_MUSIC, 2201, true);
+    sleAudioDeviceManager_->UpdateStreamTypeMap(startedAddr, SLE_AUDIO_STREAM_MUSIC, 2202, true);
+
+    // The recorded streams are not started yet, no device is activated.
+    EXPECT_TRUE(sleAudioDeviceManager_->GetActivatedDevice().empty());
+
+    EXPECT_EQ(sleAudioDeviceManager_->StartPlaying(startedAddr, SLE_AUDIO_STREAM_MUSIC), SUCCESS);
+    // The recorded but not started device is skipped, only the started stream reports its device.
+    EXPECT_EQ(sleAudioDeviceManager_->GetActivatedDevice(), startedAddr);
 }
 
 /**
@@ -2431,5 +2783,274 @@ HWTEST(SleAudioDeviceManagerUnitTest, GetDeviceProductId_002, TestSize.Level1)
     int32_t ret = sleAudioDeviceManager_->GetDeviceProductId(remoteAddr, productId);
     EXPECT_EQ(ret, SUCCESS);
 }
+
+/**
+ * @tc.name  : Test MigrateVirtualCallStreams with playback and capture streams on the activated device.
+ * @tc.number: MigrateVirtualCallStreams_001
+ * @tc.desc  : Test the recorded voip streams on the activated device are stopped and restarted as voice call after
+ *             the virtual call changed.
+ */
+HWTEST(SleAudioDeviceManagerUnitTest, MigrateVirtualCallStreams_001, TestSize.Level1)
+{
+    std::shared_ptr<SleAudioDeviceManager> sleAudioDeviceManager_ =
+        std::make_shared<SleAudioDeviceManager>();
+    sptr<IStandardSleAudioOperationCallbackTest> callback =
+        new(std::nothrow) IStandardSleAudioOperationCallbackTest();
+    sleAudioDeviceManager_->SetSleAudioOperationCallback(callback);
+
+    int32_t streamUid = 100;
+    int32_t ownerStreamUid = 101;
+    int32_t sceneOwnerUid = 200;
+    std::string deviceAddr = "MigrateVirtualCallDevice";
+    AudioSceneManager::GetInstance().SetAudioSceneOwnerUid(0);
+    // The streams are started as voip while the uid is still a virtual call.
+    Bluetooth::AudioHfpManager::SetVirtualCall(0, true);
+    std::shared_ptr<AudioStreamDescriptor> playbackDesc =
+        BuildNearlinkStreamDesc(7001, streamUid, deviceAddr, true);
+    std::shared_ptr<AudioStreamDescriptor> recordDesc =
+        BuildNearlinkStreamDesc(7011, ownerStreamUid, deviceAddr, false);
+    EXPECT_EQ(sleAudioDeviceManager_->StartPlaying(*playbackDesc->newDeviceDescs_.front(),
+        STREAM_USAGE_VOICE_COMMUNICATION, streamUid, false), SUCCESS);
+    sleAudioDeviceManager_->UpdateSleStreamTypeCount(playbackDesc, false);
+    EXPECT_EQ(sleAudioDeviceManager_->StartPlaying(*recordDesc->newDeviceDescs_.front(),
+        SOURCE_TYPE_VOICE_COMMUNICATION, ownerStreamUid, false), SUCCESS);
+    sleAudioDeviceManager_->UpdateSleStreamTypeCount(recordDesc, false);
+
+    // The call uid becomes a real call; the owner stream keeps being a virtual call while the audio scene owner
+    // becomes a real call, so both recorded voip streams must be migrated.
+    Bluetooth::AudioHfpManager::SetVirtualCall(streamUid, false);
+    Bluetooth::AudioHfpManager::SetVirtualCall(sceneOwnerUid, false);
+    AudioSceneManager::GetInstance().SetAudioSceneOwnerUid(sceneOwnerUid);
+    sleAudioDeviceManager_->MigrateVirtualCallStreams();
+    // Only one activated device is allowed, so the voip stream is stopped once and both sessions move together.
+    ASSERT_EQ(callback->stoppedStreamTypes.size(), 1u);
+    EXPECT_EQ(callback->stoppedStreamTypes[0].first, deviceAddr);
+    EXPECT_EQ(callback->stoppedStreamTypes[0].second, SLE_AUDIO_STREAM_VOIP);
+    auto streamTypeMap = sleAudioDeviceManager_->GetNearlinkStreamTypeMapByDevice(deviceAddr);
+    EXPECT_EQ(streamTypeMap[SLE_AUDIO_STREAM_VOIP].count(7001), 0u);
+    EXPECT_EQ(streamTypeMap[SLE_AUDIO_STREAM_VOIP].count(7011), 0u);
+    EXPECT_EQ(streamTypeMap[SLE_AUDIO_STREAM_VOICE_CALL][7001], streamUid);
+    EXPECT_EQ(streamTypeMap[SLE_AUDIO_STREAM_VOICE_CALL][7011], ownerStreamUid);
+    EXPECT_TRUE(sleAudioDeviceManager_->startedSleStreamType_[deviceAddr]
+        [SLE_AUDIO_STREAM_VOICE_CALL].isStarted);
+    EXPECT_FALSE(sleAudioDeviceManager_->startedSleStreamType_[deviceAddr]
+        [SLE_AUDIO_STREAM_VOIP].isStarted);
+    AudioSceneManager::GetInstance().SetAudioSceneOwnerUid(0);
+    Bluetooth::AudioHfpManager::SetVirtualCall(0, true);
+}
+
+/**
+ * @tc.name  : Test MigrateVirtualCallStreams with streams that need no migration.
+ * @tc.number: MigrateVirtualCallStreams_002
+ * @tc.desc  : Test the virtual call stream that owns the audio scene, the non-voip recorded stream, the stopped
+ *             stream and the standby stream are not migrated.
+ */
+HWTEST(SleAudioDeviceManagerUnitTest, MigrateVirtualCallStreams_002, TestSize.Level1)
+{
+    std::shared_ptr<SleAudioDeviceManager> sleAudioDeviceManager_ =
+        std::make_shared<SleAudioDeviceManager>();
+    sptr<IStandardSleAudioOperationCallbackTest> callback =
+        new(std::nothrow) IStandardSleAudioOperationCallbackTest();
+    sleAudioDeviceManager_->SetSleAudioOperationCallback(callback);
+
+    int32_t streamUid = 100;
+    AudioSceneManager::GetInstance().SetAudioSceneOwnerUid(0);
+    Bluetooth::AudioHfpManager::SetVirtualCall(0, true);
+
+    // The uid is still a virtual call and it owns the audio scene, so the recorded voip stream is not migrated.
+    std::string virtualAddr = "MigrateVirtualCallDevice";
+    std::shared_ptr<AudioStreamDescriptor> virtualDesc =
+        BuildNearlinkStreamDesc(7003, streamUid, virtualAddr, true);
+    EXPECT_EQ(sleAudioDeviceManager_->StartPlaying(*virtualDesc->newDeviceDescs_.front(),
+        STREAM_USAGE_VOICE_COMMUNICATION, streamUid, false), SUCCESS);
+    sleAudioDeviceManager_->UpdateSleStreamTypeCount(virtualDesc, false);
+    AudioSceneManager::GetInstance().SetAudioSceneOwnerUid(streamUid);
+    sleAudioDeviceManager_->MigrateVirtualCallStreams();
+    EXPECT_TRUE(callback->stoppedStreamTypes.empty());
+    auto streamTypeMap = sleAudioDeviceManager_->GetNearlinkStreamTypeMapByDevice(virtualAddr);
+    EXPECT_EQ(streamTypeMap[SLE_AUDIO_STREAM_VOIP].count(7003), 1u);
+    AudioSceneManager::GetInstance().SetAudioSceneOwnerUid(0);
+
+    // Drop the voip stream before the next scenario so it is not migrated by mistake.
+    sleAudioDeviceManager_->startedSleStreamType_.erase(virtualAddr);
+
+    // A recorded non-voip stream is not considered by the migration.
+    std::string musicAddr = "MigrateMusicDevice";
+    std::shared_ptr<AudioStreamDescriptor> musicDesc =
+        BuildNearlinkStreamDesc(7004, streamUid, musicAddr, true);
+    musicDesc->rendererInfo_.streamUsage = STREAM_USAGE_MUSIC;
+    EXPECT_EQ(sleAudioDeviceManager_->StartPlaying(*musicDesc->newDeviceDescs_.front(),
+        STREAM_USAGE_MUSIC, streamUid, false), SUCCESS);
+    sleAudioDeviceManager_->UpdateSleStreamTypeCount(musicDesc, false);
+    sleAudioDeviceManager_->MigrateVirtualCallStreams();
+    EXPECT_TRUE(callback->stoppedStreamTypes.empty());
+    streamTypeMap = sleAudioDeviceManager_->GetNearlinkStreamTypeMapByDevice(musicAddr);
+    EXPECT_EQ(streamTypeMap[SLE_AUDIO_STREAM_MUSIC].count(7004), 1u);
+
+    // A stopped playback stream is not recorded.
+    std::shared_ptr<AudioStreamDescriptor> stoppedDesc =
+        BuildNearlinkStreamDesc(7005, streamUid, "MigrateUnrecordedDevice", true);
+    stoppedDesc->streamStatus_ = STREAM_STATUS_STOPPED;
+    sleAudioDeviceManager_->UpdateSleStreamTypeCount(stoppedDesc, false);
+    EXPECT_TRUE(sleAudioDeviceManager_->GetNearlinkStreamTypeMapByDevice("MigrateUnrecordedDevice").empty());
+
+    // A playback stream in standby is not recorded, so it is not migrated even when its uid is a real call.
+    std::shared_ptr<AudioStreamDescriptor> standbyDesc =
+        BuildNearlinkStreamDesc(7006, streamUid, "MigrateStandbyDevice", true);
+    standbyDesc->isStandby_.store(true);
+    sleAudioDeviceManager_->UpdateSleStreamTypeCount(standbyDesc, false);
+    EXPECT_TRUE(sleAudioDeviceManager_->GetNearlinkStreamTypeMapByDevice("MigrateStandbyDevice").empty());
+    Bluetooth::AudioHfpManager::SetVirtualCall(streamUid, false);
+    sleAudioDeviceManager_->MigrateVirtualCallStreams();
+    EXPECT_TRUE(callback->stoppedStreamTypes.empty());
+    Bluetooth::AudioHfpManager::SetVirtualCall(0, true);
+}
+
+// Verifies the voip stream stopped in the migration window is neither written back nor stopped again.
+static void CheckMigrateVirtualCallStreamStoppedInWindow(
+    const std::shared_ptr<SleAudioDeviceManager> &sleAudioDeviceManager,
+    const sptr<IStandardSleAudioOperationCallbackTest> &callback, int32_t streamUid)
+{
+    // The playback stream is started as voip while the uid is still a virtual call.
+    std::string stopAddr = "MigrateSessionStopDevice";
+    std::shared_ptr<AudioStreamDescriptor> stopDesc =
+        BuildNearlinkStreamDesc(STOPPED_IN_WINDOW_SESSION_ID, streamUid, stopAddr, true);
+    StartRecordedVoipStream(sleAudioDeviceManager, stopDesc, streamUid);
+
+    // The uid is no longer a virtual call, so the recorded voip stream needs migration.
+    Bluetooth::AudioHfpManager::SetVirtualCall(streamUid, false);
+
+    // The voip stream is stopped in the migration window, so the stopped session must not be written back and
+    // the stopped stream must not be stopped again.
+    callback->startPlayingHook = [&sleAudioDeviceManager](const std::string &device) {
+        auto &voipInfo = sleAudioDeviceManager->startedSleStreamType_[device][SLE_AUDIO_STREAM_VOIP];
+        voipInfo.sessionUidMap.erase(STOPPED_IN_WINDOW_SESSION_ID);
+        voipInfo.isStarted = false;
+    };
+    sleAudioDeviceManager->MigrateVirtualCallStreams();
+    callback->startPlayingHook = nullptr;
+    EXPECT_TRUE(callback->stoppedStreamTypes.empty());
+    auto voipMap = sleAudioDeviceManager->GetNearlinkStreamTypeMapByDevice(stopAddr);
+    EXPECT_EQ(voipMap[SLE_AUDIO_STREAM_VOIP].count(STOPPED_IN_WINDOW_SESSION_ID), 0u);
+    EXPECT_EQ(voipMap[SLE_AUDIO_STREAM_VOICE_CALL].count(STOPPED_IN_WINDOW_SESSION_ID), 0u);
+    EXPECT_FALSE(sleAudioDeviceManager->startedSleStreamType_[stopAddr]
+        [SLE_AUDIO_STREAM_VOIP].isStarted);
+}
+
+// Verifies the session restarted as a virtual call in the migration window keeps the voip stream running.
+static void CheckMigrateVirtualCallStreamRestartedAsVirtual(
+    const std::shared_ptr<SleAudioDeviceManager> &sleAudioDeviceManager,
+    const sptr<IStandardSleAudioOperationCallbackTest> &callback, int32_t streamUid)
+{
+    // The device keeps another virtual call session, so the voip stream must not be stopped.
+    Bluetooth::AudioHfpManager::SetVirtualCall(0, true);
+    std::string mixedAddr = "MigrateSessionRestartDevice";
+    std::shared_ptr<AudioStreamDescriptor> migrateDesc =
+        BuildNearlinkStreamDesc(MIGRATED_SESSION_ID, streamUid, mixedAddr, true);
+    std::shared_ptr<AudioStreamDescriptor> virtualDesc =
+        BuildNearlinkStreamDesc(REMAINING_VIRTUAL_SESSION_ID, REMAINING_VIRTUAL_UID, mixedAddr, true);
+    StartRecordedVoipStream(sleAudioDeviceManager, migrateDesc, streamUid);
+    StartRecordedVoipStream(sleAudioDeviceManager, virtualDesc, REMAINING_VIRTUAL_UID);
+    Bluetooth::AudioHfpManager::SetVirtualCall(streamUid, false);
+
+    // The session restarted as a virtual call in the migration window must not be migrated, and the voip stream
+    // still owns another session, so it must not be stopped.
+    callback->startPlayingHook = [streamUid](const std::string &) {
+        Bluetooth::AudioHfpManager::SetVirtualCall(streamUid, true);
+    };
+    sleAudioDeviceManager->MigrateVirtualCallStreams();
+    callback->startPlayingHook = nullptr;
+    EXPECT_TRUE(callback->stoppedStreamTypes.empty());
+    auto mixedMap = sleAudioDeviceManager->GetNearlinkStreamTypeMapByDevice(mixedAddr);
+    EXPECT_EQ(mixedMap[SLE_AUDIO_STREAM_VOIP].count(MIGRATED_SESSION_ID), 1u);
+    EXPECT_EQ(mixedMap[SLE_AUDIO_STREAM_VOIP].count(REMAINING_VIRTUAL_SESSION_ID), 1u);
+    EXPECT_EQ(mixedMap[SLE_AUDIO_STREAM_VOICE_CALL].count(MIGRATED_SESSION_ID), 0u);
+    EXPECT_TRUE(sleAudioDeviceManager->startedSleStreamType_[mixedAddr]
+        [SLE_AUDIO_STREAM_VOIP].isStarted);
+    EXPECT_TRUE(sleAudioDeviceManager->startedSleStreamType_[mixedAddr]
+        [SLE_AUDIO_STREAM_VOICE_CALL].isStarted);
+}
+
+/**
+ * @tc.name  : Test MigrateVirtualCallStreams when the voip record changes in the migration window.
+ * @tc.number: MigrateVirtualCallStreams_003
+ * @tc.desc  : Test the voip session stopped in the migration window is not written back, and the session restarted
+ *             as a virtual call keeps the voip stream running.
+ */
+HWTEST(SleAudioDeviceManagerUnitTest, MigrateVirtualCallStreams_003, TestSize.Level1)
+{
+    std::shared_ptr<SleAudioDeviceManager> sleAudioDeviceManager_ =
+        std::make_shared<SleAudioDeviceManager>();
+    sptr<IStandardSleAudioOperationCallbackTest> callback =
+        new(std::nothrow) IStandardSleAudioOperationCallbackTest();
+    sleAudioDeviceManager_->SetSleAudioOperationCallback(callback);
+
+    int32_t streamUid = 100;
+    AudioSceneManager::GetInstance().SetAudioSceneOwnerUid(0);
+    Bluetooth::AudioHfpManager::SetVirtualCall(0, true);
+
+    // The voip stream stopped in the migration window must not be written back nor stopped again.
+    CheckMigrateVirtualCallStreamStoppedInWindow(sleAudioDeviceManager_, callback, streamUid);
+    // The session restarted as a virtual call in the migration window must not be migrated or stopped.
+    CheckMigrateVirtualCallStreamRestartedAsVirtual(sleAudioDeviceManager_, callback, streamUid);
+
+    Bluetooth::AudioHfpManager::SetVirtualCall(0, true);
+}
+
+/**
+ * @tc.name  : Test MigrateVirtualCallStreams when the nearlink service fails.
+ * @tc.number: MigrateVirtualCallStreams_004
+ * @tc.desc  : Test the playback stream keeps the old record and the migration state is rolled back when activating
+ *             or restarting the nearlink device fails.
+ */
+HWTEST(SleAudioDeviceManagerUnitTest, MigrateVirtualCallStreams_004, TestSize.Level1)
+{
+    std::shared_ptr<SleAudioDeviceManager> sleAudioDeviceManager_ =
+        std::make_shared<SleAudioDeviceManager>();
+    sptr<IStandardSleAudioOperationCallbackTest> callback =
+        new(std::nothrow) IStandardSleAudioOperationCallbackTest();
+    sleAudioDeviceManager_->SetSleAudioOperationCallback(callback);
+
+    int32_t streamUid = 100;
+    AudioSceneManager::GetInstance().SetAudioSceneOwnerUid(0);
+    Bluetooth::AudioHfpManager::SetVirtualCall(0, true);
+
+    // The playback stream is started as voip while the uid is still a virtual call.
+    std::string playbackAddr = "MigrateRestartFailDevice";
+    std::shared_ptr<AudioStreamDescriptor> playbackDesc =
+        BuildNearlinkStreamDesc(7007, streamUid, playbackAddr, true);
+    EXPECT_EQ(sleAudioDeviceManager_->StartPlaying(*playbackDesc->newDeviceDescs_.front(),
+        STREAM_USAGE_VOICE_COMMUNICATION, streamUid, false), SUCCESS);
+    sleAudioDeviceManager_->UpdateSleStreamTypeCount(playbackDesc, false);
+
+    // The uid is no longer a virtual call, so the recorded voip stream needs migration.
+    Bluetooth::AudioHfpManager::SetVirtualCall(streamUid, false);
+
+    // Activating the playback device fails, the voip stream keeps running and the record is kept.
+    callback->setActiveSinkDeviceFail = true;
+    sleAudioDeviceManager_->MigrateVirtualCallStreams();
+    callback->setActiveSinkDeviceFail = false;
+    EXPECT_TRUE(callback->stoppedStreamTypes.empty());
+    EXPECT_EQ(callback->setActiveSinkDeviceCalls, 1);
+    EXPECT_TRUE(sleAudioDeviceManager_->startedSleStreamType_[playbackAddr]
+        [SLE_AUDIO_STREAM_VOIP].isStarted);
+
+    // Restarting the playback stream fails, the voip stream and the record are still kept.
+    callback->startPlayingFail = true;
+    sleAudioDeviceManager_->MigrateVirtualCallStreams();
+    callback->startPlayingFail = false;
+    EXPECT_TRUE(callback->stoppedStreamTypes.empty());
+    EXPECT_EQ(callback->setActiveSinkDeviceCalls, 2);
+    auto streamTypeMap = sleAudioDeviceManager_->GetNearlinkStreamTypeMapByDevice(playbackAddr);
+    EXPECT_EQ(streamTypeMap[SLE_AUDIO_STREAM_VOIP].count(7007), 1u);
+    // The failed restart must not mark the voice call record as started.
+    EXPECT_FALSE(sleAudioDeviceManager_->startedSleStreamType_[playbackAddr]
+        [SLE_AUDIO_STREAM_VOICE_CALL].isStarted);
+    EXPECT_TRUE(sleAudioDeviceManager_->startedSleStreamType_[playbackAddr]
+        [SLE_AUDIO_STREAM_VOIP].isStarted);
+
+    Bluetooth::AudioHfpManager::SetVirtualCall(0, true);
+}
+
 } // namespace AudioStandard
 } // namespace OHOS

@@ -6290,7 +6290,25 @@ int32_t AudioPolicyServer::SetVirtualCall(bool isVirtual, int32_t uid)
         uid = IPCSkeleton::GetCallingUid();
     }
     AUDIO_INFO_LOG("Set VirtualCall is %{public}d, uid: %{public}d", isVirtual, uid);
-    return audioDeviceCommon_.SetVirtualCall(uid, isVirtual);
+    int32_t ret = audioDeviceCommon_.SetVirtualCall(uid, isVirtual);
+    // The virtual call table is updated even when the sco operation fails. Only the virtual-to-real direction is
+    // migrated: telephony sets it to false when a voip call is managed as a real call. The reverse reset may clear
+    // the state of all uids and would wrongly downgrade running cellular call streams to voip.
+    if (!isVirtual) {
+        // The migration is routed through the event entry so that it takes the event lock and is serialized with
+        // the other stream and device events.
+        auto eventEntry = eventEntry_;
+        CHECK_AND_RETURN_RET_LOG(eventEntry != nullptr, ret, "eventEntry_ is nullptr");
+        auto task = [eventEntry]() {
+            eventEntry->NotifyVirtualCallChanged();
+        };
+        if (audioPolicyServerHandler_ == nullptr ||
+            !audioPolicyServerHandler_->PostTask(task, "NotifyVirtualCallChanged")) {
+            AUDIO_WARNING_LOG("post nearlink migration task failed, notify synchronously");
+            eventEntry->NotifyVirtualCallChanged();
+        }
+    }
+    return ret;
 }
 
 int32_t AudioPolicyServer::GetVirtualCall(int32_t uid, bool &isVirtual)

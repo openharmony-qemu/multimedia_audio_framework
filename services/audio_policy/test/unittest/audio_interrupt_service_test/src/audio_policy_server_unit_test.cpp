@@ -51,6 +51,7 @@ bool g_hasServerInit = false;
 constexpr int32_t DEFAULT_ZONE_ID = 0;
 constexpr int32_t CHANNEL_STEREO = 2;
 constexpr int32_t STREAM_DEFAULT_PRIORITY_VALUE = 100;
+constexpr int32_t VIRTUAL_CALL_TEST_UID = 100;
 
 static std::shared_ptr<AudioCoreService::EventEntry> CreateEventEntry(
     const std::shared_ptr<AudioCoreService> &coreService)
@@ -6846,6 +6847,84 @@ HWTEST(AudioPolicyUnitTest, SetDeviceActive_SpecifiedUidNoPermission, TestSize.L
     int32_t uid = 9999;
     int32_t ret = server->SetDeviceActive(DEVICE_TYPE_SPEAKER, true, uid);
     EXPECT_TRUE(ret == ERR_SYSTEM_PERMISSION_DENIED || ret == SUCCESS || ret == ERR_NOT_SUPPORTED);
+}
+
+/**
+ * @tc.name  : Test SetVirtualCall without the event entry.
+ * @tc.number: SetVirtualCall_NoEventEntry_001
+ * @tc.desc  : Test the virtual call table is updated and the nearlink migration is skipped when the event entry
+ *             is not ready.
+ */
+HWTEST(AudioPolicyUnitTest, SetVirtualCall_NoEventEntry_001, TestSize.Level1)
+{
+    GetPermission();
+    // Initialize the bluetooth listener and the sco state machine so that SetVirtualCall does not depend on the
+    // execution order. The shared server is only used for the global initialization, the local server below still
+    // has no event entry.
+    GetPolicyServerUnitTest();
+    // The server is not started, so the event entry is not ready and the migration is skipped.
+    AudioPolicyServer localServer(3009, false);
+    ASSERT_TRUE(localServer.eventEntry_ == nullptr);
+
+    EXPECT_EQ(localServer.SetVirtualCall(false, VIRTUAL_CALL_TEST_UID), SUCCESS);
+    bool isVirtual = true;
+    EXPECT_EQ(localServer.GetVirtualCall(VIRTUAL_CALL_TEST_UID, isVirtual), SUCCESS);
+    EXPECT_FALSE(isVirtual);
+
+    // Restore the virtual call default state so that later cases are not affected.
+    EXPECT_EQ(localServer.SetVirtualCall(true, VIRTUAL_CALL_TEST_UID), SUCCESS);
+    EXPECT_EQ(localServer.GetVirtualCall(VIRTUAL_CALL_TEST_UID, isVirtual), SUCCESS);
+    EXPECT_TRUE(isVirtual);
+}
+
+/**
+ * @tc.name  : Test SetVirtualCall notifies the nearlink migration synchronously.
+ * @tc.number: SetVirtualCall_SyncNotify_001
+ * @tc.desc  : Test the virtual-to-real migration is notified on the caller thread when the async handler is not
+ *             ready.
+ */
+HWTEST(AudioPolicyUnitTest, SetVirtualCall_SyncNotify_001, TestSize.Level1)
+{
+    GetPermission();
+    sptr<AudioPolicyServer> server = GetPolicyServerUnitTest();
+    ASSERT_TRUE(server != nullptr);
+    ASSERT_TRUE(server->eventEntry_ != nullptr);
+
+    AudioPolicyServer localServer(3009, false);
+    localServer.eventEntry_ = server->eventEntry_;
+    localServer.audioPolicyServerHandler_ = nullptr;
+    EXPECT_EQ(localServer.SetVirtualCall(false, VIRTUAL_CALL_TEST_UID), SUCCESS);
+    bool isVirtual = true;
+    EXPECT_EQ(localServer.GetVirtualCall(VIRTUAL_CALL_TEST_UID, isVirtual), SUCCESS);
+    EXPECT_FALSE(isVirtual);
+
+    // Restore the virtual call default state so that later cases are not affected.
+    EXPECT_EQ(localServer.SetVirtualCall(true, VIRTUAL_CALL_TEST_UID), SUCCESS);
+}
+
+/**
+ * @tc.name  : Test SetVirtualCall posts the nearlink migration to the async handler.
+ * @tc.number: SetVirtualCall_AsyncNotify_001
+ * @tc.desc  : Test the virtual-to-real migration is posted through the async handler and the reverse direction
+ *             only updates the virtual call table.
+ */
+HWTEST(AudioPolicyUnitTest, SetVirtualCall_AsyncNotify_001, TestSize.Level1)
+{
+    GetPermission();
+    sptr<AudioPolicyServer> server = GetPolicyServerUnitTest();
+    ASSERT_TRUE(server != nullptr);
+    ASSERT_TRUE(server->eventEntry_ != nullptr);
+    ASSERT_TRUE(server->audioPolicyServerHandler_ != nullptr);
+
+    EXPECT_EQ(server->SetVirtualCall(false, VIRTUAL_CALL_TEST_UID), SUCCESS);
+    bool isVirtual = true;
+    EXPECT_EQ(server->GetVirtualCall(VIRTUAL_CALL_TEST_UID, isVirtual), SUCCESS);
+    EXPECT_FALSE(isVirtual);
+
+    // Setting the uid back to virtual only updates the virtual call table and skips the migration.
+    EXPECT_EQ(server->SetVirtualCall(true, VIRTUAL_CALL_TEST_UID), SUCCESS);
+    EXPECT_EQ(server->GetVirtualCall(VIRTUAL_CALL_TEST_UID, isVirtual), SUCCESS);
+    EXPECT_TRUE(isVirtual);
 }
 } // AudioStandard
 } // OHOS
