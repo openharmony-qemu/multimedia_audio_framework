@@ -154,6 +154,11 @@ struct AudioStreamParams {
     uint32_t trueUltraFastFlag = 0;
     int32_t playbackCaptureMode = 0;
     bool isModernInnerCapturer = false;
+
+    uint32_t GetEffectiveSampleRate() const
+    {
+        return customSampleRate != 0 ? customSampleRate : samplingRate;
+    }
 };
 
 // sampling rate

@@ -984,10 +984,10 @@ int32_t RendererInClientInner::SetSonicPitch(float pitch)
     RETURN_RET_IF(isHWDecodingType_, SUCCESS);
     std::lock_guard lock(speedMutex_);
     if (audioSpeed_ == nullptr) {
-        audioSpeed_ = std::make_unique<AudioSpeed>(curStreamParams_.samplingRate, curStreamParams_.format,
+        audioSpeed_ = std::make_unique<AudioSpeed>(curStreamParams_.GetEffectiveSampleRate(), curStreamParams_.format,
             curStreamParams_.channels);
         GetBufferSize(bufferSize_);
-        int32_t speedBufferSize = AudioSpeed::CalculateMaxSpeedBufferSize(curStreamParams_.samplingRate,
+        int32_t speedBufferSize = AudioSpeed::CalculateMaxSpeedBufferSize(curStreamParams_.GetEffectiveSampleRate(),
             curStreamParams_.format, curStreamParams_.channels, speed_);
         audioSpeed_->SetMaxSpeedBufferSize(speedBufferSize);
         speedBuffer_ = std::make_unique<uint8_t[]>(static_cast<size_t>(speedBufferSize));
