@@ -506,7 +506,22 @@ export struct AutoTest {
           .onClick(async () => {
             this.exeOneStateEffect = false;
             this.executeProcessState = true;
-            await this.executeSingleFileWithSyncInit(`${this.selectedFileSummary}`);
+            this.executeResultMessage = '';
+            this.showExecuteResult = false;
+            const startTime = new Date().getTime();
+            try {
+              const result: number = await this.executeSingleFileWithSyncInit(`${this.selectedFileSummary}`);
+              const totalTime = (new Date().getTime() - startTime) / 1000;
+              this.executeResultSuccess = result === SUCCESS;
+              this.executeResultMessage =
+                `${result === SUCCESS ? '选中用例执行成功！' : '选中用例执行失败！'}总耗时: ${totalTime.toFixed(2)}秒\n用例：${this.selectedFileSummary}`;
+            } catch (error) {
+              Logger.error(TAG, `executeSelectedCase error: ${JSON.stringify(error)}`);
+              this.executeResultSuccess = false;
+              this.executeResultMessage = `执行选中用例时发生错误: ${error}`;
+            }
+            this.showExecuteResult = true;
+            this.executeProcessState = false;
             this.exeOneStateEffect = true;
           })
           .backgroundColor(0x317aff)
@@ -1698,12 +1713,10 @@ export struct AutoTest {
     const csvFileSavePath = `${outputPath}/execute_report_${getDateStringWithTimeStamp(new Date().getTime())}.csv`;
     let csvText = ``;
     const summaryArray = Array.from(jsonSummaryToJsonFileInfoMap.keys());
-    const promises = summaryArray.map(async (summary: string) => {
+    for (const summary of summaryArray) {
       let csvFileInfoText = await this.getCsvTextOfSingeCase(summary);
       csvText += `执行用例: ${summary},,,,,,,\n${csvReportHeaderText}${csvFileInfoText},,,,,,,\n`;
-      return Promise.resolve();
-    })
-    await Promise.all(promises);
+    }
     const csvTextWithBom = this.addBOMToStartOfString(csvText);
     let file = fs.openSync(csvFileSavePath,
       fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE);
@@ -1731,22 +1744,22 @@ export struct AutoTest {
 
     let csvText = ``;
     let texts: string[] = [];
-    const promises = jsonSummaryToJsonFileInfoMap.get(summary)?.sceneInfos.map(async (scene) => {
+    const sceneInfos = jsonSummaryToJsonFileInfoMap.get(summary)?.sceneInfos;
+    if (sceneInfos == undefined) {
+      return "VALID";
+    }
+    for (const scene of sceneInfos) {
       let pipelineId = sceneInfoIdToSceneInfoMap.get(scene)?.pipelineId;
       if (pipelineId == undefined) {
-        return;
+        continue;
       }
       let singleReport = pipelineIdToSingleReportMap.get(pipelineId)
       if (singleReport == undefined) {
-        return;
+        continue;
       }
       let text = await this.getCsvTextFromSingleReport(singleReport);
       texts.push(text);
-    })
-    if (promises == undefined) {
-      return "VALID";
     }
-    await Promise.all(promises);
     texts.forEach((text) => {
       csvText += `${text}\n`;
     })
@@ -1780,43 +1793,45 @@ export struct AutoTest {
     }
     let ret: string = ``;
     let durationStr: string = ``;
-    const promises = inputFiles.map(async (input) => {
+    for (const input of inputFiles) {
       Decimal.set({
         precision: 4,
       });
       let inputFilePath = `${inputDir}/${input.path}`;
       let file = fs.openSync(inputFilePath, fs.OpenMode.READ_WRITE);
       let fsStat = fs.statSync(inputFilePath);
-      let buffer = new ArrayBuffer(fsStat.size);
+      let headerSize = Math.min(44, fsStat.size);
+      let buffer = new ArrayBuffer(headerSize);
       fs.readSync(file.fd, buffer);
+      fs.closeSync(file.fd);
       const wavView = new Uint8Array(buffer);
-      let wavHeaderBuffer = wavView.slice(0, 44).buffer;
-      const dataView = new DataView(wavHeaderBuffer);
+      const dataView = new DataView(wavView.buffer);
       // Get the number of channels; the number of channels is located at byte 22.
       const channels: number = dataView.getUint16(22, true);
       // Get the sampling rate, which is located at bytes 24 to 28.
       const sampleRate: number = dataView.getUint32(24, true);
       // Get bit depth, bit depth is located at byte 34.
       const bitsPerSample: number = dataView.getUint16(34, true);
-      return media.createAVMetadataExtractor().then(async (avMetadataExtractor) => {
-        // Set fdSrc.
-        avMetadataExtractor.fdSrc = fs.openSync(inputFilePath);
-        // Get Metadata (Promise Mode)
-        let metadata = await avMetadataExtractor.fetchMetadata();
-        let fileLen = new Decimal(fsStat.size / 1024 / 1024 * 100).ceil();
-        console.info(TAG, `get meta data, media length: ${Number(metadata.duration) / 1000} s`);
-        ret += `--------------------------\r
-        输入文件路径: ${inputFilePath}\r
-        文件大小: ${(Number(fileLen) / 100).toString()} MB\r
-        音频长度: ${Number(metadata.duration) / 1000} s\r
-        音频格式(采样率/声道数/位深): ${sampleRate}/${channels}/${bitsPerSample}\r
-        `
-        durationStr += `--------------------------\r
+      let avMetadataExtractor = await media.createAVMetadataExtractor();
+      // Set fdSrc.
+      let fdSrcFile = fs.openSync(inputFilePath);
+      avMetadataExtractor.fdSrc = fdSrcFile;
+      // Get Metadata (Promise Mode)
+      let metadata = await avMetadataExtractor.fetchMetadata();
+      let fileLen = new Decimal(fsStat.size / 1024 / 1024 * 100).ceil();
+      console.info(TAG, `get meta data, media length: ${Number(metadata.duration) / 1000} s`);
+      ret += `--------------------------\r
+      输入文件路径: ${inputFilePath}\r
+      文件大小: ${(Number(fileLen) / 100).toString()} MB\r
+      音频长度: ${Number(metadata.duration) / 1000} s\r
+      音频格式(采样率/声道数/位深): ${sampleRate}/${channels}/${bitsPerSample}\r
+      `
+      durationStr += `--------------------------\r
       ${Number(metadata.duration) / 1000} s\r
       `
-      })
-    })
-    await Promise.all(promises);
+      await avMetadataExtractor.release();
+      fs.closeSync(fdSrcFile.fd);
+    }
     return [ret, durationStr];
   }
 
@@ -1831,11 +1846,12 @@ export struct AutoTest {
       });
       let file = fs.openSync(outputPath, fs.OpenMode.READ_WRITE);
       let fsStat = fs.statSync(outputPath);
-      let buffer = new ArrayBuffer(fsStat.size);
+      let headerSize = Math.min(44, fsStat.size);
+      let buffer = new ArrayBuffer(headerSize);
       fs.readSync(file.fd, buffer);
+      fs.closeSync(file.fd);
       const wavView = new Uint8Array(buffer);
-      let wavHeaderBuffer = wavView.slice(0, 44).buffer;
-      const dataView = new DataView(wavHeaderBuffer);
+      const dataView = new DataView(wavView.buffer);
       // Get the number of channels; the number of channels is located at byte 22
       const channels: number = dataView.getUint16(22, true);
       // Get the sampling rate, which is located at bytes 24 to 28
@@ -1845,7 +1861,8 @@ export struct AutoTest {
 
       let avMetadataExtractor = await media.createAVMetadataExtractor();
       // Set fdSrc
-      avMetadataExtractor.fdSrc = fs.openSync(outputPath);
+      let fdSrcFile = fs.openSync(outputPath);
+      avMetadataExtractor.fdSrc = fdSrcFile;
       // Get Metadata (Promise Mode)
       let metadata = await avMetadataExtractor.fetchMetadata();
       let fileLen = new Decimal(fsStat.size / 1024 / 1024 * 100).ceil();
@@ -1856,6 +1873,8 @@ export struct AutoTest {
       音频长度: ${Number(metadata.duration) / 1000} s\r
       音频格式(采样率/声道数/位深): ${sampleRate}/${channels}/${bitsPerSample}\r
       `
+      await avMetadataExtractor.release();
+      fs.closeSync(fdSrcFile.fd);
     }
     return new Promise((resolve: Function) => {
       resolve(ret);
