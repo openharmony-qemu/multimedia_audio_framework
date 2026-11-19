@@ -407,7 +407,7 @@ private:
     bool HadVoipStatus(const AudioInterrupt &audioInterrupt, const std::list<std::pair<AudioInterrupt, AudioFocuState>>
         &audioFocusInfoList);
     void HandleMuteInterruptEvent(const AudioInterrupt &audioInterrupt, bool muteFlag);
-
+    void JudgeIsNeedModifyStreamType(int32_t uid, AudioStreamType &streamType);
     AudioStreamType GetStreamInFocusInternal(const int32_t uid, const int32_t zoneId, bool returnDefault = false);
 
     bool SwitchHintType(std::list<std::pair<AudioInterrupt, AudioFocuState>>::iterator &iterActive,
