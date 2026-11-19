@@ -609,5 +609,47 @@ HWTEST_F(AudioPipeManagerUnitTest, AudioPipeManager_Get3daDirectBusAddress_004, 
     pipeManager.curPipeList_.push_back(pipeInfo);
     EXPECT_EQ(pipeManager.Get3daDirectBusAddress(), "bus10_3da_out");
 }
+
+/**
+ * @tc.name: AudioPipeManager_Get3daDirectBusAddress_005
+ * @tc.desc: Test the uid overload returns the 3da bus of the pipe carrying the app's stream,
+ *           skipping an earlier 3da pipe without a matching stream.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AudioPipeManagerUnitTest, AudioPipeManager_Get3daDirectBusAddress_005, TestSize.Level1)
+{
+    AudioPipeManager pipeManager;
+    auto mainPipe = std::make_shared<AudioPipeInfo>(); // first 3da pipe in the list
+    mainPipe->moduleInfo_.name = "primary";
+    mainPipe->moduleInfo_.busAddress = "bus10_3da_out";
+    pipeManager.curPipeList_.push_back(mainPipe);
+    auto coDriverPipe = std::make_shared<AudioPipeInfo>();
+    coDriverPipe->moduleInfo_.name = "primary";
+    coDriverPipe->moduleInfo_.busAddress = "bus202_co_driver_3da";
+    auto streamDesc = std::make_shared<AudioStreamDescriptor>();
+    streamDesc->appInfo_.appUid = 20420127;
+    coDriverPipe->streamDescriptors_.push_back(streamDesc);
+    pipeManager.curPipeList_.push_back(coDriverPipe);
+    EXPECT_EQ(pipeManager.Get3daDirectBusAddress(20420127), "bus202_co_driver_3da");
+}
+
+/**
+ * @tc.name: AudioPipeManager_Get3daDirectBusAddress_006
+ * @tc.desc: Test the uid overload returns empty when no 3da pipe carries the app's stream,
+ *           so the caller falls back to the no-arg first-match scan.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AudioPipeManagerUnitTest, AudioPipeManager_Get3daDirectBusAddress_006, TestSize.Level1)
+{
+    AudioPipeManager pipeManager;
+    auto mainPipe = std::make_shared<AudioPipeInfo>();
+    mainPipe->moduleInfo_.name = "primary";
+    mainPipe->moduleInfo_.busAddress = "bus10_3da_out";
+    auto otherAppStream = std::make_shared<AudioStreamDescriptor>();
+    otherAppStream->appInfo_.appUid = 20020048;
+    mainPipe->streamDescriptors_.push_back(otherAppStream);
+    pipeManager.curPipeList_.push_back(mainPipe);
+    EXPECT_TRUE(pipeManager.Get3daDirectBusAddress(20420127).empty());
+}
 } // namespace AudioStandard
 } // namespace OHOS

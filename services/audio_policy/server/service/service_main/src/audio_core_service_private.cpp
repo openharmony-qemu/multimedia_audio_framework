@@ -1443,6 +1443,11 @@ std::string AudioCoreService::Get3daDirectBusAddress()
     return pipeManager_->Get3daDirectBusAddress();
 }
 
+std::string AudioCoreService::Get3daDirectBusAddress(int32_t appUid)
+{
+    return pipeManager_->Get3daDirectBusAddress(appUid);
+}
+
 int32_t AudioCoreService::GetProcessDeviceInfoBySessionId(uint32_t sessionId,
     AudioDeviceDescriptor &deviceInfo, AudioStreamInfo &streamInfo, bool &isUltraFast)
 {
