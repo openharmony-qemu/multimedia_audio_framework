@@ -4179,10 +4179,10 @@ void AudioCoreService::OnRemoteDeviceStatusUpdatedWhenNoRunningStream(std::share
     // with no running stream, update device status
     auto currentDesc = std::make_shared<AudioDeviceDescriptor>(audioRouterSelectStrategy_.Get1stCurrentOutputDevice());
     CHECK_AND_RETURN_LOG(currentDesc != nullptr && newDesc != nullptr, "desc is nullptr");
+    CHECK_AND_RETURN(!currentDesc->IsSameDeviceDesc(*newDesc));
     CHECK_AND_RETURN((currentDesc->dmDeviceType_ == DM_DEVICE_TYPE_WIFI_SOUNDBOX &&
         newDesc->dmDeviceType_ != DM_DEVICE_TYPE_WIFI_SOUNDBOX) ||
-        (currentDesc->dmDeviceType_ == DM_DEVICE_TYPE_MUSIC_HOST &&
-        newDesc->dmDeviceType_ != DM_DEVICE_TYPE_MUSIC_HOST));
+        currentDesc->dmDeviceType_ == DM_DEVICE_TYPE_MUSIC_HOST);
     NotifyRemoteDeviceStatusUpdate(currentDesc);
 }
 
@@ -4193,22 +4193,25 @@ void AudioCoreService::OnRemoteDeviceStatusUpdated()
     CHECK_AND_RETURN_LOG(pipeManager_ != nullptr, "pipeManager_ is nullptr");
     std::vector<std::shared_ptr<AudioStreamDescriptor>> outputStreamDescs = pipeManager_->GetAllOutputStreamDescs();
     CHECK_AND_RETURN(outputStreamDescs.size() != 0);
-    bool isNeedUpdate = true;
-    auto oldDesc = std::make_shared<AudioDeviceDescriptor>();
-    auto newDesc = std::make_shared<AudioDeviceDescriptor>();
+    std::shared_ptr<AudioDeviceDescriptor> oldDesc = nullptr;
     for (auto &streamDesc : outputStreamDescs) {
         CHECK_AND_CONTINUE(streamDesc != nullptr && streamDesc->oldDeviceDescs_.size() != 0 &&
             streamDesc->newDeviceDescs_.size() != 0);
-        oldDesc = streamDesc->oldDeviceDescs_.front();
-        newDesc = streamDesc->newDeviceDescs_.front();
-        CHECK_AND_CONTINUE(oldDesc != nullptr && newDesc != nullptr);
-        CHECK_AND_CONTINUE((oldDesc->dmDeviceType_ != DM_DEVICE_TYPE_WIFI_SOUNDBOX ||
-            newDesc->dmDeviceType_ == DM_DEVICE_TYPE_WIFI_SOUNDBOX) &&
-            (oldDesc->dmDeviceType_ != DM_DEVICE_TYPE_MUSIC_HOST ||
-            newDesc->dmDeviceType_ == DM_DEVICE_TYPE_MUSIC_HOST));
-        isNeedUpdate = false;
+        auto curOldDesc = streamDesc->oldDeviceDescs_.front();
+        auto curNewDesc = streamDesc->newDeviceDescs_.front();
+        CHECK_AND_CONTINUE(curOldDesc != nullptr && curNewDesc != nullptr);
+        CHECK_AND_CONTINUE(curOldDesc->dmDeviceType_ == DM_DEVICE_TYPE_WIFI_SOUNDBOX ||
+            curOldDesc->dmDeviceType_ == DM_DEVICE_TYPE_MUSIC_HOST);
+
+        // No need to update the old device if a stream stays on it or a wifi soundbox switches to another one.
+        bool keepOldDevice = curOldDesc->IsSameDeviceDescPtr(curNewDesc) ||
+            (curOldDesc->dmDeviceType_ == DM_DEVICE_TYPE_WIFI_SOUNDBOX &&
+            curNewDesc->dmDeviceType_ == DM_DEVICE_TYPE_WIFI_SOUNDBOX);
+        CHECK_AND_RETURN_LOG(!keepOldDevice, "no need to update the old device");
+
+        oldDesc = curOldDesc;
     }
-    CHECK_AND_RETURN(isNeedUpdate);
+    CHECK_AND_RETURN(oldDesc != nullptr);
     NotifyRemoteDeviceStatusUpdate(oldDesc);
 }
 
