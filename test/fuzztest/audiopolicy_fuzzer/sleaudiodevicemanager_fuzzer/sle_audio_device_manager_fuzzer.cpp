@@ -25,6 +25,7 @@ namespace AudioStandard {
 
 const size_t THRESHOLD = 10;
 const size_t MAX_STRING_LEN = 64;
+const uint32_t MAX_FUZZ_SESSION_ID = 3;
 typedef void (*TestPtr)(FuzzedDataProvider&);
 
 template<typename T>
@@ -475,7 +476,7 @@ void SleAudioDeviceManagerUpdateSleStreamTypeCountFuzzTest(FuzzedDataProvider& f
         streamDesc->audioMode_ = AUDIO_MODE_PLAYBACK;
         streamDesc->rendererInfo_.streamUsage = PickValue(fdp, g_testAudioStreamUsages);
     }
-    streamDesc->sessionId_ = fdp.ConsumeIntegralInRange<uint32_t>(0, 3);
+    streamDesc->sessionId_ = fdp.ConsumeIntegralInRange<uint32_t>(0, MAX_FUZZ_SESSION_ID);
     streamDesc->streamStatus_ = PickValue(fdp, testAudioStreamStatuses);
     streamDesc->oldDeviceDescs_.push_back(oldDeviceDesc);
     streamDesc->newDeviceDescs_.push_back(newDeviceDesc);
@@ -491,7 +492,7 @@ void SleAudioDeviceManagerMigrateVirtualCallStreamsFuzzTest(FuzzedDataProvider& 
         return;
     }
     const std::string deviceAddr = "fuzz_migrate_sle_device";
-    uint32_t sessionId = fdp.ConsumeIntegralInRange<uint32_t>(0, 3);
+    uint32_t sessionId = fdp.ConsumeIntegralInRange<uint32_t>(0, MAX_FUZZ_SESSION_ID);
     // Keep the uid bounded and not zero so that restoring the virtual call state does not clear the others.
     int32_t uid = static_cast<int32_t>(fdp.ConsumeIntegralInRange<uint32_t>(1, 3));
     // Keep the stream type bounded so that the singleton stream type map does not grow with every input.

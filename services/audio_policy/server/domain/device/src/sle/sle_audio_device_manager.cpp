@@ -32,6 +32,9 @@
 namespace OHOS {
 namespace AudioStandard {
 namespace {
+// The stream type records of one device: stream type -> (session ID -> stream owner uid).
+using SleStreamTypeSessionMap = std::unordered_map<uint32_t, std::unordered_map<uint32_t, int32_t>>;
+
 const std::map<uint32_t, std::set<StreamUsage>> STREAM_USAGE_TO_SLE_STREAM_TYPE = {
     {SLE_AUDIO_STREAM_NONE, {}},
     {SLE_AUDIO_STREAM_UNDEFINED, {STREAM_USAGE_ULTRASONIC, STREAM_USAGE_ENFORCED_TONE,
@@ -619,8 +622,7 @@ void SleAudioDeviceManager::ResetSleStreamTypeCount(const std::string &deviceAdd
     startedSleStreamType_.erase(it);
 }
 
-std::unordered_map<uint32_t, std::unordered_map<uint32_t, int32_t>>
-    SleAudioDeviceManager::GetNearlinkStreamTypeMapByDevice(const std::string &deviceAddr)
+SleStreamTypeSessionMap SleAudioDeviceManager::GetNearlinkStreamTypeMapByDevice(const std::string &deviceAddr)
 {
     std::lock_guard<std::mutex> lock(startedSleStreamTypeMutex_);
     auto it = startedSleStreamType_.find(deviceAddr);
