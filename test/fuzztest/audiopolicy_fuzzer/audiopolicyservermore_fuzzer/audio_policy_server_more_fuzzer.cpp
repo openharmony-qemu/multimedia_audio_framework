@@ -644,7 +644,6 @@ void FuzzIsDeviceActive()
     uint16_t dmDeviceType = 0;
     server->GetDmDeviceType(dmDeviceType);
     server->GetActiveInputDevice(deviceType);
-    server->SetRingerModeLegacy(GetData<int32_t>());
     server->SetRingerMode(GetData<int32_t>());
 }
 

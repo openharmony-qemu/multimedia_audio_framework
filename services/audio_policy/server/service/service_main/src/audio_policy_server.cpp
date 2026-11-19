@@ -2861,20 +2861,6 @@ int32_t AudioPolicyServer::GetActiveInputDevice(int32_t &deviceType)
     return SUCCESS;
 }
 
-// deprecated since api 9.
-int32_t AudioPolicyServer::SetRingerModeLegacy(int32_t ringMode)
-{
-    pid_t pid = IPCSkeleton::GetCallingPid();
-    AudioRingerMode ringModeIn = static_cast<AudioRingerMode>(ringMode);
-    AUDIO_INFO_LOG("Set ringer mode to %{public}d, pid : %{public}d", ringModeIn, pid);
-    if (!audioVolumeManager_.IsRingerModeValid(ringModeIn)) {
-        AUDIO_ERR_LOG("The ringerMode is an invalid parameter.");
-        return ERR_INVALID_PARAM;
-    }
-    std::lock_guard<std::mutex> lock(systemVolumeMutex_);
-    return SetRingerModeInner(static_cast<AudioRingerMode>(ringMode));
-}
-
 // LCOV_EXCL_START
 int32_t AudioPolicyServer::SetRingerMode(int32_t ringModeIn)
 {
