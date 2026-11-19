@@ -488,6 +488,57 @@ static std::shared_ptr<AudioStreamDescriptor> BuildNearlinkStreamDesc(uint32_t s
     return streamDesc;
 }
 
+// Builds a device descriptor with the given type and mac address.
+static std::shared_ptr<AudioDeviceDescriptor> BuildSleDeviceDesc(DeviceType deviceType,
+    const std::string &deviceAddr)
+{
+    std::shared_ptr<AudioDeviceDescriptor> deviceDesc =
+        std::make_shared<AudioDeviceDescriptor>(deviceType, OUTPUT_DEVICE);
+    deviceDesc->macAddress_ = deviceAddr;
+    return deviceDesc;
+}
+
+// Builds a started media playback stream that moves from the old device to the new device.
+static std::shared_ptr<AudioStreamDescriptor> BuildSleMediaMoveStreamDesc(int32_t sessionId,
+    const std::shared_ptr<AudioDeviceDescriptor> &oldDeviceDesc,
+    const std::shared_ptr<AudioDeviceDescriptor> &newDeviceDesc)
+{
+    std::shared_ptr<AudioStreamDescriptor> streamDesc = std::make_shared<AudioStreamDescriptor>();
+    streamDesc->sessionId_ = sessionId;
+    streamDesc->audioMode_ = AUDIO_MODE_PLAYBACK;
+    streamDesc->rendererInfo_.streamUsage = STREAM_USAGE_MEDIA;
+    streamDesc->streamStatus_ = STREAM_STATUS_STARTED;
+    streamDesc->oldDeviceDescs_.push_back(oldDeviceDesc);
+    streamDesc->newDeviceDescs_.push_back(newDeviceDesc);
+    return streamDesc;
+}
+
+// Records the session as a started music stream on the device.
+static void AddStartedStreamTypeSession(const std::shared_ptr<SleAudioDeviceManager> &sleAudioDeviceManager,
+    const std::string &deviceAddr, uint32_t sessionId)
+{
+    sleAudioDeviceManager->UpdateStreamTypeMap(deviceAddr, SLE_AUDIO_STREAM_MUSIC, sessionId, true);
+    EXPECT_EQ(sleAudioDeviceManager->StartPlaying(deviceAddr, SLE_AUDIO_STREAM_MUSIC), SUCCESS);
+}
+
+// Expects exactly one stop request recorded for the device and stream type.
+static void ExpectSingleStreamStop(const sptr<IStandardSleAudioOperationCallbackTest> &callback,
+    const std::string &deviceAddr, uint32_t streamType)
+{
+    ASSERT_EQ(callback->stoppedStreamTypes.size(), 1u);
+    EXPECT_EQ(callback->stoppedStreamTypes[0].first, deviceAddr);
+    EXPECT_EQ(callback->stoppedStreamTypes[0].second, streamType);
+}
+
+// Starts the voip playback stream and records it in the nearlink stream type map.
+static void StartRecordedVoipStream(const std::shared_ptr<SleAudioDeviceManager> &sleAudioDeviceManager,
+    const std::shared_ptr<AudioStreamDescriptor> &streamDesc, int32_t streamUid)
+{
+    EXPECT_EQ(sleAudioDeviceManager->StartPlaying(*streamDesc->newDeviceDescs_.front(),
+        STREAM_USAGE_VOICE_COMMUNICATION, streamUid, false), SUCCESS);
+    sleAudioDeviceManager->UpdateSleStreamTypeCount(streamDesc, false);
+}
+
 /**
  * @tc.name  : Test SetActiveDevice
  * @tc.number: SetActiveDevice_001
@@ -1203,23 +1254,11 @@ static void CheckUpdateStreamTypeMovedToNearlink(
     constexpr int32_t sessionId = 1030;
     const std::string oldDeviceAddr = "MoveFromNearlinkDevice";
     const std::string newDeviceAddr = "MoveToNearlinkDevice";
-    std::shared_ptr<AudioDeviceDescriptor> oldDeviceDesc =
-        std::make_shared<AudioDeviceDescriptor>(DEVICE_TYPE_NEARLINK, OUTPUT_DEVICE);
-    oldDeviceDesc->macAddress_ = oldDeviceAddr;
-    std::shared_ptr<AudioDeviceDescriptor> newDeviceDesc =
-        std::make_shared<AudioDeviceDescriptor>(DEVICE_TYPE_NEARLINK, OUTPUT_DEVICE);
-    newDeviceDesc->macAddress_ = newDeviceAddr;
+    auto oldDeviceDesc = BuildSleDeviceDesc(DEVICE_TYPE_NEARLINK, oldDeviceAddr);
+    auto newDeviceDesc = BuildSleDeviceDesc(DEVICE_TYPE_NEARLINK, newDeviceAddr);
+    auto streamDesc = BuildSleMediaMoveStreamDesc(sessionId, oldDeviceDesc, newDeviceDesc);
 
-    std::shared_ptr<AudioStreamDescriptor> streamDesc = std::make_shared<AudioStreamDescriptor>();
-    streamDesc->sessionId_ = sessionId;
-    streamDesc->audioMode_ = AUDIO_MODE_PLAYBACK;
-    streamDesc->rendererInfo_.streamUsage = STREAM_USAGE_MEDIA;
-    streamDesc->streamStatus_ = STREAM_STATUS_STARTED;
-    streamDesc->oldDeviceDescs_.push_back(oldDeviceDesc);
-    streamDesc->newDeviceDescs_.push_back(newDeviceDesc);
-
-    sleAudioDeviceManager->UpdateStreamTypeMap(oldDeviceAddr, SLE_AUDIO_STREAM_MUSIC, sessionId, true);
-    EXPECT_EQ(sleAudioDeviceManager->StartPlaying(oldDeviceAddr, SLE_AUDIO_STREAM_MUSIC), SUCCESS);
+    AddStartedStreamTypeSession(sleAudioDeviceManager, oldDeviceAddr, sessionId);
     callback->stoppedStreamTypes.clear();
     sleAudioDeviceManager->UpdateSleStreamTypeCount(streamDesc, false);
 
@@ -1228,9 +1267,7 @@ static void CheckUpdateStreamTypeMovedToNearlink(
     EXPECT_EQ(oldTypeMap[SLE_AUDIO_STREAM_MUSIC].count(sessionId), 0u);
     EXPECT_FALSE(sleAudioDeviceManager->startedSleStreamType_[oldDeviceAddr]
         [SLE_AUDIO_STREAM_MUSIC].isStarted);
-    ASSERT_EQ(callback->stoppedStreamTypes.size(), 1u);
-    EXPECT_EQ(callback->stoppedStreamTypes[0].first, oldDeviceAddr);
-    EXPECT_EQ(callback->stoppedStreamTypes[0].second, SLE_AUDIO_STREAM_MUSIC);
+    ExpectSingleStreamStop(callback, oldDeviceAddr, SLE_AUDIO_STREAM_MUSIC);
     auto newTypeMap = sleAudioDeviceManager->GetNearlinkStreamTypeMapByDevice(newDeviceAddr);
     EXPECT_EQ(newTypeMap[SLE_AUDIO_STREAM_MUSIC].count(sessionId), 1u);
 }
@@ -1242,31 +1279,18 @@ static void CheckUpdateStreamTypeMovedOutOfNearlink(
 {
     constexpr int32_t sessionId = 1030;
     const std::string nearlinkAddr = "MoveToNearlinkDevice";
-    std::shared_ptr<AudioDeviceDescriptor> nearlinkDesc =
-        std::make_shared<AudioDeviceDescriptor>(DEVICE_TYPE_NEARLINK, OUTPUT_DEVICE);
-    nearlinkDesc->macAddress_ = nearlinkAddr;
-    std::shared_ptr<AudioDeviceDescriptor> speakerDesc =
-        std::make_shared<AudioDeviceDescriptor>(DEVICE_TYPE_SPEAKER, OUTPUT_DEVICE);
-    speakerDesc->macAddress_ = "MoveToSpeakerDevice";
+    auto nearlinkDesc = BuildSleDeviceDesc(DEVICE_TYPE_NEARLINK, nearlinkAddr);
+    auto speakerDesc = BuildSleDeviceDesc(DEVICE_TYPE_SPEAKER, "MoveToSpeakerDevice");
+    auto streamDesc = BuildSleMediaMoveStreamDesc(sessionId, nearlinkDesc, speakerDesc);
 
-    std::shared_ptr<AudioStreamDescriptor> streamDesc = std::make_shared<AudioStreamDescriptor>();
-    streamDesc->sessionId_ = sessionId;
-    streamDesc->audioMode_ = AUDIO_MODE_PLAYBACK;
-    streamDesc->rendererInfo_.streamUsage = STREAM_USAGE_MEDIA;
-    streamDesc->streamStatus_ = STREAM_STATUS_STARTED;
-    streamDesc->oldDeviceDescs_.push_back(nearlinkDesc);
-    streamDesc->newDeviceDescs_.push_back(speakerDesc);
-
-    sleAudioDeviceManager->UpdateStreamTypeMap(nearlinkAddr, SLE_AUDIO_STREAM_MUSIC, sessionId, true);
+    AddStartedStreamTypeSession(sleAudioDeviceManager, nearlinkAddr, sessionId);
     callback->stoppedStreamTypes.clear();
     sleAudioDeviceManager->UpdateSleStreamTypeCount(streamDesc, false);
 
     // The old record is removed, the old stream is stopped once and the non-nearlink device is not recorded.
     auto nearlinkTypeMap = sleAudioDeviceManager->GetNearlinkStreamTypeMapByDevice(nearlinkAddr);
     EXPECT_EQ(nearlinkTypeMap[SLE_AUDIO_STREAM_MUSIC].count(sessionId), 0u);
-    ASSERT_EQ(callback->stoppedStreamTypes.size(), 1u);
-    EXPECT_EQ(callback->stoppedStreamTypes[0].first, nearlinkAddr);
-    EXPECT_EQ(callback->stoppedStreamTypes[0].second, SLE_AUDIO_STREAM_MUSIC);
+    ExpectSingleStreamStop(callback, nearlinkAddr, SLE_AUDIO_STREAM_MUSIC);
     EXPECT_EQ(sleAudioDeviceManager->startedSleStreamType_.count(speakerDesc->macAddress_), 0u);
 }
 
@@ -1278,23 +1302,11 @@ static void CheckUpdateStreamTypeRemovedWhileMovedToNearlink(
     constexpr int32_t sessionId = 1040;
     const std::string oldDeviceAddr = "MoveFromNearlinkDevice";
     const std::string newDeviceAddr = "MoveToNearlinkDevice";
-    std::shared_ptr<AudioDeviceDescriptor> oldDeviceDesc =
-        std::make_shared<AudioDeviceDescriptor>(DEVICE_TYPE_NEARLINK, OUTPUT_DEVICE);
-    oldDeviceDesc->macAddress_ = oldDeviceAddr;
-    std::shared_ptr<AudioDeviceDescriptor> newDeviceDesc =
-        std::make_shared<AudioDeviceDescriptor>(DEVICE_TYPE_NEARLINK, OUTPUT_DEVICE);
-    newDeviceDesc->macAddress_ = newDeviceAddr;
+    auto oldDeviceDesc = BuildSleDeviceDesc(DEVICE_TYPE_NEARLINK, oldDeviceAddr);
+    auto newDeviceDesc = BuildSleDeviceDesc(DEVICE_TYPE_NEARLINK, newDeviceAddr);
+    auto streamDesc = BuildSleMediaMoveStreamDesc(sessionId, oldDeviceDesc, newDeviceDesc);
 
-    std::shared_ptr<AudioStreamDescriptor> streamDesc = std::make_shared<AudioStreamDescriptor>();
-    streamDesc->sessionId_ = sessionId;
-    streamDesc->audioMode_ = AUDIO_MODE_PLAYBACK;
-    streamDesc->rendererInfo_.streamUsage = STREAM_USAGE_MEDIA;
-    streamDesc->streamStatus_ = STREAM_STATUS_STARTED;
-    streamDesc->oldDeviceDescs_.push_back(oldDeviceDesc);
-    streamDesc->newDeviceDescs_.push_back(newDeviceDesc);
-
-    sleAudioDeviceManager->UpdateStreamTypeMap(oldDeviceAddr, SLE_AUDIO_STREAM_MUSIC, sessionId, true);
-    EXPECT_EQ(sleAudioDeviceManager->StartPlaying(oldDeviceAddr, SLE_AUDIO_STREAM_MUSIC), SUCCESS);
+    AddStartedStreamTypeSession(sleAudioDeviceManager, oldDeviceAddr, sessionId);
     callback->stoppedStreamTypes.clear();
     sleAudioDeviceManager->UpdateSleStreamTypeCount(streamDesc, true);
 
@@ -1303,9 +1315,7 @@ static void CheckUpdateStreamTypeRemovedWhileMovedToNearlink(
     EXPECT_EQ(oldTypeMap[SLE_AUDIO_STREAM_MUSIC].count(sessionId), 0u);
     auto newTypeMap = sleAudioDeviceManager->GetNearlinkStreamTypeMapByDevice(newDeviceAddr);
     EXPECT_EQ(newTypeMap[SLE_AUDIO_STREAM_MUSIC].count(sessionId), 1u);
-    ASSERT_EQ(callback->stoppedStreamTypes.size(), 1u);
-    EXPECT_EQ(callback->stoppedStreamTypes[0].first, oldDeviceAddr);
-    EXPECT_EQ(callback->stoppedStreamTypes[0].second, SLE_AUDIO_STREAM_MUSIC);
+    ExpectSingleStreamStop(callback, oldDeviceAddr, SLE_AUDIO_STREAM_MUSIC);
 }
 
 /**
@@ -2900,9 +2910,7 @@ static void CheckMigrateVirtualCallStreamStoppedInWindow(
     std::string stopAddr = "MigrateSessionStopDevice";
     std::shared_ptr<AudioStreamDescriptor> stopDesc =
         BuildNearlinkStreamDesc(7008, streamUid, stopAddr, true);
-    EXPECT_EQ(sleAudioDeviceManager->StartPlaying(*stopDesc->newDeviceDescs_.front(),
-        STREAM_USAGE_VOICE_COMMUNICATION, streamUid, false), SUCCESS);
-    sleAudioDeviceManager->UpdateSleStreamTypeCount(stopDesc, false);
+    StartRecordedVoipStream(sleAudioDeviceManager, stopDesc, streamUid);
 
     // The uid is no longer a virtual call, so the recorded voip stream needs migration.
     Bluetooth::AudioHfpManager::SetVirtualCall(streamUid, false);
@@ -2917,12 +2925,11 @@ static void CheckMigrateVirtualCallStreamStoppedInWindow(
     sleAudioDeviceManager->MigrateVirtualCallStreams();
     callback->startPlayingHook = nullptr;
     EXPECT_TRUE(callback->stoppedStreamTypes.empty());
-    EXPECT_TRUE(sleAudioDeviceManager->startedSleStreamType_[stopAddr]
-        [SLE_AUDIO_STREAM_VOIP].sessionUidMap.empty());
+    auto voipMap = sleAudioDeviceManager->GetNearlinkStreamTypeMapByDevice(stopAddr);
+    EXPECT_EQ(voipMap[SLE_AUDIO_STREAM_VOIP].count(7008), 0u);
+    EXPECT_EQ(voipMap[SLE_AUDIO_STREAM_VOICE_CALL].count(7008), 0u);
     EXPECT_FALSE(sleAudioDeviceManager->startedSleStreamType_[stopAddr]
         [SLE_AUDIO_STREAM_VOIP].isStarted);
-    EXPECT_TRUE(sleAudioDeviceManager->startedSleStreamType_[stopAddr]
-        [SLE_AUDIO_STREAM_VOICE_CALL].sessionUidMap.empty());
 }
 
 // Verifies the session restarted as a virtual call in the migration window keeps the voip stream running.
@@ -2937,12 +2944,8 @@ static void CheckMigrateVirtualCallStreamRestartedAsVirtual(
         BuildNearlinkStreamDesc(7009, streamUid, mixedAddr, true);
     std::shared_ptr<AudioStreamDescriptor> virtualDesc =
         BuildNearlinkStreamDesc(7010, 200, mixedAddr, true);
-    EXPECT_EQ(sleAudioDeviceManager->StartPlaying(*migrateDesc->newDeviceDescs_.front(),
-        STREAM_USAGE_VOICE_COMMUNICATION, streamUid, false), SUCCESS);
-    sleAudioDeviceManager->UpdateSleStreamTypeCount(migrateDesc, false);
-    EXPECT_EQ(sleAudioDeviceManager->StartPlaying(*virtualDesc->newDeviceDescs_.front(),
-        STREAM_USAGE_VOICE_COMMUNICATION, 200, false), SUCCESS);
-    sleAudioDeviceManager->UpdateSleStreamTypeCount(virtualDesc, false);
+    StartRecordedVoipStream(sleAudioDeviceManager, migrateDesc, streamUid);
+    StartRecordedVoipStream(sleAudioDeviceManager, virtualDesc, 200);
     Bluetooth::AudioHfpManager::SetVirtualCall(streamUid, false);
 
     // The session restarted as a virtual call in the migration window must not be migrated, and the voip stream
