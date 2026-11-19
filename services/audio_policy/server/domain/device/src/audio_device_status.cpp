@@ -283,18 +283,6 @@ void AudioDeviceStatus::TriggerAvailableDeviceChangedCallback(
     audioPolicyServerHandler_->SendAvailableDeviceChange(desc, isConnected, zoneId);
 }
 
-void AudioDeviceStatus::NotifyDistributedDeviceOnline()
-{
-    std::vector<std::shared_ptr<AudioDeviceDescriptor>> distributedDevices;
-    for (const auto &desc : audioConnectedDevice_.GetAllOutputDevices()) {
-        CHECK_AND_CONTINUE(desc != nullptr && desc->IsRemote());
-        distributedDevices.push_back(desc);
-    }
-    AUDIO_INFO_LOG("distributed output device count: %{public}zu", distributedDevices.size());
-    CHECK_AND_RETURN_LOG(!distributedDevices.empty(), "no distributed device online, skip trigger");
-    TriggerAvailableDeviceChangedCallback(distributedDevices, true);
-}
-
 void AudioDeviceStatus::TriggerDeviceChangedCallback(const vector<std::shared_ptr<AudioDeviceDescriptor>> &desc,
     bool isConnected, const int32_t zoneId)
 {

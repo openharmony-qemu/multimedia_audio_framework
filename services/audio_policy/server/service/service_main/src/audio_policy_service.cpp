@@ -401,7 +401,7 @@ void AudioPolicyService::LoadEffectLibrary()
 }
 
 int32_t AudioPolicyService::SetAvailableDeviceChangeCallback(const int32_t clientId, const AudioDeviceUsage usage,
-    const sptr<IRemoteObject> &object, bool hasBTPermission)
+    const sptr<IRemoteObject> &object, bool hasBTPermission, bool isCarDistributedEngine)
 {
     sptr<IStandardAudioPolicyManagerListener> callback = iface_cast<IStandardAudioPolicyManagerListener>(object);
 
@@ -415,9 +415,29 @@ int32_t AudioPolicyService::SetAvailableDeviceChangeCallback(const int32_t clien
         if (audioPolicyServerHandler_ != nullptr) {
             audioPolicyServerHandler_->AddAvailableDeviceChangeMap(clientId, usage, cb);
         }
+
+        if (isCarDistributedEngine) {
+            ReplayDistributedDeviceOnline(cb, usage);
+        }
     }
 
     return SUCCESS;
+}
+
+void AudioPolicyService::ReplayDistributedDeviceOnline(
+    const std::shared_ptr<AudioPolicyManagerListenerCallback> &cb, AudioDeviceUsage usage)
+{
+    // If devices are already online when recovering the callback, trigger it once actively.
+    std::vector<std::shared_ptr<AudioDeviceDescriptor>> distributedDevices =
+        audioConnectedDevice_.GetDevicesInner(DISTRIBUTED_OUTPUT_DEVICES_FLAG);
+    distributedDevices = DeviceFilterByUsageInner(usage, distributedDevices);
+    AUDIO_INFO_LOG("replay distributed device count: %{public}zu", distributedDevices.size());
+    CHECK_AND_RETURN_LOG(!distributedDevices.empty(), "no distributed device for replay");
+    DeviceChangeAction action;
+    action.type = DeviceChangeType::CONNECT;
+    action.deviceDescriptors = distributedDevices;
+    cb->OnAvailableDeviceChange(usage, action);
+    AUDIO_INFO_LOG("replay distributed device online done");
 }
 
 int32_t AudioPolicyService::SetQueryClientTypeCallback(const sptr<IRemoteObject> &object)
