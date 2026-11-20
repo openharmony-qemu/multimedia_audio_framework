@@ -86,7 +86,6 @@ interface IAudioPolicy {
     void IsDeviceActive([in] int deviceType, [out] boolean retActive);
     void GetActiveOutputDevice([out] int retDeviceType);
     void GetActiveInputDevice([out] int deviceType);
-    void SetRingerModeLegacy([in] int ringMode);
     void SetRingerMode([in] int ringMode);
     void GetRingerMode([out] int retRingMode);
     void SetAudioScene([in] int scene);

@@ -166,8 +166,6 @@ public:
 
     DeviceType GetActiveInputDevice();
 
-    int32_t SetRingerModeLegacy(AudioRingerMode ringMode);
-
     int32_t SetRingerMode(AudioRingerMode ringMode);
 
     void CleanUpResource();
