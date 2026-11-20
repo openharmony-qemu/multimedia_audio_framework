@@ -1208,7 +1208,13 @@ void AudioPolicyServer::HandleSimStateChange()
     // The thread is joined in StopWorkerThreads() (OnStop()/dtor) and its wait is interruptible,
     // so it never touches process-level statics after shutdown has begun.
     std::lock_guard<std::mutex> threadLock(workerThreadsMutex_);
-    CHECK_AND_RETURN_LOG(!isWorkerThreadsShuttingDown_.load(), "worker threads shutting down, skip");
+    if (isWorkerThreadsShuttingDown_.load()) {
+        // Reset the flag taken above: no worker thread will be started to reset it on these
+        // early-exit paths, leaving it stuck at true would block all future SIM events.
+        std::lock_guard<std::mutex> lock(simStateChangeMutex_);
+        isSimStateChangeProcessing_ = false;
+        return;
+    }
     CHECK_AND_RETURN_LOG(!simStateChangeThread_.joinable(), "sim state thread already running");
     simStateChangeThread_ = std::thread(&AudioPolicyServer::ProcessSimStateChangeTimeout, this);
 }
