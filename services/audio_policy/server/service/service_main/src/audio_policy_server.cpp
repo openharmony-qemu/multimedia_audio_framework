@@ -4788,7 +4788,9 @@ int32_t AudioPolicyServer::SetAvailableDeviceChangeCallback(int32_t /*clientId*/
 
     int32_t clientPid = IPCSkeleton::GetCallingPid();
     bool hasBTPermission = PermissionUtil::VerifyBluetoothPermission();
-    return audioPolicyService_.SetAvailableDeviceChangeCallback(clientPid, usage, object, hasBTPermission);
+    bool isCarDistributedEngine = (IPCSkeleton::GetCallingUid() == UID_CAR_DISTRIBUTED_ENGINE_SA);
+    return audioPolicyService_.SetAvailableDeviceChangeCallback(clientPid, usage, object, hasBTPermission,
+        isCarDistributedEngine);
 }
 
 int32_t AudioPolicyServer::UnsetAvailableDeviceChangeCallback(int32_t /*clientId*/, int32_t usageIn)
@@ -4799,14 +4801,6 @@ int32_t AudioPolicyServer::UnsetAvailableDeviceChangeCallback(int32_t /*clientId
     if (audioPolicyServerHandler_ != nullptr) {
         audioPolicyServerHandler_->RemoveAvailableDeviceChangeMap(clientPid, usage);
     }
-    return SUCCESS;
-}
-
-int32_t AudioPolicyServer::NotifyDistributedDeviceOnline()
-{
-    CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifySystemPermission(),
-        ERR_SYSTEM_PERMISSION_DENIED, "No system permission");
-    audioDeviceStatus_.NotifyDistributedDeviceOnline();
     return SUCCESS;
 }
 
