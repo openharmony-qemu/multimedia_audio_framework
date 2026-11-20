@@ -1486,7 +1486,10 @@ HWTEST_F(AudioPcmResamplerFacadeTest, AudioPcmResamplerFacade_Bypass_001, TestSi
 
     std::vector<int16_t> frames(FACADE_FRAMES_20MS_48000 * FACADE_STEREO);
     for (size_t i = 0; i < frames.size(); i++) {
-        frames[i] = static_cast<int16_t>((i * 7919) % 65536 - 32768); // deterministic nonzero
+        // Subtract in the signed domain: the size_t wrap (0 - 32768 on the first
+        // sample) trips the integer_overflow sanitizer, which aborts on unsigned
+        // wraps too in this target. Value range stays [-32768, 32767].
+        frames[i] = static_cast<int16_t>(static_cast<int32_t>((i * 7919) % 65536) - 32768);
     }
     std::vector<int16_t> out(frames.size());
     int32_t outFrames = 0;
