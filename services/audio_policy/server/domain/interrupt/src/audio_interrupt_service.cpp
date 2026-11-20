@@ -2014,6 +2014,7 @@ bool AudioInterruptService::ClearPendingStandby(int32_t pid, uint32_t streamId)
 bool AudioInterruptService::IsAllowedStandbyNotify(int32_t pid, uint32_t streamId)
 {
     std::lock_guard<std::mutex> lock(mutex_);
+    bool hasFakeInterrupt = false;
     for (auto &zonePair : zonesMap_) {
         CHECK_AND_CONTINUE(zonePair.second != nullptr);
         for (auto &item : zonePair.second->audioFocusInfoList) {
@@ -2021,11 +2022,11 @@ bool AudioInterruptService::IsAllowedStandbyNotify(int32_t pid, uint32_t streamI
                 return IsStandbyStreamType(item.first.audioFocusType.streamType);
             }
             if (item.first.pid == pid && item.first.isAudioSessionInterrupt) {
-                return true;
+                hasFakeInterrupt = true;
             }
         }
     }
-    return false;
+    return hasFakeInterrupt;
 }
 
 std::unordered_set<uint32_t> AudioInterruptService::GetActiveStreamsByPid(int32_t pid)
