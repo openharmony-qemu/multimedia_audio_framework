@@ -157,7 +157,7 @@ std::unordered_map<std::string, AudioChannelLayout> AudioDefinitionPolicyUtils::
     {"CH_LAYOUT_HOA_ORDER3_FUMA", CH_LAYOUT_HOA_ORDER3_FUMA},
 };
 
-std::unordered_map<std::string, AudioFlag> AudioDefinitionPolicyUtils::flagStrToEnum = {
+std::unordered_map<std::string, uint32_t> AudioDefinitionPolicyUtils::flagStrToEnum = {
     {"AUDIO_OUTPUT_FLAG_NORMAL", AUDIO_OUTPUT_FLAG_NORMAL},
     {"AUDIO_OUTPUT_FLAG_DIRECT", AUDIO_OUTPUT_FLAG_DIRECT},
     {"AUDIO_OUTPUT_FLAG_HD", AUDIO_OUTPUT_FLAG_HD},

@@ -92,7 +92,7 @@ private:
     static uint64_t GetChannelLayoutByChannelCount(uint32_t channelCount);
     static uint64_t GetChannelCountByChannelLayout(uint64_t channelLayout);
     static enum AudioInputType ConvertToHDIAudioInputType(int32_t sourceType, std::string hdiSourceType);
-    static enum AudioFlag ConvertToAudioInputRouteFlag(int32_t sourceType);
+    static uint32_t ConvertToAudioInputRouteFlag(int32_t sourceType);
     static AudioSampleFormat ParseAudioFormat(const std::string &format);
     static AudioCategory GetAudioCategory(AudioScene audioScene);
     static int32_t GetByteSizeByFormat(AudioSampleFormat format);

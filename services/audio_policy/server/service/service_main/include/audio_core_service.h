@@ -556,6 +556,10 @@ public:
     int32_t ReloadCaptureSessionSoftLink();
     bool ReloadCheckForStart(bool findRunningSessionRet, std::shared_ptr<AudioStreamDescriptor> newStream,
         AudioStreamDescriptor &runningStream);
+    bool NeedReloadForOperation(SessionOperation operation, uint32_t sessionId,
+        std::shared_ptr<AudioStreamDescriptor> newStreamDesc,
+        bool findRunningSessionRet, AudioStreamDescriptor &runningStreamDesc,
+        SessionInfo &targetSession, uint32_t &targetSessionId);
     void ReloadSourceForEffect(const AudioEffectPropertyArray &oldPropertyArray,
         const AudioEffectPropertyArray &newPropertyArray);
     void ReloadSourceForDeviceChange(const AudioDeviceDescriptor &inputDevice,
@@ -716,10 +720,10 @@ private:
     bool IsForcedNormal(std::shared_ptr<AudioStreamDescriptor> &streamDesc);
     bool IsHWDecoding(std::shared_ptr<AudioStreamDescriptor> streamDesc);
     bool IsStreamSupportMmap(std::shared_ptr<AudioStreamDescriptor> streamDesc);
-    AudioFlag SelectRemoteAudioFlag(std::shared_ptr<AudioStreamDescriptor> streamDesc);
+    uint32_t SelectRemoteAudioFlag(std::shared_ptr<AudioStreamDescriptor> streamDesc);
     void UpdatePlaybackStreamFlag(std::shared_ptr<AudioStreamDescriptor> &streamDesc, bool isCreateProcess);
-    AudioFlag GetFlagForMmapStream(std::shared_ptr<AudioStreamDescriptor> &streamDesc);
-    AudioFlag SetFlagForSpecialStream(std::shared_ptr<AudioStreamDescriptor> &streamDesc, bool isCreateProcess);
+    uint32_t GetFlagForMmapStream(std::shared_ptr<AudioStreamDescriptor> &streamDesc);
+    uint32_t SetFlagForSpecialStream(std::shared_ptr<AudioStreamDescriptor> &streamDesc, bool isCreateProcess);
     bool CheckStaticModeAndSelectFlag(std::shared_ptr<AudioStreamDescriptor> &streamDesc);
     void UpdateRecordStreamInfo(std::shared_ptr<AudioStreamDescriptor> &streamDesc);
     std::vector<SourceOutput> FilterSourceOutputs(int32_t sessionId,

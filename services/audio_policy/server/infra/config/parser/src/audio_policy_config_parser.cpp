@@ -390,7 +390,7 @@ void AudioPolicyConfigParser::ParseFlagAttribute(AttributeInfo &attributeInfo,
         pipeInfo->supportFlags_ |= AudioDefinitionPolicyUtils::flagStrToEnum[flag];
     }
 
-    if (pipeInfo->supportFlags_ & AUDIO_OUTPUT_FLAG_VOIP) {
+    if (pipeInfo->role_ == PIPE_ROLE_OUTPUT && (pipeInfo->supportFlags_ & AUDIO_OUTPUT_FLAG_VOIP)) {
         AUDIO_INFO_LOG("Use fast voip");
         configManager_.OnVoipConfigParsed(true);
     }

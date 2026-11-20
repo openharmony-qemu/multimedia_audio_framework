@@ -38,7 +38,7 @@ class AudioStreamDescriptor : public Parcelable {
 public:
     AudioStreamInfo streamInfo_ = {};
     AudioMode audioMode_ = AUDIO_MODE_PLAYBACK;
-    AudioFlag audioFlag_ = AUDIO_FLAG_NONE;        // Request pipe flag: pipe type this stream wants to select
+    uint32_t audioFlag_ = AUDIO_FLAG_NONE;        // Request pipe flag: pipe type this stream wants to select
     uint32_t routeFlag_ = AUDIO_FLAG_NONE;          // Current response pipe flag: currently assigned to this stream
     uint32_t oldRouteFlag_ = AUDIO_FLAG_NONE;       // Previous response pipe flag: saved before concession
     uint32_t futureRouteFlag_ = AUDIO_FLAG_NONE;    // Pending response pipe flag: to be applied in next cycle
@@ -178,25 +178,27 @@ public:
         return streamAction_;
     }
 
-    AudioFlag GetAudioFlag() const
+    uint32_t GetAudioFlag() const
     {
         return audioFlag_;
     }
 
-    void SetAudioFlag(AudioFlag flag)
+    void SetAudioFlag(uint32_t flag)
     {
         audioFlag_ = flag;
     }
 
     bool IsUseMoveToConcedeType() const
     {
-        return (audioFlag_ == AUDIO_OUTPUT_FLAG_LOWPOWER) ||
-            (audioFlag_ == AUDIO_OUTPUT_FLAG_MULTICHANNEL) ||
-            (audioFlag_ == AUDIO_OUTPUT_FLAG_FAST) ||
-            (audioFlag_ == AUDIO_OUTPUT_FLAG_ULTRA_FAST) ||
-            (routeFlag_ & AUDIO_OUTPUT_FLAG_FAST) ||
-            (routeFlag_ & AUDIO_OUTPUT_FLAG_ULTRA_FAST) ||
-            (routeFlag_ & AUDIO_INPUT_FLAG_FAST);
+        if (IsPlayback()) {
+            return (audioFlag_ == AUDIO_OUTPUT_FLAG_LOWPOWER) ||
+                (audioFlag_ == AUDIO_OUTPUT_FLAG_MULTICHANNEL) ||
+                (audioFlag_ == AUDIO_OUTPUT_FLAG_FAST) ||
+                (audioFlag_ == AUDIO_OUTPUT_FLAG_ULTRA_FAST) ||
+                (routeFlag_ & AUDIO_OUTPUT_FLAG_FAST) ||
+                (routeFlag_ & AUDIO_OUTPUT_FLAG_ULTRA_FAST);
+        }
+        return (routeFlag_ & AUDIO_INPUT_FLAG_FAST);
     }
 
     bool IsMediaScene() const
@@ -263,16 +265,19 @@ public:
 
     bool IsRouteOffload() const
     {
-        return (routeFlag_ & AUDIO_OUTPUT_FLAG_LOWPOWER);
+        return IsPlayback() && (routeFlag_ & AUDIO_OUTPUT_FLAG_LOWPOWER);
     }
 
     bool IsVoipDirectRoute() const
     {
-        return routeFlag_ == (AUDIO_OUTPUT_FLAG_DIRECT | AUDIO_OUTPUT_FLAG_VOIP);
+        return IsPlayback() && (routeFlag_ == (AUDIO_OUTPUT_FLAG_DIRECT | AUDIO_OUTPUT_FLAG_VOIP));
     }
 
     bool IsEnhancedOutputRoute() const
     {
+        if (!IsPlayback()) {
+            return false;
+        }
         if ((routeFlag_ & AUDIO_OUTPUT_FLAG_VOIP) != 0) {
             return false;
         }
@@ -314,28 +319,30 @@ public:
 
     bool IsOldRouteOffload() const
     {
-        return (oldRouteFlag_ & AUDIO_OUTPUT_FLAG_LOWPOWER);
+        return IsPlayback() && (oldRouteFlag_ & AUDIO_OUTPUT_FLAG_LOWPOWER);
     }
 
     bool IsRenderStreamNeedRecreate() const
     {
-        return ((routeFlag_ & AUDIO_OUTPUT_FLAG_DIRECT) || (routeFlag_ & AUDIO_OUTPUT_FLAG_FAST));
+        return IsPlayback() &&
+            ((routeFlag_ & AUDIO_OUTPUT_FLAG_DIRECT) || (routeFlag_ & AUDIO_OUTPUT_FLAG_FAST));
     }
 
     bool IsSelectFlagOffload() const
     {
-        return (audioFlag_ & AUDIO_OUTPUT_FLAG_LOWPOWER);
+        return IsPlayback() && (audioFlag_ & AUDIO_OUTPUT_FLAG_LOWPOWER);
     }
 
     bool IsSelectFlagHd() const
     {
-        return (audioFlag_ & AUDIO_OUTPUT_FLAG_HD);
+        return IsPlayback() && (audioFlag_ & AUDIO_OUTPUT_FLAG_HD);
     }
 
     // Check if this stream requests fast output pipe (based on audioFlag_, not routeFlag_)
     bool IsStreamRequestFastOutput() const
     {
-        return (audioFlag_ & (AUDIO_OUTPUT_FLAG_FAST | AUDIO_OUTPUT_FLAG_ULTRA_FAST)) != 0;
+        return IsPlayback() &&
+            ((audioFlag_ & (AUDIO_OUTPUT_FLAG_FAST | AUDIO_OUTPUT_FLAG_ULTRA_FAST)) != 0);
     }
 
     void SetOriginalFlagForcedNormal()

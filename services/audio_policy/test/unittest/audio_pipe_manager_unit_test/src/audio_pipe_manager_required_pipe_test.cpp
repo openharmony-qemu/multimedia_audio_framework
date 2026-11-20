@@ -31,7 +31,9 @@ std::shared_ptr<AudioPipeInfo> MakeRequiredPipeInfo(
     pipeInfo->adapterName_ = adapterName;
     pipeInfo->name_ = pipeName;
     pipeInfo->pipeRole_ = pipeRole;
-    pipeInfo->routeFlag_ = pipeRole == PIPE_ROLE_OUTPUT ? AUDIO_OUTPUT_FLAG_NORMAL : AUDIO_INPUT_FLAG_NORMAL;
+    pipeInfo->routeFlag_ = pipeRole == PIPE_ROLE_OUTPUT ?
+        static_cast<uint32_t>(AUDIO_OUTPUT_FLAG_NORMAL) :
+        static_cast<uint32_t>(AUDIO_INPUT_FLAG_NORMAL);
     return pipeInfo;
 }
 }

@@ -81,7 +81,7 @@ std::string ConsumeString(FuzzedDataProvider &fdp)
     return fdp.ConsumeRandomLengthString(MAX_STRING_LEN);
 }
 
-vector<AudioFlag> AudioFlagVec = {
+vector<uint32_t> AudioFlagVec = {
     AUDIO_FLAG_NONE,
     AUDIO_OUTPUT_FLAG_NORMAL,
     AUDIO_OUTPUT_FLAG_DIRECT,

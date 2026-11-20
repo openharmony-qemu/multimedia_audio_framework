@@ -101,13 +101,6 @@ static const std::map<AudioStreamType, StreamUsage> STREAM_TYPE_USAGE_MAP = {
 #endif
 };
 
-static const std::map<AudioFlag, int32_t> OUTPUT_ROUTE_TO_STREAM_MAP = {
-    {AUDIO_OUTPUT_FLAG_NORMAL, AUDIO_FLAG_NORMAL},
-    {AUDIO_OUTPUT_FLAG_DIRECT, AUDIO_FLAG_DIRECT},
-    {AUDIO_OUTPUT_FLAG_FAST, AUDIO_FLAG_MMAP},
-    {AUDIO_OUTPUT_FLAG_ULTRA_FAST, AUDIO_FLAG_TRUE_ULTRA_FAST},
-};
-
 static const std::map<uint32_t, IAudioStream::StreamClass> AUDIO_OUTPUT_FLAG_GROUP_MAP = {
     {AUDIO_OUTPUT_FLAG_NORMAL, IAudioStream::StreamClass::PA_STREAM},
     {AUDIO_OUTPUT_FLAG_DIRECT, IAudioStream::StreamClass::PA_STREAM},

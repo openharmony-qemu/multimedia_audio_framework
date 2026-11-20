@@ -796,7 +796,7 @@ int32_t AudioCoreService::CreateRendererClient(std::shared_ptr<AudioStreamDescri
     // never reaches the 3DA direct path.
     if ((streamDesc->audioFlag_ | streamDesc->routeFlag_) & AUDIO_OUTPUT_FLAG_3DA_DIRECT) {
         flagInfo.audioFlag = AUDIO_OUTPUT_FLAG_3DA_DIRECT;
-        streamDesc->audioFlag_ = static_cast<AudioFlag>(streamDesc->audioFlag_ | AUDIO_OUTPUT_FLAG_3DA_DIRECT);
+        streamDesc->audioFlag_ = streamDesc->audioFlag_ | AUDIO_OUTPUT_FLAG_3DA_DIRECT;
         // Keep the server-side streamDesc in sync too: the client sent this desc before
         // DecideStreamClass updated its local rendererInfo, so rendererFlags/pipeType stored
         // here are stale (NORMAL). Without this, re-routing at Start overwrites the
@@ -1069,7 +1069,7 @@ bool AudioCoreService::IsHWDecoding(std::shared_ptr<AudioStreamDescriptor> strea
     return true;
 }
 
-AudioFlag AudioCoreService::SelectRemoteAudioFlag(std::shared_ptr<AudioStreamDescriptor> streamDesc)
+uint32_t AudioCoreService::SelectRemoteAudioFlag(std::shared_ptr<AudioStreamDescriptor> streamDesc)
 {
     int32_t usage = streamDesc->rendererInfo_.streamUsage;
     std::shared_ptr<AudioDeviceDescriptor> newDeviceDesc = streamDesc->GetMainNewDeviceDesc();
@@ -1226,7 +1226,7 @@ void AudioCoreService::HandleLegacyUltraFastFlag(std::shared_ptr<AudioStreamDesc
     GetFlagForUltraFastStream(streamDesc, isCreateProcess);
 }
 
-AudioFlag AudioCoreService::GetFlagForMmapStream(std::shared_ptr<AudioStreamDescriptor> &streamDesc)
+uint32_t AudioCoreService::GetFlagForMmapStream(std::shared_ptr<AudioStreamDescriptor> &streamDesc)
 {
     CHECK_AND_RETURN_RET_LOG(streamDesc != nullptr && streamDesc->newDeviceDescs_.size() > 0 &&
         streamDesc->newDeviceDescs_[0] != nullptr, AUDIO_OUTPUT_FLAG_NORMAL, "Invalid stream desc");
@@ -1252,7 +1252,7 @@ AudioFlag AudioCoreService::GetFlagForMmapStream(std::shared_ptr<AudioStreamDesc
     return AUDIO_OUTPUT_FLAG_NORMAL;
 }
 
-AudioFlag AudioCoreService::SetFlagForSpecialStream(std::shared_ptr<AudioStreamDescriptor> &streamDesc,
+uint32_t AudioCoreService::SetFlagForSpecialStream(std::shared_ptr<AudioStreamDescriptor> &streamDesc,
     bool isCreateProcess)
 {
     CHECK_AND_RETURN_RET_LOG(streamDesc != nullptr && streamDesc->newDeviceDescs_.size() > 0 &&
@@ -1586,7 +1586,7 @@ void AudioCoreService::ForceStopInterphoneStreamsIfNecessary(const std::shared_p
 void AudioCoreService::CheckFastToNormalForPlayback(std::shared_ptr<AudioStreamDescriptor> &streamDesc,
     SessionOperationMsg opMsg)
 {
-    if (opMsg == SESSION_OP_MSG_FAST_CHANGE_TO_NORMAL &&
+    if (opMsg == SESSION_OP_MSG_FAST_CHANGE_TO_NORMAL && streamDesc->IsPlayback() &&
         (streamDesc->routeFlag_ & (AUDIO_OUTPUT_FLAG_FAST | AUDIO_OUTPUT_FLAG_ULTRA_FAST))) {
         streamDesc->rendererInfo_.originalFlag = AUDIO_FLAG_FORCED_NORMAL;
         AUDIO_INFO_LOG("fast playback need to change to FORCED_NORMAL");
@@ -1620,7 +1620,7 @@ int32_t AudioCoreService::StartClientForPlayback(uint32_t sessionId,
 void AudioCoreService::CheckFastToNormalForRecord(std::shared_ptr<AudioStreamDescriptor> &streamDesc,
     SessionOperationMsg opMsg)
 {
-    if (opMsg == SESSION_OP_MSG_FAST_CHANGE_TO_NORMAL &&
+    if (opMsg == SESSION_OP_MSG_FAST_CHANGE_TO_NORMAL && streamDesc->IsRecording() &&
         (streamDesc->routeFlag_ & (AUDIO_INPUT_FLAG_FAST | AUDIO_INPUT_FLAG_ULTRA_FAST))) {
         streamDesc->capturerInfo_.originalFlag = AUDIO_FLAG_FORCED_NORMAL;
         AUDIO_INFO_LOG("fast record need to change to FORCED_NORMAL");
@@ -4216,7 +4216,8 @@ int32_t AudioCoreService::ReloadCaptureSession(uint32_t sessionId, SessionOperat
     }
     uint32_t targetSessionId = sessionId;
     if (newStreamDesc == nullptr || specialSourceTypeSet_.count(newStreamDesc->capturerInfo_.sourceType) != 0 ||
-        (newStreamDesc->routeFlag_ & (AUDIO_INPUT_FLAG_FAST | AUDIO_INPUT_FLAG_ULTRA_FAST))) {
+        (newStreamDesc->IsRecording() &&
+        (newStreamDesc->routeFlag_ & (AUDIO_INPUT_FLAG_FAST | AUDIO_INPUT_FLAG_ULTRA_FAST)))) {
         AUDIO_ERR_LOG("The session of %{public}u is special or no stream, no need reload.", sessionId);
         return ERROR;
     }
@@ -4228,6 +4229,21 @@ int32_t AudioCoreService::ReloadCaptureSession(uint32_t sessionId, SessionOperat
                                IsVirtualAudioRecognitionSession(sessionId)),
                              ERROR, "skipping reload: va recognition stream detected");
 
+    bool needReload = NeedReloadForOperation(operation, sessionId, newStreamDesc, findRunningSessionRet,
+        runningStreamDesc, targetSession, targetSessionId);
+
+    CHECK_AND_RETURN_RET_LOG(needReload, ERROR, "no need to reload session");
+    AUDIO_INFO_LOG("start reload session: %{public}u", targetSessionId);
+    ReloadSourceForSession(targetSession, targetSessionId);
+    SetOpenedNormalSourceSessionId(targetSessionId);
+    return SUCCESS;
+}
+
+bool AudioCoreService::NeedReloadForOperation(SessionOperation operation, uint32_t sessionId,
+    std::shared_ptr<AudioStreamDescriptor> newStreamDesc,
+    bool findRunningSessionRet, AudioStreamDescriptor &runningStreamDesc,
+    SessionInfo &targetSession, uint32_t &targetSessionId)
+{
     bool needReload = false;
     switch (operation) {
         case SESSION_OPERATION_START:
@@ -4250,12 +4266,7 @@ int32_t AudioCoreService::ReloadCaptureSession(uint32_t sessionId, SessionOperat
             AUDIO_ERR_LOG("operation parameter error!");
             break;
     }
-
-    CHECK_AND_RETURN_RET_LOG(needReload, ERROR, "no need to reload session");
-    AUDIO_INFO_LOG("start reload session: %{public}u", targetSessionId);
-    ReloadSourceForSession(targetSession, targetSessionId);
-    SetOpenedNormalSourceSessionId(targetSessionId);
-    return SUCCESS;
+    return needReload;
 }
 
 bool AudioCoreService::ReloadCheckForStart(

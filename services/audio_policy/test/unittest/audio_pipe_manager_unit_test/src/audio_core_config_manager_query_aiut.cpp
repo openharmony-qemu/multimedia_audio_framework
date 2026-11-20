@@ -57,7 +57,7 @@ HWTEST_F(AudioCoreConfigManagerQueryAiutTest, SupportImplicitConv_001, TestSize.
 {
     AIUT_INFO_LOG("entry");
     auto &configManager = AudioCoreConfigManager::GetInstance();
-    AIUT_EXPECT_TRUE_INFO_LOG(configManager.SupportImplicitConversion(AUDIO_OUTPUT_FLAG_NORMAL),
+    AIUT_EXPECT_TRUE_INFO_LOG(configManager.SupportImplicitConversion(AUDIO_OUTPUT_FLAG_NORMAL, true),
         "should return true for AUDIO_OUTPUT_FLAG_NORMAL");
 }
 
@@ -70,7 +70,7 @@ HWTEST_F(AudioCoreConfigManagerQueryAiutTest, SupportImplicitConv_002, TestSize.
 {
     AIUT_INFO_LOG("entry");
     auto &configManager = AudioCoreConfigManager::GetInstance();
-    AIUT_EXPECT_TRUE_INFO_LOG(configManager.SupportImplicitConversion(AUDIO_INPUT_FLAG_NORMAL),
+    AIUT_EXPECT_TRUE_INFO_LOG(configManager.SupportImplicitConversion(AUDIO_INPUT_FLAG_NORMAL, false),
         "should return true for AUDIO_INPUT_FLAG_NORMAL");
 }
 
@@ -83,7 +83,7 @@ HWTEST_F(AudioCoreConfigManagerQueryAiutTest, SupportImplicitConv_003, TestSize.
 {
     AIUT_INFO_LOG("entry");
     auto &configManager = AudioCoreConfigManager::GetInstance();
-    AIUT_EXPECT_TRUE_INFO_LOG(configManager.SupportImplicitConversion(AUDIO_OUTPUT_FLAG_LOWPOWER),
+    AIUT_EXPECT_TRUE_INFO_LOG(configManager.SupportImplicitConversion(AUDIO_OUTPUT_FLAG_LOWPOWER, true),
         "should return true for AUDIO_OUTPUT_FLAG_LOWPOWER");
 }
 
@@ -96,7 +96,7 @@ HWTEST_F(AudioCoreConfigManagerQueryAiutTest, SupportImplicitConv_004, TestSize.
 {
     AIUT_INFO_LOG("entry");
     auto &configManager = AudioCoreConfigManager::GetInstance();
-    AIUT_EXPECT_TRUE_INFO_LOG(configManager.SupportImplicitConversion(AUDIO_INPUT_FLAG_WAKEUP),
+    AIUT_EXPECT_TRUE_INFO_LOG(configManager.SupportImplicitConversion(AUDIO_INPUT_FLAG_WAKEUP, false),
         "should return true for AUDIO_INPUT_FLAG_WAKEUP");
 }
 
@@ -109,7 +109,7 @@ HWTEST_F(AudioCoreConfigManagerQueryAiutTest, SupportImplicitConv_005, TestSize.
 {
     AIUT_INFO_LOG("entry");
     auto &configManager = AudioCoreConfigManager::GetInstance();
-    AIUT_EXPECT_FALSE_INFO_LOG(configManager.SupportImplicitConversion(AUDIO_FLAG_NONE),
+    AIUT_EXPECT_FALSE_INFO_LOG(configManager.SupportImplicitConversion(AUDIO_FLAG_NONE, true),
         "should return false for AUDIO_FLAG_NONE");
 }
 
@@ -122,7 +122,7 @@ HWTEST_F(AudioCoreConfigManagerQueryAiutTest, SupportImplicitConv_006, TestSize.
 {
     AIUT_INFO_LOG("entry");
     auto &configManager = AudioCoreConfigManager::GetInstance();
-    AIUT_EXPECT_TRUE_INFO_LOG(configManager.SupportImplicitConversion(AUDIO_OUTPUT_FLAG_MULTICHANNEL),
+    AIUT_EXPECT_TRUE_INFO_LOG(configManager.SupportImplicitConversion(AUDIO_OUTPUT_FLAG_MULTICHANNEL, true),
         "should return true for AUDIO_OUTPUT_FLAG_MULTICHANNEL");
 }
 
@@ -135,7 +135,7 @@ HWTEST_F(AudioCoreConfigManagerQueryAiutTest, SupportImplicitConv_007, TestSize.
 {
     AIUT_INFO_LOG("entry");
     auto &configManager = AudioCoreConfigManager::GetInstance();
-    AIUT_EXPECT_TRUE_INFO_LOG(configManager.SupportImplicitConversion(AUDIO_OUTPUT_FLAG_VOICE_CALL_ASSISTANT),
+    AIUT_EXPECT_TRUE_INFO_LOG(configManager.SupportImplicitConversion(AUDIO_OUTPUT_FLAG_VOICE_CALL_ASSISTANT, true),
         "should return true for AUDIO_OUTPUT_FLAG_VOICE_CALL_ASSISTANT");
 }
 
@@ -149,7 +149,7 @@ HWTEST_F(AudioCoreConfigManagerQueryAiutTest, SupportImplicitConv_008, TestSize.
     AIUT_INFO_LOG("entry");
     auto &configManager = AudioCoreConfigManager::GetInstance();
     uint32_t flag = AUDIO_OUTPUT_FLAG_DIRECT | AUDIO_OUTPUT_FLAG_HD;
-    AIUT_EXPECT_TRUE_INFO_LOG(configManager.SupportImplicitConversion(flag),
+    AIUT_EXPECT_TRUE_INFO_LOG(configManager.SupportImplicitConversion(flag, true),
         "should return true for DIRECT|HD");
 }
 

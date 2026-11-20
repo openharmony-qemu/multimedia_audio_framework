@@ -104,9 +104,9 @@ HWTEST_F(AudioInterphoneBranchUnitTest, TestIsSpecialPipeWithInterphoneFlag, Tes
     MockNative::GenerateNativeTokenID("multimodalinput");
     MockNative::Mock();
 
-    EXPECT_TRUE(AudioPipeManager::GetPipeManager()->IsSpecialPipe(AUDIO_OUTPUT_FLAG_INTERPHONE));
-    EXPECT_TRUE(AudioPipeManager::GetPipeManager()->IsSpecialPipe(AUDIO_INPUT_FLAG_INTERPHONE));
-    EXPECT_FALSE(AudioPipeManager::GetPipeManager()->IsSpecialPipe(0));
+    EXPECT_TRUE(AudioPipeManager::GetPipeManager()->IsSpecialPipe(AUDIO_OUTPUT_FLAG_INTERPHONE, PIPE_ROLE_OUTPUT));
+    EXPECT_TRUE(AudioPipeManager::GetPipeManager()->IsSpecialPipe(AUDIO_INPUT_FLAG_INTERPHONE, PIPE_ROLE_INPUT));
+    EXPECT_FALSE(AudioPipeManager::GetPipeManager()->IsSpecialPipe(0, PIPE_ROLE_OUTPUT));
 
     MockNative::Resume();
 }
@@ -238,7 +238,7 @@ HWTEST_F(AudioInterphoneBranchUnitTest, TestSetFlagForSpecialStreamInterphone, T
     streamDesc->rendererInfo_.streamUsage = STREAM_USAGE_INTERPHONE;
     
     // Without valid newDeviceDescs_, returns NORMAL
-    AudioFlag audioFlag = AudioCoreService::GetCoreService()->SetFlagForSpecialStream(streamDesc, true);
+    uint32_t audioFlag = AudioCoreService::GetCoreService()->SetFlagForSpecialStream(streamDesc, true);
     EXPECT_EQ(AUDIO_OUTPUT_FLAG_NORMAL, audioFlag);
     
     streamDesc->rendererInfo_.streamUsage = STREAM_USAGE_MUSIC;

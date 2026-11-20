@@ -108,18 +108,18 @@ public:
 
     bool IsRouteFast() const
     {
-        return (routeFlag_ & AUDIO_OUTPUT_FLAG_FAST) || (routeFlag_ & AUDIO_INPUT_FLAG_FAST) ||
-            (routeFlag_ & AUDIO_OUTPUT_FLAG_ULTRA_FAST);
+        return IsOutput() ? ((routeFlag_ & AUDIO_OUTPUT_FLAG_FAST) || (routeFlag_ & AUDIO_OUTPUT_FLAG_ULTRA_FAST))
+                          : ((routeFlag_ & AUDIO_INPUT_FLAG_FAST));
     }
 
     bool IsRouteOffload() const
     {
-        return (routeFlag_ & AUDIO_OUTPUT_FLAG_LOWPOWER);
+        return IsOutput() && (routeFlag_ & AUDIO_OUTPUT_FLAG_LOWPOWER);
     }
 
     bool IsRouteDirect() const
     {
-        return routeFlag_ & AUDIO_OUTPUT_FLAG_DIRECT;
+        return IsOutput() && (routeFlag_ & AUDIO_OUTPUT_FLAG_DIRECT);
     }
 
     bool IsDirectOutputPipe() const
@@ -130,7 +130,8 @@ public:
 
     bool IsRenderPipeNeedMoveToNormal() const
     {
-        return ((routeFlag_ & AUDIO_OUTPUT_FLAG_MULTICHANNEL) || (routeFlag_ & AUDIO_OUTPUT_FLAG_LOWPOWER));
+        return IsOutput() &&
+            ((routeFlag_ & AUDIO_OUTPUT_FLAG_MULTICHANNEL) || (routeFlag_ & AUDIO_OUTPUT_FLAG_LOWPOWER));
     }
 
     bool IsSameAdapter(const std::string &targetAdapterName) const

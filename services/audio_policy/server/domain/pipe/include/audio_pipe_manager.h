@@ -243,7 +243,9 @@ private:
     // Filter unused pipes shared by renderer and capturer pipe queries.
     std::vector<std::shared_ptr<AudioPipeInfo>> GetUnusedPipeInternal(
         const std::vector<std::shared_ptr<AudioPipeInfo>> &pipeInfos);
-    bool IsSpecialPipe(uint32_t routeFlag);
+    bool IsSpecialPipe(uint32_t routeFlag, AudioPipeRole pipeRole);
+    bool IsSpecialOutputPipe(uint32_t routeFlag);
+    bool IsSpecialInputPipe(uint32_t routeFlag);
     bool IsNormalRecordPipe(std::shared_ptr<AudioPipeInfo> pipeInfo);
     std::shared_ptr<AudioPipeInfo> GetPipeByModuleAndFlag(const std::string moduleName, const uint32_t routeFlag);
     AudioStreamInfo DecideStreamInfo(const std::shared_ptr<AudioPipeInfo> pipeInfo,

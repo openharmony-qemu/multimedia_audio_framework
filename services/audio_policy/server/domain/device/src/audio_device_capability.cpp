@@ -21,17 +21,17 @@
 namespace OHOS {
 namespace AudioStandard {
 
-void RemoteDeviceCapability::SetSupportDynamicPipes(const std::vector<AudioFlag> &flags)
+void RemoteDeviceCapability::SetSupportDynamicPipes(const std::vector<uint32_t> &flags)
 {
     supportDynamicPipes_ = AUDIO_FLAG_NONE;
     for (const auto &flag : flags) {
-        supportDynamicPipes_ |= static_cast<uint32_t>(flag);
+        supportDynamicPipes_ |= flag;
     }
 }
 
-bool RemoteDeviceCapability::IsSupportDynamicPipe(AudioFlag flag) const
+bool RemoteDeviceCapability::IsSupportDynamicPipe(uint32_t flag) const
 {
-    return (supportDynamicPipes_ & static_cast<uint32_t>(flag)) != AUDIO_FLAG_NONE;
+    return (supportDynamicPipes_ & flag) != AUDIO_FLAG_NONE;
 }
 
 std::string RemoteDeviceCapability::GetJsonString() const

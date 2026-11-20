@@ -263,7 +263,7 @@ void GetDynamicStreamPropInfoFromPipeFuzzTest(FuzzedDataProvider& fdp)
     AudioSampleFormat format = ConsumeEnum<AudioSampleFormat>(fdp);
     uint32_t sampleRate = fdp.ConsumeIntegral<uint32_t>();
     AudioChannel channels = ConsumeEnum<AudioChannel>(fdp);
-    AudioCoreConfigManager::GetInstance().SupportImplicitConversion(ConsumeEnum<AudioFlag>(fdp));
+    AudioCoreConfigManager::GetInstance().SupportImplicitConversion(fdp.ConsumeIntegral<uint32_t>(), fdp.ConsumeBool());
     AudioStreamInfo streamInfo(static_cast<AudioSamplingRate>(sampleRate), AudioEncodingType::ENCODING_PCM, format,
         channels);
     std::shared_ptr<PipeStreamPropInfo> ret =
@@ -313,7 +313,7 @@ void PreferMultiChannelPipeFuzzTest(FuzzedDataProvider& fdp)
     CHECK_AND_RETURN(desc != nullptr);
     std::shared_ptr<AudioDeviceDescriptor> deviceDesc = std::make_shared<AudioDeviceDescriptor>();
     desc->newDeviceDescs_.push_back(deviceDesc);
-    desc->audioFlag_ = ConsumeEnum<AudioFlag>(fdp);
+    desc->audioFlag_ = fdp.ConsumeIntegral<uint32_t>();
     AudioCoreConfigManager::GetInstance().PreferMultiChannelPipe(desc);
 }
 
@@ -405,8 +405,8 @@ void NeedUidCheckForOffloadPipeFuzzTest(FuzzedDataProvider& fdp)
 
     std::shared_ptr<AdapterDeviceInfo> deviceInfo = std::make_shared<AdapterDeviceInfo>();
     CHECK_AND_RETURN(deviceInfo != nullptr);
-    AudioFlag routeFlag = static_cast<AudioFlag>(AUDIO_OUTPUT_FLAG_LOWPOWER |
-        (fdp.ConsumeBool() ? AUDIO_OUTPUT_FLAG_DIRECT : AUDIO_FLAG_NONE));
+    uint32_t routeFlag = AUDIO_OUTPUT_FLAG_LOWPOWER |
+        (fdp.ConsumeBool() ? AUDIO_OUTPUT_FLAG_DIRECT : AUDIO_FLAG_NONE);
     deviceInfo->supportPipeMap_.insert({routeFlag, pipeInfo});
 
     std::set<std::shared_ptr<AdapterDeviceInfo>> deviceInfoSet = {deviceInfo};

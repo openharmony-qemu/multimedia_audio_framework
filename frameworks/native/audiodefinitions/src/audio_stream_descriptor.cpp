@@ -165,7 +165,7 @@ AudioStreamDescriptor *AudioStreamDescriptor::Unmarshalling(Parcel &parcel)
 
     info->streamInfo_.UnmarshallingSelf(parcel);
     info->audioMode_ = static_cast<AudioMode>(parcel.ReadUint32());
-    info->audioFlag_ = static_cast<AudioFlag>(parcel.ReadUint32());
+    info->audioFlag_ = parcel.ReadUint32();
     info->routeFlag_ = static_cast<uint32_t>(parcel.ReadUint32());
     info->oldRouteFlag_ = static_cast<uint32_t>(parcel.ReadUint32());
     info->createTimeStamp_ = parcel.ReadInt64();
@@ -347,7 +347,9 @@ void AudioStreamDescriptor::ResetToNormalRoute(bool updateRoute)
     if (updateRoute) {
         oldRouteFlag_ = routeFlag_;
     }
-    routeFlag_ = (IsPlayback() ? AUDIO_OUTPUT_FLAG_NORMAL : AUDIO_INPUT_FLAG_NORMAL);
+    routeFlag_ = IsPlayback() ?
+        static_cast<uint32_t>(AUDIO_OUTPUT_FLAG_NORMAL) :
+        static_cast<uint32_t>(AUDIO_INPUT_FLAG_NORMAL);
 }
 
 int32_t AudioStreamDescriptor::GetRealUid() const

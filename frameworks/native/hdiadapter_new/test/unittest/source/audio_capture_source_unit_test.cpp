@@ -1275,7 +1275,7 @@ HWTEST_F(AudioCaptureSourceUnitTest, ChangePipeStream_003, TestSize.Level4)
 HWTEST_F(AudioCaptureSourceUnitTest, ConvertToAudioInputRouteFlag_001, TestSize.Level1)
 {
     auto captureSource = std::make_shared<AudioCaptureSource>(1);
-    AudioFlag result = captureSource->ConvertToAudioInputRouteFlag(SOURCE_TYPE_VOICE_TRANSCRIPTION);
+    uint32_t result = captureSource->ConvertToAudioInputRouteFlag(SOURCE_TYPE_VOICE_TRANSCRIPTION);
     EXPECT_EQ(result, AUDIO_INPUT_FLAG_AI);
     result = captureSource->ConvertToAudioInputRouteFlag(SOURCE_TYPE_UNPROCESSED);
     EXPECT_EQ(result, AUDIO_INPUT_FLAG_UNPROCESS);
@@ -1541,7 +1541,7 @@ HWTEST_F(AudioCaptureSourceUnitTest, GetMultiDeviceUniqueId_004, TestSize.Level1
 HWTEST_F(AudioCaptureSourceUnitTest, ConvertToAudioInputRouteFlag_002, TestSize.Level1)
 {
     auto captureSource = std::make_shared<AudioCaptureSource>(1);
-    AudioFlag result = captureSource->ConvertToAudioInputRouteFlag(SOURCE_TYPE_INTERPHONE);
+    uint32_t result = captureSource->ConvertToAudioInputRouteFlag(SOURCE_TYPE_INTERPHONE);
     EXPECT_EQ(result, AUDIO_INPUT_FLAG_INTERPHONE);
 }
 

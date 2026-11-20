@@ -89,16 +89,6 @@ static const std::map<DeviceType, EcAdapterType> g_deviceEcAdapterMap = {
 static constexpr int32_t MAX_FAST_STREAM_COUNT = 6;
 static constexpr int32_t MAX_ULTRA_FAST_STREAM_COUNT = 2;
 static constexpr uint32_t PRIMARY_ADAPTER_EC_DEFAULT_CHANNELS = 2;
-static std::map<int, AudioPipeType> flagPipeTypeMap_ = {
-    {AUDIO_OUTPUT_FLAG_NORMAL, PIPE_TYPE_OUT_NORMAL},
-    {AUDIO_INPUT_FLAG_NORMAL, PIPE_TYPE_IN_NORMAL},
-    {AUDIO_OUTPUT_FLAG_FAST, PIPE_TYPE_OUT_NORMAL},
-    {AUDIO_OUTPUT_FLAG_ULTRA_FAST, PIPE_TYPE_OUT_ULTRA_FAST},
-    {AUDIO_INPUT_FLAG_FAST, PIPE_TYPE_IN_NORMAL},
-    {AUDIO_OUTPUT_FLAG_LOWPOWER, PIPE_TYPE_OUT_OFFLOAD},
-    {AUDIO_OUTPUT_FLAG_MULTICHANNEL, PIPE_TYPE_OUT_MULTICHANNEL},
-    {AUDIO_OUTPUT_FLAG_DIRECT, PIPE_TYPE_OUT_DIRECT_NORMAL},
-};
 
 static const std::map<DeviceType, AudioAdapterType> g_deviceHalMap = {
     { DEVICE_TYPE_MIC, AudioAdapterType::TYPE_PRIMARY },
@@ -651,7 +641,7 @@ std::shared_ptr<AudioRouteSelectInfo> AudioPipeSelector::BuildRouteSelectInfo(
         streamDesc->capturerInfo_.sourceType : SOURCE_TYPE_INVALID;
     routeSelectInfo->appInfo = streamDesc->appInfo_;
     routeSelectInfo->bundleName = streamDesc->bundleName_;
-    routeSelectInfo->routeFlag = static_cast<AudioFlag>(streamDesc->routeFlag_);
+    routeSelectInfo->routeFlag = streamDesc->routeFlag_;
     return routeSelectInfo;
 }
 
@@ -681,7 +671,7 @@ bool AudioPipeSelector::ApplyRouteSelectDecision(std::shared_ptr<AudioStreamDesc
     streamDesc->SetRouteSelectRejectedFlag(false);
     streamDesc->routeFlag_ = GetRouteFlagByStreamDesc(streamDesc);
     const uint32_t normalRouteFlag = streamDesc->audioMode_ == AUDIO_MODE_PLAYBACK ?
-        AUDIO_OUTPUT_FLAG_NORMAL : AUDIO_INPUT_FLAG_NORMAL;
+        static_cast<uint32_t>(AUDIO_OUTPUT_FLAG_NORMAL) : static_cast<uint32_t>(AUDIO_INPUT_FLAG_NORMAL);
 
     int32_t selectResult = AudioRouteSelector::ROUTE_SELECT_RESULT_SUCCESS;
     int32_t ret = NotifyAudioRouteSelect(streamDesc, selectResult);
@@ -714,7 +704,8 @@ std::vector<std::shared_ptr<AudioPipeInfo>> AudioPipeSelector::FetchPipeAndExecu
     AUDIO_INFO_LOG("Original Pipelist size: %{public}zu, stream routeFlag: 0x%{public}x to fetch",
         pipeInfoList.size(), streamDesc->routeFlag_);
 
-    if (streamDesc->isNearLinkCollaborationEnable_ && (!(streamDesc->GetRoute() & AUDIO_OUTPUT_FLAG_MULTICHANNEL))) {
+    if (streamDesc->isNearLinkCollaborationEnable_ && streamDesc->IsPlayback() &&
+        (!(streamDesc->GetRoute() & AUDIO_OUTPUT_FLAG_MULTICHANNEL))) {
         streamDesc->isNearLinkCollaborationEnable_ = false;
     }
 
@@ -768,6 +759,7 @@ void AudioPipeSelector::AdjustFastRouteForUltraFastIfNeeded(std::shared_ptr<Audi
 {
     CHECK_AND_RETURN_LOG(!streamDesc->newDeviceDescs_.empty() && streamDesc->newDeviceDescs_.front() != nullptr,
         "new device desc is empty!");
+    CHECK_AND_RETURN_LOG(streamDesc->IsPlayback(), "only for playback stream");
 
     std::string adapterName = AudioPipeManager::GetPipeManager()->GetAdapterNameBySessionId(streamDesc->sessionId_);
     DeviceType deviceType = streamDesc->newDeviceDescs_.front()->getType();
@@ -796,7 +788,7 @@ SelectedDeviceFormat AudioPipeSelector::SelectArmUsbFormat(
     const std::shared_ptr<AudioDeviceDescriptor> &deviceDesc,
     bool &isVoip, bool &hasVoip)
 {
-    isVoip = (streamDesc->routeFlag_ & AUDIO_OUTPUT_FLAG_VOIP) != 0;
+    isVoip = streamDesc->IsPlayback() && ((streamDesc->routeFlag_ & AUDIO_OUTPUT_FLAG_VOIP) != 0);
     auto allStreams = pipeManager_->GetAllOutputStreamDescs();
     hasVoip = isVoip || (AudioSceneManager::GetInstance().GetAudioScene() != AUDIO_SCENE_DEFAULT);
     if (hasVoip) {
@@ -820,7 +812,7 @@ void AudioPipeSelector::UpdateDeviceStreamInfo(std::shared_ptr<AudioStreamDescri
         return;
     }
     std::shared_ptr<AudioDeviceDescriptor> temp = streamDesc->newDeviceDescs_.front();
-    if (streamDesc->routeFlag_ == AUDIO_INPUT_FLAG_ULTRA_FAST &&
+    if (streamDesc->IsRecording() && streamDesc->routeFlag_ == AUDIO_INPUT_FLAG_ULTRA_FAST &&
         temp->deviceType_ == DEVICE_TYPE_USB_ARM_HEADSET) {
         // Keep the hardware-reported profiles for ARM USB source configuration.
         return;
@@ -864,11 +856,13 @@ void AudioPipeSelector::ProcessRendererAndCapturerConcurrency(
     bool hasFastVoipCapturer = false;
     std::vector<std::shared_ptr<AudioPipeInfo>> pipeInfoList = pipeManager_->GetPipeList();
     for (auto &curPipeInfo : pipeInfoList) {
-        CHECK_AND_CONTINUE(curPipeInfo->routeFlag_ == (AUDIO_INPUT_FLAG_VOIP | AUDIO_INPUT_FLAG_FAST));
+        CHECK_AND_CONTINUE(curPipeInfo->pipeRole_ == PIPE_ROLE_INPUT &&
+            curPipeInfo->routeFlag_ == (AUDIO_INPUT_FLAG_VOIP | AUDIO_INPUT_FLAG_FAST));
         hasFastVoipCapturer = true;
         break;
     }
-    CHECK_AND_RETURN((streamDesc->routeFlag_ == AUDIO_OUTPUT_FLAG_FAST) && hasFastVoipCapturer);
+    CHECK_AND_RETURN(streamDesc->IsPlayback() &&
+        (streamDesc->routeFlag_ == AUDIO_OUTPUT_FLAG_FAST) && hasFastVoipCapturer);
     streamDesc->routeFlag_ = AUDIO_OUTPUT_FLAG_NORMAL;
     AUDIO_INFO_LOG("Set %{public}u to normal flag", streamDesc->GetSessionId());
 }
@@ -879,26 +873,33 @@ void AudioPipeSelector::HandleFastStreamLimitOnCreate(
 {
     CHECK_AND_RETURN_LOG(newStreamDesc != nullptr, "New stream desc is nullptr");
     uint32_t routeFlag = newStreamDesc->GetRoute();
-    CHECK_AND_RETURN(routeFlag == AUDIO_OUTPUT_FLAG_FAST || routeFlag == AUDIO_INPUT_FLAG_FAST ||
-        routeFlag == AUDIO_INPUT_FLAG_ULTRA_FAST || routeFlag == AUDIO_OUTPUT_FLAG_ULTRA_FAST);
+    if (newStreamDesc->IsPlayback()) {
+        CHECK_AND_RETURN(routeFlag == AUDIO_OUTPUT_FLAG_FAST || routeFlag == AUDIO_OUTPUT_FLAG_ULTRA_FAST);
+    } else {
+        CHECK_AND_RETURN(routeFlag == AUDIO_INPUT_FLAG_FAST || routeFlag == AUDIO_INPUT_FLAG_ULTRA_FAST);
+    }
 
-    int32_t ultraFastInputCount = 0;
-    int32_t fastInputCount = 0;
-    for (const auto &desc : streamDescs) {
-        CHECK_AND_CONTINUE(desc != nullptr && desc->sessionId_ != newStreamDesc->sessionId_);
-        ultraFastInputCount += desc->GetRoute() == AUDIO_INPUT_FLAG_ULTRA_FAST;
-        fastInputCount += desc->GetRoute() == AUDIO_INPUT_FLAG_FAST || desc->GetRoute() == AUDIO_INPUT_FLAG_ULTRA_FAST;
-    }
-    if (routeFlag == AUDIO_INPUT_FLAG_ULTRA_FAST &&
-        (ultraFastInputCount >= 2 || fastInputCount >= MAX_FAST_STREAM_COUNT)) {
-        newStreamDesc->ResetToNormalRoute(false);
+    if (newStreamDesc->IsRecording()) {
+        int32_t ultraFastInputCount = 0;
+        int32_t fastInputCount = 0;
+        for (const auto &desc : streamDescs) {
+            CHECK_AND_CONTINUE(desc != nullptr && desc->sessionId_ != newStreamDesc->sessionId_);
+            ultraFastInputCount += desc->IsRecording() && desc->GetRoute() == AUDIO_INPUT_FLAG_ULTRA_FAST;
+            fastInputCount += desc->IsRecording() &&
+                (desc->GetRoute() == AUDIO_INPUT_FLAG_FAST || desc->GetRoute() == AUDIO_INPUT_FLAG_ULTRA_FAST);
+        }
+        if (routeFlag == AUDIO_INPUT_FLAG_ULTRA_FAST &&
+            (ultraFastInputCount >= 2 || fastInputCount >= MAX_FAST_STREAM_COUNT)) {
+            newStreamDesc->ResetToNormalRoute(false);
+            return;
+        }
+        if (routeFlag == AUDIO_INPUT_FLAG_FAST && fastInputCount >= MAX_FAST_STREAM_COUNT) {
+            newStreamDesc->ResetToNormalRoute(false);
+            return;
+        }
         return;
     }
-    if (routeFlag == AUDIO_INPUT_FLAG_FAST && fastInputCount >= MAX_FAST_STREAM_COUNT) {
-        newStreamDesc->ResetToNormalRoute(false);
-        return;
-    }
-    CHECK_AND_RETURN(routeFlag != AUDIO_INPUT_FLAG_FAST && routeFlag != AUDIO_INPUT_FLAG_ULTRA_FAST);
+
     if (routeFlag == AUDIO_OUTPUT_FLAG_ULTRA_FAST) {
         uint32_t ultraFastCount = pipeManager_->GetUltraFastStreamCount();
         if (ultraFastCount >= MAX_ULTRA_FAST_STREAM_COUNT) {
@@ -910,10 +911,9 @@ void AudioPipeSelector::HandleFastStreamLimitOnCreate(
     }
 
     int32_t fastStreamNum = static_cast<int32_t>(std::count_if(streamDescs.begin(), streamDescs.end(),
-        [routeFlag](const std::shared_ptr<AudioStreamDescriptor> &streamDesc) {
-            if (streamDesc == nullptr) return false;
+        [](const std::shared_ptr<AudioStreamDescriptor> &streamDesc) {
+            if (streamDesc == nullptr || !streamDesc->IsPlayback()) return false;
             uint32_t r = streamDesc->GetRoute();
-            if (routeFlag == AUDIO_INPUT_FLAG_FAST) return r == AUDIO_INPUT_FLAG_FAST;
             return r == AUDIO_OUTPUT_FLAG_FAST || r == AUDIO_OUTPUT_FLAG_ULTRA_FAST;
         }));
     CHECK_AND_RETURN(fastStreamNum >= MAX_FAST_STREAM_COUNT);
@@ -931,20 +931,21 @@ void AudioPipeSelector::HandleFastStreamLimitAndNearLinkState(
     int32_t ultraFastOutputNum = 0;
     for (auto &streamDesc : streamDescs) {
         CHECK_AND_CONTINUE(streamDesc != nullptr);
-        if (streamDesc->isNearLinkCollaborationEnable_ &&
+        if (streamDesc->isNearLinkCollaborationEnable_ && streamDesc->IsPlayback() &&
             (!(streamDesc->GetRoute() & AUDIO_OUTPUT_FLAG_MULTICHANNEL))) {
             streamDesc->isNearLinkCollaborationEnable_ = false;
         }
         uint32_t route = streamDesc->GetRoute();
-        if (route == AUDIO_OUTPUT_FLAG_ULTRA_FAST) {
+        if (streamDesc->IsPlayback() && route == AUDIO_OUTPUT_FLAG_ULTRA_FAST) {
             HandleUltraFastStreamLimit(streamDesc, fastOutputNum, ultraFastOutputNum);
             continue;
-        } else if (route == AUDIO_OUTPUT_FLAG_FAST && ++fastOutputNum > MAX_FAST_STREAM_COUNT) {
+        } else if (streamDesc->IsPlayback() && route == AUDIO_OUTPUT_FLAG_FAST &&
+            ++fastOutputNum > MAX_FAST_STREAM_COUNT) {
             AUDIO_INFO_LOG("reach fast limit, set %{public}u to normal", streamDesc->sessionId_);
             streamDesc->ResetToNormalRoute(false);
             continue;
         }
-        if (route == AUDIO_INPUT_FLAG_ULTRA_FAST) {
+        if (streamDesc->IsRecording() && route == AUDIO_INPUT_FLAG_ULTRA_FAST) {
             if (ultraFastInputNum >= 2 || fastInputNum >= MAX_FAST_STREAM_COUNT) {
                 streamDesc->ResetToNormalRoute(false);
             } else {
@@ -953,7 +954,7 @@ void AudioPipeSelector::HandleFastStreamLimitAndNearLinkState(
             }
             continue;
         }
-        if (streamDesc->GetRoute() == AUDIO_INPUT_FLAG_FAST) {
+        if (streamDesc->IsRecording() && streamDesc->GetRoute() == AUDIO_INPUT_FLAG_FAST) {
             if (fastInputNum >= MAX_FAST_STREAM_COUNT) {
                 streamDesc->ResetToNormalRoute(false);
             } else {
@@ -1923,7 +1924,8 @@ void AudioPipeSelector::AdjustConcedeActionByStatus(std::shared_ptr<AudioStreamD
      * existingStream because the built-in microphone channel does not exist when the existingStream is CONCEDE.
     */
     CHECK_AND_RETURN_LOG(existingStream->IsRunning() || incomingStream->IsRunning() ||
-        ((existingStream->GetRoute() == AUDIO_INPUT_FLAG_FAST) &&
+        (existingStream->IsRecording() && (existingStream->GetRoute() == AUDIO_INPUT_FLAG_FAST) &&
+        incomingStream->IsRecording() &&
         (incomingStream->GetRoute() == (AUDIO_INPUT_FLAG_FAST | AUDIO_INPUT_FLAG_VOIP))),
         "both streams are not running");
 
@@ -1932,7 +1934,8 @@ void AudioPipeSelector::AdjustConcedeActionByStatus(std::shared_ptr<AudioStreamD
     CHECK_AND_RETURN_LOG(!targetStream->IsLoopbackStream(),
         "target stream %{public}u is loopback, skip adjust", targetStream->GetSessionId());
     CHECK_AND_RETURN(IsUpdateActionForDeviceLevelHdPlay(existingStream, incomingStream));
-    CHECK_AND_RETURN(targetStream->GetRoute() != (AUDIO_OUTPUT_FLAG_VOIP | AUDIO_OUTPUT_FLAG_DIRECT));
+    CHECK_AND_RETURN(!targetStream->IsPlayback() ||
+        (targetStream->GetRoute() != (AUDIO_OUTPUT_FLAG_VOIP | AUDIO_OUTPUT_FLAG_DIRECT)));
 
     if (!targetStream->IsRunning()) {
         action = (action == CONCEDE_EXISTING) ? CONCEDE_INCOMING : CONCEDE_EXISTING;
@@ -2060,7 +2063,7 @@ void AudioPipeSelector::GetStreamPropInfoWithBusSelector(std::shared_ptr<AudioSt
     // (ApplyRouteSelectDecision) nor inject flags the stream never requested.
     std::shared_ptr<AdapterPipeInfo> matchedPipeInfo = info->pipeInfo_.lock();
     if (matchedPipeInfo != nullptr && (matchedPipeInfo->supportFlags_ & AUDIO_OUTPUT_FLAG_3DA_DIRECT)) {
-        desc->routeFlag_ = static_cast<AudioFlag>(desc->routeFlag_ | AUDIO_OUTPUT_FLAG_3DA_DIRECT);
+        desc->routeFlag_ = desc->routeFlag_ | AUDIO_OUTPUT_FLAG_3DA_DIRECT;
     }
 #else
     pipeManager_->GetStreamPropInfo(desc, info);
@@ -2376,7 +2379,7 @@ void AudioPipeSelector::ConvertStreamDescToPipeInfo(std::shared_ptr<AudioStreamD
     if (!streamDesc->newDeviceDescs_.empty()) {
         UpdateModuleInfoWithDevice(streamDesc->newDeviceDescs_[0], info.moduleInfo_);
     }
-    if (streamDesc->routeFlag_ == AUDIO_INPUT_FLAG_ULTRA_FAST) {
+    if (streamDesc->IsRecording() && streamDesc->routeFlag_ == AUDIO_INPUT_FLAG_ULTRA_FAST) {
         // ARM USB parameters come from the device; use the resolved 2.5 ms buffer size.
         info.moduleInfo_.bufferSize = std::to_string(streamPropInfo->bufferSize_);
     }
@@ -2406,7 +2409,7 @@ void AudioPipeSelector::HandleUltraFast(std::shared_ptr<AudioStreamDescriptor> &
     if (!streamDesc->IsUltraFastRequested()) {
         return;
     }
-    if (streamDesc->audioFlag_ == AUDIO_OUTPUT_FLAG_ULTRA_FAST ||
+    if ((streamDesc->IsPlayback() && streamDesc->audioFlag_ == AUDIO_OUTPUT_FLAG_ULTRA_FAST) ||
         !AudioPipeManager::GetPipeManager()->HasRunningStream(streamDesc->sessionId_)) {
         info.SetUltraFastFlag(true);
         streamDesc->SetUltraFastImplemented(true);
@@ -2568,8 +2571,9 @@ bool AudioPipeSelector::IsSpecialRemotePipe(std::shared_ptr<AudioPipeInfo> pipeI
     CHECK_AND_RETURN_RET_LOG(pipeInfo != nullptr, false, "pipeInfo is nullptr");
     CHECK_AND_RETURN_RET_LOG(pipeInfo->adapterName_ == "remote", false, "not remote pipe");
 
-    return (pipeInfo->routeFlag_ & AUDIO_OUTPUT_FLAG_LOWPOWER) ||
-        (pipeInfo->routeFlag_ & AUDIO_OUTPUT_FLAG_MULTICHANNEL);
+    return pipeInfo->IsOutput() &&
+        ((pipeInfo->routeFlag_ & AUDIO_OUTPUT_FLAG_LOWPOWER) ||
+        (pipeInfo->routeFlag_ & AUDIO_OUTPUT_FLAG_MULTICHANNEL));
 }
 
 void AudioPipeSelector::MatchSpecialRemotePipe(const std::shared_ptr<PipeStreamPropInfo> &streamPropInfo,
@@ -2726,7 +2730,7 @@ void AudioPipeSelector::UpdatePipeInfoFromStreamProp(std::shared_ptr<AudioStream
     if (!streamDesc->newDeviceDescs_.empty()) {
         UpdateModuleInfoWithDevice(streamDesc->newDeviceDescs_[0], info.moduleInfo_);
     }
-    if (streamDesc->routeFlag_ == AUDIO_INPUT_FLAG_ULTRA_FAST) {
+    if (streamDesc->IsRecording() && streamDesc->routeFlag_ == AUDIO_INPUT_FLAG_ULTRA_FAST) {
         info.moduleInfo_.bufferSize = std::to_string(streamPropInfo->bufferSize_);
     }
 

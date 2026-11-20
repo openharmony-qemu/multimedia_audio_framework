@@ -127,7 +127,7 @@ const vector<SourceType> g_testSourceTypes = {
     SOURCE_TYPE_MAX,
 };
 
-vector<AudioFlag> AudioFlagVec = {
+vector<uint32_t> AudioFlagVec = {
     AUDIO_FLAG_NONE,
     AUDIO_OUTPUT_FLAG_NORMAL,
     AUDIO_OUTPUT_FLAG_DIRECT,

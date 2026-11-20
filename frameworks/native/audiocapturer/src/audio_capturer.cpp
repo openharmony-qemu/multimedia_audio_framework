@@ -76,12 +76,6 @@ static const std::map<uint32_t, IAudioStream::StreamClass> AUDIO_INPUT_FLAG_GROU
     {AUDIO_INPUT_FLAG_WAKEUP, IAudioStream::StreamClass::PA_STREAM},
 };
 
-static const std::map<AudioFlag, int32_t> INPUT_ROUTE_TO_STREAM_MAP = {
-    {AUDIO_OUTPUT_FLAG_NORMAL, AUDIO_FLAG_NORMAL},
-    {AUDIO_OUTPUT_FLAG_DIRECT, AUDIO_FLAG_DIRECT},
-    {AUDIO_OUTPUT_FLAG_FAST, AUDIO_FLAG_MMAP},
-};
-
 class AudioCapturerDebugCallbackImpl : public AudioCapturerDebugCallback {
 public:
     explicit AudioCapturerDebugCallbackImpl(const std::weak_ptr<AudioCapturer> &audioCapturer)

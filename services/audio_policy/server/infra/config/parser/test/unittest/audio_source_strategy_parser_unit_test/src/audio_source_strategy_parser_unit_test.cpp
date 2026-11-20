@@ -259,7 +259,7 @@ HWTEST_F(AudioSourceStrategyParserUnitTest, AudioSourceStrategyParserUnitTest_00
         .WillOnce(DoAll(SetArgReferee<1>(priorityStr), Return(0)));
  
     // 设置 AudioDefinitionPolicyUtils::flagStrToEnum 包含 audioFlagStr
-    AudioDefinitionPolicyUtils::flagStrToEnum[audioFlagStr] = AudioFlag::AUDIO_INPUT_FLAG_AI;
+    AudioDefinitionPolicyUtils::flagStrToEnum[audioFlagStr] = AUDIO_INPUT_FLAG_AI;
  
     audioSourceStrategyParser_->AddSourceStrategyMap(mockAudioXmlNode_, source, hdiSource, sourceStrategyMaptemp);
     EXPECT_EQ(sourceStrategyMaptemp->size(), 1);

@@ -378,8 +378,8 @@ void AudioCoreService::DecidedAudioFlagForStreams(std::vector<std::shared_ptr<Au
     }
     CHECK_AND_RETURN(needSetAllFastStreamNormal);
     for (std::shared_ptr<AudioStreamDescriptor> streamDesc : streamDescs) {
-        if (streamDesc->GetAudioFlag() == AUDIO_OUTPUT_FLAG_FAST ||
-            streamDesc->GetAudioFlag() == AUDIO_OUTPUT_FLAG_ULTRA_FAST) {
+        if (streamDesc->IsPlayback() && (streamDesc->GetAudioFlag() == AUDIO_OUTPUT_FLAG_FAST ||
+            streamDesc->GetAudioFlag() == AUDIO_OUTPUT_FLAG_ULTRA_FAST)) {
             streamDesc->SetAudioFlag(AUDIO_OUTPUT_FLAG_NORMAL);
             AUDIO_INFO_LOG("Set stream %{public}u to normal", streamDesc->sessionId_);
         }
@@ -1343,7 +1343,7 @@ void AudioCoreService::RemoveAndCloseUnusedPipeInternal(const std::vector<std::s
     for (auto pipeInfo : pipeInfos) {
         CHECK_AND_CONTINUE_LOG(pipeInfo != nullptr, "pipeInfo is nullptr");
         HILOG_COMM_INFO("[PipeExecInfo] Remove and close Pipe %{public}s", pipeInfo->ToString().c_str());
-        if (pipeInfo->routeFlag_ & AUDIO_OUTPUT_FLAG_LOWPOWER) {
+        if (pipeInfo->IsOutput() && (pipeInfo->routeFlag_ & AUDIO_OUTPUT_FLAG_LOWPOWER)) {
             OffloadType type = pipeInfo->moduleInfo_.className == "remote_offload" ? REMOTE_OFFLOAD : LOCAL_OFFLOAD;
             if (type == REMOTE_OFFLOAD) {
                 CHECK_AND_CONTINUE(isOffloadOpened_[type].load());
@@ -1362,7 +1362,7 @@ void AudioCoreService::RemoveAndCloseUnusedPipeInternal(const std::vector<std::s
             }
             pipeInfo->isCollaborationEnable_ = false;
             UpdateNearLinkCollaborativeState(false);
-        } else if ((pipeInfo->routeFlag_ & AUDIO_OUTPUT_FLAG_NORMAL) &&
+        } else if (pipeInfo->IsOutput() && (pipeInfo->routeFlag_ & AUDIO_OUTPUT_FLAG_NORMAL) &&
             pipeInfo->moduleInfo_.className == PRIMARY_EXTRA_CLASS) {
             if (!isOldDeviceUnavailable) {
                 DelayReleasePrimaryExtraPipe(pipeInfo->id_, pipeInfo->paIndex_, pipeInfo->name_,
@@ -2606,7 +2606,7 @@ uint32_t AudioCoreService::OpenNewAudioPortAndRoute(std::shared_ptr<AudioPipeInf
     std::shared_ptr<AudioStreamDescriptor> streamDesc = pipeInfo->streamDescriptors_[0];
     CHECK_AND_RETURN_RET_LOG(streamDesc->newDeviceDescs_.size() > 0 &&
         streamDesc->newDeviceDescs_[0] != nullptr, OPEN_PORT_FAILURE, "invalid streamDesc");
-    if (streamDesc->routeFlag_ & AUDIO_OUTPUT_FLAG_HWDECODING) {
+    if (streamDesc->IsPlayback() && (streamDesc->routeFlag_ & AUDIO_OUTPUT_FLAG_HWDECODING)) {
         AUDIO_INFO_LOG("[PipeExecInfo] hwdecoding type do not need open pipe");
         id = streamDesc->sessionId_;
     } else if (streamDesc->newDeviceDescs_.front()->deviceType_ == DEVICE_TYPE_REMOTE_CAST) {

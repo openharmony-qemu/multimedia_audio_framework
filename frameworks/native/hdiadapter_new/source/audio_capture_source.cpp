@@ -1781,9 +1781,9 @@ int32_t AudioCaptureSource::GetArmUsbDeviceStatus()
     return ret;
 }
 
-enum AudioFlag AudioCaptureSource::ConvertToAudioInputRouteFlag(int32_t sourceType)
+uint32_t AudioCaptureSource::ConvertToAudioInputRouteFlag(int32_t sourceType)
 {
-    enum AudioFlag audioInputRouteFlag;
+    uint32_t audioInputRouteFlag;
     switch (sourceType) {
         case SOURCE_TYPE_VOICE_TRANSCRIPTION:
             audioInputRouteFlag = AUDIO_INPUT_FLAG_AI;
