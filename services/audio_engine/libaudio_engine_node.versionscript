@@ -53,6 +53,7 @@
     *TransStreamInfoToStreamDumpInfo*;
     *TransSinkInfoToNodeInfo*;
     *CalculateFrameLenBySampleRate*;
+    *SnapUpToSupportedSampleRate*;
     *IHpaeOutputCluster*;
     *IEffectInstance*;
     *HpaePluginNode*;

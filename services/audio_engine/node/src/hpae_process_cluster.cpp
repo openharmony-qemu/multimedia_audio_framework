@@ -372,11 +372,11 @@ int32_t HpaeProcessCluster::QueryAlgoInputFormat(uint32_t sessionId, AudioBasicF
         basicFormat.audioChannelInfo.channelLayout = CH_LAYOUT_STEREO;
         return SUCCESS;
     }
-    // loudness algorithm needs 48k sample rate; algo requirement wins over render effect
-    // expected input when both apply: the converter feeds the algo first
+    // loudness algo runs on the {48k,96k,192k} grid; snap the sink rate up instead of forcing 48k;
+    // algo requirement wins over render effect expected input when both apply: converter feeds algo first
     auto loudnessGainNode = SafeGetMap(idLoudnessGainNodeMap_, sessionId);
     if (loudnessGainNode && loudnessGainNode->IsLoudnessAlgoOn()) {
-        basicFormat.rate = SAMPLE_RATE_48000;
+        basicFormat.rate = SnapUpToSupportedSampleRate(sinkInfo_.samplingRate);
         basicFormat.audioChannelInfo.numChannels = sinkInfo_.channels;
         basicFormat.audioChannelInfo.channelLayout = static_cast<AudioChannelLayout>(sinkInfo_.channelLayout);
         return SUCCESS;
