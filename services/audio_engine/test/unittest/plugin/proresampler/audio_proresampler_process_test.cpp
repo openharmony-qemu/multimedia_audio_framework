@@ -1486,14 +1486,23 @@ HWTEST_F(AudioPcmResamplerFacadeTest, AudioPcmResamplerFacade_Bypass_001, TestSi
 
     std::vector<int16_t> frames(FACADE_FRAMES_20MS_48000 * FACADE_STEREO);
     for (size_t i = 0; i < frames.size(); i++) {
-        frames[i] = static_cast<int16_t>((i * 7919) % 65536 - 32768); // deterministic nonzero
+        // Subtract in the signed domain: the size_t wrap (0 - 32768 on the first
+        // sample) trips the integer_overflow sanitizer, which aborts on unsigned
+        // wraps too in this target. Value range stays [-32768, 32767].
+        frames[i] = static_cast<int16_t>(static_cast<int32_t>((i * 7919) % 65536) - 32768);
     }
     std::vector<int16_t> out(frames.size());
     int32_t outFrames = 0;
     EXPECT_EQ(AudioPcmResamplerProcess(handle, frames.data(), FACADE_FRAMES_20MS_48000, out.data(),
         FACADE_FRAMES_20MS_48000, &outFrames), AUDIO_PCM_ALGO_SUCCESS);
     EXPECT_EQ(outFrames, FACADE_FRAMES_20MS_48000);
-    EXPECT_EQ(out, frames);
+    // The float round-trip quantizes the negative full-scale sample: CapMax clamps
+    // to [-1 + eps, 1 - eps], so -32768 (i = 0 in the fill above) returns as -32767.
+    // Every other value round-trips bit-exact; compare within the suite's S16 tolerance.
+    ASSERT_EQ(out.size(), frames.size());
+    for (size_t i = 0; i < frames.size(); i++) {
+        EXPECT_NEAR(out[i], frames[i], FACADE_S16_TOLERANCE_LSB);
+    }
 
     // equal rates: bypass emits inFrameLen frames, the buffer must hold them all
     std::vector<int16_t> shortOut(frames.size());
@@ -1508,7 +1517,7 @@ HWTEST_F(AudioPcmResamplerFacadeTest, AudioPcmResamplerFacade_Bypass_001, TestSi
  * @tc.type  : FUNC
  * @tc.number: AudioPcmResamplerFacade_RateEqualChannelExpand_001
  * @tc.desc  : equal-rate mono -> stereo expansion duplicates every sample to
- *             both channels bit-exact.
+ *             both channels within the S16 float round-trip tolerance.
  */
 HWTEST_F(AudioPcmResamplerFacadeTest, AudioPcmResamplerFacade_RateEqualChannelExpand_001,
     TestSize.Level0)
@@ -1527,10 +1536,13 @@ HWTEST_F(AudioPcmResamplerFacadeTest, AudioPcmResamplerFacade_RateEqualChannelEx
     EXPECT_EQ(AudioPcmResamplerProcess(handle, monoIn.data(), FACADE_FRAMES_20MS_48000,
         stereoOut.data(), FACADE_FRAMES_20MS_48000, &outFrames), AUDIO_PCM_ALGO_SUCCESS);
     EXPECT_EQ(outFrames, FACADE_FRAMES_20MS_48000);
+    // Same negative full-scale edge as Bypass_001: -32768 returns as -32767 after the
+    // CapMax eps-inset clamp; both channels duplicate identically otherwise.
     for (int32_t i = 0; i < FACADE_FRAMES_20MS_48000; i++) {
-        EXPECT_EQ(stereoOut[static_cast<size_t>(i) * FACADE_STEREO], monoIn[static_cast<size_t>(i)]);
-        EXPECT_EQ(stereoOut[static_cast<size_t>(i) * FACADE_STEREO + 1],
-            monoIn[static_cast<size_t>(i)]);
+        EXPECT_NEAR(stereoOut[static_cast<size_t>(i) * FACADE_STEREO], monoIn[static_cast<size_t>(i)],
+            FACADE_S16_TOLERANCE_LSB);
+        EXPECT_NEAR(stereoOut[static_cast<size_t>(i) * FACADE_STEREO + 1],
+            monoIn[static_cast<size_t>(i)], FACADE_S16_TOLERANCE_LSB);
     }
     AudioPcmResamplerDestroy(handle);
 }

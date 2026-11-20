@@ -517,8 +517,12 @@ static int32_t RunStreamingResample(PcmResamplerContext *ctx, const float *in,
 // before its slot can be overwritten; otherwise a linear pass copies from src.
 static void ExpandMonoFloatToStereo(const float *src, int32_t frames, std::vector<float> &buf)
 {
+    // Capture the alias before resize: growth reallocates and frees the old block, so
+    // comparing after resize reads through a dangling pointer. resize preserves the
+    // mono prefix, so the tail expansion below stays correct on the reallocated buffer.
+    const bool aliased = src == buf.data();
     buf.resize(static_cast<size_t>(frames) * PCM_FACADE_CHANNEL_STEREO);
-    if (src == buf.data()) {
+    if (aliased) {
         for (int32_t i = frames - 1; i >= 0; i--) {
             size_t mono = static_cast<size_t>(i);
             float sample = buf[mono];
