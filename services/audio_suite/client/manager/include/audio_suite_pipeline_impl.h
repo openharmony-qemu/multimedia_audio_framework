@@ -144,6 +144,7 @@ private:
     bool IsDirectConnected(uint32_t srcNodeId, uint32_t destNodeId);
     bool IsConnected(uint32_t srcNodeId, uint32_t destNodeId);
     // for dfx
+    int32_t CheckRenderFramePrerequisites(const char *apiName);
     int32_t GetFrameDuration(int32_t frameSize, const AudioFormat &nodeFormat);
     void CheckRenderFrameTime(int32_t frameDurationMS, uint64_t processDurationUS);
     void CheckRenderFrameOverTimeCount();
