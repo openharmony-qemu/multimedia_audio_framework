@@ -101,7 +101,7 @@ std::shared_ptr<HpaeNode> HpaeSourceInputCluster::GetSharedInstance(HpaeNodeInfo
     }
     if (!SafeGetMap(fmtConverterNodeMap_, preNodeKey)) {
         fmtConverterNodeMap_[preNodeKey] =
-            std::make_shared<HpaeAudioFormatConverterNode>(GetNodeInfoWithInfo(nodeInfo.sourceBufferType), nodeInfo);
+            std::make_shared<HpaeAudioFormatConverterCluster>(GetNodeInfoWithInfo(nodeInfo.sourceBufferType), nodeInfo);
         fmtConverterNodeMap_[preNodeKey]->SetSourceNode(true);
     }
     fmtConverterNodeMap_[preNodeKey]->ConnectWithInfo(
