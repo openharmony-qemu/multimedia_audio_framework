@@ -108,7 +108,7 @@ public:
     AudioInterruptResult ActivateAudioInterrupt(int32_t zoneId, const AudioInterrupt &audioInterrupt,
         bool isUpdatedAudioStrategy = false, bool isMediaPrivacyDevice = false);
     AudioInterruptResult DeactivateAudioInterrupt(int32_t zoneId, const AudioInterrupt &audioInterrupt,
-        bool isRemoveFocusHis = false, bool isMediaPrivacyDevice = false);
+        bool isRemoveFocusHis = false, bool isMediaPrivacyDevice = true);
     int32_t InjectInterruptToAudioZone(int32_t zoneId,
         const std::list<std::pair<AudioInterrupt, AudioFocuState>> &interrupts);
     int32_t InjectInterruptToAudioZone(int32_t zoneId, const std::string &deviceTag,
@@ -145,7 +145,7 @@ public:
         const bool stateChangeCallbackFlag = false, int32_t callerUid = INVALID_UID,
         bool isMediaPrivacyDevice = false);
     int32_t DeactivateAudioSession(const int32_t zoneId, const int32_t callerPid,
-        bool isMediaPrivacyDevice = false);
+        bool isMediaPrivacyDevice = true);
     // interfaces of SessionTimeOutCallback
     void OnSessionTimeout(const int32_t pid) override;
     void UpdateZonePreferDeviceWhenDeviceConnect();
