@@ -32,6 +32,7 @@
 #include "audio_policy_interface.h"
 #include "audio_service_enum.h"
 #include "audio_injector_policy.h"
+#include "audio_adapter_manager.h"
 #include "audio_bus_selector.h"
 #include "audio_scene_manager.h"
 #include "audio_server_proxy.h"
@@ -2058,8 +2059,13 @@ void AudioPipeSelector::GetStreamPropInfoWithBusSelector(std::shared_ptr<AudioSt
     // the flag themselves. OR only the 3DA bit into routeFlag_: supportFlags_ is the pipe
     // capability set and must neither replace flags already computed by the route decision
     // (ApplyRouteSelectDecision) nor inject flags the stream never requested.
+    // Keyword fallback mirrors CreateHdiPort/OpenPaAudioPort: a bus named busN_..._3da is a
+    // 3DA direct port even when its xml flag attribute is missing or misconfigured. Without
+    // it the sink side still converges to the cabin sink while the stream side never gets
+    // the flag, leaving the stream on the normal engine with no sink behind the port.
     std::shared_ptr<AdapterPipeInfo> matchedPipeInfo = info->pipeInfo_.lock();
-    if (matchedPipeInfo != nullptr && (matchedPipeInfo->supportFlags_ & AUDIO_OUTPUT_FLAG_3DA_DIRECT)) {
+    if (matchedPipeInfo != nullptr && ((matchedPipeInfo->supportFlags_ & AUDIO_OUTPUT_FLAG_3DA_DIRECT) ||
+        AudioAdapterManager::Match3daBusToken(matchedPipeInfo->paProp_.busAddress_))) {
         desc->routeFlag_ = static_cast<AudioFlag>(desc->routeFlag_ | AUDIO_OUTPUT_FLAG_3DA_DIRECT);
     }
 #else

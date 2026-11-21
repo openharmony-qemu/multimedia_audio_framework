@@ -841,6 +841,27 @@ std::string AudioPipeManager::Get3daDirectBusAddress()
     return "";
 }
 
+std::string AudioPipeManager::Get3daDirectBusAddress(int32_t appUid)
+{
+    std::shared_lock<std::shared_mutex> pLock(pipeListLock_);
+    for (auto &pipeInfo : curPipeList_) {
+        CHECK_AND_CONTINUE_LOG(pipeInfo != nullptr, "pipeInfo is nullptr");
+        if (!AudioAdapterManager::Is3daDirectBusPort(pipeInfo->moduleInfo_)) {
+            continue;
+        }
+        for (auto &streamDesc : pipeInfo->streamDescriptors_) {
+            CHECK_AND_CONTINUE_LOG(streamDesc != nullptr, "streamDesc is nullptr");
+            // appInfo_.appUid carries the zone-canonical uid for media-service proxied streams,
+            // the same key the zone routing used when attaching the stream to this pipe.
+            if (streamDesc->appInfo_.appUid == appUid) {
+                const AudioModuleInfo &moduleInfo = pipeInfo->moduleInfo_;
+                return moduleInfo.busAddress.empty() ? moduleInfo.name : moduleInfo.busAddress;
+            }
+        }
+    }
+    return "";
+}
+
 std::vector<std::shared_ptr<AudioStreamDescriptor>> AudioPipeManager::GetAllOutputStreamDescs()
 {
     std::shared_lock<std::shared_mutex> pLock(pipeListLock_);

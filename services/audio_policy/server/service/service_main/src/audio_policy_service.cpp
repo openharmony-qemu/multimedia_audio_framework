@@ -626,10 +626,15 @@ int32_t AudioPolicyService::GetProcessDeviceInfo(const AudioProcessConfig &confi
     deviceInfo.deviceName_ = "mmap_device";
     if (config.rendererInfo.rendererFlags == AUDIO_FLAG_3DA_DIRECT) {
         // 3DA direct: the cabin sink passes attr.address to HDI CreateRender as the port
-        // descriptor, and the pin-based fallback would always land on Speaker. Use the
-        // 3da bus port address instead of the mmap placeholder; without a 3da pipe (e.g.
-        // phone UT environment) keep the placeholder so behavior stays unchanged.
-        std::string busAddress = coreService->Get3daDirectBusAddress();
+        // descriptor, and the pin-based fallback would always land on Speaker. Prefer the
+        // 3da bus the stream itself was routed to (multi-bus products route each zone to
+        // its own bus, e.g. bus202_co_driver_3da); when the app has no stream on a 3da
+        // pipe yet, fall back to the first 3da pipe; without any 3da pipe (e.g. phone UT
+        // environment) keep the mmap placeholder so behavior stays unchanged.
+        std::string busAddress = coreService->Get3daDirectBusAddress(GetRealUid(config));
+        if (busAddress.empty()) {
+            busAddress = coreService->Get3daDirectBusAddress();
+        }
         if (!busAddress.empty()) {
             deviceInfo.deviceName_ = busAddress;
         }
