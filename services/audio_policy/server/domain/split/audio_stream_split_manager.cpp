@@ -222,6 +222,14 @@ int32_t AudioStreamSplitManager::CreateSplitZone(int32_t uid,
     if (ret == SUCCESS) {
         ret = zones.SetAudioZoneDevicesAvailable(zoneId, boundDevices, true);
     }
+    if (ret == SUCCESS) {
+        // The bind above prefers the descriptor instance owned by the global connected list.
+        // That instance is only refreshed when a device connects, so a category change that
+        // happened before this split existed never reached it. The devices validated by the
+        // caller are the authoritative ones: push their facts onto the instance the zone and
+        // the pipe share, otherwise the stream is routed to a stale device.
+        SyncZoneDeviceFacts(zoneId, boundDevices);
+    }
     if (ret != SUCCESS) {
         zones.ReleaseAudioZone(zoneId, true);
         return ret;
@@ -484,6 +492,28 @@ void AudioStreamSplitManager::UpdateSplitDeviceInfo(const std::shared_ptr<AudioD
         target->isEnable_ = device.isEnable_;
     } else if (command == EXCEPTION_FLAG_UPDATE) {
         target->exceptionFlag_ = device.exceptionFlag_;
+    }
+}
+
+void AudioStreamSplitManager::SyncZoneDeviceFacts(int32_t zoneId,
+    const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices)
+{
+    auto zoneDevices = AudioZoneService::GetInstance().GetAllOutputDevices(zoneId);
+    for (const auto &device : devices) {
+        CHECK_AND_CONTINUE(device != nullptr);
+        auto it = std::find_if(zoneDevices.begin(), zoneDevices.end(),
+            [&device](const auto &zoneDevice) {
+                return zoneDevice != nullptr && zoneDevice->IsSameDeviceDesc(*device);
+            });
+        // When the zone already owns the instance it kept from the connected list, that
+        // instance may still describe the state the device had when it connected.
+        CHECK_AND_CONTINUE(it != zoneDevices.end() && *it != nullptr);
+        UpdateSplitDeviceInfo(*it, *device, CATEGORY_UPDATE);
+        UpdateSplitDeviceInfo(*it, *device, CONNECTSTATE_UPDATE);
+        UpdateSplitDeviceInfo(*it, *device, ENABLE_UPDATE);
+        UpdateSplitDeviceInfo(*it, *device, EXCEPTION_FLAG_UPDATE);
+        AUDIO_INFO_LOG("split zone %{public}d syncs device %{public}d, category %{public}d, support split %{public}d",
+            zoneId, (*it)->deviceType_, (*it)->deviceCategory_, (*it)->isSupportSplit_);
     }
 }
 
