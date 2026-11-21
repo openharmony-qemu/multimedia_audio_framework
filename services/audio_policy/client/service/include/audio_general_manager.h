@@ -133,6 +133,7 @@ public:
 private:
     std::shared_ptr<AudioFocusInfoChangeCallback> audioFocusInfoCallback_ = nullptr;
     int32_t volumeChangeClientPid_ = -1;
+    std::mutex audioFocusInfoCallbackMutex_;
 };
 } // namespace AudioStandard
 } // namespace OHOS

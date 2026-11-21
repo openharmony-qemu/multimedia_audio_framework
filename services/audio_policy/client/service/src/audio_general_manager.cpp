@@ -134,6 +134,7 @@ int32_t AudioGeneralManager::RegisterFocusInfoChangeCallback(
     CHECK_AND_RETURN_RET_LOG(callback != nullptr, ERR_INVALID_PARAM, "callback is null");
 
     int32_t clientId = GetCallingPid();
+    std::unique_lock<std::mutex> lock(audioFocusInfoCallbackMutex_);
     AUDIO_DEBUG_LOG("RegisterFocusInfoChangeCallback clientId:%{public}d", clientId);
     if (audioFocusInfoCallback_ == nullptr) {
         audioFocusInfoCallback_ = std::make_shared<AudioFocusInfoChangeCallbackImpl>();
@@ -147,6 +148,7 @@ int32_t AudioGeneralManager::RegisterFocusInfoChangeCallback(
     std::shared_ptr<AudioFocusInfoChangeCallbackImpl> cbFocusInfo =
         std::static_pointer_cast<AudioFocusInfoChangeCallbackImpl>(audioFocusInfoCallback_);
     CHECK_AND_RETURN_RET_LOG(cbFocusInfo != nullptr, ERROR, "cbFocusInfo is nullptr");
+    lock.unlock();
     cbFocusInfo->SaveCallback(callback);
 
     return SUCCESS;
@@ -311,6 +313,7 @@ int32_t AudioGeneralManager::UnregisterFocusInfoChangeCallback(
     int32_t clientId = GetCallingPid();
     int32_t ret = 0;
 
+    std::unique_lock<std::mutex> lock(audioFocusInfoCallbackMutex_);
     if (callback == nullptr) {
         ret = AudioPolicyManager::GetInstance().UnregisterFocusInfoChangeCallback(clientId);
         audioFocusInfoCallback_.reset();
@@ -324,6 +327,7 @@ int32_t AudioGeneralManager::UnregisterFocusInfoChangeCallback(
         "Failed to allocate memory for audioInterruptCallback");
     std::shared_ptr<AudioFocusInfoChangeCallbackImpl> cbFocusInfo =
         std::static_pointer_cast<AudioFocusInfoChangeCallbackImpl>(audioFocusInfoCallback_);
+    lock.unlock();
     cbFocusInfo->RemoveCallback(callback);
 
     return ret;
