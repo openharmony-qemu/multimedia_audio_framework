@@ -62,20 +62,6 @@ namespace OHOS {
 namespace AudioStandard {
 namespace AudioSuite {
 namespace {
-static constexpr int32_t EQ_FREQUENCY_BAND_GAINS_MIN = -10;
-static constexpr int32_t EQ_FREQUENCY_BAND_GAINS_MAX = 10;
-static constexpr float SPACE_RENDER_MIN_CART_POINT_DISTANCE = -5.0f;
-static constexpr float SPACE_RENDER_MAX_CART_POINT_DISTANCE = 5.0f;
-static constexpr float SPACE_RENDER_MIN_TIME = 2.0f;
-static constexpr float SPACE_RENDER_MAX_TIME = 40.0f;
-static constexpr float SPACE_RENDER_MIN_EXPAND_RADIUS = 1.0f;
-static constexpr float SPACE_RENDER_MAX_EXPAND_RADIUS = 5.0f;
-static constexpr int32_t SPACE_RENDER_MIN_EXPAND_ANGLE = 0;
-static constexpr int32_t SPACE_RENDER_MAX_EXPAND_ANGLE = 360;
-static constexpr float SPEED_RATE_MIN = 0.5f;
-static constexpr float SPEED_RATE_MAX = 10.0f;
-static constexpr float PITCH_RATE_MIN = 0.1f;
-static constexpr float PITCH_RATE_MAX = 5.0f;
 
 static constexpr uint64_t FRAME_DURATION_MS = 20;
 static constexpr uint32_t MAX_PIPELINE_NUM = 10;
@@ -947,17 +933,15 @@ void AudioSuitePipelineImpl::ClearNodeConnections(uint32_t srcNodeId, uint32_t d
     }
 }
 
-int32_t AudioSuitePipelineImpl::RenderFrame(
-    uint8_t *audioData, int32_t requestFrameSize, int32_t *responseSize, bool *finishedFlag)
+int32_t AudioSuitePipelineImpl::CheckRenderFramePrerequisites(const char *apiName)
 {
-    std::lock_guard<std::mutex> lock(pipelineMutex_);
     if (pipelineState_ != PIPELINE_RUNNING) {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
             static_cast<int32_t>(getuid()),
             BuildErrorCode(ProblemCategory::FAULT_WRONG_AUDIO_EFFECT, OperationType::EDIT,
                            BusinessScenario::RENDER, ERR_ILLEGAL_STATE),
-            "RenderFrame failed, pipelineState state is not running.", true);
-        AUDIO_ERR_LOG("RenderFrame failed, pipelineState state is not running.");
+            std::string(apiName) + " failed, pipelineState state is not running.", true);
+        AUDIO_ERR_LOG("%{public}s failed, pipelineState state is not running.", apiName);
         return ERR_ILLEGAL_STATE;
     }
 
@@ -966,10 +950,20 @@ int32_t AudioSuitePipelineImpl::RenderFrame(
             static_cast<int32_t>(getuid()),
             BuildErrorCode(ProblemCategory::FAULT_WRONG_AUDIO_EFFECT, OperationType::EDIT,
                            BusinessScenario::RENDER, ERR_ILLEGAL_STATE),
-            "RenderFrame failed, outputNode is nullptr.", true);
-        AUDIO_ERR_LOG("RenderFrame failed, outputNode is nullptr.");
+            std::string(apiName) + " failed, outputNode is nullptr.", true);
+        AUDIO_ERR_LOG("%{public}s failed, outputNode is nullptr.", apiName);
         return ERR_ILLEGAL_STATE;
     }
+
+    return SUCCESS;
+}
+
+int32_t AudioSuitePipelineImpl::RenderFrame(
+    uint8_t *audioData, int32_t requestFrameSize, int32_t *responseSize, bool *finishedFlag)
+{
+    std::lock_guard<std::mutex> lock(pipelineMutex_);
+    int32_t checkRet = CheckRenderFramePrerequisites("RenderFrame");
+    CHECK_AND_RETURN_RET(checkRet == SUCCESS, checkRet);
 
     StartGroup();
     int32_t frameDuration = GetFrameDuration(requestFrameSize, outputNode_->GetAudioNodeFormat());
@@ -991,16 +985,8 @@ int32_t AudioSuitePipelineImpl::MultiRenderFrame(
     int32_t requestFrameSize, int32_t *responseSize, bool *finishedFlag)
 {
     std::lock_guard<std::mutex> lock(pipelineMutex_);
-
-    if (pipelineState_ != PIPELINE_RUNNING) {
-        AUDIO_ERR_LOG("MultiRenderFrame failed, pipelineState state is not running.");
-        return ERR_ILLEGAL_STATE;
-    }
-
-    if (outputNode_ == nullptr) {
-        AUDIO_ERR_LOG("MultiRenderFrame failed, outputNode_ is nullptr.");
-        return ERR_ILLEGAL_STATE;
-    }
+    int32_t checkRet = CheckRenderFramePrerequisites("MultiRenderFrame");
+    CHECK_AND_RETURN_RET(checkRet == SUCCESS, checkRet);
 
     StartGroup();
     int32_t frameDuration = GetFrameDuration(requestFrameSize, outputNode_->GetAudioNodeFormat());
@@ -1316,25 +1302,8 @@ int32_t AudioSuitePipelineImpl::MetaRenderFrame(AudioMetaFrame &metaFrame,
     int32_t *responseAudioSize, int32_t *responseMetaSize, bool *finishedFlag)
 {
     std::lock_guard<std::mutex> lock(pipelineMutex_);
-    if (pipelineState_ != PIPELINE_RUNNING) {
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()),
-            BuildErrorCode(ProblemCategory::FAULT_WRONG_AUDIO_EFFECT, OperationType::EDIT,
-                           BusinessScenario::RENDER, ERR_ILLEGAL_STATE),
-            "MetaRenderFrame failed, pipelineState state is not running.", true);
-        AUDIO_ERR_LOG("MetaRenderFrame failed, pipelineState state is not running.");
-        return ERR_ILLEGAL_STATE;
-    }
-
-    if (outputNode_ == nullptr) {
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()),
-            BuildErrorCode(ProblemCategory::FAULT_WRONG_AUDIO_EFFECT, OperationType::EDIT,
-                           BusinessScenario::RENDER, ERR_ILLEGAL_STATE),
-            "MetaRenderFrame failed, outputNode is nullptr.", true);
-        AUDIO_ERR_LOG("MetaRenderFrame failed, outputNode is nullptr.");
-        return ERR_ILLEGAL_STATE;
-    }
+    int32_t checkRet = CheckRenderFramePrerequisites("MetaRenderFrame");
+    CHECK_AND_RETURN_RET(checkRet == SUCCESS, checkRet);
 
     StartGroup();
     int32_t frameDuration = GetFrameDuration(metaFrame.audioDataSize, outputNode_->GetAudioNodeFormat());
@@ -1344,8 +1313,9 @@ int32_t AudioSuitePipelineImpl::MetaRenderFrame(AudioMetaFrame &metaFrame,
     auto processDuration = std::chrono::duration_cast<std::chrono::microseconds>(endTime - startTime).count();
     CheckRenderFrameTime(frameDuration, static_cast<uint64_t>(processDuration));
     StopGroup();
-
-    CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, ret, "MetaRenderFrame failed");
+    CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == SUCCESS, ret,
+        ReportSuiteEngineException(PIPELINE_SCENE, RENDER_PIPELINE_ERROR, ret, "engine MetaRenderFrame failed"),
+        "MetaRenderFrame failed, ret = %{public}d", ret);
     return SUCCESS;
 }
 

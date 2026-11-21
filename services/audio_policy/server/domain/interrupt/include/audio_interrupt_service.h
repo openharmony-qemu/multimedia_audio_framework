@@ -337,6 +337,8 @@ private:
     void SendInterruptEvent(AudioFocuState oldState, AudioFocuState newState,
         std::list<std::pair<AudioInterrupt, AudioFocuState>>::iterator &iterActive, bool &removeFocusInfo,
         bool isMediaPrivacyDevice = false);
+    void SendInterruptEventByState(AudioFocuState oldState, AudioFocuState newState,
+        const AudioInterrupt &audioInterrupt, bool &removeFocusInfo, bool isMediaPrivacyDevice = false);
     void SendInterruptEventCallback(const InterruptEventInternal &interruptEvent,
         const uint32_t &streamId, const AudioInterrupt &audioInterrupt);
     void CollectInterruptDfx(const InterruptEventInternal &interruptEvent, const AudioInterrupt &audioInterrupt);
@@ -405,7 +407,7 @@ private:
     bool HadVoipStatus(const AudioInterrupt &audioInterrupt, const std::list<std::pair<AudioInterrupt, AudioFocuState>>
         &audioFocusInfoList);
     void HandleMuteInterruptEvent(const AudioInterrupt &audioInterrupt, bool muteFlag);
-
+    void JudgeIsNeedModifyStreamType(int32_t uid, AudioStreamType &streamType);
     AudioStreamType GetStreamInFocusInternal(const int32_t uid, const int32_t zoneId, bool returnDefault = false);
 
     bool SwitchHintType(std::list<std::pair<AudioInterrupt, AudioFocuState>>::iterator &iterActive,
@@ -506,6 +508,7 @@ private:
     void RemoveStreamByPid(const int32_t callerPid);
     void AddStreamByPid(const int32_t callerPid, const std::vector<AudioInterrupt> &streamsInSession);
     void UpdateAudioFocusCheckMuteFlag(const int32_t zoneId, AudioInterrupt &audioInterrupt);
+    bool HasCachedHistoryData(uint32_t streamId);
     void StartPausedStreamMonitor(const int32_t zoneId, const InterruptEventInternal &interruptEvent,
         const AudioInterrupt &incomingInterrupt, const AudioInterrupt &activeInterrupt);
     void StopPausedStreamMonitor(uint32_t streamId);
@@ -522,6 +525,8 @@ private:
         const InterruptEventInternal &interruptEvent, const AudioInterrupt &incomingInterrupt,
         bool isMediaPrivacyDevice);
     void SendResumeInterruptEvent(const AudioInterrupt &audioInterrupt);
+    void StopEventInResumeFocus(const AudioInterrupt &incoming, const AudioInterrupt &inprocessing,
+        AudioFocusEntry &focusEntry);
 
     // interrupt members
     sptr<AudioPolicyServer> policyServer_;

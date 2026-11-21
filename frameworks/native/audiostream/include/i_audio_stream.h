@@ -124,6 +124,7 @@ public:
             Timestamp::Timestampbase::BASESIZE, {0, 0}
         };
         RenderTarget target = NORMAL_PLAYBACK;
+        bool isStandby = false;
 
         StaticBufferInfo staticBufferInfo{};
         std::shared_ptr<AudioSharedMemory> staticSharedMemory = nullptr;

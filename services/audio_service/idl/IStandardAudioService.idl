@@ -170,4 +170,5 @@ interface IStandardAudioService {
     void ClearDeviceSpatialEnabled();
     void GetSinkLatency([in] unsigned int renderId, [out] unsigned int sinkLatency);
     void SetPowerStateNotify([in] int state);
+    void HasCachedHistoryData([in] unsigned int sessionId, [out] boolean hasData);
 }

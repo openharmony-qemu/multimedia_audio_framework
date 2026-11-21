@@ -17,8 +17,10 @@
 #define ST_AUDIO_POLICY_SERVER_H
 
 #include <atomic>
+#include <condition_variable>
 #include <mutex>
 #include <pthread.h>
+#include <thread>
 
 #include "singleton.h"
 #include "system_ability_definition.h"
@@ -92,10 +94,7 @@ public:
 
     explicit AudioPolicyServer(int32_t systemAbilityId, bool runOnCreate = true);
 
-    virtual ~AudioPolicyServer()
-    {
-        AUDIO_WARNING_LOG("dtor should not happen");
-    };
+    virtual ~AudioPolicyServer();
 
     void OnDump() override;
     void OnStart() override;
@@ -257,8 +256,6 @@ public:
     int32_t GetDmDeviceType(uint16_t &deviceType) override;
 
     int32_t GetActiveInputDevice(int32_t &deviceType) override;
-
-    int32_t SetRingerModeLegacy(int32_t ringMode) override;
 
     int32_t SetRingerMode(int32_t ringMode) override;
 
@@ -527,8 +524,6 @@ public:
         const sptr<IRemoteObject> &object) override;
 
     int32_t UnsetAvailableDeviceChangeCallback(int32_t clientId, int32_t usage) override;
-
-    int32_t NotifyDistributedDeviceOnline() override;
 
     int32_t IsSpatializationEnabled(bool &ret) override;
 
@@ -867,11 +862,14 @@ public:
 
     void CheckConnectedDevice();
     void SetDeviceConnectedFlagFalseAfterDuration();
+    int32_t ActivateAudioSessionAndAudioScene(const int32_t ownerPid, const int32_t appUid, const int32_t mode);
 
     int32_t UpdateDeviceInfo(const std::shared_ptr<AudioDeviceDescriptor> &deviceDesc, int32_t command) override;
     int32_t SetSleAudioOperationCallback(const sptr<IRemoteObject> &object) override;
-    int32_t CallRingtoneLibrary();
+    int32_t CallRingtoneLibrary(bool isUpdateSimCard = false);
     int32_t ReloadLoudVolumeMode(const int32_t streamInFocus, const int32_t setVolMode, bool &ret) override;
+    void HandleDataShareReadyEvent();
+    void HandleSimStateChange();
     int32_t SetSystemVolumeDegree(int32_t streamType, int32_t volumeDegree, int32_t volumeFlag, int32_t uid,
         int32_t zoneId = INVALID_ZONEID) override;
     int32_t GetSystemVolumeDegree(int32_t streamType, int32_t uid, int32_t &volumeDegree,
@@ -880,7 +878,6 @@ public:
         const std::string &networkId, int32_t &volumeDegree) override;
     int32_t GetMinVolumeDegree(int32_t volumeType, int32_t deviceType, int32_t &volumeDegree) override;
     int32_t UpdateSafeVolumeByStrMode() override;
-    void HandleDataShareReadyEvent();
     int32_t GetAudioSceneFromAllZones(int32_t &audioScene) override;
     int32_t SetCustomAudioMix(const std::string &zoneName, const std::vector<AudioZoneMix> &audioMixes) override;
     int32_t SetAudioSessionBehavior(const uint32_t behavior) override;
@@ -980,6 +977,9 @@ private:
     void SubscribeOsAccountSubProfileChangeEvents();
     void SubscribePowerStateChangeEvents();
     void SubscribeCommonEvent(const std::string event);
+    void ProcessSimStateChangeTimeout();
+    void StartRingtoneInitThread();
+    void StopWorkerThreads();
     void OnReceiveEvent(const EventFwk::CommonEventData &eventData);
     void UnlockEvent();
     void HandleKvDataShareEvent();
@@ -1032,6 +1032,8 @@ private:
     int32_t UpdateAudioSceneAfterActivateSession(const int32_t zoneId, const int32_t callerPid,
         const AudioSessionStrategy &strategy, const bool isStandalone, const bool stateChangeCallbackFlag = false,
         int32_t callerUid = INVALID_UID);
+    int32_t ProcessActivateAudioSession(const int32_t callerPid, const int32_t callerUid,
+        const AudioSessionStrategy &strategy, const bool isStandalone, const bool stateChangeCallbackFlag);
     bool IsScreenOnAdjustVolume();
     bool ShouldNotifyForLegacyVolume(int32_t volumeLevel);
     int32_t VerifyUidAndPid(const int32_t uid, const int32_t pid);
@@ -1131,6 +1133,16 @@ private:
     bool isPublishCalled_ = false;
     sptr<IStandardAudioPolicyManagerListener> queryBundleNameListCallback_ = nullptr;
     bool isAlreadyRegisterCommonEventListener_ = false;
+    std::mutex registerMutex_;
+    bool isSimStateChangeProcessing_ = false;
+    std::mutex simStateChangeMutex_;
+    // Worker threads are joined in StopWorkerThreads() (called from OnStop() and dtor) so that
+    // detached threads never outlive the server or race with process-static destruction.
+    std::thread simStateChangeThread_;
+    std::thread ringtoneInitThread_;
+    std::mutex workerThreadsMutex_;
+    std::condition_variable workerThreadsCv_;
+    std::atomic<bool> isWorkerThreadsShuttingDown_ = false;
     std::mutex distributeDeviceMutex_;
     std::condition_variable distributeDeviceCond_;
     std::mutex focusUpdateMutex_;

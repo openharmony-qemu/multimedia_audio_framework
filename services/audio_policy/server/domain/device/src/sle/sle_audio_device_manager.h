@@ -16,7 +16,9 @@
 #ifndef SLE_AUDIO_DEVICE_MANAGER_H
 #define SLE_AUDIO_DEVICE_MANAGER_H
 
+#include <unordered_map>
 #include <unordered_set>
+#include <vector>
 #include "audio_general_manager.h"
 #include "audio_stream_descriptor.h"
 #include "istandard_sle_audio_operation_callback.h"
@@ -107,8 +109,11 @@ public:
     int32_t RemoveNearlinkDevice(const AudioDeviceDescriptor &deviceDesc);
     void UpdateSleStreamTypeCount(const std::shared_ptr<AudioStreamDescriptor> &streamDesc, bool isRemoved = false);
     void ResetSleStreamTypeCount(const std::string &deviceAddr);
-    std::unordered_map<uint32_t, std::unordered_set<uint32_t>> GetNearlinkStreamTypeMapByDevice(
+    // Returns the nearlink stream type map of the device, stream type -> (session ID -> stream owner uid).
+    std::unordered_map<uint32_t, std::unordered_map<uint32_t, int32_t>> GetNearlinkStreamTypeMapByDevice(
         const std::string &deviceAddr);
+    // Converts the running voip streams whose virtual call state has been changed to the cellular stream type.
+    void MigrateVirtualCallStreams();
 
     // Device Volume Manager
     int32_t SetNearlinkDeviceMute(const std::string &device, AudioStreamType streamType, bool isMute);
@@ -120,15 +125,32 @@ public:
     std::string GetActivatedDevice();
 
     uint32_t GetSleStreamTypeByStreamUsage(StreamUsage streamUsage, int32_t uid = INVALID_UID, bool isLoopback = false);
-    uint32_t GetSleStreamTypeBySourceType(SourceType sourceType) const;
-    std::set<StreamUsage> GetStreamUsagesBySleStreamType(uint32_t streamType) const;
-    std::set<SourceType> GetSourceTypesBySleStreamType(uint32_t streamType) const;
+    uint32_t GetSleStreamTypeBySourceType(SourceType sourceType, int32_t uid = INVALID_UID) const;
     bool IsGameApp(int32_t uid);
 private:
     SleAudioDeviceManager() = default;
     virtual ~SleAudioDeviceManager() = default;
 
-    void UpdateStreamTypeMap(const std::string &deviceAddr, uint32_t streamType, uint32_t sessionId, bool isAdd);
+    void UpdateStreamTypeMap(const std::string &deviceAddr, uint32_t streamType, uint32_t sessionId, bool isAdd,
+        int32_t uid = INVALID_UID);
+    // Drops the previous record of the session and stops the previous
+    // stream when no other session shares it, then registers the session and its owner uid under the given type.
+    void AddStreamTypeSessionLocked(const std::string &deviceAddr, uint32_t streamType, uint32_t sessionId,
+        int32_t uid);
+    // Drops the session from the record that owns it and stops the stream when no other session shares it.
+    void RemoveStreamTypeSessionLocked(const std::string &deviceAddr, uint32_t sessionId);
+    struct VoipSessionInfo {
+        std::string deviceAddr;
+        uint32_t sessionId;
+        int32_t uid;
+    };
+    // Collects the recorded voip sessions whose virtual call state has been changed.
+    std::vector<VoipSessionInfo> GetVoipSessionsToMigrate();
+    // Updates the recorded sessions from the voip record to the voice call record.
+    void UpdateRecordedSessions(std::unordered_map<uint32_t, int32_t> &sessionUidMap,
+        std::unordered_map<uint32_t, int32_t> &voiceCallSessionUidMap,
+        const std::vector<VoipSessionInfo> &voipSessions);
+
     bool IsNearlinkDevice(DeviceType deviceType);
     bool IsMoveToNearlinkDevice(const std::shared_ptr<AudioStreamDescriptor> &streamDesc);
     bool IsNearlinkMoveToOtherDevice(const std::shared_ptr<AudioStreamDescriptor> &streamDesc);
@@ -139,13 +161,12 @@ private:
     std::unordered_map<std::string, std::pair<SleVolumeConfigInfo, SleVolumeConfigInfo>> deviceVolumeConfigInfo_;
 
     std::mutex startedSleStreamTypeMutex_;
-    // Maps device MAC -> (stream type -> StreamTypeInfo (set of session IDs, flag of isStarted))
+    // Maps device MAC -> (stream type -> StreamTypeInfo (session ID -> owner uid, flag of isStarted))
     struct StreamTypeInfo {
-        std::unordered_set<uint32_t> sessionIds;
+        std::unordered_map<uint32_t, int32_t> sessionUidMap;
         bool isStarted = false;
     };
     std::unordered_map<std::string, std::unordered_map<uint32_t, StreamTypeInfo>> startedSleStreamType_;
-
     std::mutex clientTypeMapMutex_;
     std::unordered_map<int32_t, bool> clientTypeMap_;
 };

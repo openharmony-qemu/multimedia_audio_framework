@@ -21,15 +21,15 @@
 #include "taihe_param_utils.h"
 #include "audio_log.h"
 #include "audio_errors.h"
+#include "audio_suite_common.h"
 
 namespace ANI::Audio {
 
 using OHOS::AudioStandard::AudioSuite::AudioSuiteDownloadStatusInfo;
 using OHOS::AudioStandard::AudioSuite::AudioSuiteCloudRomVersionInfo;
 using NativeAudioSuiteDownloadManager = OHOS::AudioStandard::AudioSuite::AudioSuiteDownloadManager;
-
-static constexpr int32_t DOWNLOAD_MEMORY_NOT_ENOUGH = 402;
-static constexpr int32_t DOWNLOAD_NET_ERROR = 503;
+using OHOS::AudioStandard::AudioSuite::DOWNLOAD_ERROR_NETWORK;
+using OHOS::AudioStandard::AudioSuite::DOWNLOAD_ERROR_STORAGE_NOT_ENOUGH;
 
 static std::string FeatureTypeToName(int32_t featureType)
 {
@@ -70,10 +70,10 @@ static int32_t ConvertNativeErrorToTaihe(int32_t nativeError)
     if (nativeError == OHOS::AudioStandard::ERR_SYSTEM_PERMISSION_DENIED) {
         return TAIHE_ERR_PERMISSION_DENIED;
     }
-    if (nativeError == DOWNLOAD_MEMORY_NOT_ENOUGH) {
+    if (nativeError == DOWNLOAD_ERROR_STORAGE_NOT_ENOUGH) {
         return TAIHE_ERR_STORAGE_NOT_ENOUGH;
     }
-    if (nativeError == DOWNLOAD_NET_ERROR) {
+    if (nativeError == DOWNLOAD_ERROR_NETWORK) {
         return TAIHE_ERR_NETWORK_CONDITION_NOT_MET;
     }
     return TAIHE_ERR_SERVICE_DIED;

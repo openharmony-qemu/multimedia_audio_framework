@@ -15,6 +15,7 @@
 
 #include <iremote_stub.h>
 #include "audio_log.h"
+#include "audio_bluetooth_manager.h"
 #include "sle_audio_device_manager.h"
 #include <fuzzer/FuzzedDataProvider.h>
 using namespace std;
@@ -24,6 +25,7 @@ namespace AudioStandard {
 
 const size_t THRESHOLD = 10;
 const size_t MAX_STRING_LEN = 64;
+const uint32_t MAX_FUZZ_SESSION_ID = 3;
 typedef void (*TestPtr)(FuzzedDataProvider&);
 
 template<typename T>
@@ -424,36 +426,6 @@ void SleAudioDeviceManagerSendUserSelectionFuzzTest(FuzzedDataProvider& fdp)
         static_cast<SleSelectState>(fdp.ConsumeIntegral<int32_t>()));
 }
 
-void SleAudioDeviceManagerGetStreamUsagesBySleStreamTypeFuzzTest(FuzzedDataProvider& fdp)
-{
-    SleAudioDeviceManager &manager = SleAudioDeviceManager::GetInstance();
-    if (manager.callback_ == nullptr) {
-        sptr<IStandardSleAudioOperationCallback> callback = new IStandardSleAudioOperationCallbackFuzzTest();
-        manager.SetSleAudioOperationCallback(callback);
-    }
-
-    if (g_testSleAudioStreamTypes.size() == 0) {
-        return;
-    }
-    uint32_t streamType = static_cast<uint32_t>(PickValue(fdp, g_testSleAudioStreamTypes));
-    manager.GetStreamUsagesBySleStreamType(streamType);
-}
-
-void SleAudioDeviceManagerGetSourceTypesBySleStreamTypeFuzzTest(FuzzedDataProvider& fdp)
-{
-    SleAudioDeviceManager &manager = SleAudioDeviceManager::GetInstance();
-    if (manager.callback_ == nullptr) {
-        sptr<IStandardSleAudioOperationCallback> callback = new IStandardSleAudioOperationCallbackFuzzTest();
-        manager.SetSleAudioOperationCallback(callback);
-    }
-
-    if (g_testSleAudioStreamTypes.size() == 0) {
-        return;
-    }
-    uint32_t streamType = static_cast<uint32_t>(PickValue(fdp, g_testSleAudioStreamTypes));
-    manager.GetSourceTypesBySleStreamType(streamType);
-}
-
 void SleAudioDeviceManagerAddNearlinkDeviceFuzzTest(FuzzedDataProvider& fdp)
 {
     SleAudioDeviceManager &manager = SleAudioDeviceManager::GetInstance();
@@ -481,29 +453,59 @@ void SleAudioDeviceManagerUpdateSleStreamTypeCountFuzzTest(FuzzedDataProvider& f
         STREAM_STATUS_RELEASED,
     };
     SleAudioDeviceManager &manager = SleAudioDeviceManager::GetInstance();
-    if (manager.callback_ == nullptr) {
-        sptr<IStandardSleAudioOperationCallback> callback = new IStandardSleAudioOperationCallbackFuzzTest();
-        manager.SetSleAudioOperationCallback(callback);
-    }
-    std::shared_ptr<AudioStreamDescriptor> streamDesc = make_shared<AudioStreamDescriptor>();
-    bool isRemoved = fdp.ConsumeBool();
-    std::shared_ptr<AudioDeviceDescriptor> deviceDesc = make_shared<AudioDeviceDescriptor>();
-    if (g_testDeviceTypes.size() == 0 || testAudioStreamStatuses.size() == 0) {
+    EnsureCallback(manager);
+    if (g_testDeviceTypes.size() == 0 || testAudioStreamStatuses.size() == 0 ||
+        g_testAudioStreamUsages.size() == 0 || g_testSourceTypes.size() == 0) {
         return;
     }
-    bool isDeviceType = fdp.ConsumeBool();
-    if (isDeviceType) {
-        deviceDesc->deviceType_ = DEVICE_TYPE_NEARLINK;
+    std::shared_ptr<AudioStreamDescriptor> streamDesc = make_shared<AudioStreamDescriptor>();
+    // Separate descriptors are used so that the migration out of nearlink is reachable: sharing one descriptor
+    // makes IsSameDeviceDescPtr always true and the old device is never treated as a different one.
+    std::shared_ptr<AudioDeviceDescriptor> oldDeviceDesc = make_shared<AudioDeviceDescriptor>();
+    std::shared_ptr<AudioDeviceDescriptor> newDeviceDesc = make_shared<AudioDeviceDescriptor>();
+    // Fixed addresses keep the singleton stream type map from growing with every fuzz input.
+    oldDeviceDesc->deviceType_ = fdp.ConsumeBool() ? DEVICE_TYPE_NEARLINK : PickValue(fdp, g_testDeviceTypes);
+    oldDeviceDesc->macAddress_ = "fuzz_old_sle_device";
+    newDeviceDesc->deviceType_ = fdp.ConsumeBool() ? DEVICE_TYPE_NEARLINK : PickValue(fdp, g_testDeviceTypes);
+    newDeviceDesc->macAddress_ = "fuzz_new_sle_device";
+    bool isRemoved = fdp.ConsumeBool();
+    if (fdp.ConsumeBool()) {
         streamDesc->audioMode_ = AUDIO_MODE_RECORD;
+        streamDesc->capturerInfo_.sourceType = PickValue(fdp, g_testSourceTypes);
     } else {
-        deviceDesc->deviceType_ = PickValue(fdp, g_testDeviceTypes);
         streamDesc->audioMode_ = AUDIO_MODE_PLAYBACK;
+        streamDesc->rendererInfo_.streamUsage = PickValue(fdp, g_testAudioStreamUsages);
     }
-    streamDesc->newDeviceDescs_.push_back(deviceDesc);
-    streamDesc->oldDeviceDescs_.push_back(deviceDesc);
+    streamDesc->sessionId_ = fdp.ConsumeIntegralInRange<uint32_t>(0, MAX_FUZZ_SESSION_ID);
     streamDesc->streamStatus_ = PickValue(fdp, testAudioStreamStatuses);
+    streamDesc->oldDeviceDescs_.push_back(oldDeviceDesc);
+    streamDesc->newDeviceDescs_.push_back(newDeviceDesc);
 
     manager.UpdateSleStreamTypeCount(streamDesc, isRemoved);
+}
+
+void SleAudioDeviceManagerMigrateVirtualCallStreamsFuzzTest(FuzzedDataProvider& fdp)
+{
+    SleAudioDeviceManager &manager = SleAudioDeviceManager::GetInstance();
+    EnsureCallback(manager);
+    if (g_testSleAudioStreamTypes.size() == 0) {
+        return;
+    }
+    const std::string deviceAddr = "fuzz_migrate_sle_device";
+    uint32_t sessionId = fdp.ConsumeIntegralInRange<uint32_t>(0, MAX_FUZZ_SESSION_ID);
+    // Keep the uid bounded and not zero so that restoring the virtual call state does not clear the others.
+    int32_t uid = static_cast<int32_t>(fdp.ConsumeIntegralInRange<uint32_t>(1, 3));
+    // Keep the stream type bounded so that the singleton stream type map does not grow with every input.
+    uint32_t streamType = fdp.ConsumeBool() ? SLE_AUDIO_STREAM_VOIP :
+        static_cast<uint32_t>(PickValue(fdp, g_testSleAudioStreamTypes));
+    if (fdp.ConsumeBool()) {
+        manager.UpdateStreamTypeMap(deviceAddr, streamType, sessionId, true, uid);
+    }
+    // Toggle the virtual call state so both the migrated and the skipped paths are reachable, then restore it.
+    bool isVirtual = fdp.ConsumeBool();
+    Bluetooth::AudioHfpManager::SetVirtualCall(uid, isVirtual);
+    manager.MigrateVirtualCallStreams();
+    Bluetooth::AudioHfpManager::SetVirtualCall(uid, true);
 }
 
 void SleAudioDeviceManagerSetNearlinkDeviceMuteFuzzTest(FuzzedDataProvider& fdp)
@@ -818,11 +820,10 @@ void Test(FuzzedDataProvider& fdp)
     SleAudioDeviceManagerIsAudioLoopbackSupportedFuzzTest,
     SleAudioDeviceManagerGetSleStreamTypeByStreamUsageFuzzTest,
     SleAudioDeviceManagerGetSleStreamTypeBySourceTypeFuzzTest,
-    SleAudioDeviceManagerGetStreamUsagesBySleStreamTypeFuzzTest,
-    SleAudioDeviceManagerGetSourceTypesBySleStreamTypeFuzzTest,
     SleAudioDeviceManagerAddNearlinkDeviceFuzzTest,
     SleAudioDeviceManagerAddRemoveNearlinkDeviceFuzzTest,
     SleAudioDeviceManagerUpdateSleStreamTypeCountFuzzTest,
+    SleAudioDeviceManagerMigrateVirtualCallStreamsFuzzTest,
     SleAudioDeviceManagerSetNearlinkDeviceMuteFuzzTest,
     SleAudioDeviceManagerSetNearlinkDeviceVolumeLevelFuzzTest,
     SleAudioDeviceManagerGetVolumeLevelByVolumeTypeFuzzTest,

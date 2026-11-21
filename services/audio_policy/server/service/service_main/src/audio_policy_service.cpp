@@ -17,6 +17,7 @@
 #endif
 
 #include "audio_policy_service.h"
+#include "audio_utils.h"
 #include <ability_manager_client.h>
 #include <dlfcn.h>
 #include "iservice_registry.h"
@@ -400,7 +401,7 @@ void AudioPolicyService::LoadEffectLibrary()
 }
 
 int32_t AudioPolicyService::SetAvailableDeviceChangeCallback(const int32_t clientId, const AudioDeviceUsage usage,
-    const sptr<IRemoteObject> &object, bool hasBTPermission)
+    const sptr<IRemoteObject> &object, bool hasBTPermission, bool isCarDistributedEngine)
 {
     sptr<IStandardAudioPolicyManagerListener> callback = iface_cast<IStandardAudioPolicyManagerListener>(object);
 
@@ -414,9 +415,29 @@ int32_t AudioPolicyService::SetAvailableDeviceChangeCallback(const int32_t clien
         if (audioPolicyServerHandler_ != nullptr) {
             audioPolicyServerHandler_->AddAvailableDeviceChangeMap(clientId, usage, cb);
         }
+
+        if (isCarDistributedEngine) {
+            ReplayDistributedDeviceOnline(cb, usage);
+        }
     }
 
     return SUCCESS;
+}
+
+void AudioPolicyService::ReplayDistributedDeviceOnline(
+    const std::shared_ptr<AudioPolicyManagerListenerCallback> &cb, AudioDeviceUsage usage)
+{
+    // If devices are already online when recovering the callback, trigger it once actively.
+    std::vector<std::shared_ptr<AudioDeviceDescriptor>> distributedDevices =
+        audioConnectedDevice_.GetDevicesInner(DISTRIBUTED_OUTPUT_DEVICES_FLAG);
+    distributedDevices = DeviceFilterByUsageInner(usage, distributedDevices);
+    AUDIO_INFO_LOG("replay distributed device count: %{public}zu", distributedDevices.size());
+    CHECK_AND_RETURN_LOG(!distributedDevices.empty(), "no distributed device for replay");
+    DeviceChangeAction action;
+    action.type = DeviceChangeType::CONNECT;
+    action.deviceDescriptors = distributedDevices;
+    cb->OnAvailableDeviceChange(usage, action);
+    AUDIO_INFO_LOG("replay distributed device online done");
 }
 
 int32_t AudioPolicyService::SetQueryClientTypeCallback(const sptr<IRemoteObject> &object)
@@ -605,10 +626,15 @@ int32_t AudioPolicyService::GetProcessDeviceInfo(const AudioProcessConfig &confi
     deviceInfo.deviceName_ = "mmap_device";
     if (config.rendererInfo.rendererFlags == AUDIO_FLAG_3DA_DIRECT) {
         // 3DA direct: the cabin sink passes attr.address to HDI CreateRender as the port
-        // descriptor, and the pin-based fallback would always land on Speaker. Use the
-        // 3da bus port address instead of the mmap placeholder; without a 3da pipe (e.g.
-        // phone UT environment) keep the placeholder so behavior stays unchanged.
-        std::string busAddress = coreService->Get3daDirectBusAddress();
+        // descriptor, and the pin-based fallback would always land on Speaker. Prefer the
+        // 3da bus the stream itself was routed to (multi-bus products route each zone to
+        // its own bus, e.g. bus202_co_driver_3da); when the app has no stream on a 3da
+        // pipe yet, fall back to the first 3da pipe; without any 3da pipe (e.g. phone UT
+        // environment) keep the mmap placeholder so behavior stays unchanged.
+        std::string busAddress = coreService->Get3daDirectBusAddress(GetRealUid(config));
+        if (busAddress.empty()) {
+            busAddress = coreService->Get3daDirectBusAddress();
+        }
         if (!busAddress.empty()) {
             deviceInfo.deviceName_ = busAddress;
         }
@@ -944,7 +970,7 @@ int32_t AudioPolicyService::OffloadGetRenderPosition(uint32_t &delayValue, uint6
         GetA2dpOffloadFlag(), curOutputDeviceType);
     int32_t ret = SUCCESS;
     if (curOutputDeviceType == DEVICE_TYPE_BLUETOOTH_A2DP &&
-        audioActiveDevice_.GetCurrentOutputDeviceNetworkId() == LOCAL_NETWORK_ID &&
+        !IsRemote(audioActiveDevice_.GetCurrentOutputDeviceNetworkId()) &&
         GetA2dpOffloadFlag() == A2DP_OFFLOAD) {
         ret = Bluetooth::AudioA2dpManager::GetRenderPosition(delayValue, sendDataSize, timeStamp);
     } else {

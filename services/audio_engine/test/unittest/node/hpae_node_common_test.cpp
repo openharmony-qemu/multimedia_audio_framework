@@ -1716,6 +1716,34 @@ HWTEST_F(HpaeNodeCommonTest, TransNodeInfoToStringKey_FrameLen_001, TestSize.Lev
     EXPECT_NE(TransNodeInfoToStringKey(nodeInfo1), TransNodeInfoToStringKey(nodeInfo2));
 }
 
+/**
+ * @tc.name: SnapUpToSupportedSampleRate_AllTiers_001
+ * @tc.type: FUNC
+ * @tc.number: SnapUpToSupportedSampleRate_AllTiers_001
+ * @tc.desc: All sample rates snap up to the nearest DSP-supported tier in {16k, 48k, 96k, 192k}.
+ */
+HWTEST_F(HpaeNodeCommonTest, SnapUpToSupportedSampleRate_AllTiers_001, TestSize.Level0)
+{
+    // 48k tier: rates <= 48k snap up to 48k
+    EXPECT_EQ(SnapUpToSupportedSampleRate(SAMPLE_RATE_8000), SAMPLE_RATE_48000);
+    EXPECT_EQ(SnapUpToSupportedSampleRate(SAMPLE_RATE_11025), SAMPLE_RATE_48000);
+    EXPECT_EQ(SnapUpToSupportedSampleRate(SAMPLE_RATE_12000), SAMPLE_RATE_48000);
+    EXPECT_EQ(SnapUpToSupportedSampleRate(SAMPLE_RATE_16000), SAMPLE_RATE_48000);
+    EXPECT_EQ(SnapUpToSupportedSampleRate(SAMPLE_RATE_22050), SAMPLE_RATE_48000);
+    EXPECT_EQ(SnapUpToSupportedSampleRate(SAMPLE_RATE_24000), SAMPLE_RATE_48000);
+    EXPECT_EQ(SnapUpToSupportedSampleRate(SAMPLE_RATE_32000), SAMPLE_RATE_48000);
+    EXPECT_EQ(SnapUpToSupportedSampleRate(SAMPLE_RATE_44100), SAMPLE_RATE_48000);
+    EXPECT_EQ(SnapUpToSupportedSampleRate(SAMPLE_RATE_48000), SAMPLE_RATE_48000);
+    // 96k tier: (48k, 96k] snap up to 96k
+    EXPECT_EQ(SnapUpToSupportedSampleRate(SAMPLE_RATE_64000), SAMPLE_RATE_96000);
+    EXPECT_EQ(SnapUpToSupportedSampleRate(SAMPLE_RATE_88200), SAMPLE_RATE_96000);
+    EXPECT_EQ(SnapUpToSupportedSampleRate(SAMPLE_RATE_96000), SAMPLE_RATE_96000);
+    // 192k cap: (96k, ...] capped at 192k
+    EXPECT_EQ(SnapUpToSupportedSampleRate(SAMPLE_RATE_176400), SAMPLE_RATE_192000);
+    EXPECT_EQ(SnapUpToSupportedSampleRate(SAMPLE_RATE_192000), SAMPLE_RATE_192000);
+    EXPECT_EQ(SnapUpToSupportedSampleRate(SAMPLE_RATE_384000), SAMPLE_RATE_192000);
+}
+
 } // namespace HPAE
 } // namespace AudioStandard
 } // namespace OHOS

@@ -897,7 +897,7 @@ bool AudioDeviceDescriptor::IsPairedDeviceDesc(const AudioDeviceDescriptor &devi
 
 bool AudioDeviceDescriptor::IsDistributedSpeaker() const
 {
-    return deviceType_ == DEVICE_TYPE_SPEAKER && networkId_ != LOCAL_NETWORK_ID;
+    return deviceType_ == DEVICE_TYPE_SPEAKER && IsRemote();
 }
 
 bool AudioDeviceDescriptor::IsA2dpOffload() const
@@ -921,7 +921,7 @@ bool AudioDeviceDescriptor::IsSystemVisibility() const
 
 bool AudioDeviceDescriptor::IsSpeakerOrEarpiece() const
 {
-    return (networkId_ == LOCAL_NETWORK_ID && deviceType_ == DEVICE_TYPE_SPEAKER) ||
+    return (!IsRemote() && deviceType_ == DEVICE_TYPE_SPEAKER) ||
         deviceType_ == DEVICE_TYPE_EARPIECE;
 }
 
@@ -932,7 +932,7 @@ bool AudioDeviceDescriptor::IsRemote() const
 
 bool AudioDeviceDescriptor::IsRemoteDevice() const
 {
-    return networkId_ != LOCAL_NETWORK_ID || deviceType_ == DEVICE_TYPE_REMOTE_CAST;
+    return IsRemote() || deviceType_ == DEVICE_TYPE_REMOTE_CAST;
 }
 
 HdPlaybackMode AudioDeviceDescriptor::GetHdPlaybackMode() const
@@ -949,10 +949,10 @@ void AudioDeviceDescriptor::Dump(std::string &dumpString)
 
 std::string AudioDeviceDescriptor::GetName()
 {
-    if (networkId_ != LOCAL_NETWORK_ID && deviceType_ == DEVICE_TYPE_SPEAKER) {
+    if (IsRemote() && deviceType_ == DEVICE_TYPE_SPEAKER) {
         return "DMSDP";
     }
-    if (networkId_ != LOCAL_NETWORK_ID && deviceType_ == DEVICE_TYPE_MIC) {
+    if (IsRemote() && deviceType_ == DEVICE_TYPE_MIC) {
         return "Remote_Mic";
     }
     return GetDeviceTypeString();
@@ -1020,7 +1020,7 @@ DeviceStreamInfo AudioDeviceDescriptor::GetDeviceStreamInfo(void) const
 
 void AudioDeviceDescriptor::BuildCapabilitiesFromDeviceStreamInfo()
 {
-    if ((deviceType_ == DEVICE_TYPE_SPEAKER && networkId_ != LOCAL_NETWORK_ID) ||
+    if ((deviceType_ == DEVICE_TYPE_SPEAKER && IsRemote()) ||
         deviceType_ == DEVICE_TYPE_USB_ARM_HEADSET || isUnidirectional_) {
         capabilities_.clear();
         for (const auto &deviceStreamInfo : audioStreamInfo_) {

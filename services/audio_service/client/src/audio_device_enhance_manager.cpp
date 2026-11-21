@@ -168,7 +168,7 @@ int32_t AudioDeviceEnhanceManager::GetSoundCardInfo(SoundCardInfo &soundCardInfo
 {
 #ifndef AUDIO_FRAMEWORK_FEATURE_SOUNDCARD_INFO
     AUDIO_ERR_LOG("Sound card info feature is not supported on this device.");
-    return ERR_NOT_SUPPORTED;
+    return ERR_DEVICE_NOT_SUPPORTED;
 #else
     if (!OHOS::AudioStandard::PermissionUtil::VerifyIsSystemApp()) {
         AUDIO_ERR_LOG("Permission denied: Caller is not a system app.");
@@ -232,7 +232,7 @@ int32_t AudioDeviceEnhanceManager::GetSoundCardInfoList(std::vector<SoundCardInf
 {
 #ifndef AUDIO_FRAMEWORK_FEATURE_SOUNDCARD_INFO
     AUDIO_ERR_LOG("Sound card info feature is not supported on this device.");
-    return ERR_NOT_SUPPORTED;  // return error code 801
+    return ERR_DEVICE_NOT_SUPPORTED;  // return error code 801
 #else
     if (!PermissionUtil::VerifyPermission(GET_AUDIO_ADAPTER_INFO, IPCSkeleton::GetCallingTokenID())) {
         AUDIO_ERR_LOG("Permission denied: Caller does not have GET_AUDIO_ADAPTER_INFO permission.");

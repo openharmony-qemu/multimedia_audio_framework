@@ -40,12 +40,15 @@ constexpr int32_t MAX_FUZZ_SAMPLE_COUNT = 2000;
 constexpr int32_t MAX_FUZZ_STREAM_COUNT = 8;
 constexpr int32_t MIXER_LOOP_COUNT = 4;
 constexpr int64_t MAX_FUZZ_BUFFER_BYTES = 4096 * 1024; // keep fuzz allocations bounded
-constexpr int32_t FUZZ_BRANCH_MOD = 2; // splits fuzz inputs between two branches
+constexpr int32_t FUZZ_BRANCH_MOD = 3; // splits fuzz inputs between the three branches
 constexpr int32_t MIXER_MAX_BLOCK_MS = 60; // process contract: block no longer than 60ms
 constexpr int32_t MS_PER_SECOND = 1000;
 constexpr int32_t MIXER_ALIGN_DIVISOR = 4; // steers toward the 4-chunk limiter path; other
                                             // block lengths fall back to 3 / 2 / 1 chunks
 constexpr int32_t MIXER_CHANNEL_STEREO_FUZZ = 2;
+constexpr int32_t RESAMPLER_FACADE_LOOP_COUNT = 4;
+constexpr int32_t RESAMPLER_FACADE_CAPACITY_MARGIN = 8; // stream buffer headroom past the ratio ceiling
+constexpr int32_t MAX_FUZZ_QUALITY = 10; // facade create gate: quality within [0, 10]
 
 template<class T>
 T GetData()
@@ -180,6 +183,72 @@ static void MixerFuzz(const uint8_t *data, size_t size)
     AudioMixerDestroy(nullptr);
 }
 
+// Drives several streaming process blocks; extracted to keep the nesting of
+// ResamplerFacadeFuzz within the codecheck limit. Consumes fuzz data in a fixed order.
+static void ResamplerFacadeProcessFuzz(AudioPcmResamplerHandle handle, int32_t inRate,
+    int32_t outRate, int32_t inChannel, int32_t outChannel, int32_t bytesPerSample)
+{
+    for (int32_t block = 0; block < RESAMPLER_FACADE_LOOP_COUNT; block++) {
+        int32_t inFrames = static_cast<int32_t>(GetData<uint32_t>() % MAX_FUZZ_SAMPLE_COUNT);
+        if (inFrames <= 0) {
+            continue;
+        }
+        // streaming capacity: the ratio's ceiling plus margin; inFrames on equal rates;
+        // the inRate > 0 literal guard covers the ceil division below (rates come from
+        // TEST_RATES which are always positive, but the checker does not propagate that)
+        int32_t outCapacity = inFrames;
+        if (inRate > 0 && inRate != outRate) {
+            int64_t scaled = (static_cast<int64_t>(inFrames) * outRate + inRate - 1) / inRate;
+            scaled += RESAMPLER_FACADE_CAPACITY_MARGIN;
+            if (scaled > MAX_FUZZ_SAMPLE_COUNT) {
+                continue;
+            }
+            outCapacity = static_cast<int32_t>(scaled);
+        }
+        int64_t inBytes = static_cast<int64_t>(inFrames) * inChannel * bytesPerSample;
+        int64_t outBytes = static_cast<int64_t>(outCapacity) * outChannel * bytesPerSample;
+        if (inBytes > MAX_FUZZ_BUFFER_BYTES || outBytes > MAX_FUZZ_BUFFER_BYTES) {
+            continue;
+        }
+        vector<uint8_t> pcm(static_cast<size_t>(inBytes), 0);
+        FillBuffer(pcm.data(), pcm.size());
+        vector<uint8_t> out(static_cast<size_t>(outBytes), 0);
+        int32_t outFrames = 0;
+        (void)AudioPcmResamplerProcess(handle, pcm.data(), inFrames, out.data(), outCapacity,
+            &outFrames);
+    }
+}
+
+// Drives the unified PCM resampler facade lifecycle: fuzz-derived geometry
+// pairs (rate/channel/format/quality) through create, several streaming
+// process blocks with capacity-shaped buffers, and destroy.
+static void ResamplerFacadeFuzz(const uint8_t *data, size_t size)
+{
+    if (data == nullptr || size == 0) {
+        return;
+    }
+    int32_t inRate = TEST_RATES[GetData<uint32_t>() % TEST_RATES.size()];
+    int32_t outRate = TEST_RATES[GetData<uint32_t>() % TEST_RATES.size()];
+    int32_t inChannel = TEST_CHANNELS[GetData<uint32_t>() % TEST_CHANNELS.size()];
+    int32_t outChannel = TEST_CHANNELS[GetData<uint32_t>() % TEST_CHANNELS.size()];
+    AudioPcmFormat format = static_cast<AudioPcmFormat>(
+        TEST_FORMATS[GetData<uint32_t>() % TEST_FORMATS.size()]);
+    int32_t quality = static_cast<int32_t>(GetData<uint8_t>() % (MAX_FUZZ_QUALITY + 1));
+
+    const AudioPcmGeometry inGeo = {inRate, inChannel, format};
+    const AudioPcmGeometry outGeo = {outRate, outChannel, format};
+    AudioPcmResamplerHandle handle = AudioPcmResamplerCreate(&inGeo, &outGeo, quality);
+    if (handle == nullptr) {
+        return; // fuzz geometry outside the facade gates was rejected at create
+    }
+    int32_t bytesPerSample = AudioFormatCalcMemLength(format, 1, 1); // 1 frame * 1 channel
+    if (bytesPerSample > 0) {
+        ResamplerFacadeProcessFuzz(handle, inRate, outRate, inChannel, outChannel, bytesPerSample);
+    }
+    AudioPcmResamplerDestroy(handle);
+    AudioPcmResamplerDestroy(nullptr);
+}
+
 void FuzzTest(const uint8_t *data, size_t size)
 {
     if (data == nullptr || size < sizeof(uint32_t)) {
@@ -193,8 +262,11 @@ void FuzzTest(const uint8_t *data, size_t size)
         case 0:
             ConvertFuzz(data, size);
             break;
-        default:
+        case 1:
             MixerFuzz(data, size);
+            break;
+        default:
+            ResamplerFacadeFuzz(data, size);
             break;
     }
 }

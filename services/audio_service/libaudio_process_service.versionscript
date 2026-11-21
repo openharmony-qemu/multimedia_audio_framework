@@ -98,6 +98,7 @@
     *NotifyUpdatePersonalizedSpatializationStateResult*;
     *GetUsbSoundCardInfoList*;
     *NotifySensitiveRecordPermit*;
+    *HasCachedHistoryData*;
   local:
     *;
 };

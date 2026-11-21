@@ -520,7 +520,7 @@ static inline bool IsVoiceRecognitionMicInEcSupportedInputDeviceType(DeviceType 
 static inline bool IsVoiceRecognitionMicInEcSupportedInputDeviceDesc(
     const std::shared_ptr<AudioDeviceDescriptor> &deviceDesc)
 {
-    return deviceDesc != nullptr && deviceDesc->networkId_ == LOCAL_NETWORK_ID &&
+    return deviceDesc != nullptr && !deviceDesc->IsRemote() &&
         IsVoiceRecognitionMicInEcSupportedInputDeviceType(deviceDesc->deviceType_);
 }
 

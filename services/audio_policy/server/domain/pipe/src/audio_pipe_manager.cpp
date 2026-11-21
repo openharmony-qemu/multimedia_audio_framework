@@ -842,6 +842,27 @@ std::string AudioPipeManager::Get3daDirectBusAddress()
     return "";
 }
 
+std::string AudioPipeManager::Get3daDirectBusAddress(int32_t appUid)
+{
+    std::shared_lock<std::shared_mutex> pLock(pipeListLock_);
+    for (auto &pipeInfo : curPipeList_) {
+        CHECK_AND_CONTINUE_LOG(pipeInfo != nullptr, "pipeInfo is nullptr");
+        if (!AudioAdapterManager::Is3daDirectBusPort(pipeInfo->moduleInfo_)) {
+            continue;
+        }
+        for (auto &streamDesc : pipeInfo->streamDescriptors_) {
+            CHECK_AND_CONTINUE_LOG(streamDesc != nullptr, "streamDesc is nullptr");
+            // appInfo_.appUid carries the zone-canonical uid for media-service proxied streams,
+            // the same key the zone routing used when attaching the stream to this pipe.
+            if (streamDesc->appInfo_.appUid == appUid) {
+                const AudioModuleInfo &moduleInfo = pipeInfo->moduleInfo_;
+                return moduleInfo.busAddress.empty() ? moduleInfo.name : moduleInfo.busAddress;
+            }
+        }
+    }
+    return "";
+}
+
 std::vector<std::shared_ptr<AudioStreamDescriptor>> AudioPipeManager::GetAllOutputStreamDescs()
 {
     std::shared_lock<std::shared_mutex> pLock(pipeListLock_);
@@ -1208,7 +1229,7 @@ std::unordered_map<uint32_t, std::shared_ptr<AudioStreamDescriptor>> AudioPipeMa
 
 void AudioPipeManager::UpdateModemStreamStatus(AudioStreamStatus streamStatus)
 {
-    std::shared_lock<std::shared_mutex> pLock(pipeListLock_);
+    std::lock_guard<std::shared_mutex> pLock(pipeListLock_);
     for (auto &entry : modemCommunicationIdMap_) {
         CHECK_AND_CONTINUE_LOG(entry.second != nullptr, "StreamDesc is nullptr");
         entry.second->streamStatus_ = streamStatus;
@@ -2009,7 +2030,7 @@ std::string AudioPipeManager::GetModuleName(std::shared_ptr<AudioPipeInfo> pipeI
     CHECK_AND_RETURN_RET_LOG(pipeInfo != nullptr, "", "pipe is nullptr");
     auto networkId = pipeInfo->moduleInfo_.networkId;
     auto deviceRole = pipeInfo->pipeRole_ == PIPE_ROLE_OUTPUT ? OUTPUT_DEVICE : INPUT_DEVICE;
-    std::string moduleName = networkId != LOCAL_NETWORK_ID ?
+    std::string moduleName = IsRemote(networkId) ?
         AudioPolicyUtils::GetInstance().GetRemoteModuleName(networkId, deviceRole) : "";
     return moduleName;
 }

@@ -836,7 +836,7 @@ bool AudioRouterCenter::IsBlockedDeviceForTransferCall(shared_ptr<AudioDeviceDes
         type == DEVICE_TYPE_BLUETOOTH_A2DP ||
         type == DEVICE_TYPE_NEARLINK ||
         type == DEVICE_TYPE_REMOTE_CAST ||
-        desc->networkId_ != LOCAL_NETWORK_ID) {
+        desc->IsRemote()) {
         AUDIO_DEBUG_LOG("Transfer call/ring blocked device: %{public}d, networkId: %{public}s",
             type, GetEncryptStr(desc->networkId_).c_str());
         return true;

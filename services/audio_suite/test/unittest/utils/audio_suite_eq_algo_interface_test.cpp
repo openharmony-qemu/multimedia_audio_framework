@@ -51,5 +51,31 @@ HWTEST_F(AudioSuiteEqAlgoInterfaceImplTest, AudioSuiteEqAlgoInterfaceImplTest, T
     std::string a = "";
     std::string b = "";
     EXPECT_EQ(eqAlgo.GetParameter(a, b), 0);
+    EXPECT_EQ(eqAlgo.Deinit(), 0);
+    EXPECT_EQ(eqAlgo.Init(), 0);
+    EXPECT_EQ(eqAlgo.Deinit(), 0);
+}
+
+class AudioSuiteEqAlgoDefenceTest : public testing::Test {
+public:
+    void SetUp() {};
+    void TearDown() {};
+};
+
+HWTEST_F(AudioSuiteEqAlgoDefenceTest, AudioSuiteEqAlgoDefenceTest001, TestSize.Level0)
+{
+    NodeParameter nc;
+    nc.soName = "libimedia_sws.z.so";
+    nc.soPath = "/system/lib64/";
+    AudioSuiteEqAlgoInterfaceImpl eqAlgo(nc);
+
+    EXPECT_EQ(eqAlgo.Deinit(), 0);
+
+    uint8_t dummy = 0;
+    std::vector<uint8_t*> pcmIn{&dummy};
+    std::vector<uint8_t*> pcmOut{&dummy};
+    EXPECT_LT(eqAlgo.Apply(pcmIn, pcmOut), 0);
+
+    EXPECT_EQ(eqAlgo.Deinit(), 0);
 }
 }  // namespace

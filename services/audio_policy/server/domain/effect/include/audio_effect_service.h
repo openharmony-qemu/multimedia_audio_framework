@@ -70,6 +70,8 @@ private:
     std::vector<std::string> postSceneTypeSet_;
     std::unordered_map<std::string, std::set<std::pair<std::string, std::string>>> device2EffectPropertySet_;
     std::unordered_map<std::string, std::set<std::pair<std::string, std::string>>> device2EnhancePropertySet_;
+    // Protects the effect config fields above. Lock order: serviceFlagMutex_ -> effectConfigMutex_ (one-way).
+    mutable std::mutex effectConfigMutex_;
 
     void ConstructEffectChainMode(StreamEffectMode &mode, std::string sceneType,
                                   EffectChainManagerParam &effectChainMgrParam);

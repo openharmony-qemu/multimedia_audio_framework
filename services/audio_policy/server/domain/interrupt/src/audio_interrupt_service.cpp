@@ -1871,6 +1871,12 @@ AudioStreamType AudioInterruptService::GetStreamInFocusByUid(const int32_t uid, 
     return GetStreamInFocusInternal(uid, zoneId);
 }
 
+void AudioInterruptService::JudgeIsNeedModifyStreamType(int32_t uid, AudioStreamType &streamType)
+{
+    CHECK_AND_RETURN(streamType == STREAM_VOICE_ASSISTANT && !CheckoutSystemAppUtil::CheckoutSystemApp(uid));
+    streamType = STREAM_MUSIC;
+}
+
 AudioStreamType AudioInterruptService::GetStreamInFocusInternal(const int32_t uid, const int32_t zoneId,
     bool returnDefault)
 {
@@ -1895,25 +1901,24 @@ AudioStreamType AudioInterruptService::GetStreamInFocusInternal(const int32_t ui
         CHECK_AND_CONTINUE(!((iter->second != ACTIVE && iter->second != DUCK) ||
             (iter->first).audioFocusType.sourceType != SOURCE_TYPE_INVALID));
         CHECK_AND_CONTINUE(!(uid != 0 && (iter->first).uid != uid));
-        if ((iter->first).audioFocusType.streamType == STREAM_VOICE_ASSISTANT &&
-            !CheckoutSystemAppUtil::CheckoutSystemApp((iter->first).uid)) {
-            (iter->first).audioFocusType.streamType = STREAM_MUSIC;
-        }
         if (iter->first.isAudioSessionInterrupt) {
             const auto &sessionStreams = sessionService_.GetStreams(iter->first.pid);
             for (const auto &[stream, state] : sessionStreams) {
                 if (state == AudioFocuState::STANDBY) {
                     continue;
                 }
-                int32_t curPriority = GetStreamTypePriority(stream.audioFocusType.streamType);
+                AudioStreamType sessionStreamType = stream.audioFocusType.streamType;
+                JudgeIsNeedModifyStreamType((iter->first).uid, sessionStreamType);
+                int32_t curPriority = GetStreamTypePriority(sessionStreamType);
                 if (curPriority < focusPriority) {
                     focusPriority = curPriority;
-                    streamInFocus = stream.audioFocusType.streamType;
+                    streamInFocus = sessionStreamType;
                     focusSession = (iter->first).streamId;
                     deviceTag = (iter->first).deviceTag;
                 }
             }
         } else {
+            JudgeIsNeedModifyStreamType((iter->first).uid, (iter->first).audioFocusType.streamType);
             int32_t curPriority = GetStreamTypePriority((iter->first).audioFocusType.streamType);
             if (curPriority < focusPriority) {
                 focusPriority = curPriority;
@@ -2218,10 +2223,9 @@ void AudioInterruptService::ProcessExistInterrupt(std::list<std::pair<AudioInter
     if (IsCanMixInterrupt(incomingInterrupt, iterActive->first)) {
         UpdateHintTypeForExistingSession(incomingInterrupt, focusEntry);
     }
-    if (focusEntry.hintType == INTERRUPT_HINT_STOP || focusEntry.hintType == INTERRUPT_HINT_PAUSE) {
-        if (CheckAudioConcurrencyForInterrupt(iterActive->first, incomingInterrupt)) {
-            return;
-        }
+    if (focusEntry.hintType == INTERRUPT_HINT_STOP || focusEntry.hintType == INTERRUPT_HINT_PAUSE ||
+        focusEntry.hintType == INTERRUPT_HINT_MUTE) {
+        CHECK_AND_RETURN(!CheckAudioConcurrencyForInterrupt(iterActive->first, incomingInterrupt));
     }
     MuteCheckFocusStrategy(focusEntry, *iterActive, incomingInterrupt);
     switch (focusEntry.hintType) {
@@ -2252,6 +2256,13 @@ void AudioInterruptService::ProcessExistInterrupt(std::list<std::pair<AudioInter
             if (iterActive->second == ACTIVE) {
                 iterActive->second = MUTED;
                 interruptEvent.hintType = focusEntry.hintType;
+            } else if (iterActive->second == DUCK) {
+                // DUCK -> MUTED, need unduck after mute
+                InterruptEventInternal forceMute {INTERRUPT_TYPE_BEGIN, INTERRUPT_FORCE, INTERRUPT_HINT_MUTE, 1.0f};
+                SendInterruptEventCallback(forceMute, iterActive->first.streamId, iterActive->first);
+                InterruptEventInternal forceUnduck {INTERRUPT_TYPE_BEGIN, INTERRUPT_FORCE, INTERRUPT_HINT_UNDUCK, 1.0f};
+                SendInterruptEventCallback(forceUnduck, iterActive->first.streamId, iterActive->first);
+                iterActive->second = MUTED;
             }
             break;
         default:
@@ -2697,7 +2708,8 @@ bool AudioInterruptService::FocusEntryContinue(std::list<std::pair<AudioInterrup
             CanMixForSession(incomingInterrupt, iterActive->first, focusEntry)) {
         return true;
     }
-    if (((focusEntry.actionOn == INCOMING && focusEntry.hintType == INTERRUPT_HINT_PAUSE) || focusEntry.isReject) &&
+    if (((focusEntry.actionOn == INCOMING && (focusEntry.hintType == INTERRUPT_HINT_PAUSE ||
+        focusEntry.hintType == INTERRUPT_HINT_MUTE)) || focusEntry.isReject) &&
         (IsAudioSourceConcurrency((iterActive->first).audioFocusType.sourceType, incomingSourceType,
         (iterActive->first).currencySources.sourcesTypes, incomingConcurrentSources) ||
         // if the rejection is caused by the existing peeling recording, just ignore it
@@ -3297,6 +3309,7 @@ bool AudioInterruptService::EvaluateWhetherContinue(const AudioInterrupt &incomi
     &inprocessing, AudioFocusEntry &focusEntry, bool bConcurrency)
 {
     if (focusEntry.hintType == INTERRUPT_HINT_MUTE) {
+        CHECK_AND_RETURN_RET(!bConcurrency, true);
         AUDIO_INFO_LOG("sessionId: %{public}u can not skip", inprocessing.streamId);
         return false;
     }
@@ -3311,6 +3324,7 @@ bool AudioInterruptService::EvaluateWhetherContinue(const AudioInterrupt &incomi
         focusEntry.hintType = INTERRUPT_HINT_PAUSE;
         AUDIO_INFO_LOG("focusEntry.hintType: %{public}d", focusEntry.hintType);
     }
+    StopEventInResumeFocus(incoming, inprocessing, focusEntry);
     return false;
 }
 
@@ -3369,6 +3383,14 @@ std::list<std::pair<AudioInterrupt, AudioFocuState>> AudioInterruptService::Simu
     return newAudioFocuInfoList;
 }
 
+void AudioInterruptService::StopEventInResumeFocus(const AudioInterrupt &incoming, const AudioInterrupt &inprocessing,
+    AudioFocusEntry &focusEntry)
+{
+    CHECK_AND_RETURN(interruptDfx_ != nullptr);
+    CHECK_AND_RETURN(focusEntry.hintType == INTERRUPT_HINT_STOP);
+    interruptDfx_->StopEventInResumeFocus(incoming, inprocessing, focusEntry);
+}
+
 bool AudioInterruptService::UpdateFocusStateByHintType(const AudioFocusEntry &focusEntry,
     AudioFocuState &activeState, AudioFocuState &incomingState)
 {
@@ -3400,20 +3422,28 @@ void AudioInterruptService::SendInterruptEvent(AudioFocuState oldState, AudioFoc
     bool isMediaPrivacyDevice)
 {
     AudioInterrupt audioInterrupt = iterActive->first;
-    uint32_t streamId = audioInterrupt.streamId;
 
     CHECK_AND_CALL_FUNC_RETURN_LOG(handler_ != nullptr,
         StreamDfxManager::GetInstance().SendAudioErrorEvent(audioInterrupt.uid,
             INTERRUPT_CALLBACK_NULL_POINTER, "handler is nullptr", false),
         "handler is nullptr");
 
-    InterruptEventInternal forceActive {INTERRUPT_TYPE_END, INTERRUPT_FORCE, INTERRUPT_HINT_RESUME, 1.0f};
+    SendInterruptEventByState(oldState, newState, audioInterrupt, removeFocusInfo, isMediaPrivacyDevice);
+    iterActive->second = newState;
+}
+
+void AudioInterruptService::SendInterruptEventByState(AudioFocuState oldState, AudioFocuState newState,
+    const AudioInterrupt &audioInterrupt, bool &removeFocusInfo, bool isMediaPrivacyDevice)
+{
+    uint32_t streamId = audioInterrupt.streamId;
     // RESUME event should be INTERRUPT_SHARE. But mark it as INTERRUPT_FORCE here for state checking.
     // The force type will be changed to INTERRUPT_SHARE in client.
+    InterruptEventInternal forceActive {INTERRUPT_TYPE_END, INTERRUPT_FORCE, INTERRUPT_HINT_RESUME, 1.0f};
     InterruptEventInternal forceUnduck {INTERRUPT_TYPE_END, INTERRUPT_FORCE, INTERRUPT_HINT_UNDUCK, 1.0f};
     InterruptEventInternal forceDuck {INTERRUPT_TYPE_END, INTERRUPT_FORCE, INTERRUPT_HINT_DUCK,
         GetDuckFactorForStreams(audioInterrupt, audioInterrupt)}; // to do
     InterruptEventInternal forcePause {INTERRUPT_TYPE_END, INTERRUPT_FORCE, INTERRUPT_HINT_PAUSE, 1.0f};
+    InterruptEventInternal forceMute {INTERRUPT_TYPE_END, INTERRUPT_FORCE, INTERRUPT_HINT_MUTE, 1.0f};
     InterruptEventInternal forceUnmute {INTERRUPT_TYPE_END, INTERRUPT_FORCE, INTERRUPT_HINT_UNMUTE, 1.0f};
     switch (newState) {
         case ACTIVE:
@@ -3430,18 +3460,31 @@ void AudioInterruptService::SendInterruptEvent(AudioFocuState oldState, AudioFoc
                 HandleResumeFromPause(audioInterrupt, forceActive, newState, removeFocusInfo, isMediaPrivacyDevice);
             } else if (oldState == ACTIVE) {
                 SendInterruptEventCallback(forceDuck, streamId, audioInterrupt);
+            } else if (oldState == MUTED) {
+                SendInterruptEventCallback(forceDuck, streamId, audioInterrupt);
+                SendInterruptEventCallback(forceUnmute, streamId, audioInterrupt);
             }
             break;
         case PAUSE:
             if (oldState == DUCK) {
                 SendInterruptEventCallback(forceUnduck, streamId, audioInterrupt);
+            } else if (oldState == MUTED) {
+                SendInterruptEventCallback(forceUnmute, streamId, audioInterrupt);
             }
             SendInterruptEventCallback(forcePause, streamId, audioInterrupt);
+            break;
+        case MUTED:
+            SendInterruptEventCallback(forceMute, streamId, audioInterrupt);
+            if (oldState == DUCK) {
+                SendInterruptEventCallback(forceUnduck, streamId, audioInterrupt);
+            } else if (oldState == PAUSE) {
+                SendInterruptEventCallback(forceActive, streamId, audioInterrupt);
+                removeFocusInfo = true;
+            }
             break;
         default:
             break;
     }
-    iterActive->second = newState;
 }
 
 void AudioInterruptService::SendInterruptEventCallback(const InterruptEventInternal &interruptEvent,

@@ -17,6 +17,7 @@
 #endif
 
 #include "volume_data_maintainer.h"
+#include "audio_utils.h"
 #include "system_ability_definition.h"
 #include "audio_policy_manager_factory.h"
 #include "media_monitor_manager.h"
@@ -911,7 +912,7 @@ std::string VolumeDataMaintainer::GetVolumeKeyForDataShare(DeviceType deviceType
         deviceKey += "_sco"; // special
     }
 
-    if (networkId != "LocalDevice" && deviceType == DEVICE_TYPE_SPEAKER) {
+    if (IsRemote(networkId) && deviceType == DEVICE_TYPE_SPEAKER) {
         deviceKey += "_distributed";
     }
 
@@ -922,7 +923,7 @@ std::string VolumeDataMaintainer::GetVolumeValueMapKey(std::shared_ptr<AudioDevi
 {
     auto deviceGroupType = GetDeviceGroupTypeByDeviceType(device->getType());
     std::string deviceGroupStr = std::to_string(static_cast<int32_t>(deviceGroupType));
-    if (device->deviceType_ == DEVICE_TYPE_SPEAKER && device->networkId_ != LOCAL_NETWORK_ID) {
+    if (device->deviceType_ == DEVICE_TYPE_SPEAKER && device->IsRemote()) {
         deviceGroupStr = "DMSDP"; // distributed speaker.
     }
 #ifdef FEATURE_AUDIO_ZONE_VOLUME

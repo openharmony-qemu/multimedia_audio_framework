@@ -334,11 +334,6 @@ void AudioPolicyManager::AudioPolicyServerDied(pid_t pid, pid_t uid)
     }
 
     AudioSessionManagerCallback();
-
-    const sptr<IAudioPolicy> gsp = GetAudioPolicyManagerProxy();
-    CHECK_AND_RETURN_LOG(gsp != nullptr, "audio policy manager proxy is NULL");
-    int32_t ret = gsp->NotifyDistributedDeviceOnline();
-    AUDIO_INFO_LOG("NotifyDistributedDeviceOnline ret: %{public}d", ret);
 }
 
 void AudioPolicyManager::RegisterServerDiedCallBack(AudioServerDiedCallBack func)
@@ -507,13 +502,6 @@ int32_t AudioPolicyManager::SetSystemVolumeLevelWithDevice(AudioVolumeType volum
     CHECK_AND_RETURN_RET(gsp != nullptr, -1);
 
     return gsp->SetSystemVolumeLevelWithDevice(volumeType, volumeLevel, deviceType, volumeFlag, macAddress);
-}
-
-int32_t AudioPolicyManager::SetRingerModeLegacy(AudioRingerMode ringMode)
-{
-    const sptr<IAudioPolicy> gsp = GetAudioPolicyManagerProxy();
-    CHECK_AND_RETURN_RET(gsp != nullptr, -1);
-    return gsp->SetRingerModeLegacy(ringMode);
 }
 
 int32_t AudioPolicyManager::SetRingerMode(AudioRingerMode ringMode)

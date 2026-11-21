@@ -429,6 +429,48 @@ HWTEST_F(DownloadManagerTest, InitDownloadManager_SysParaSet_NoPendingFile_001, 
     EXPECT_TRUE(bg->ReadPendingTasksFromFile().empty());
 }
 
+/**
+ * @tc.name  GetFeatureStatus_ConvertErrCode_001
+ * @tc.desc  Test ConvertToApiErrCode output values through GetFeatureStatus:
+ *           errorCode 503 -> 6800501, 402 -> 6800502, 999 -> 6800302.
+ */
+HWTEST_F(DownloadManagerTest, GetFeatureStatus_ConvertErrCode_001, TestSize.Level0)
+{
+    auto mock = sptr<MockDMDownloadCallback>(new MockDMDownloadCallback());
+    Singleton<DownloadManager>::GetInstance().SetUpdateEngineCallback(mock);
+
+    EXPECT_CALL(*mock, GetFeatureStatus(_, _, _))
+        .WillOnce(Invoke([](const std::vector<std::string>& names,
+                            std::vector<AudioSuiteDownloadStatusInfo>& statusInfos, int32_t& funcResult) {
+            AudioSuiteDownloadStatusInfo info1;
+            info1.featureName = names[0];
+            info1.state = 0;
+            info1.errorCode = 503;
+            statusInfos.push_back(info1);
+            AudioSuiteDownloadStatusInfo info2;
+            info2.featureName = names[1];
+            info2.state = 0;
+            info2.errorCode = 402;
+            statusInfos.push_back(info2);
+            AudioSuiteDownloadStatusInfo info3;
+            info3.featureName = names[2];
+            info3.state = 0;
+            info3.errorCode = 999;
+            statusInfos.push_back(info3);
+            funcResult = SUCCESS;
+            return SUCCESS;
+        }));
+
+    std::vector<std::string> featureNames = {"RecordDefinition", "MusicMasterAlgoRes", "RecordDialogAlgoRes"};
+    std::vector<AudioSuiteDownloadStatusInfo> status;
+    int32_t ret = Singleton<DownloadManager>::GetInstance().GetFeatureStatus(featureNames, status);
+    EXPECT_EQ(ret, SUCCESS);
+    ASSERT_EQ(status.size(), 3);
+    EXPECT_EQ(status[0].errorCode, 6800501);
+    EXPECT_EQ(status[1].errorCode, 6800502);
+    EXPECT_EQ(status[2].errorCode, 6800302);
+}
+
 } // namespace AudioSuite
 } // namespace AudioStandard
 } // namespace OHOS
