@@ -303,12 +303,16 @@ public:
     uint32_t deviceTokenId_ = 0;
     bool isSupportWearDetectionEnable_ = false;
     bool isSupportMultiZone_ = false;
-    // Whether this device can be selected as an audio stream split target.
+    // Whether this device can be selected as an audio stream split target. The value is
+    // derived from the device fields (see IsSplitSupported), so it is only a cache for
+    // in-process readers: the IPC value is recomputed while marshalling and must not be
+    // taken from this member.
     bool isSupportSplit_ = false;
     // Whether this descriptor was produced by the stream split route. The server sets it on
-    // the endpoint of the split route, on the split manager snapshot and on the renderer
-    // change info. It travels over IPC only for Bluetooth and system callers, because the
-    // Bluetooth module uses it to tell which streams already run on the split path.
+    // the per-fetch copy handed to routing, on the split manager snapshot and on the
+    // renderer change info. It travels over IPC only for Bluetooth and system callers,
+    // because the Bluetooth module uses it to tell which streams already run on the split
+    // path. It is never written on a descriptor owned by the zone or the connected list.
     bool isSplitDevice_ = false;
     bool isSupportReload_ = true;
     VisibleMode visibleMode_ = GLOBAL_VISIBLE;

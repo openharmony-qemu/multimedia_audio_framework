@@ -1165,6 +1165,16 @@ bool AudioPolicyUtils::UpdateDevicesListInfo(std::vector<std::shared_ptr<AudioDe
         default:
             break;
     }
+    if (updateCommand == CATEGORY_UPDATE) {
+        // The split capability is derived from the device fields, but every list keeps its
+        // own descriptor instance for the same device (connected list, zone, split snapshot).
+        // Refreshing the cache here keeps all of them consistent, no matter which list this
+        // update was applied to.
+        for (const auto &desc : devices) {
+            CHECK_AND_CONTINUE(desc != nullptr && IsDeviceMatch(desc, devDesc));
+            desc->isSupportSplit_ = desc->IsSplitSupported();
+        }
+    }
     if (!ret) {
         int32_t audioId = devDesc->deviceId_;
         AUDIO_ERR_LOG("do not update type:id %{public}d:%{public}d mac:%{public}s\

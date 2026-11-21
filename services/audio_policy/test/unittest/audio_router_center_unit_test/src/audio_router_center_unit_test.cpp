@@ -1433,7 +1433,52 @@ HWTEST(AudioRouterCenterUnitTest, PreFetchOutputDevices_005, TestSize.Level1)
     EXPECT_EQ(result.size(), 0);
 }
 /**
- * @tc.name  : Test FetchInputDevice.
+ * @tc.name  : Test PreFetchOutputDevices.
+ * @tc.number: PreFetchOutputDevices_006
+ * @tc.desc  : Test that routing annotates a per-fetch copy instead of the zone device, and that
+ *             the split capability of the routed device is derived from its fields.
+ */
+HWTEST(AudioRouterCenterUnitTest, PreFetchOutputDevices_006, TestSize.Level1)
+{
+    AudioRouterCenter &audioRouterCenter = AudioRouterCenter::GetAudioRouterCenter();
+
+    std::shared_ptr<AudioPolicyServerHandler> handler = std::make_shared<AudioPolicyServerHandler>();
+    std::shared_ptr<AudioInterruptService> interruptService = std::make_shared<AudioInterruptService>();
+    AudioZoneService::GetInstance().Init(handler, interruptService);
+
+    AudioZoneContext context;
+    int32_t zoneId = AudioZoneService::GetInstance().CreateAudioZone("test_zone_prefetch_copy", context, 0);
+    EXPECT_NE(zoneId, 0);
+    AudioZoneService::GetInstance().AddUidToAudioZone(zoneId, 6200);
+    // The per-fetch copy is only produced when routing actually takes the zone path.
+    ASSERT_EQ(AudioZoneService::GetInstance().FindAudioZone(6200, STREAM_USAGE_MEDIA, OUTPUT_DEVICE, 0), zoneId);
+
+    auto zoneDevice = std::make_shared<AudioDeviceDescriptor>(DEVICE_TYPE_USB_HEADSET, OUTPUT_DEVICE);
+    zoneDevice->deviceId_ = 610;
+    zoneDevice->networkId_ = LOCAL_NETWORK_ID;
+    zoneDevice->deviceCategory_ = CATEGORY_DEFAULT;
+    // A stale cached value: only the derived one may reach the stream.
+    zoneDevice->isSupportSplit_ = false;
+    EXPECT_EQ(AudioZoneService::GetInstance().BindDeviceToAudioZone(zoneId, {zoneDevice}, false), SUCCESS);
+    EXPECT_EQ(AudioZoneService::GetInstance().SetAudioZoneDevicesAvailable(zoneId, {zoneDevice}, true), SUCCESS);
+
+    FetchDeviceInfo info;
+    info.streamUsage = STREAM_USAGE_MEDIA;
+    info.clientUID = 6200;
+    info.streamId = 0;
+
+    auto result = audioRouterCenter.PreFetchOutputDevices(info);
+
+    ASSERT_EQ(result.size(), 1);
+    ASSERT_NE(result[0], nullptr);
+    // The zone keeps the descriptor instance of the connected list: routing must not write to it.
+    EXPECT_NE(result[0].get(), zoneDevice.get());
+    EXPECT_FALSE(zoneDevice->isSplitDevice_);
+    EXPECT_FALSE(result[0]->isSplitDevice_);
+    EXPECT_TRUE(result[0]->isSupportSplit_);
+    EXPECT_EQ(result[0]->isSupportSplit_, result[0]->IsSplitSupported());
+}
+/**
  * @tc.number: FetchInputDevice_001
  * @tc.desc  : Test FetchInputDevice with SOURCE_TYPE_MIC and recordCaptureRouter returning valid device.
  */

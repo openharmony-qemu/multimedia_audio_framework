@@ -579,7 +579,9 @@ HWTEST(AudioIpcSerializationUnitTest, AudioDeviceDescriptor_001, TestSize.Level1
     descriptor.sinkLatencyMs_ = TEST_VALUE_4 * 10;
     descriptor.sinkLatencyValid_ = true;
     descriptor.isPriorityReduced_ = true;
-    descriptor.isSupportSplit_ = true;
+    // The split capability is derived from the device fields and recomputed while marshalling,
+    // so the descriptor must carry the derived value for the round trip to stay lossless.
+    descriptor.isSupportSplit_ = descriptor.IsSplitSupported();
     descriptor.isSplitDevice_ = true;
 
     EXPECT_TRUE(descriptor.Marshalling(parcel));
@@ -627,6 +629,43 @@ HWTEST(AudioIpcSerializationUnitTest, AudioDeviceDescriptor_SplitDeviceMarker_00
     ASSERT_NE(appDevice, nullptr);
     EXPECT_FALSE(appDevice->isSplitDevice_);
     EXPECT_TRUE(appDevice->isSupportSplit_);
+}
+
+/**
+ * @tc.name  : Test that the split capability reported to clients is derived from the device.
+ * @tc.number: AudioDeviceDescriptor_SplitSupportDerived_001
+ * @tc.desc  : A stale cached flag must never reach the wire, the device fields decide.
+ */
+HWTEST(AudioIpcSerializationUnitTest, AudioDeviceDescriptor_SplitSupportDerived_001, TestSize.Level1)
+{
+    AudioDeviceDescriptor speaker(AudioDeviceDescriptor::DEVICE_INFO);
+    speaker.deviceType_ = DEVICE_TYPE_SPEAKER;
+    speaker.deviceRole_ = OUTPUT_DEVICE;
+    speaker.networkId_ = LOCAL_NETWORK_ID;
+    speaker.deviceCategory_ = CATEGORY_DEFAULT;
+    // Copies of the same device live in several stores and this cache was never refreshed.
+    speaker.isSupportSplit_ = false;
+    speaker.SetClientInfo(AudioDeviceDescriptor::ClientInfo(false, false, API_11));
+
+    Parcel speakerParcel;
+    ASSERT_TRUE(speaker.Marshalling(speakerParcel));
+    auto speakerDesc = std::shared_ptr<AudioDeviceDescriptor>(AudioDeviceDescriptor::Unmarshalling(speakerParcel));
+    ASSERT_NE(speakerDesc, nullptr);
+    EXPECT_TRUE(speakerDesc->isSupportSplit_);
+
+    AudioDeviceDescriptor car(AudioDeviceDescriptor::DEVICE_INFO);
+    car.deviceType_ = DEVICE_TYPE_BLUETOOTH_A2DP;
+    car.deviceRole_ = OUTPUT_DEVICE;
+    car.networkId_ = LOCAL_NETWORK_ID;
+    car.deviceCategory_ = BT_CAR;
+    car.isSupportSplit_ = true;
+    car.SetClientInfo(AudioDeviceDescriptor::ClientInfo(false, false, API_11));
+
+    Parcel carParcel;
+    ASSERT_TRUE(car.Marshalling(carParcel));
+    auto carDesc = std::shared_ptr<AudioDeviceDescriptor>(AudioDeviceDescriptor::Unmarshalling(carParcel));
+    ASSERT_NE(carDesc, nullptr);
+    EXPECT_FALSE(carDesc->isSupportSplit_);
 }
 
 /**

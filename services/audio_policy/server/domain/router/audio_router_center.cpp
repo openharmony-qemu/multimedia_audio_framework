@@ -458,15 +458,27 @@ std::vector<std::shared_ptr<AudioDeviceDescriptor>> AudioRouterCenter::PreFetchO
             AudioZoneService::GetInstance().FetchOutputDevices(zoneId, info.streamUsage,
                 info.clientUID, ROUTER_TYPE_NONE);
         if (zoneDescs.size() != 0) {
-            if (split.device != nullptr && split.zoneId == zoneId) {
-                // Mark the endpoint of the split route so that the stream itself carries the
-                // evidence that it runs on the split path.
-                for (auto &desc : zoneDescs) {
-                    CHECK_AND_CONTINUE(desc != nullptr);
-                    desc->isSplitDevice_ = true;
-                }
+            // The zone stores the very instance that also lives in the connected device list,
+            // so a descriptor must never be annotated in place here: a marker written on it
+            // would survive the fetch and relabel the global device. Route a per-fetch copy
+            // that carries the facts of this fetch instead.
+            const bool isSplitRoute = split.device != nullptr && split.zoneId == zoneId;
+            vector<shared_ptr<AudioDeviceDescriptor>> routedDescs;
+            routedDescs.reserve(zoneDescs.size());
+            for (const auto &desc : zoneDescs) {
+                CHECK_AND_CONTINUE(desc != nullptr);
+                auto device = make_shared<AudioDeviceDescriptor>(*desc);
+                // isSupportSplit_ is derived from the device fields and cached copies of the
+                // same device drift apart as soon as the category or role is updated, so the
+                // value is refreshed here before it reaches the pipe and the change info.
+                device->isSupportSplit_ = device->IsSplitSupported();
+                device->isSplitDevice_ = isSplitRoute;
+                routedDescs.push_back(device);
             }
-            return zoneDescs;
+            if (routedDescs.size() == 0) {
+                return zoneDescs;
+            }
+            return routedDescs;
         }
     }
     if (info.streamUsage == STREAM_USAGE_ULTRASONIC &&

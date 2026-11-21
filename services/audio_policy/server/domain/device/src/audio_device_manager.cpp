@@ -1336,10 +1336,8 @@ bool AudioDeviceManager::UpdateDevicesListInfo(const std::shared_ptr<AudioDevice
     ret = AudioPolicyUtils::GetInstance().UpdateDevicesListInfo(connectedDevices_, devDesc, updateCommand, reason);
 
     CHECK_AND_RETURN_RET(updateCommand == CATEGORY_UPDATE, ret);
-    for (const auto &desc : connectedDevices_) {
-        CHECK_AND_CONTINUE(desc != nullptr && AudioPolicyUtils::GetInstance().IsDeviceMatch(desc, devDesc));
-        desc->isSupportSplit_ = desc->IsSplitSupported();
-    }
+    // The split capability cache is refreshed for every updated list by
+    // AudioPolicyUtils::UpdateDevicesListInfo, so only the Bluetooth list bookkeeping remains here.
     UpdateBtDeviceListForCategory(devDesc);
     return ret;
 }

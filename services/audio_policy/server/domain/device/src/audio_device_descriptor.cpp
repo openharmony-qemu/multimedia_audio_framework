@@ -686,7 +686,10 @@ bool AudioDeviceDescriptor::MarshallingExt(Parcel &parcel, bool includeSplitDevi
         parcel.WriteInt32(static_cast<int32_t>(visibleMode_)) && parcel.WriteUint32(sinkLatencyMs_) &&
         parcel.WriteBool(sinkLatencyValid_) && parcel.WriteBool(isSupportReload_) &&
         parcel.WriteBool(isPriorityReduced_) && parcel.WriteInt32(isSupportCommunicationSharing_) &&
-        parcel.WriteBool(isSupportSplit_) &&
+        // Derived from the fields above and therefore recomputed on the way out: several
+        // stores hold their own descriptor instance for the same device (connected list,
+        // zone, pipe), and a cached copy goes stale as soon as the category is updated.
+        parcel.WriteBool(IsSplitSupported()) &&
         // Appended on purpose: the runtime split marker is an extension of the descriptor
         // and an older reader simply falls back to false.
         parcel.WriteBool(includeSplitDevice && isSplitDevice_);
