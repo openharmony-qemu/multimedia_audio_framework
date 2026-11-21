@@ -51,7 +51,7 @@ const std::set<StreamUsage> CALL_SPLIT_USAGES = {
 
 // One clock for both the wall clock timestamp and the elapsed duration. Using the wall
 // clock keeps the statistic consistent with every other HiSysEvent timestamp.
-int64_t GetSplitTimeMs()
+int64_t GetCurrentTimeMs()
 {
     return std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::system_clock::now().time_since_epoch()).count();
@@ -156,7 +156,7 @@ bool AudioStreamSplitManager::DevicesConflict(const AudioDeviceDescriptor &first
         first.deviceType_ == DEVICE_TYPE_NONE || second.deviceType_ == DEVICE_TYPE_NONE) {
         return false;
     }
-    if (IsShortRangeDevice(first.deviceType_) && IsShortRangeDevice(second.deviceType_)) {
+    if (IsWirelessDevice(first.deviceType_) && IsWirelessDevice(second.deviceType_)) {
         return true;
     }
     return first.deviceType_ == second.deviceType_ && first.macAddress_ == second.macAddress_;
@@ -226,9 +226,9 @@ int32_t AudioStreamSplitManager::CreateSplitZone(int32_t uid,
         // The bind above prefers the descriptor instance owned by the global connected list.
         // That instance is only refreshed when a device connects, so a category change that
         // happened before this split existed never reached it. The devices validated by the
-        // caller are the authoritative ones: push their facts onto the instance the zone and
+        // caller are the authoritative ones: push their state onto the instance the zone and
         // the pipe share, otherwise the stream is routed to a stale device.
-        SyncZoneDeviceFacts(zoneId, boundDevices);
+        SyncZoneDeviceInfo(zoneId, boundDevices);
     }
     if (ret != SUCCESS) {
         zones.ReleaseAudioZone(zoneId, true);
@@ -297,7 +297,7 @@ void AudioStreamSplitManager::CommitSplitState(int32_t uid, int32_t zoneId,
         clone->isSplitDevice_ = true;
         next.boundDevices.push_back(clone);
     }
-    next.startTimeMs = GetSplitTimeMs();
+    next.startTimeMs = GetCurrentTimeMs();
     {
         std::lock_guard<std::mutex> lock(stateMutex_);
         next.btSinkCall = btSinkCall_;
@@ -495,7 +495,7 @@ void AudioStreamSplitManager::UpdateSplitDeviceInfo(const std::shared_ptr<AudioD
     }
 }
 
-void AudioStreamSplitManager::SyncZoneDeviceFacts(int32_t zoneId,
+void AudioStreamSplitManager::SyncZoneDeviceInfo(int32_t zoneId,
     const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices)
 {
     auto zoneDevices = AudioZoneService::GetInstance().GetAllOutputDevices(zoneId);
@@ -717,7 +717,7 @@ std::string AudioStreamSplitManager::GetSplitExitReasonName(SplitExitReason reas
     }
 }
 
-bool AudioStreamSplitManager::IsShortRangeDevice(DeviceType type)
+bool AudioStreamSplitManager::IsWirelessDevice(DeviceType type)
 {
     return type == DEVICE_TYPE_BLUETOOTH_A2DP || type == DEVICE_TYPE_BLUETOOTH_SCO ||
         type == DEVICE_TYPE_NEARLINK || type == DEVICE_TYPE_HEARING_AID ||
@@ -740,14 +740,14 @@ void AudioStreamSplitManager::RecordSplitEvent(const AudioStreamSplitState &stat
             HiSysEventWrite(HiviewDFX::HiSysEvent::Domain::AUDIO, "AUDIO_STREAM_SPLIT",
                 HiviewDFX::HiSysEvent::EventType::STATISTIC, "EVENT_TYPE", "split_start",
                 "DEVICE_TYPE", deviceType, "APP_NAME", AudioBundleManager::GetBundleNameFromUid(uid),
-                "APP_UID", uid, "SPLIT_TYPE", splitType, "TIMESTAMP", GetSplitTimeMs());
+                "APP_UID", uid, "SPLIT_TYPE", splitType, "TIMESTAMP", GetCurrentTimeMs());
             return;
         }
         HiSysEventWrite(HiviewDFX::HiSysEvent::Domain::AUDIO, "AUDIO_STREAM_SPLIT",
             HiviewDFX::HiSysEvent::EventType::STATISTIC, "EVENT_TYPE", "split_end",
             "DEVICE_TYPE", deviceType, "APP_NAME", AudioBundleManager::GetBundleNameFromUid(uid),
-            "APP_UID", uid, "SPLIT_TYPE", splitType, "DURATION_MS", GetSplitTimeMs() - startTimeMs,
-            "EXIT_REASON", exitReason, "TIMESTAMP", GetSplitTimeMs());
+            "APP_UID", uid, "SPLIT_TYPE", splitType, "DURATION_MS", GetCurrentTimeMs() - startTimeMs,
+            "EXIT_REASON", exitReason, "TIMESTAMP", GetCurrentTimeMs());
     };
     auto core = AudioCoreService::GetCoreService();
     auto handler = core == nullptr ? nullptr : core->GetAsyncActionHandler();

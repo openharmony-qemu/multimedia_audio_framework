@@ -163,7 +163,7 @@ HWTEST_F(AudioStreamSplitUnitTest, DeviceOfflineMatchesIdentity, TestSize.Level1
     EXPECT_EQ(AudioStreamSplitManager::GetSplitStatus().device, nullptr);
 }
 
-HWTEST_F(AudioStreamSplitUnitTest, ShortRangeConflictsAndLocalEndpoints, TestSize.Level1)
+HWTEST_F(AudioStreamSplitUnitTest, WirelessDeviceConflictsWithLocalEndpoints, TestSize.Level1)
 {
     auto first = SplitDevice(DEVICE_TYPE_BLUETOOTH_A2DP);
     auto second = SplitDevice(DEVICE_TYPE_BLUETOOTH_SCO);
@@ -511,29 +511,29 @@ HWTEST_F(AudioStreamSplitUnitTest, SplitEndpointCarriesSplitDeviceMark, TestSize
     EXPECT_TRUE(state.boundDevices[0]->isSplitDevice_);
 }
 
-HWTEST_F(AudioStreamSplitUnitTest, SplitSyncsZoneDeviceInstanceFacts, TestSize.Level1)
+HWTEST_F(AudioStreamSplitUnitTest, SplitSyncsZoneDeviceInfo, TestSize.Level1)
 {
     const std::string mac = "AA:BB:CC:DD:EE:01";
     // The connected list owns the descriptor instance that a zone reuses when the same device
     // is bound. It is refreshed on connect only, so it may still say the headset is in the case.
-    auto connected = SplitDevice(DEVICE_TYPE_BLUETOOTH_A2DP);
-    connected->macAddress_ = mac;
-    connected->deviceCategory_ = BT_UNWEAR_HEADPHONE;
-    AudioConnectedDevice::GetInstance().AddConnectedDevice(connected);
-    ASSERT_FALSE(connected->isSupportSplit_);
+    auto connectedDevice = SplitDevice(DEVICE_TYPE_BLUETOOTH_A2DP);
+    connectedDevice->macAddress_ = mac;
+    connectedDevice->deviceCategory_ = BT_UNWEAR_HEADPHONE;
+    AudioConnectedDevice::GetInstance().AddConnectedDevice(connectedDevice);
+    ASSERT_FALSE(connectedDevice->isSupportSplit_);
 
     // The validated device describes the current state: the headset has been worn since connect.
-    auto worn = SplitDevice(DEVICE_TYPE_BLUETOOTH_A2DP);
-    worn->macAddress_ = mac;
-    worn->deviceCategory_ = BT_HEADPHONE;
-    ASSERT_EQ(AudioStreamSplitManager::StartSplit(SPLIT_TEST_UID, worn), SUCCESS);
+    auto validatedDevice = SplitDevice(DEVICE_TYPE_BLUETOOTH_A2DP);
+    validatedDevice->macAddress_ = mac;
+    validatedDevice->deviceCategory_ = BT_HEADPHONE;
+    ASSERT_EQ(AudioStreamSplitManager::StartSplit(SPLIT_TEST_UID, validatedDevice), SUCCESS);
 
     auto zoneDevices = AudioZoneService::GetInstance().GetAllOutputDevices(
         AudioStreamSplitManager::GetSplitStatus().zoneId);
     ASSERT_EQ(zoneDevices.size(), 1);
     // The zone and the pipe share the connected list instance, not the caller copy, so the
-    // validated facts must have been pushed onto that instance.
-    EXPECT_EQ(zoneDevices[0].get(), connected.get());
+    // validated device info must have been pushed onto that instance.
+    EXPECT_EQ(zoneDevices[0].get(), connectedDevice.get());
     EXPECT_EQ(zoneDevices[0]->deviceCategory_, BT_HEADPHONE);
     EXPECT_TRUE(zoneDevices[0]->isSupportSplit_);
     EXPECT_FALSE(zoneDevices[0]->isSplitDevice_);
@@ -541,16 +541,16 @@ HWTEST_F(AudioStreamSplitUnitTest, SplitSyncsZoneDeviceInstanceFacts, TestSize.L
         DEVICE_TYPE_BLUETOOTH_A2DP, mac, OUTPUT_DEVICE);
 }
 
-HWTEST_F(AudioStreamSplitUnitTest, ZoneDeviceFactsFollowDeviceUpdates, TestSize.Level1)
+HWTEST_F(AudioStreamSplitUnitTest, ZoneDeviceInfoFollowsDeviceUpdates, TestSize.Level1)
 {
     auto device = SplitDevice(DEVICE_TYPE_BLUETOOTH_A2DP);
     ASSERT_EQ(AudioStreamSplitManager::StartSplit(SPLIT_TEST_UID, device), SUCCESS);
     auto zoneId = AudioStreamSplitManager::GetSplitStatus().zoneId;
 
-    auto unworn = std::make_shared<AudioDeviceDescriptor>(*device);
-    unworn->deviceCategory_ = BT_UNWEAR_HEADPHONE;
+    auto categoryUpdate = std::make_shared<AudioDeviceDescriptor>(*device);
+    categoryUpdate->deviceCategory_ = BT_UNWEAR_HEADPHONE;
     AudioStreamDeviceChangeReasonExt reason{AudioStreamDeviceChangeReasonExt::ExtEnum::UNKNOWN};
-    EXPECT_TRUE(AudioZoneService::GetInstance().UpdateDevicesListInfo(unworn, CATEGORY_UPDATE, reason));
+    EXPECT_TRUE(AudioZoneService::GetInstance().UpdateDevicesListInfo(categoryUpdate, CATEGORY_UPDATE, reason));
 
     // A device update must reach the zone instance the pipe routes with, including the
     // capability derived from the updated fields.

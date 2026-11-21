@@ -108,7 +108,7 @@ public:
 
     static std::string GetSplitDeviceTypeName(const std::shared_ptr<AudioDeviceDescriptor> &device);
     static std::string GetSplitExitReasonName(SplitExitReason reason);
-    static bool IsShortRangeDevice(DeviceType type);
+    static bool IsWirelessDevice(DeviceType type);
 
 private:
     static int32_t ValidateSplitDevice(const std::shared_ptr<AudioDeviceDescriptor> &device);
@@ -117,9 +117,9 @@ private:
     static void UpdateSplitDeviceInfo(const std::shared_ptr<AudioDeviceDescriptor> &target,
         const AudioDeviceDescriptor &device, DeviceInfoUpdateCommand command);
     // The zone keeps the descriptor instance owned by the global connected list, which is only
-    // refreshed on connect. Push the facts of the freshly validated devices onto that instance,
-    // because routing hands it to the pipe.
-    static void SyncZoneDeviceFacts(int32_t zoneId,
+    // refreshed on connect. Push the validated device info onto that instance, because routing
+    // hands it to the pipe.
+    static void SyncZoneDeviceInfo(int32_t zoneId,
         const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices);
     static int32_t CheckSplitZoneAvailable(int32_t uid, int32_t splitZoneId, SplitType type);
     static int32_t CreateSplitZone(int32_t uid, const std::shared_ptr<AudioDeviceDescriptor> &device,
