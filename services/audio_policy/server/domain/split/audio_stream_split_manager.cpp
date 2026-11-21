@@ -86,23 +86,23 @@ private:
 std::mutex AudioStreamSplitManager::stateMutex_;
 AudioStreamSplitState AudioStreamSplitManager::state_;
 uint64_t AudioStreamSplitManager::generation_ = 0;
-bool AudioStreamSplitManager::btSinkCall_ = false;
+bool AudioStreamSplitManager::phoneAsBtSinkInCall_ = false;
 bool AudioStreamSplitManager::isSplitSupported_ = true;
-std::atomic<bool> AudioStreamSplitManager::localCastEnabledForTest_{false};
+std::atomic<bool> AudioStreamSplitManager::streamSplitEnabledForTest_{false};
 int32_t AudioStreamSplitManager::pendingCallSceneUid_ = INVALID_UID;
 
-bool AudioStreamSplitManager::IsLocalCastEnabled()
+bool AudioStreamSplitManager::IsStreamSplitEnabled()
 {
     // Product level master switch. Reading it once keeps every routing decision cheap and
     // gives the whole feature a single, consistent gate.
     static const bool enabled = system::GetBoolParameter("const.multimedia.audio.supportLocalCast", false);
-    return enabled || localCastEnabledForTest_.load(std::memory_order_relaxed);
+    return enabled || streamSplitEnabledForTest_.load(std::memory_order_relaxed);
 }
 
-void AudioStreamSplitManager::SetLocalCastEnabledForTest(bool enabled)
+void AudioStreamSplitManager::SetStreamSplitEnabledForTest(bool enabled)
 {
-    AUDIO_INFO_LOG("local cast test gate: %{public}d", enabled);
-    localCastEnabledForTest_.store(enabled, std::memory_order_relaxed);
+    AUDIO_INFO_LOG("stream split test gate: %{public}d", enabled);
+    streamSplitEnabledForTest_.store(enabled, std::memory_order_relaxed);
 }
 
 bool AudioStreamSplitManager::IsSplitUsage(StreamUsage usage)
@@ -123,11 +123,11 @@ const std::set<StreamUsage> &AudioStreamSplitManager::GetSplitUsages(SplitType t
 AudioStreamSplitState AudioStreamSplitManager::GetSplitStatus()
 {
     AudioStreamSplitState result;
-    CHECK_AND_RETURN_RET(IsLocalCastEnabled(), result);
+    CHECK_AND_RETURN_RET(IsStreamSplitEnabled(), result);
     std::lock_guard<std::mutex> lock(stateMutex_);
     result = state_;
-    result.btSinkCall = btSinkCall_;
-    result.device = CloneSplitDevice(state_.device);
+    result.phoneAsBtSinkInCall = phoneAsBtSinkInCall_;
+    result.splitDevice = CloneSplitDevice(state_.splitDevice);
     for (auto &device : result.boundDevices) {
         device = CloneSplitDevice(device);
     }
@@ -136,17 +136,17 @@ AudioStreamSplitState AudioStreamSplitManager::GetSplitStatus()
 
 bool AudioStreamSplitManager::IsStreamSplit(int32_t uid, StreamUsage usage)
 {
-    CHECK_AND_RETURN_RET(IsLocalCastEnabled(), false);
+    CHECK_AND_RETURN_RET(IsStreamSplitEnabled(), false);
     std::lock_guard<std::mutex> lock(stateMutex_);
-    return state_.device != nullptr && state_.uid == uid &&
+    return state_.splitDevice != nullptr && state_.uid == uid &&
         GetSplitUsages(state_.splitType).count(usage) != 0;
 }
 
 bool AudioStreamSplitManager::IsCallSplitActive()
 {
-    CHECK_AND_RETURN_RET(IsLocalCastEnabled(), false);
+    CHECK_AND_RETURN_RET(IsStreamSplitEnabled(), false);
     std::lock_guard<std::mutex> lock(stateMutex_);
-    return state_.device != nullptr && state_.splitType == SplitType::CALL;
+    return state_.splitDevice != nullptr && state_.splitType == SplitType::CALL;
 }
 
 bool AudioStreamSplitManager::DevicesConflict(const AudioDeviceDescriptor &first,
@@ -164,9 +164,9 @@ bool AudioStreamSplitManager::DevicesConflict(const AudioDeviceDescriptor &first
 
 bool AudioStreamSplitManager::IsDeviceConflict(const AudioDeviceDescriptor &device, int32_t uid)
 {
-    CHECK_AND_RETURN_RET(IsLocalCastEnabled(), false);
+    CHECK_AND_RETURN_RET(IsStreamSplitEnabled(), false);
     std::lock_guard<std::mutex> lock(stateMutex_);
-    return state_.device != nullptr && state_.uid != uid && DevicesConflict(*state_.device, device);
+    return state_.splitDevice != nullptr && state_.uid != uid && DevicesConflict(*state_.splitDevice, device);
 }
 
 int32_t AudioStreamSplitManager::ValidateSplitDevice(const std::shared_ptr<AudioDeviceDescriptor> &device)
@@ -186,11 +186,11 @@ int32_t AudioStreamSplitManager::ValidateSplitDevice(const std::shared_ptr<Audio
 bool AudioStreamSplitManager::IsSameSplit(const AudioStreamSplitState &previous, int32_t uid,
     const std::shared_ptr<AudioDeviceDescriptor> &device, SplitType type)
 {
-    return previous.uid == uid && previous.splitType == type && previous.device != nullptr &&
-        previous.device->IsSameDeviceDesc(*device);
+    return previous.uid == uid && previous.splitType == type && previous.splitDevice != nullptr &&
+        previous.splitDevice->IsSameDeviceDesc(*device);
 }
 
-int32_t AudioStreamSplitManager::CheckSplitZoneAvailable(int32_t uid, int32_t splitZoneId, SplitType type)
+int32_t AudioStreamSplitManager::CheckSplitZoneConflict(int32_t uid, int32_t splitZoneId, SplitType type)
 {
     auto &zones = AudioZoneService::GetInstance();
     for (const auto &splitUsage : GetSplitUsages(type)) {
@@ -249,11 +249,11 @@ void AudioStreamSplitManager::RestoreSplitZoneBinding(int32_t uid, const AudioSt
     const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &boundDevices)
 {
     auto &zones = AudioZoneService::GetInstance();
-    if (previous.device != nullptr && previous.uid == uid) {
+    if (previous.splitDevice != nullptr && previous.uid == uid) {
         zones.AddUidUsagesToAudioZone(previous.zoneId, previous.uid,
             GetSplitUsages(previous.splitType), true);
     }
-    if (previous.device == nullptr || !previous.device->IsSameDeviceDesc(*device)) {
+    if (previous.splitDevice == nullptr || !previous.splitDevice->IsSameDeviceDesc(*device)) {
         zones.UnBindDeviceToAudioZone(zoneId, boundDevices, false);
     }
     zones.ReleaseAudioZone(zoneId, true);
@@ -262,7 +262,7 @@ void AudioStreamSplitManager::RestoreSplitZoneBinding(int32_t uid, const AudioSt
 void AudioStreamSplitManager::PreemptPreviousSplit(const AudioStreamSplitState &previous, int32_t uid,
     const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &boundDevices)
 {
-    CHECK_AND_RETURN(previous.device != nullptr);
+    CHECK_AND_RETURN(previous.splitDevice != nullptr);
     {
         std::lock_guard<std::mutex> lock(stateMutex_);
         state_ = {};
@@ -285,11 +285,11 @@ void AudioStreamSplitManager::CommitSplitState(int32_t uid, int32_t zoneId,
     next.uid = uid;
     next.zoneId = zoneId;
     next.splitType = type;
-    next.device = CloneSplitDevice(device);
-    next.device->isSupportSplit_ = next.device->IsSplitSupported();
+    next.splitDevice = CloneSplitDevice(device);
+    next.splitDevice->isSupportSplit_ = next.splitDevice->IsSplitSupported();
     // Only the split route marks its endpoints, so that a stream device can be recognised
     // as living on the split path without consulting the manager.
-    next.device->isSplitDevice_ = true;
+    next.splitDevice->isSplitDevice_ = true;
     for (const auto &bound : boundDevices) {
         auto clone = CloneSplitDevice(bound);
         CHECK_AND_CONTINUE(clone != nullptr);
@@ -300,14 +300,14 @@ void AudioStreamSplitManager::CommitSplitState(int32_t uid, int32_t zoneId,
     next.startTimeMs = GetCurrentTimeMs();
     {
         std::lock_guard<std::mutex> lock(stateMutex_);
-        next.btSinkCall = btSinkCall_;
+        next.phoneAsBtSinkInCall = phoneAsBtSinkInCall_;
         next.generation = generation_;
         state_ = next;
         // The scene now belongs to this split; any pending reclaim is obsolete.
         pendingCallSceneUid_ = INVALID_UID;
     }
     RecordSplitEvent(next, true, SplitExitReason::USER_EXIT);
-    if (next.btSinkCall) {
+    if (next.phoneAsBtSinkInCall) {
         // The DSP keeps the call path; a split created during a Bluetooth sink call
         // stays bound but does not open its path until the call ends.
         AudioZoneService::GetInstance().SetAudioZoneDevicesAvailable(next.zoneId, next.boundDevices, false);
@@ -381,20 +381,20 @@ void AudioStreamSplitManager::HandlePendingCallScene(int32_t uid, bool started)
 int32_t AudioStreamSplitManager::StartSplit(int32_t uid,
     const std::shared_ptr<AudioDeviceDescriptor> &device, SplitType type)
 {
-    CHECK_AND_RETURN_RET(IsLocalCastEnabled(), ERR_NOT_SUPPORTED);
+    CHECK_AND_RETURN_RET(IsStreamSplitEnabled(), ERR_NOT_SUPPORTED);
     CHECK_AND_RETURN_RET(uid > 0, ERR_INVALID_PARAM);
     CHECK_AND_RETURN_RET_LOG(IsSplitSupported(), ERR_NOT_SUPPORTED,
         "split is not supported, hearing aid is connected");
     int32_t ret = ValidateSplitDevice(device);
     CHECK_AND_RETURN_RET(ret == SUCCESS, ret);
     auto previous = GetSplitStatus();
-    ret = CheckSplitZoneAvailable(uid, previous.zoneId, type);
+    ret = CheckSplitZoneConflict(uid, previous.zoneId, type);
     CHECK_AND_RETURN_RET(ret == SUCCESS, ret);
     if (IsSameSplit(previous, uid, device, type)) {
         return SUCCESS;
     }
     // A call split owns its endpoint for privacy: a media split never preempts it.
-    if (previous.device != nullptr && previous.splitType == SplitType::CALL && type != SplitType::CALL) {
+    if (previous.splitDevice != nullptr && previous.splitType == SplitType::CALL && type != SplitType::CALL) {
         AUDIO_WARNING_LOG("media split refused, call split of uid %{public}d is active", previous.uid);
         return DEVICE_CONFLICT_WITH_CALL_SPLIT;
     }
@@ -444,7 +444,7 @@ void AudioStreamSplitManager::StopSplit(SplitExitReason reason, const AudioDevic
         previous = state_;
         state_ = {};
     }
-    CHECK_AND_RETURN(previous.device != nullptr);
+    CHECK_AND_RETURN(previous.splitDevice != nullptr);
     if (offlineDevice != nullptr) {
         DestroySplitZone(previous, false, {std::make_shared<AudioDeviceDescriptor>(*offlineDevice)});
     } else {
@@ -463,9 +463,9 @@ void AudioStreamSplitManager::StopSplit(SplitExitReason reason, const AudioDevic
 
 void AudioStreamSplitManager::HandleDeviceOffline(const AudioDeviceDescriptor &device)
 {
-    CHECK_AND_RETURN(IsLocalCastEnabled());
+    CHECK_AND_RETURN(IsStreamSplitEnabled());
     auto state = GetSplitStatus();
-    if (state.device != nullptr && std::any_of(state.boundDevices.begin(), state.boundDevices.end(),
+    if (state.splitDevice != nullptr && std::any_of(state.boundDevices.begin(), state.boundDevices.end(),
         [&device](const auto &bound) { return bound != nullptr && bound->IsSameDeviceDesc(device); })) {
         StopSplit(SplitExitReason::DEVICE_OFFLINE, &device);
     }
@@ -473,7 +473,7 @@ void AudioStreamSplitManager::HandleDeviceOffline(const AudioDeviceDescriptor &d
 
 void AudioStreamSplitManager::HandleAppExit(int32_t uid)
 {
-    CHECK_AND_RETURN(IsLocalCastEnabled());
+    CHECK_AND_RETURN(IsStreamSplitEnabled());
     if (GetSplitStatus().uid == uid) {
         StopSplit(SplitExitReason::APP_KILLED);
     }
@@ -520,7 +520,7 @@ void AudioStreamSplitManager::SyncZoneDeviceInfo(int32_t zoneId,
 void AudioStreamSplitManager::ApplySplitCategoryChange(const AudioStreamSplitState &state, bool unworn)
 {
     if (!unworn) {
-        if (!state.suspended && !state.btSinkCall) {
+        if (!state.suspended && !state.phoneAsBtSinkInCall) {
             AudioZoneService::GetInstance().SetAudioZoneDevicesAvailable(state.zoneId, state.boundDevices, true);
             AudioZoneService::GetInstance().ResumeAudioFocusForExtAudioZone({state.zoneId});
         }
@@ -542,7 +542,7 @@ void AudioStreamSplitManager::ApplySplitSuspendChange(const AudioStreamSplitStat
     if (suspended) {
         AudioZoneService::GetInstance().SetAudioZoneDevicesAvailable(state.zoneId, state.boundDevices, false);
         AudioZoneService::GetInstance().PauseAudioFocusForExtAudioZone({state.zoneId});
-    } else if (!state.unworn && !state.btSinkCall) {
+    } else if (!state.unworn && !state.phoneAsBtSinkInCall) {
         AudioZoneService::GetInstance().SetAudioZoneDevicesAvailable(state.zoneId, state.boundDevices, true);
         AudioZoneService::GetInstance().ResumeAudioFocusForExtAudioZone({state.zoneId});
     }
@@ -551,7 +551,7 @@ void AudioStreamSplitManager::ApplySplitSuspendChange(const AudioStreamSplitStat
 void AudioStreamSplitManager::HandleDeviceInfoUpdated(const AudioDeviceDescriptor &device,
     DeviceInfoUpdateCommand command)
 {
-    CHECK_AND_RETURN(IsLocalCastEnabled());
+    CHECK_AND_RETURN(IsStreamSplitEnabled());
     CHECK_AND_RETURN(AudioCoreService::GetCoreService() != nullptr);
     CHECK_AND_RETURN(command == CATEGORY_UPDATE || command == CONNECTSTATE_UPDATE ||
         command == ENABLE_UPDATE || command == EXCEPTION_FLAG_UPDATE);
@@ -560,27 +560,27 @@ void AudioStreamSplitManager::HandleDeviceInfoUpdated(const AudioDeviceDescripto
     AudioStreamSplitState snapshot;
     {
         std::lock_guard<std::mutex> lock(stateMutex_);
-        CHECK_AND_RETURN(state_.device != nullptr && state_.device->IsSameDeviceDesc(device));
+        CHECK_AND_RETURN(state_.splitDevice != nullptr && state_.splitDevice->IsSameDeviceDesc(device));
         // Only the device snapshot is updated in place. The derived flags are recomputed
         // here and handed to the zone logic outside the lock, so a concurrent snapshot
         // reader never sees a half written state.
-        UpdateSplitDeviceInfo(state_.device, device, command);
+        UpdateSplitDeviceInfo(state_.splitDevice, device, command);
         for (const auto &bound : state_.boundDevices) {
             UpdateSplitDeviceInfo(bound, device, command);
         }
         if (command == CATEGORY_UPDATE) {
-            unworn = state_.device->deviceCategory_ == BT_UNWEAR_HEADPHONE;
+            unworn = state_.splitDevice->deviceCategory_ == BT_UNWEAR_HEADPHONE;
             CHECK_AND_RETURN(unworn != state_.unworn);
             state_.unworn = unworn;
             state_.generation = ++generation_;
         } else {
-            suspended = !state_.device->isEnable_ || state_.device->exceptionFlag_ ||
-                state_.device->connectState_ == SUSPEND_CONNECTED;
+            suspended = !state_.splitDevice->isEnable_ || state_.splitDevice->exceptionFlag_ ||
+                state_.splitDevice->connectState_ == SUSPEND_CONNECTED;
             CHECK_AND_RETURN(suspended != state_.suspended);
             state_.suspended = suspended;
         }
         snapshot = state_;
-        snapshot.btSinkCall = btSinkCall_;
+        snapshot.phoneAsBtSinkInCall = phoneAsBtSinkInCall_;
     }
     if (command == CATEGORY_UPDATE) {
         ApplySplitCategoryChange(snapshot, unworn);
@@ -591,18 +591,18 @@ void AudioStreamSplitManager::HandleDeviceInfoUpdated(const AudioDeviceDescripto
 
 void AudioStreamSplitManager::HandleWearTimeout(uint64_t generation)
 {
-    CHECK_AND_RETURN(IsLocalCastEnabled());
+    CHECK_AND_RETURN(IsStreamSplitEnabled());
     auto state = GetSplitStatus();
-    if (state.device != nullptr && state.unworn && state.generation == generation) {
+    if (state.splitDevice != nullptr && state.unworn && state.generation == generation) {
         StopSplit(SplitExitReason::WEAR_TIMEOUT);
     }
 }
 
 void AudioStreamSplitManager::HandleCallStreamStateChanged(int32_t uid, StreamUsage usage, bool started)
 {
-    CHECK_AND_RETURN(IsLocalCastEnabled());
+    CHECK_AND_RETURN(IsStreamSplitEnabled());
     auto state = GetSplitStatus();
-    if (state.device == nullptr || state.splitType != SplitType::CALL) {
+    if (state.splitDevice == nullptr || state.splitType != SplitType::CALL) {
         // No call split is active, but a released call split may still be holding the phone
         // call scene for this very call.
         HandlePendingCallScene(uid, started);
@@ -635,15 +635,15 @@ void AudioStreamSplitManager::HandleCallStreamStateChanged(int32_t uid, StreamUs
 
 void AudioStreamSplitManager::HandleBluetoothSinkCallUpdated(bool inCall)
 {
-    CHECK_AND_RETURN(IsLocalCastEnabled());
+    CHECK_AND_RETURN(IsStreamSplitEnabled());
     {
         std::lock_guard<std::mutex> lock(stateMutex_);
-        CHECK_AND_RETURN(btSinkCall_ != inCall);
-        btSinkCall_ = inCall;
+        CHECK_AND_RETURN(phoneAsBtSinkInCall_ != inCall);
+        phoneAsBtSinkInCall_ = inCall;
     }
     AUDIO_INFO_LOG("bluetooth sink call updated, inCall: %{public}d", inCall);
     auto state = GetSplitStatus();
-    CHECK_AND_RETURN(state.device != nullptr);
+    CHECK_AND_RETURN(state.splitDevice != nullptr);
     if (inCall) {
         AudioZoneService::GetInstance().SetAudioZoneDevicesAvailable(state.zoneId, state.boundDevices, false);
         AudioZoneService::GetInstance().PauseAudioFocusForExtAudioZone({state.zoneId});
@@ -677,7 +677,7 @@ void AudioStreamSplitManager::ResetForServiceDeinit()
     // The zone service releases every zone itself, so no zone or routing side effect is
     // allowed here: a fetch during teardown would run against a half torn down service.
     state_ = {};
-    btSinkCall_ = false;
+    phoneAsBtSinkInCall_ = false;
     isSplitSupported_ = true;
     pendingCallSceneUid_ = INVALID_UID;
 }
@@ -717,6 +717,10 @@ std::string AudioStreamSplitManager::GetSplitExitReasonName(SplitExitReason reas
     }
 }
 
+// Devices that take over the phone's wireless egress, so splitting one of them means the
+// other one has to leave the phone. Wider than AudioPolicyUtils::IsWirelessDevice (it also
+// covers HEARING_AID, BT_SPP and NEARLINK_PORT); keep the sets separate unless the split
+// conflict rules are re-checked as well.
 bool AudioStreamSplitManager::IsWirelessDevice(DeviceType type)
 {
     return type == DEVICE_TYPE_BLUETOOTH_A2DP || type == DEVICE_TYPE_BLUETOOTH_SCO ||
@@ -727,10 +731,10 @@ bool AudioStreamSplitManager::IsWirelessDevice(DeviceType type)
 void AudioStreamSplitManager::RecordSplitEvent(const AudioStreamSplitState &state, bool start,
     SplitExitReason reason)
 {
-    CHECK_AND_RETURN(state.device != nullptr);
+    CHECK_AND_RETURN(state.splitDevice != nullptr);
     // Only the application package name and uid are recorded. Addresses, PCM content and
     // any other application data never reach this event.
-    const std::string deviceType = GetSplitDeviceTypeName(state.device);
+    const std::string deviceType = GetSplitDeviceTypeName(state.splitDevice);
     const std::string exitReason = GetSplitExitReasonName(reason);
     const std::string splitType = state.splitType == SplitType::CALL ? "voip_call" : "media";
     const int32_t uid = state.uid;

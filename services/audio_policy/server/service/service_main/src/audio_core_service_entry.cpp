@@ -36,7 +36,7 @@ void AudioCoreService::EventEntry::HandleStreamSplitTimeout(uint64_t generation)
 {
     std::lock_guard<std::shared_mutex> lock(eventMutex_);
     auto state = AudioStreamSplitManager::GetSplitStatus();
-    CHECK_AND_RETURN(state.device != nullptr && state.unworn && state.generation == generation);
+    CHECK_AND_RETURN(state.splitDevice != nullptr && state.unworn && state.generation == generation);
     // StopSplit re-fetches the device on its own when the timeout really ends the split.
     AudioStreamSplitManager::HandleWearTimeout(generation);
 }
@@ -47,7 +47,7 @@ int32_t AudioCoreService::EventEntry::GetPreferredOutputDeviceExtByFilter(const 
     std::lock_guard<std::shared_mutex> lock(eventMutex_);
     CHECK_AND_RETURN_RET(coreService_ != nullptr, ERR_OPERATION_FAILED);
     auto split = AudioStreamSplitManager::GetSplitStatus();
-    isInSplitCastMode = filter.uid >= 0 && split.device != nullptr && split.uid == filter.uid &&
+    isInSplitCastMode = filter.uid >= 0 && split.splitDevice != nullptr && split.uid == filter.uid &&
         (filter.rendererInfo.streamUsage == STREAM_USAGE_UNKNOWN ||
         AudioZoneService::GetInstance().FindAudioZone(filter.uid, filter.rendererInfo.streamUsage,
             OUTPUT_DEVICE, static_cast<uint32_t>(filter.streamId)) == split.zoneId);
@@ -55,7 +55,7 @@ int32_t AudioCoreService::EventEntry::GetPreferredOutputDeviceExtByFilter(const 
     if (isInSplitCastMode) {
         // Hand out a copy: the caller may filter or rewrite the descriptor and must never
         // mutate the manager state through the returned device.
-        devices = {std::make_shared<AudioDeviceDescriptor>(*split.device)};
+        devices = {std::make_shared<AudioDeviceDescriptor>(*split.splitDevice)};
     } else {
         AudioRendererInfo rendererInfo = filter.rendererInfo;
         devices = coreService_->GetPreferredOutputDeviceDescInner(rendererInfo, LOCAL_NETWORK_ID, filter.uid);
@@ -640,11 +640,11 @@ int32_t AudioCoreService::EventEntry::SelectOutputDevice(sptr<AudioRendererFilte
     Trace trace("KeyAction AudioCoreService::SelectOutputDevice");
     // With the feature off, the split fields of the filter must not influence behaviour:
     // the original notify condition is kept exactly.
-    const bool splitEnabled = AudioStreamSplitManager::IsLocalCastEnabled();
+    const bool splitEnabled = AudioStreamSplitManager::IsStreamSplitEnabled();
     if (!selectedDesc.empty() && selectedDesc[0] && coreService_ &&
         audioRendererFilter && audioRendererFilter->rendererInfo.streamUsage == STREAM_USAGE_UNKNOWN &&
         !(splitEnabled && audioRendererFilter->isSplitCastMode) &&
-        (!splitEnabled || AudioStreamSplitManager::GetSplitStatus().device == nullptr)) {
+        (!splitEnabled || AudioStreamSplitManager::GetSplitStatus().splitDevice == nullptr)) {
         coreService_->NotifyDistributedOutputChange(selectedDesc[0]);
     }
     std::lock_guard<std::shared_mutex> lock(eventMutex_);

@@ -1176,7 +1176,7 @@ bool AudioZoneService::UpdateDevicesListInfo(const std::shared_ptr<AudioDeviceDe
 #else
     // Stream splitting also uses zones when multi-user zones are disabled.
     auto split = AudioStreamSplitManager::GetSplitStatus();
-    CHECK_AND_RETURN_RET(split.device != nullptr, false);
+    CHECK_AND_RETURN_RET(split.splitDevice != nullptr, false);
     std::lock_guard<std::mutex> lock(zoneMutex_);
     auto zone = FindZone(split.zoneId);
     CHECK_AND_RETURN_RET(zone != nullptr, false);

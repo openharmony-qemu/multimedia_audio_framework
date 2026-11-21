@@ -49,13 +49,13 @@ struct AudioStreamSplitState {
     int32_t uid = INVALID_UID;
     int32_t zoneId = 0;
     SplitType splitType = SplitType::MEDIA;
-    std::shared_ptr<AudioDeviceDescriptor> device;
+    std::shared_ptr<AudioDeviceDescriptor> splitDevice;
     std::vector<std::shared_ptr<AudioDeviceDescriptor>> boundDevices;
     bool unworn = false;
     bool suspended = false;
     // Snapshot of the manager level "phone acts as a Bluetooth HFP sink" flag. While it
     // is set the split binding is kept but the split path stays closed.
-    bool btSinkCall = false;
+    bool phoneAsBtSinkInCall = false;
     uint64_t generation = 0;
     int64_t startTimeMs = 0;
 };
@@ -69,12 +69,14 @@ public:
     AudioStreamSplitManager(const AudioStreamSplitManager &) = delete;
     AudioStreamSplitManager &operator=(const AudioStreamSplitManager &) = delete;
 
-    // Whole feature gate. When the product property is off the manager is inert and the
-    // routing paths behave exactly as they did before stream splitting existed.
-    static bool IsLocalCastEnabled();
+    // Whole feature gate, backed by the const.multimedia.audio.supportLocalCast product
+    // property (the property keeps the product wording "local cast"). When it is off the
+    // manager is inert and the routing paths behave exactly as they did before stream
+    // splitting existed.
+    static bool IsStreamSplitEnabled();
     // Test only: forces the gate on in unit tests, where a const.* product property
     // cannot be written at runtime. Production code never calls this.
-    static void SetLocalCastEnabledForTest(bool enabled);
+    static void SetStreamSplitEnabledForTest(bool enabled);
     static int32_t StartSplit(int32_t uid, const std::shared_ptr<AudioDeviceDescriptor> &device,
         SplitType type = SplitType::MEDIA);
     static void StopSplit(SplitExitReason reason, const AudioDeviceDescriptor *offlineDevice = nullptr);
@@ -121,7 +123,7 @@ private:
     // hands it to the pipe.
     static void SyncZoneDeviceInfo(int32_t zoneId,
         const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices);
-    static int32_t CheckSplitZoneAvailable(int32_t uid, int32_t splitZoneId, SplitType type);
+    static int32_t CheckSplitZoneConflict(int32_t uid, int32_t splitZoneId, SplitType type);
     static int32_t CreateSplitZone(int32_t uid, const std::shared_ptr<AudioDeviceDescriptor> &device,
         const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &boundDevices,
         const AudioStreamSplitState &previous, SplitType type, int32_t &zoneId);
@@ -148,10 +150,10 @@ private:
     static std::mutex stateMutex_;
     static AudioStreamSplitState state_;
     static uint64_t generation_;
-    static bool btSinkCall_;
+    static bool phoneAsBtSinkInCall_;
     static bool isSplitSupported_;
     // Test only override of the whole feature gate; always false in production.
-    static std::atomic<bool> localCastEnabledForTest_;
+    static std::atomic<bool> streamSplitEnabledForTest_;
     // Uid whose phone call scene is still held after its call split was released while a
     // call was running. The scene is dropped when that call finally ends.
     static int32_t pendingCallSceneUid_;

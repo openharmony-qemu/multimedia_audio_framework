@@ -285,7 +285,7 @@ int32_t AudioSelectInterfaceService::SelectOutputDevice(sptr<AudioRendererFilter
 
     StreamUsage strUsage = audioRendererFilter->rendererInfo.streamUsage;
     // The split fields of the filter are only honoured while the whole feature is enabled.
-    const bool splitEnabled = AudioStreamSplitManager::IsLocalCastEnabled();
+    const bool splitEnabled = AudioStreamSplitManager::IsStreamSplitEnabled();
     if (splitEnabled && audioRendererFilter->isSplitCastMode &&
         selectedDesc[0]->deviceType_ != DEVICE_TYPE_NONE) {
         return SelectOutputDeviceForSplit(audioRendererFilter, selectedDesc, strUsage, isNeedNotifyBt);
@@ -359,8 +359,8 @@ int32_t AudioSelectInterfaceService::SelectOutputDeviceForSplit(sptr<AudioRender
     auto core = AudioCoreService::GetCoreService();
     CHECK_AND_RETURN_RET(core != nullptr, ERR_OPERATION_FAILED);
     auto split = AudioStreamSplitManager::GetSplitStatus();
-    auto device = split.device != nullptr && split.device->IsSameDeviceDesc(*selectedDesc[0]) ?
-        split.device : AudioDeviceManager::GetAudioDeviceManager().GetExistedDevice(selectedDesc[0]);
+    auto device = split.splitDevice != nullptr && split.splitDevice->IsSameDeviceDesc(*selectedDesc[0]) ?
+        split.splitDevice : AudioDeviceManager::GetAudioDeviceManager().GetExistedDevice(selectedDesc[0]);
     CHECK_AND_RETURN_RET(device != nullptr && device->deviceType_ != DEVICE_TYPE_NONE &&
         device->isEnable_ && !device->exceptionFlag_ && device->connectState_ == CONNECTED &&
         device->deviceCategory_ != BT_UNWEAR_HEADPHONE, ERR_INVALID_PARAM);
@@ -377,7 +377,7 @@ int32_t AudioSelectInterfaceService::SelectOutputDeviceForSplit(sptr<AudioRender
 
 void AudioSelectInterfaceService::StopSplitForRestore(sptr<AudioRendererFilter> audioRendererFilter)
 {
-    if (audioRendererFilter == nullptr || !AudioStreamSplitManager::IsLocalCastEnabled()) {
+    if (audioRendererFilter == nullptr || !AudioStreamSplitManager::IsStreamSplitEnabled()) {
         return;
     }
     // Only the split owner can quit it; a restore for another uid stays idempotent.
@@ -390,18 +390,18 @@ int32_t AudioSelectInterfaceService::RefreshSelectedDeviceForSplit(sptr<AudioRen
     std::vector<std::shared_ptr<AudioDeviceDescriptor>> &selectedDesc, int32_t &splitResult)
 {
     splitResult = SUCCESS;
-    if (!AudioStreamSplitManager::IsLocalCastEnabled()) {
+    if (!AudioStreamSplitManager::IsStreamSplitEnabled()) {
         return SUCCESS;
     }
     auto split = AudioStreamSplitManager::GetSplitStatus();
-    if (split.device != nullptr && selectedDesc[0]->deviceType_ != DEVICE_TYPE_NONE) {
-        auto candidate = split.device->IsSameDeviceDesc(*selectedDesc[0]) ? split.device :
+    if (split.splitDevice != nullptr && selectedDesc[0]->deviceType_ != DEVICE_TYPE_NONE) {
+        auto candidate = split.splitDevice->IsSameDeviceDesc(*selectedDesc[0]) ? split.splitDevice :
             AudioDeviceManager::GetAudioDeviceManager().GetExistedDevice(selectedDesc[0]);
         CHECK_AND_RETURN_RET(candidate != nullptr && candidate->deviceType_ != DEVICE_TYPE_NONE &&
             candidate->deviceRole_ == OUTPUT_DEVICE, ERR_INVALID_PARAM);
         selectedDesc[0] = std::make_shared<AudioDeviceDescriptor>(*candidate);
     }
-    if (split.device == nullptr) {
+    if (split.splitDevice == nullptr) {
         return SUCCESS;
     }
     // The owner of the split may always re-select its own split device: the conflict check
@@ -735,7 +735,7 @@ int32_t AudioSelectInterfaceService::ExcludeOutputDevices(AudioDeviceUsage audio
         deviceDescs.front()->macAddress_.empty()) {
         // SetScoExcluded pauses the stream split when the phone becomes a Bluetooth HFP sink.
         AudioRouterSelectStrategy::GetInstance().SetScoExcluded(true);
-        if (AudioStreamSplitManager::IsLocalCastEnabled()) {
+        if (AudioStreamSplitManager::IsStreamSplitEnabled()) {
             auto coreService = AudioCoreService::GetCoreService();
             if (coreService != nullptr) {
                 coreService->FetchOutputDeviceAndRoute("ExcludeOutputDevicesForBtSinkCall");
@@ -833,7 +833,7 @@ int32_t AudioSelectInterfaceService::UnexcludeOutputDevices(AudioDeviceUsage aud
         deviceDescs.front()->macAddress_.empty()) {
         // SetScoExcluded reopens the split path kept during the Bluetooth sink call.
         AudioRouterSelectStrategy::GetInstance().SetScoExcluded(false);
-        if (AudioStreamSplitManager::IsLocalCastEnabled()) {
+        if (AudioStreamSplitManager::IsStreamSplitEnabled()) {
             auto coreService = AudioCoreService::GetCoreService();
             if (coreService != nullptr) {
                 coreService->FetchOutputDeviceAndRoute("UnexcludeOutputDevicesForBtSinkCall");

@@ -312,7 +312,7 @@ void AudioDeviceCommon::ClearPreferredDevices(const vector<shared_ptr<AudioDevic
 void AudioDeviceCommon::UpdateConnectedDevicesWhenDisconnecting(const AudioDeviceDescriptor& updatedDesc,
     std::vector<std::shared_ptr<AudioDeviceDescriptor>> &descForCb, bool updateVolume)
 {
-    if (AudioStreamSplitManager::IsLocalCastEnabled()) {
+    if (AudioStreamSplitManager::IsStreamSplitEnabled()) {
         // The split manager touches zones and re-fetches routing, so it is entered through
         // the service event entry instead of the device thread. An offline device can
         // affect the split even when the volume path is not updated.

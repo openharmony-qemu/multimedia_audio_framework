@@ -1449,7 +1449,7 @@ std::vector<uint32_t> AudioPipeManager::GetStreamIdsByPid(int32_t pid)
 
 bool AudioPipeManager::HasRunningSplitCallOfUid(int32_t uid)
 {
-    CHECK_AND_RETURN_RET(AudioStreamSplitManager::IsLocalCastEnabled(), false);
+    CHECK_AND_RETURN_RET(AudioStreamSplitManager::IsStreamSplitEnabled(), false);
     std::shared_lock<std::shared_mutex> pLock(pipeListLock_);
     for (auto &pipe : curPipeList_) {
         CHECK_AND_CONTINUE(pipe != nullptr);

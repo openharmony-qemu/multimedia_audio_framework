@@ -1180,6 +1180,9 @@ void AudioRouterInfra::ClearWirelessSelectDevice(const std::shared_ptr<AudioDevi
     }
 }
 
+// Only used by NeedClearWirelessDevice to tell whether two devices compete for the same
+// wireless egress. Same set as AudioPolicyUtils::IsWirelessDevice plus A2DP_IN; it is not
+// the split conflict set and has no other routing meaning.
 bool AudioRouterInfra::IsWirelessDevice(const std::shared_ptr<AudioDeviceSimpleDescriptor> &device)
 {
     CHECK_AND_RETURN_RET(device != nullptr, false);

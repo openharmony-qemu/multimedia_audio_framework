@@ -1028,6 +1028,9 @@ bool AudioPolicyUtils::IsSupportedDevice(const std::string &bundleName, DeviceTy
         IsDeclaredByApp(bundleName, deviceType) || IsBundleNameInList(bundleName, deviceType);
 }
 
+// Wireless routes on the phone side: BT A2DP/SCO and NearLink in/out. Deliberately narrower
+// than AudioStreamSplitManager::IsWirelessDevice; this set drives the general wireless
+// priority and mute paths, so widening it changes those behaviors.
 bool AudioPolicyUtils::IsWirelessDevice(DeviceType deviceType)
 {
     switch (deviceType) {

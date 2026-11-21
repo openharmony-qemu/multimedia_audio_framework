@@ -1632,7 +1632,7 @@ void AudioCoreService::UpdateRendererDeviceInfoForStreams(const std::shared_ptr<
     // With the split feature on, each renderer must report the device its own stream is
     // routed to. Without it the historic behaviour is preserved untouched: the updated
     // stream device is applied to every renderer change info.
-    if (AudioStreamSplitManager::IsLocalCastEnabled() && pipeManager_ != nullptr) {
+    if (AudioStreamSplitManager::IsStreamSplitEnabled() && pipeManager_ != nullptr) {
         auto devices = pipeManager_->GetOutputStreamDeviceBySession();
         if (!devices.empty()) {
             streamCollector_.UpdateRendererDeviceInfoBySession(devices);

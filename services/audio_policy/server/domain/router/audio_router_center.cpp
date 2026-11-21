@@ -376,10 +376,10 @@ std::vector<std::shared_ptr<AudioDeviceDescriptor>> AudioRouterCenter::FetchOutp
 void AudioRouterCenter::FilterSplitConflictDevices(std::vector<std::shared_ptr<AudioDeviceDescriptor>> &descs,
     StreamUsage streamUsage)
 {
-    if (!AudioStreamSplitManager::IsLocalCastEnabled()) {
+    if (!AudioStreamSplitManager::IsStreamSplitEnabled()) {
         return;
     }
-    if (AudioStreamSplitManager::GetSplitStatus().device == nullptr) {
+    if (AudioStreamSplitManager::GetSplitStatus().splitDevice == nullptr) {
         return;
     }
     // The split device belongs to the split route only. Every other route, including a
@@ -462,7 +462,7 @@ std::vector<std::shared_ptr<AudioDeviceDescriptor>> AudioRouterCenter::PreFetchO
             // so a descriptor must never be annotated in place here: a marker written on it
             // would survive the fetch and relabel the global device. Route a per-fetch copy
             // that carries the facts of this fetch instead.
-            const bool isSplitRoute = split.device != nullptr && split.zoneId == zoneId;
+            const bool isSplitRoute = split.splitDevice != nullptr && split.zoneId == zoneId;
             vector<shared_ptr<AudioDeviceDescriptor>> routedDescs;
             routedDescs.reserve(zoneDescs.size());
             for (const auto &desc : zoneDescs) {

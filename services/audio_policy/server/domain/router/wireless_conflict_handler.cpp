@@ -82,6 +82,8 @@ bool WirelessConflictHandler::IsNearlinkDevice(const std::shared_ptr<AudioDevice
     return device->deviceType_ == DEVICE_TYPE_NEARLINK || device->deviceType_ == DEVICE_TYPE_NEARLINK_IN;
 }
 
+// Wireless devices this handler reorders on conflict: SCO, A2DP and NearLink. Independent of
+// the other IsWirelessDevice sets in the policy service; it only gates FindHighestPriorityDevice.
 bool WirelessConflictHandler::IsWirelessDevice(const std::shared_ptr<AudioDeviceDescriptor> &device)
 {
     CHECK_AND_RETURN_RET(device != nullptr, false);
