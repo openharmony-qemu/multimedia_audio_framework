@@ -52,6 +52,7 @@ declare_args() {
   audio_framework_feature_input_independent_routing_rule = false
   audio_framework_feature_multi_zone_volume = false
   audio_framework_feature_multi_user_zone = false
+  audio_framework_feature_api_metrics = true
   
   if (defined(global_parts_info) &&
       defined(global_parts_info.usb_usb_manager)) {
@@ -132,6 +133,11 @@ declare_args() {
   if (defined(global_parts_info) &&
       defined(global_parts_info.multi_alarm_level)) {
     audio_framework_feature_multi_alarm_level = true
+  }
+
+  if (defined(global_parts_info) &&
+      !defined(global_parts_info.hiviewdfx_api_metrics)) {
+    audio_framework_feature_api_metrics = false
   }
 
   audio_framework_feature_new_napi = true

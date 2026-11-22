@@ -19,6 +19,9 @@
 #include "audio_system_client_policy_manager.h"
 #include "audio_policy_manager.h"
 #include "app_bundle_manager.h"
+#ifdef API_METRICS_ENABLE
+#include "histogram_plugin_macros.h"
+#endif
 
 namespace OHOS {
 namespace AudioStandard {
@@ -441,6 +444,9 @@ int32_t AudioSystemClientPolicyManager::SetRingerMode(AudioRingerMode ringMode)
     if (ringerModeCallback_ != nullptr) {
         ringerModeCallback_->OnRingerModeUpdated(ringModeBackup_);
     }
+#ifdef API_METRICS_ENABLE
+    HISTOGRAM_BOOLEAN("MultiMedia.AudioFramework.ApiCall.setRingerMode", true);
+#endif
 
     return SUCCESS;
 }
