@@ -20,6 +20,9 @@
 #include "audio_utils.h"
 #include "ipc_skeleton.h"
 #include "stream_dfx_manager.h"
+#ifdef API_METRICS_ENABLE
+#include "histogram_plugin_macros.h"
+#endif
 
 namespace OHOS {
 namespace AudioStandard {
@@ -304,6 +307,9 @@ int32_t AudioVolumeClientManager::SetMute(AudioVolumeType volumeType, bool mute,
 
     /* Call Audio Policy SetStreamMute */
     int32_t ret = AudioPolicyManager::GetInstance().SetStreamMute(volumeType, mute, true, deviceType);
+#ifdef API_METRICS_ENABLE
+    HISTOGRAM_BOOLEAN("MultiMedia.AudioFramework.ApiCall.mute", ret == SUCCESS);
+#endif
     CHECK_AND_CALL_FUNC_RETURN_RET(ret == SUCCESS, ret,
         StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
             ERR_SET_VOLUME_FAILED, "SetMute failed", true));
