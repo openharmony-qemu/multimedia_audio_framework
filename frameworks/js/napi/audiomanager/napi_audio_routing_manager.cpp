@@ -34,6 +34,7 @@ namespace AudioStandard {
 namespace {
 using PrefOutputDeviceCbList = std::vector<std::shared_ptr<NapiAudioPreferredOutputDeviceChangeCallback>>;
 using PrefInputDeviceCbList = std::vector<std::shared_ptr<NapiAudioPreferredInputDeviceChangeCallback>>;
+using PrefOutputDeviceChangeCb = std::shared_ptr<NapiAudioPreferredOutputDeviceChangeCallback>;
 } // namespace
 using namespace std;
 using namespace HiviewDFX;
@@ -1246,8 +1247,7 @@ std::shared_ptr<NapiAudioPreferredOutputDeviceChangeCallback> NapiAudioRoutingMa
     return nullptr;
 }
 
-std::shared_ptr<NapiAudioPreferredOutputDeviceChangeCallback>
-NapiAudioRoutingManager::GetNapiPrefOutputDeviceChangeCbByFilter(
+PrefOutputDeviceChangeCb NapiAudioRoutingManager::GetNapiPrefOutputDeviceChangeCbByFilter(
     napi_value args, const sptr<AudioRendererFilter> &filter, NapiAudioRoutingManager *napiRoutingMgr)
 {
     CHECK_AND_RETURN_RET(napiRoutingMgr != nullptr && filter != nullptr, nullptr);

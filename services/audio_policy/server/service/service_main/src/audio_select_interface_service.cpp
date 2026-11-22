@@ -714,6 +714,16 @@ int32_t AudioSelectInterfaceService::SelectInputDeviceByUid(const std::shared_pt
     return SUCCESS;
 }
 
+void AudioSelectInterfaceService::RefreshPathForScoExcluded(bool excluded, const char *reason)
+{
+    // Pauses the split path while the phone is a Bluetooth HFP sink, or reopens it afterwards.
+    AudioRouterSelectStrategy::GetInstance().SetScoExcluded(excluded);
+    CHECK_AND_RETURN(AudioStreamSplitManager::IsStreamSplitEnabled());
+    auto coreService = AudioCoreService::GetCoreService();
+    CHECK_AND_RETURN(coreService != nullptr);
+    coreService->FetchOutputDeviceAndRoute(reason);
+}
+
 int32_t AudioSelectInterfaceService::ExcludeOutputDevices(AudioDeviceUsage audioDevUsage,
     const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &deviceDescs)
 {
@@ -733,14 +743,7 @@ int32_t AudioSelectInterfaceService::ExcludeOutputDevices(AudioDeviceUsage audio
     }
     if (deviceDescs.front()->deviceType_ == DEVICE_TYPE_BLUETOOTH_SCO &&
         deviceDescs.front()->macAddress_.empty()) {
-        // SetScoExcluded pauses the stream split when the phone becomes a Bluetooth HFP sink.
-        AudioRouterSelectStrategy::GetInstance().SetScoExcluded(true);
-        if (AudioStreamSplitManager::IsStreamSplitEnabled()) {
-            auto coreService = AudioCoreService::GetCoreService();
-            if (coreService != nullptr) {
-                coreService->FetchOutputDeviceAndRoute("ExcludeOutputDevicesForBtSinkCall");
-            }
-        }
+        RefreshPathForScoExcluded(true, "ExcludeOutputDevicesForBtSinkCall");
         return SUCCESS;
     }
 
@@ -831,14 +834,7 @@ int32_t AudioSelectInterfaceService::UnexcludeOutputDevices(AudioDeviceUsage aud
         ERR_INVALID_PARAM, "No device to exclude");
     if (deviceDescs.front()->deviceType_ == DEVICE_TYPE_BLUETOOTH_SCO &&
         deviceDescs.front()->macAddress_.empty()) {
-        // SetScoExcluded reopens the split path kept during the Bluetooth sink call.
-        AudioRouterSelectStrategy::GetInstance().SetScoExcluded(false);
-        if (AudioStreamSplitManager::IsStreamSplitEnabled()) {
-            auto coreService = AudioCoreService::GetCoreService();
-            if (coreService != nullptr) {
-                coreService->FetchOutputDeviceAndRoute("UnexcludeOutputDevicesForBtSinkCall");
-            }
-        }
+        RefreshPathForScoExcluded(false, "UnexcludeOutputDevicesForBtSinkCall");
         return SUCCESS;
     }
     int32_t ret = UnexcludeOutputDevicesInner(audioDevUsage, deviceDescs);

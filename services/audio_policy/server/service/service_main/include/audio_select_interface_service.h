@@ -87,6 +87,7 @@ private:
     int32_t ExcludeOutputDevicesInner(AudioDeviceUsage audioDevUsage,
         const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &deviceDescs);
     int32_t ClearActiveHfpDevice(const std::shared_ptr<AudioDeviceDescriptor> &deviceDesc);
+    void RefreshPathForScoExcluded(bool excluded, const char *reason);
     int32_t UnexcludeOutputDevicesInner(AudioDeviceUsage audioDevUsage,
         const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &deviceDescs);
     void HandleActiveBt(DeviceType deviceType, std::string macAddress);

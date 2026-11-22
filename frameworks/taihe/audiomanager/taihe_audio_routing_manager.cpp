@@ -28,6 +28,8 @@
 #include "taihe_audio_routing_manager_callbacks.h"
 
 namespace ANI::Audio {
+using PrefOutputDeviceChangeCallback = std::shared_ptr<TaiheAudioPreferredOutputDeviceChangeCallback>;
+
 AudioRoutingManagerImpl::AudioRoutingManagerImpl() : audioMngr_(nullptr) {}
 
 AudioRoutingManagerImpl::AudioRoutingManagerImpl(std::shared_ptr<AudioRoutingManagerImpl> obj)
@@ -1179,8 +1181,8 @@ std::shared_ptr<TaiheAudioPreferredOutputDeviceChangeCallback>AudioRoutingManage
     return cb;
 }
 
-std::shared_ptr<TaiheAudioPreferredOutputDeviceChangeCallback>
-AudioRoutingManagerImpl::GetTaihePrefOutputDeviceChangeCbByFilter(std::shared_ptr<uintptr_t> &callback,
+PrefOutputDeviceChangeCallback AudioRoutingManagerImpl::GetTaihePrefOutputDeviceChangeCbByFilter(
+    std::shared_ptr<uintptr_t> &callback,
     const OHOS::sptr<OHOS::AudioStandard::AudioRendererFilter> &filter,
     AudioRoutingManagerImpl *audioRoutingManagerImpl)
 {

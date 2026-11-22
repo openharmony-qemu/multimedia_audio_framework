@@ -128,7 +128,8 @@ public:
     bool HasRunningCallOfUid(int32_t uid);
     // Session id to the device the stream is currently routed to. Only playback streams
     // that already have a new device are reported.
-    std::unordered_map<uint32_t, std::shared_ptr<AudioDeviceDescriptor>> GetOutputStreamDeviceBySession();
+    using OutputStreamDeviceMap = std::unordered_map<uint32_t, std::shared_ptr<AudioDeviceDescriptor>>;
+    OutputStreamDeviceMap GetOutputStreamDeviceBySession();
 
     void StartClient(uint32_t sessionId);
     void PauseClient(uint32_t sessionId);

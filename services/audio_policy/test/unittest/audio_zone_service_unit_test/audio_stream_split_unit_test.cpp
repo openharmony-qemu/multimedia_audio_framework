@@ -436,7 +436,8 @@ HWTEST_F(AudioStreamSplitUnitTest, HearingAidConnectedRejectsAndStopsSplit, Test
     EXPECT_FALSE(AudioStreamSplitManager::IsSplitSupported());
     EXPECT_EQ(AudioStreamSplitManager::GetSplitStatus().splitDevice, nullptr);
     EXPECT_FALSE(AudioZoneService::GetInstance().CheckZoneExist(zoneId));
-    EXPECT_EQ(AudioStreamSplitManager::StartSplit(SECOND_TEST_UID, SplitDevice(DEVICE_TYPE_WIRED_HEADPHONES)), ERR_NOT_SUPPORTED);
+    EXPECT_EQ(AudioStreamSplitManager::StartSplit(SECOND_TEST_UID,
+        SplitDevice(DEVICE_TYPE_WIRED_HEADPHONES)), ERR_NOT_SUPPORTED);
     AudioStreamSplitManager::SetSplitSupported(true);
     EXPECT_TRUE(AudioStreamSplitManager::IsSplitSupported());
     EXPECT_EQ(AudioStreamSplitManager::StartSplit(SECOND_TEST_UID, SplitDevice(DEVICE_TYPE_WIRED_HEADPHONES)), SUCCESS);
@@ -445,7 +446,8 @@ HWTEST_F(AudioStreamSplitUnitTest, HearingAidConnectedRejectsAndStopsSplit, Test
 HWTEST_F(AudioStreamSplitUnitTest, UnavailableZoneServiceDoesNotCreateSplit, TestSize.Level1)
 {
     AudioZoneService::GetInstance().DeInit();
-    EXPECT_EQ(AudioStreamSplitManager::StartSplit(SPLIT_TEST_UID, SplitDevice(DEVICE_TYPE_WIRED_HEADPHONES)), ERR_OPERATION_FAILED);
+    EXPECT_EQ(AudioStreamSplitManager::StartSplit(SPLIT_TEST_UID,
+        SplitDevice(DEVICE_TYPE_WIRED_HEADPHONES)), ERR_OPERATION_FAILED);
     EXPECT_EQ(AudioStreamSplitManager::GetSplitStatus().splitDevice, nullptr);
 }
 

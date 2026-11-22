@@ -468,20 +468,25 @@ int32_t AudioDeviceStatus::HandleLocalDeviceConnected(AudioDeviceDescriptor &upd
         SleAudioDeviceManager::GetInstance().AddNearlinkDevice(updatedDesc);
         UpdateNearlinkDeviceVolume(updatedDesc);
     } else if (updatedDesc.deviceType_ == DEVICE_TYPE_HEARING_AID) {
-        A2dpDeviceConfigInfo configInfo = {audioStreamInfo, false};
-        audioA2dpDevice_.AddHearingAidDevice(updatedDesc.macAddress_, configInfo);
-        // The hearing aid occupies the short range radio, so no other device can be split.
-        if (AudioStreamSplitManager::IsStreamSplitEnabled()) {
-            auto coreService = AudioCoreService::GetCoreService();
-            auto entry = coreService == nullptr ? nullptr : coreService->GetEventEntry();
-            if (entry != nullptr) {
-                entry->HandleStreamSplitSupportedChanged(false);
-            }
-        }
+        HandleHearingAidConnected(updatedDesc, audioStreamInfo);
     } else if (updatedDesc.deviceType_ == DEVICE_TYPE_BT_SPP) {
         AUDIO_INFO_LOG("not supported");
     }
     return SUCCESS;
+}
+
+void AudioDeviceStatus::HandleHearingAidConnected(AudioDeviceDescriptor &updatedDesc,
+    const DeviceStreamInfo &audioStreamInfo)
+{
+    A2dpDeviceConfigInfo configInfo = {audioStreamInfo, false};
+    audioA2dpDevice_.AddHearingAidDevice(updatedDesc.macAddress_, configInfo);
+    // The hearing aid occupies the wireless radio exclusively, so no other device can be split.
+    CHECK_AND_RETURN(AudioStreamSplitManager::IsStreamSplitEnabled());
+    auto coreService = AudioCoreService::GetCoreService();
+    CHECK_AND_RETURN(coreService != nullptr);
+    auto entry = coreService->GetEventEntry();
+    CHECK_AND_RETURN(entry != nullptr);
+    entry->HandleStreamSplitSupportedChanged(false);
 }
 
 int32_t AudioDeviceStatus::UpdateNearlinkDeviceVolume(AudioDeviceDescriptor &updatedDesc)
@@ -1525,6 +1530,17 @@ void AudioDeviceStatus::CheckAndActiveHfpDevice(AudioDeviceDescriptor &desc)
 }
 #endif
 
+void AudioDeviceStatus::NotifyStreamSplitDeviceInfoUpdated(AudioDeviceDescriptor &desc,
+    const DeviceInfoUpdateCommand command)
+{
+    CHECK_AND_RETURN(AudioStreamSplitManager::IsStreamSplitEnabled());
+    auto coreService = AudioCoreService::GetCoreService();
+    CHECK_AND_RETURN(coreService != nullptr);
+    auto entry = coreService->GetEventEntry();
+    CHECK_AND_RETURN(entry != nullptr);
+    entry->HandleStreamSplitDeviceInfoUpdated(desc, command);
+}
+
 void AudioDeviceStatus::OnDeviceInfoUpdated(AudioDeviceDescriptor &desc, const DeviceInfoUpdateCommand command)
 {
     HILOG_COMM_WARN("[ADeviceEvent] bt [%{public}s] type[%{public}d] command: %{public}d category[%{public}d] " \
@@ -1550,13 +1566,7 @@ void AudioDeviceStatus::OnDeviceInfoUpdated(AudioDeviceDescriptor &desc, const D
     bool isZoneUpdated = AudioZoneService::GetInstance().UpdateDevicesListInfo(audioDescriptor, command, reason);
     bool isManagerUpdated = audioDeviceManager_.UpdateDevicesListInfo(audioDescriptor, command, reason);
     bool isStatusUpdated = isZoneUpdated || isManagerUpdated;
-    if (AudioStreamSplitManager::IsStreamSplitEnabled()) {
-        auto coreService = AudioCoreService::GetCoreService();
-        auto entry = coreService == nullptr ? nullptr : coreService->GetEventEntry();
-        if (entry != nullptr) {
-            entry->HandleStreamSplitDeviceInfoUpdated(desc, command);
-        }
-    }
+    NotifyStreamSplitDeviceInfoUpdated(desc, command);
     CheckForA2dpSuspend(desc);
     if (isStatusUpdated) {
         OnPreferredStateUpdated(desc, command, reason);
