@@ -93,17 +93,6 @@ static const std::unordered_map<AudioChannelLayout, AudioChannel> MAP_LAYOUT_TO_
     {AudioChannelLayout::CH_LAYOUT_HEXADECAGONAL, AudioChannel::CHANNEL_16},
 };
 
-static const std::unordered_map<uint32_t, AudioChannelLayout> DEFAULT_CAPTURE_CHANNEL_LAYOUT_MAP = {
-    {AudioChannel::MONO, AudioChannelLayout::CH_LAYOUT_MONO},
-    {AudioChannel::STEREO, AudioChannelLayout::CH_LAYOUT_STEREO},
-    {AudioChannel::CHANNEL_4, AudioChannelLayout::CH_LAYOUT_QUAD},
-    {AudioChannel::CHANNEL_6, AudioChannelLayout::CH_LAYOUT_5POINT1},
-    {AudioChannel::CHANNEL_8, AudioChannelLayout::CH_LAYOUT_7POINT1},
-    {AudioChannel::CHANNEL_10, AudioChannelLayout::CH_LAYOUT_7POINT1POINT2},
-    {AudioChannel::CHANNEL_12, AudioChannelLayout::CH_LAYOUT_7POINT1POINT4},
-    {AudioChannel::CHANNEL_16, AudioChannelLayout::CH_LAYOUT_9POINT1POINT6},
-};
-
 const std::unordered_map<std::string, HdiCaptureOffset> HALNAME_TO_HDI_OFFSET = {
     {HDI_ID_INFO_PRIMARY_EXTRA_CAPTURER_TYPEC, HDI_CAPTURE_OFFSET_PRIMARY_EXTRA_TYPEC},
     {HDI_ID_INFO_PRIMARY_EXTRA_CAPTURER_WIRED, HDI_CAPTURE_OFFSET_PRIMARY_EXTRA_WIRED},
@@ -874,11 +863,7 @@ AudioFormat AudioCaptureSource::ConvertToHdiFormat(AudioSampleFormat format)
 
 uint64_t AudioCaptureSource::GetChannelLayoutByChannelCount(uint32_t channelCount)
 {
-    auto iter = DEFAULT_CAPTURE_CHANNEL_LAYOUT_MAP.find(channelCount);
-    if (iter != DEFAULT_CAPTURE_CHANNEL_LAYOUT_MAP.end()) {
-        return static_cast<uint64_t>(iter->second);
-    }
-    return static_cast<uint64_t>(AudioChannelLayout::CH_LAYOUT_STEREO);
+    return static_cast<uint64_t>(GetDefaultCaptureChannelLayout(channelCount));
 }
 
 uint64_t AudioCaptureSource::GetChannelCountByChannelLayout(uint64_t channelLayout)
@@ -1354,9 +1339,8 @@ int32_t AudioCaptureSource::CreateCapture(void)
     InitDeviceDesc(deviceDesc);
 
     HILOG_COMM_INFO("[CreateCapture]halName: %{public}s, hdiSourceType: %{public}d, rate: %{public}u, "
-        "channel: %{public}u, channelLayout: %{public}" PRIu64 ", format: %{public}u, devicePin: %{public}u",
-        halName_.c_str(), param.sourceType, param.sampleRate, param.channelCount, param.channelLayout, param.format,
-        deviceDesc.pins);
+        "channel: %{public}u, format: %{public}u, devicePin: %{public}u", halName_.c_str(),
+        param.sourceType, param.sampleRate, param.channelCount, param.format, deviceDesc.pins);
     if (attr_.hasEcConfig || attr_.sourceType == SOURCE_TYPE_EC) {
         AUDIO_INFO_LOG("config ec, rate: %{public}d, channel: %{public}u, format: %{public}u",
             param.ecSampleAttributes.ecSampleRate, param.ecSampleAttributes.ecChannelCount,

@@ -118,6 +118,11 @@ private:
     std::mutex pipeLock_;
 };
 
+// Default channel layout fallback shared by HDI capture sources when the attr has
+// no usable channelLayout. Defined in source/i_audio_capture_source.cpp so a single
+// copy exists in libhdiadapter_new.z.so.
+AudioChannelLayout GetDefaultCaptureChannelLayout(uint32_t channelCount);
+
 } // namespace AudioStandard
 } // namespace OHOS
 

@@ -793,23 +793,18 @@ void AudioCoreConfigManager::CheckDynamicCapturerConfig(std::shared_ptr<AudioStr
         auto config = dynamicCapturerConfig_.find(it->second);
         if (config != dynamicCapturerConfig_.end()) {
             AUDIO_INFO_LOG("use dynamic config for %{public}d", it->first);
-            uint32_t sampleRate = 0;
-            CHECK_AND_RETURN_LOG(StringConverter(config->second.rate, sampleRate),
+            CHECK_AND_RETURN_LOG(StringConverter(config->second.rate, info->sampleRate_),
                 "convert invalid sampleRate_: %{public}s", config->second.rate.c_str());
+            info->format_ = ParseFormat(config->second.format);
             uint32_t channels = 0;
             CHECK_AND_RETURN_LOG(StringConverter(config->second.channels, channels),
                 "convert invalid channels: %{public}s", config->second.channels.c_str());
             uint64_t channelLayout = 0;
             CHECK_AND_RETURN_LOG(StringConverter(config->second.channelLayout, channelLayout),
                 "convert invalid channelLayout: %{public}s", config->second.channelLayout.c_str());
-            auto layout = static_cast<AudioChannelLayout>(channelLayout);
-            CHECK_AND_RETURN_LOG(layout != CH_LAYOUT_UNKNOWN && ConvertLayoutToAudioChannel(layout) == channels,
-                "dynamic capturer channels %{public}u do not match layout %{public}" PRIu64,
-                channels, channelLayout);
-            info->sampleRate_ = sampleRate;
-            info->format_ = ParseFormat(config->second.format);
+            CHECK_AND_RETURN(channelLayout != static_cast<uint64_t>(CH_LAYOUT_UNKNOWN));
             info->channels_ = static_cast<AudioChannel>(channels);
-            info->channelLayout_ = layout;
+            info->channelLayout_ = static_cast<AudioChannelLayout>(channelLayout);
         }
     }
 }

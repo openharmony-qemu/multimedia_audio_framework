@@ -473,11 +473,7 @@ void FastAudioCaptureSource::InitAudioSampleAttr(struct AudioSampleAttributes &p
     param.format = ConvertToHdiFormat(attr_.format);
     param.isBigEndian = attr_.isBigEndian;
     param.channelCount = attr_.channel;
-    if (param.channelCount == MONO) {
-        param.channelLayout = CH_LAYOUT_MONO;
-    } else if (param.channelCount == STEREO) {
-        param.channelLayout = CH_LAYOUT_STEREO;
-    }
+    param.channelLayout = static_cast<uint64_t>(GetDefaultCaptureChannelLayout(attr_.channel));
     param.silenceThreshold = silenceThreTest;
     param.frameSize = param.format * param.channelCount;
     param.startThreshold = 0;

@@ -1503,6 +1503,24 @@ HWTEST_F(AudioCaptureSourceUnitTest, GetChannelLayoutByChannelCount_001, TestSiz
 }
 
 /**
+ * @tc.name   : Test shared default capture channel layout fallback
+ * @tc.number : GetDefaultCaptureChannelLayout_001
+ * @tc.desc   : Shared table in hdi_adapter_type.h serves all capture sources
+ */
+HWTEST_F(AudioCaptureSourceUnitTest, GetDefaultCaptureChannelLayout_001, TestSize.Level1)
+{
+    EXPECT_EQ(GetDefaultCaptureChannelLayout(MONO), CH_LAYOUT_MONO);
+    EXPECT_EQ(GetDefaultCaptureChannelLayout(STEREO), CH_LAYOUT_STEREO);
+    EXPECT_EQ(GetDefaultCaptureChannelLayout(CHANNEL_4), CH_LAYOUT_QUAD);
+    EXPECT_EQ(GetDefaultCaptureChannelLayout(CHANNEL_6), CH_LAYOUT_5POINT1);
+    EXPECT_EQ(GetDefaultCaptureChannelLayout(CHANNEL_8), CH_LAYOUT_7POINT1);
+    EXPECT_EQ(GetDefaultCaptureChannelLayout(CHANNEL_10), CH_LAYOUT_7POINT1POINT2);
+    EXPECT_EQ(GetDefaultCaptureChannelLayout(CHANNEL_12), CH_LAYOUT_7POINT1POINT4);
+    EXPECT_EQ(GetDefaultCaptureChannelLayout(CHANNEL_16), CH_LAYOUT_9POINT1POINT6);
+    EXPECT_EQ(GetDefaultCaptureChannelLayout(0), CH_LAYOUT_STEREO);
+}
+
+/**
  * @tc.name   : Test 6-channel sample attributes
  * @tc.number : InitAudioSampleAttr_SixChannels_001
  * @tc.desc   : Test fallback fixes a mismatched layout without changing channel count
