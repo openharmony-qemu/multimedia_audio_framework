@@ -144,7 +144,8 @@ public:
                 device->connectState_ != VIRTUAL_CONNECTED &&
                 IsDeviceUsageSupported(audioDevUsage, device) &&
                 !(Util::IsEnhancedRoutingSupported() &&
-                    AudioRouterSelectStrategy::GetInstance().IsDeviceExcluded(device, audioDevUsage))) {
+                    AudioRouterSelectStrategy::GetInstance().IsDeviceExcluded(device, audioDevUsage) &&
+                    device->deviceRole_ == OUTPUT_DEVICE)) {
                 return std::move(device);
             }
             AUDIO_WARNING_LOG("unavailable device state, type[%{public}d] connectState[%{public}d] " \
