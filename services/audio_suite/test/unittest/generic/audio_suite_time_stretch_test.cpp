@@ -243,13 +243,6 @@ HWTEST_F(AudioSuiteTimeStretchTest, SetSpeed_GetSpeed, TestSize.Level1)
         EXPECT_NE(p->SetSpeed(SPEED_OUT_OF_RANGE_HIGH), SUCCESS);  // above MAX_SPEED
         p.reset();
     }
-    // After reset: GetSpeed on default-constructed (empty) instance returns default value
-    {
-        auto p = AudioSuiteTimeStretch::Create(SAMPLE_RATE, CHANNELS, SAMPLE_S16LE);
-        ASSERT_NE(p, nullptr);
-        p.reset();
-        EXPECT_EQ(p, nullptr);
-    }
 }
 
 /**
@@ -272,13 +265,6 @@ HWTEST_F(AudioSuiteTimeStretchTest, SetPitch_GetPitch, TestSize.Level1)
         EXPECT_NE(p->SetPitch(PITCH_OUT_OF_RANGE_HIGH), SUCCESS);  // above MAX_PITCH
         p.reset();
     }
-    // After reset: GetPitch on default-constructed (empty) instance returns default value
-    {
-        auto p = AudioSuiteTimeStretch::Create(SAMPLE_RATE, CHANNELS, SAMPLE_S16LE);
-        ASSERT_NE(p, nullptr);
-        p.reset();
-        EXPECT_EQ(p, nullptr);
-    }
 }
 
 /**
@@ -299,17 +285,17 @@ HWTEST_F(AudioSuiteTimeStretchTest, GetMinWorkBufferSize, TestSize.Level1)
 }
 
 /**
- * @tc.name  : Test AudioSuiteTimeStretch GetUnprocessedDataSizes.
- * @tc.number: AudioSuiteTimeStretch_GetUnprocessedDataSizes
- * @tc.desc  : Test GetUnprocessedDataSizes before Process, after Process, and after Flush.
+ * @tc.name  : Test AudioSuiteTimeStretch GetUnprocessedDataSize.
+ * @tc.number: AudioSuiteTimeStretch_GetUnprocessedDataSize
+ * @tc.desc  : Test GetUnprocessedDataSize before Process, after Process, and after Flush.
  */
-HWTEST_F(AudioSuiteTimeStretchTest, GetUnprocessedDataSizes, TestSize.Level1)
+HWTEST_F(AudioSuiteTimeStretchTest, GetUnprocessedDataSize, TestSize.Level1)
 {
     auto p = AudioSuiteTimeStretch::Create(SAMPLE_RATE, CHANNELS, SAMPLE_S16LE);
     ASSERT_NE(p, nullptr);
 
     // Before Process: no data written, pending frames should be 0
-    EXPECT_EQ(p->GetUnprocessedDataSizes(), 0);
+    EXPECT_EQ(p->GetUnprocessedDataSize(), 0);
 
     // After Process: some input frames may be pending in algorithm
     auto inputData = GenerateS16Input(TEST_IN_FRAMES, CHANNELS);
@@ -319,14 +305,14 @@ HWTEST_F(AudioSuiteTimeStretchTest, GetUnprocessedDataSizes, TestSize.Level1)
     int32_t outSize = 0;
     EXPECT_EQ(p->Process(reinterpret_cast<const uint8_t *>(inputData.data()), inputSize,
         output.data(), outCapacity, outSize), SUCCESS);
-    EXPECT_GE(p->GetUnprocessedDataSizes(), 0);
+    EXPECT_GE(p->GetUnprocessedDataSize(), 0);
 
     // After Flush: pending input frames should be drained to 0
     std::vector<uint8_t> flushOutput(outCapacity, 0);
     int32_t flushSize = 0;
     int32_t residualFrames = -1;
     EXPECT_EQ(p->Flush(flushOutput.data(), outCapacity, flushSize, residualFrames), SUCCESS);
-    EXPECT_EQ(p->GetUnprocessedDataSizes(), 0);
+    EXPECT_EQ(p->GetUnprocessedDataSize(), 0);
 
     p.reset();
 }

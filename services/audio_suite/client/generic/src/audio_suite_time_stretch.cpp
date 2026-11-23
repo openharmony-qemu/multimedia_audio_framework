@@ -92,7 +92,7 @@ static void ConvertFrom16BitToFloat(unsigned n, const int16_t *a, float *b)
 static void ConvertFrom24BitToFloat(unsigned n, const uint8_t *a, float *b)
 {
     for (; n > 0; n--) {
-        int32_t s = static_cast<int32_t>(Read24Bit(a)) << BIT_8;
+        int32_t s = static_cast<int32_t>(Read24Bit(a) << BIT_8);
         *b = s * (1.0f / (1U << (BIT_32 - 1)));
         a += OFFSET_BIT_24;
         b++;
@@ -467,11 +467,11 @@ int32_t AudioSuiteTimeStretchImpl::GetMinWorkBufferSize() const
     return static_cast<int32_t>(spec.algorithmDelayFrames);
 }
 
-int32_t AudioSuiteTimeStretchImpl::GetUnprocessedDataSizes() const
+int32_t AudioSuiteTimeStretchImpl::GetUnprocessedDataSize() const
 {
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(algoHandle_ != nullptr && algoApi_.inputPending != nullptr, ERR_INVALID_HANDLE,
-        "GetUnprocessedDataSizes failed: algoHandle is %{public}s, inputPending is %{public}s",
+        "GetUnprocessedDataSize failed: algoHandle is %{public}s, inputPending is %{public}s",
         algoHandle_ != nullptr ? "not null" : "null",
         algoApi_.inputPending != nullptr ? "not null" : "null");
     return algoApi_.inputPending(algoHandle_);

@@ -63,7 +63,7 @@ public:
     int32_t SetPitch(float pitch) override;
     float GetPitch() const override;
     int32_t GetMinWorkBufferSize() const override;
-    int32_t GetUnprocessedDataSizes() const override;
+    int32_t GetUnprocessedDataSize() const override;
     int32_t Process(const uint8_t *inputData, int32_t inputSize,
                     uint8_t *outputData, int32_t outputCapacity, int32_t &outSize) override;
     int32_t Flush(uint8_t *outputData, int32_t outputCapacity, int32_t &outSize,
