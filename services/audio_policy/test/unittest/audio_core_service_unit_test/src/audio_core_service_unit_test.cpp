@@ -1638,7 +1638,7 @@ HWTEST_F(AudioCoreServiceUnitTest, IsStreamSupportMultiChannel_004, TestSize.Lev
     coreService->isRingDualToneOnPrimarySpeaker_ = false;
 
     // An active modem communication stream must keep the nearlink collaboration branch disabled.
-    EXPECT_FALSE(coreService_->IsStreamSupportMultiChannel(streamDesc));
+    EXPECT_FALSE(coreService->IsStreamSupportMultiChannel(streamDesc));
     EXPECT_FALSE(streamDesc->isNearLinkCollaborationEnable_);
 
     // cleanup the shared singleton state to avoid polluting other cases.
