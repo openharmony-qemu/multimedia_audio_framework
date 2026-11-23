@@ -940,7 +940,7 @@ bool AudioCoreService::IsStreamSupportMultiChannel(std::shared_ptr<AudioStreamDe
             streamDesc->GetMainNewDeviceDesc()) && streamDesc->GetMainNewDeviceType() == DEVICE_TYPE_NEARLINK &&
         audioPolicyManager_.IsCollaborationSupportedForStreamUsage(DEVICE_TYPE_NEARLINK,
             streamDesc->GetRenderUsage()) && !CheckRingAndVoipStreamRunning() && !isRingDualToneOnPrimarySpeaker_ &&
-        !pipeManager_->IsStreamUsageActive(STREAM_USAGE_VOICE_MODEM_COMMUNICATION)) {
+        audioSceneManager_.GetAudioScene(true) != AUDIO_SCENE_PHONE_CALL) {
             streamDesc->isNearLinkCollaborationEnable_ = true;
             JUDGE_AND_INFO_LOG(isCreateProcess_, "isNearLinkCollaborationEnable_ true");
             return true;
