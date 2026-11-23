@@ -1254,7 +1254,8 @@ bool AudioPolicyUtils::UpdateConnectState(std::vector<std::shared_ptr<AudioDevic
             continue;
         }
         if (desc->deviceType_ == devDesc->deviceType_) {
-            isScoSuspend |= desc->connectState_ == CONNECTED && devDesc->connectState_ == SUSPEND_CONNECTED;
+            isScoSuspend |= (desc->connectState_ == CONNECTED || desc->connectState_ == DEACTIVE_CONNECTED) &&
+                devDesc->connectState_ == SUSPEND_CONNECTED;
             desc->connectState_ = devDesc->connectState_;
             updateFlag = true;
             continue;
