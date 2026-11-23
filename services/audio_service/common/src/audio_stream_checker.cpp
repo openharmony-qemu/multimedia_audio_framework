@@ -433,7 +433,7 @@ void AudioStreamChecker::MonitorOnCallback(DataTransferStateChangeType type, boo
 
 bool AudioStreamChecker::IsMonitorMuteFrame(const CheckerParam &para)
 {
-    AUDIO_INFO_LOG("badDataTransferTypeBitMap = %{public}d", para.para.badDataTransferTypeBitMap);
+    AUDIO_DEBUG_LOG("badDataTransferTypeBitMap = %{public}d", para.para.badDataTransferTypeBitMap);
     if (para.hasInitCheck) {
         return static_cast<uint32_t>(para.para.badDataTransferTypeBitMap) &
             (1 << static_cast<uint32_t>(SILENCE_DATA_TRANS));
@@ -443,7 +443,7 @@ bool AudioStreamChecker::IsMonitorMuteFrame(const CheckerParam &para)
 
 bool AudioStreamChecker::IsMonitorNoDataFrame(const CheckerParam &para)
 {
-    AUDIO_INFO_LOG("badDataTransferTypeBitMap = %{public}d", para.para.badDataTransferTypeBitMap);
+    AUDIO_DEBUG_LOG("badDataTransferTypeBitMap = %{public}d", para.para.badDataTransferTypeBitMap);
     if (para.hasInitCheck) {
         return static_cast<uint32_t>(para.para.badDataTransferTypeBitMap) &
             (1 << static_cast<uint32_t>(NO_DATA_TRANS));
