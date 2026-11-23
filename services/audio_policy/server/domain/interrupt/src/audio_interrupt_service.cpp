@@ -2563,11 +2563,9 @@ void AudioInterruptService::SendActiveInterruptEvent(const uint32_t activeStream
             "By streamId:%{public}d", activeStreamId, interruptEvent.hintType, incomingInterrupt.streamId);
         RecordFocusHistory(activeInterrupt, incomingInterrupt, interruptEvent);
         SendInterruptEventCallback(interruptEvent, activeStreamId, activeInterrupt);
-        // focus remove or state change. When focus stopped, notify remote to abandon focus
+        // focus remove. When focus stopped, notify remote to abandon focus
         if (interruptEvent.hintType == INTERRUPT_HINT_STOP) {
             SendFocusChangeEvent(ZONEID_DEFAULT, AudioPolicyServerHandler::ABANDON_CALLBACK_CATEGORY, activeInterrupt);
-        } else {
-            SendFocusChangeEvent(ZONEID_DEFAULT, AudioPolicyServerHandler::NONE_CALLBACK_CATEGORY, incomingInterrupt);
         }
     }
 }
