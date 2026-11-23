@@ -50,7 +50,6 @@ constexpr uint32_t MIN_SAMPLE_RATE = 8000;
 constexpr uint32_t MAX_SAMPLE_RATE = 384000;
 constexpr uint32_t MIN_CHANNELS = 1;
 constexpr uint32_t MAX_CHANNELS = 16;
-constexpr uint32_t MAX_PROCESS_SECONDS = 2;
 
 constexpr uint32_t U8_SIZE  = 1;
 constexpr uint32_t S16_SIZE = 2;
@@ -218,7 +217,6 @@ AudioSuiteTimeStretchImpl::AudioSuiteTimeStretchImpl(uint32_t sampleRate, uint32
     sampleRate_ = sampleRate;
     channels_ = channels;
     format_ = format;
-    maxFramesLimit_ = static_cast<int32_t>(sampleRate_) * static_cast<int32_t>(MAX_PROCESS_SECONDS);
     MapFormat(format);
 }
 
@@ -504,9 +502,6 @@ int32_t AudioSuiteTimeStretchImpl::Process(const uint8_t *inputData, int32_t inp
     CHECK_AND_RETURN_RET_LOG(maxOutFrames > 0, ERR_INVALID_PARAM,
         "Process failed: outputCapacity %{public}d smaller than one frame bytesPerFrame %{public}u",
         outputCapacity, bytesPerFrame);
-    CHECK_AND_RETURN_RET_LOG(inFrames <= maxFramesLimit_, ERR_INVALID_PARAM,
-        "Process failed: inFrames %{public}d exceeds limit %{public}d (sampleRate=%{public}u, maxSeconds=%{public}u)",
-        inFrames, maxFramesLimit_, sampleRate_, MAX_PROCESS_SECONDS);
 
     int32_t expectedOutFrames = static_cast<int32_t>(static_cast<float>(inFrames) / speed_);
     if (maxOutFrames < expectedOutFrames) {
