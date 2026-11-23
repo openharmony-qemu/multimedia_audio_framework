@@ -25,13 +25,14 @@
 #include "audio_errors.h"
 #include "audio_common_log.h"
 #include "napi_audio_suite_download_callback.h"
+#include "audio_suite_common.h"
 
 namespace OHOS {
 namespace AudioStandard {
 using namespace std;
 
-static constexpr int32_t DOWNLOAD_MEMEORY_NOT_ENOUGH = 402;
-static constexpr int32_t DOWNLOAD_NET_ERROR = 503;
+using OHOS::AudioStandard::AudioSuite::DOWNLOAD_ERROR_NETWORK;
+using OHOS::AudioStandard::AudioSuite::DOWNLOAD_ERROR_STORAGE_NOT_ENOUGH;
 
 static std::string FeatureTypeToName(int32_t featureType)
 {
@@ -189,10 +190,10 @@ int32_t NapiAudioSuiteDownloadManager::ConvertNativeErrorToNapi(int32_t nativeEr
     if (nativeError == ERR_SYSTEM_PERMISSION_DENIED) {
         return NAPI_ERR_PERMISSION_DENIED;
     }
-    if (nativeError == DOWNLOAD_MEMEORY_NOT_ENOUGH) {
+    if (nativeError == DOWNLOAD_ERROR_STORAGE_NOT_ENOUGH) {
         return NAPI_ERR_STORAGE_NOT_ENOUGH;
     }
-    if (nativeError == DOWNLOAD_NET_ERROR) {
+    if (nativeError == DOWNLOAD_ERROR_NETWORK) {
         return NAPI_ERR_NETWORK;
     }
 

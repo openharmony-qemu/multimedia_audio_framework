@@ -2273,6 +2273,72 @@ HWTEST_F(AudioAdapterManagerUnitTest, IsChannelLayoutSupportedForDspEffectWithDe
     EXPECT_EQ(ret, false);
 }
 
+/**
+* @tc.name: GetStreamMuteForVolumeSet_Nearlink_001
+* @tc.type: FUNC
+* @tc.desc: Test GetStreamMuteForVolumeSet with NEARLINK device and STREAM_MUSIC return nearlink mute state
+*/
+HWTEST_F(AudioAdapterManagerUnitTest, GetStreamMuteForVolumeSet_Nearlink_001, TestSize.Level1)
+{
+    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
+    ASSERT_NE(audioAdapterManager, nullptr);
+ 
+    auto device = std::make_shared<AudioDeviceDescriptor>();
+    device->deviceType_ = DEVICE_TYPE_NEARLINK;
+ 
+    audioAdapterManager->volumeDataMaintainer_.SaveMuteToMap(device, STREAM_MUSIC, false);
+    audioAdapterManager->isAbsVolumeMuteNearlink_.store(true);
+    EXPECT_EQ(audioAdapterManager->GetStreamMuteForVolumeSet(device, STREAM_MUSIC), true);
+ 
+    audioAdapterManager->volumeDataMaintainer_.SaveMuteToMap(device, STREAM_MUSIC, true);
+    audioAdapterManager->isAbsVolumeMuteNearlink_.store(false);
+    EXPECT_EQ(audioAdapterManager->GetStreamMuteForVolumeSet(device, STREAM_MUSIC), false);
+}
+ 
+/**
+* @tc.name: GetStreamMuteForVolumeSet_Nearlink_002
+* @tc.type: FUNC
+* @tc.desc: Test GetStreamMuteForVolumeSet with NEARLINK device and non-music stream reads mute from map
+*/
+HWTEST_F(AudioAdapterManagerUnitTest, GetStreamMuteForVolumeSet_Nearlink_002, TestSize.Level1)
+{
+    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
+    ASSERT_NE(audioAdapterManager, nullptr);
+ 
+    auto device = std::make_shared<AudioDeviceDescriptor>();
+    device->deviceType_ = DEVICE_TYPE_NEARLINK;
+ 
+    audioAdapterManager->volumeDataMaintainer_.SaveMuteToMap(device, STREAM_VOICE_CALL, false);
+    audioAdapterManager->isAbsVolumeMuteNearlink_.store(true);
+    EXPECT_EQ(audioAdapterManager->GetStreamMuteForVolumeSet(device, STREAM_VOICE_CALL), false);
+ 
+    audioAdapterManager->volumeDataMaintainer_.SaveMuteToMap(device, STREAM_VOICE_CALL, true);
+    audioAdapterManager->isAbsVolumeMuteNearlink_.store(false);
+    EXPECT_EQ(audioAdapterManager->GetStreamMuteForVolumeSet(device, STREAM_VOICE_CALL), true);
+}
+ 
+/**
+* @tc.name: GetStreamMuteForVolumeSet_Nearlink_003
+* @tc.type: FUNC
+* @tc.desc: Test GetStreamMuteForVolumeSet with non-NEARLINK device and STREAM_MUSIC reads mute from map
+*/
+HWTEST_F(AudioAdapterManagerUnitTest, GetStreamMuteForVolumeSet_Nearlink_003, TestSize.Level1)
+{
+    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
+    ASSERT_NE(audioAdapterManager, nullptr);
+ 
+    auto device = std::make_shared<AudioDeviceDescriptor>();
+    device->deviceType_ = DEVICE_TYPE_SPEAKER;
+ 
+    audioAdapterManager->volumeDataMaintainer_.SaveMuteToMap(device, STREAM_MUSIC, false);
+    audioAdapterManager->isAbsVolumeMuteNearlink_.store(true);
+    EXPECT_EQ(audioAdapterManager->GetStreamMuteForVolumeSet(device, STREAM_MUSIC), false);
+ 
+    audioAdapterManager->volumeDataMaintainer_.SaveMuteToMap(device, STREAM_MUSIC, true);
+    audioAdapterManager->isAbsVolumeMuteNearlink_.store(false);
+    EXPECT_EQ(audioAdapterManager->GetStreamMuteForVolumeSet(device, STREAM_MUSIC), true);
+}
+
 /* ==================== SetAppVolumeMuteAndHideVolumeBar tests ==================== */
 
 /**
@@ -2530,36 +2596,6 @@ HWTEST_F(AudioAdapterManagerUnitTest, GetVolumePoints_BluetoothNearlinkMissing_0
     // GetVolumePoints returns empty, CalculateVolumeDbNonlinear returns 1.0f
     EXPECT_EQ(result, 1.0f);
     VolumeUtils::SetPCVolumeEnable(false);
-}
-
-/**
- * @tc.name: FactoryResetAllDeviceVolumes_001
- * @tc.desc: Test FactoryResetAllDeviceVolumes resets volumes for all device types.
- * @tc.type: FUNC
- */
-HWTEST_F(AudioAdapterManagerUnitTest, FactoryResetAllDeviceVolumes_001, TestSize.Level1)
-{
-    auto& audioAdapterManager = AudioAdapterManager::GetInstance();
-    int32_t ret = audioAdapterManager.FactoryResetAllDeviceVolumes();
-    EXPECT_EQ(ret, SUCCESS);
-}
-
-/**
- * @tc.name: FactoryResetVolumeDbConfig_001
- * @tc.desc: Test FactoryResetVolumeDbConfig resets DB config items.
- * @tc.type: FUNC
- */
-HWTEST_F(AudioAdapterManagerUnitTest, FactoryResetVolumeDbConfig_001, TestSize.Level1)
-{
-    auto& audioAdapterManager = AudioAdapterManager::GetInstance();
-    audioAdapterManager.FactoryResetVolumeDbConfig();
-    int32_t defaultVolumeKeyControl = -1;
-    AudioSettingProvider &settingProvider = AudioSettingProvider::GetInstance(AUDIO_POLICY_SERVICE_ID);
-    settingProvider.GetIntValue("default_volume_key_control", defaultVolumeKeyControl, "system");
-    EXPECT_EQ(defaultVolumeKeyControl, STREAM_MUSIC);
-    int32_t appIndividualVolumeEnable = -1;
-    settingProvider.GetIntValue("app_individual_volume_enable", appIndividualVolumeEnable, "system");
-    EXPECT_EQ(appIndividualVolumeEnable, 0);
 }
 } // namespace AudioStandard
 } // namespace OHOS

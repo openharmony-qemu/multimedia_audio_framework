@@ -161,7 +161,7 @@ public:
     int32_t UnregisterAudioCapturerEventListener(int32_t clientPid);
 
     int32_t SetAvailableDeviceChangeCallback(const int32_t clientId, const AudioDeviceUsage usage,
-        const sptr<IRemoteObject> &object, bool hasBTPermission);
+        const sptr<IRemoteObject> &object, bool hasBTPermission, bool isCarDistributedEngine = false);
 
     int32_t SetQueryDeviceVolumeBehaviorCallback(const sptr<IRemoteObject> &object);
 
@@ -293,6 +293,8 @@ private:
 
     ~AudioPolicyService();
 
+    void ReplayDistributedDeviceOnline(const std::shared_ptr<AudioPolicyManagerListenerCallback> &cb,
+        AudioDeviceUsage usage);
     void GetSupportedEffectProperty(AudioEffectPropertyArray &propertyArray);
     void GetSupportedEnhanceProperty(AudioEffectPropertyArray &propertyArray);
     int32_t CheckSupportedAudioEffectProperty(const AudioEffectPropertyArray &propertyArray, const EffectFlag& flag);

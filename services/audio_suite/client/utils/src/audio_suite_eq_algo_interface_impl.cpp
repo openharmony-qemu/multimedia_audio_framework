@@ -116,7 +116,7 @@ int32_t AudioSuiteEqAlgoInterfaceImpl::Deinit()
     }
     static_cast<void>(memset_s(&algoApi_, sizeof(algoApi_), 0, sizeof(algoApi_)));
     AUDIO_INFO_LOG("AudioSuiteEqAlgoInterfaceImpl::Deinit end");
-    return true;
+    return SUCCESS;
 }
 
 int32_t AudioSuiteEqAlgoInterfaceImpl::IsEqAlgoInit()
@@ -212,6 +212,7 @@ int32_t AudioSuiteEqAlgoInterfaceImpl::Apply(std::vector<uint8_t *> &pcmInBuf, s
     IMEDIA_INT16 *pcmOut = reinterpret_cast<IMEDIA_INT16 *>(pcmOutBuf[0]);
     if (libHandle_ == nullptr) {
         AUDIO_ERR_LOG("Apply: libHandle_ == nullptr");
+        return ERROR;
     }
 
     for (size_t i = 0; i < frameLen_; i++) {

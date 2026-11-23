@@ -86,12 +86,12 @@ void NapiAudioVolumeManager::Destructor(napi_env env, void *nativeObject, void *
     }
     auto obj = static_cast<NapiAudioVolumeManager *>(nativeObject);
     ObjectRefMap<NapiAudioVolumeManager>::DecreaseRef(obj);
-    AUDIO_INFO_LOG("Decrease obj count");
+    AUDIO_DEBUG_LOG("Decrease obj count");
 }
 
 napi_value NapiAudioVolumeManager::Construct(napi_env env, napi_callback_info info)
 {
-    AUDIO_PRERELEASE_LOGI("Construct");
+    AUDIO_DEBUG_LOG("Construct");
     napi_status status;
     napi_value result = nullptr;
     napi_get_undefined(env, &result);

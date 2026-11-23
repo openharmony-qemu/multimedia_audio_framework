@@ -34,7 +34,7 @@ private:
 public:
     static StandaloneModeManager &GetInstance();
     void Init(std::shared_ptr<AudioInterruptService> interruptService);
-    bool CheckAndRecordStandaloneApp(const int32_t appUid, const bool isOnlyRecordUid = true,
+    bool CheckAndRecordStandaloneApp(const int32_t appUid, const int32_t appPid = -1, const bool isOnlyRecordUid = true,
         const int32_t sessionId = -1);
     int32_t SetAppSilentOnDisplay(const int32_t ownerPid, const int32_t displayId);
     int32_t SetAppConcurrencyMode(const int32_t ownerPid,
@@ -42,6 +42,7 @@ public:
     void EraseDeactivateAudioStream(const int32_t appUid,
         const int32_t sessionId);
     void ResumeAllStandaloneApp(const int32_t appPid);
+    int32_t GetAppPidByUid(const int32_t appUid);
 
 private:
     StandaloneModeManager() = default;
@@ -54,16 +55,19 @@ private:
     bool CheckOwnerPidPermissions(const int32_t ownerPid);
     void ExitStandaloneAndResumeFocus(const int32_t appUid);
     bool CheckAppOnVirtualScreenByUid(const int32_t appUid);
-    void RecordStandaloneAppSessionIdInfo(const int32_t appUid, const bool isOnlyRecordUid = true,
-        const int32_t sessionId = -1);
+    void RecordStandaloneAppSessionIdInfo(const int32_t appUid, const int32_t appPid = -1,
+        const bool isOnlyRecordUid = true, const int32_t sessionId = -1);
 
     std::recursive_mutex mutex_;
     std::shared_ptr<AudioInterruptService> interruptService_;
     int32_t ownerPid_ = INVALID_ID;
     int32_t displayId_ = INVALID_ID;
     bool isSetSilentDisplay_ = false;
-    std::unordered_map<int32_t,
-        std::unordered_set<int32_t>>activeZoneSessionsMap_; //{appUid {sessionId}}
+    struct AppInfoDate {
+        std::unordered_set<int32_t> sessionIds;
+        int32_t appPid = -1;
+    };
+    std::unordered_map<int32_t, AppInfoDate>activeZoneSessionsMap_; //{appUid, AppInfoDate}
 };
 } // namespace AudioStandard
 } // namespace OHOS

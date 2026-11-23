@@ -24,6 +24,7 @@ const std::string TAIHE_ERR_INVALID_PARAM_INFO = "invalid parameter";
 const std::string TAIHE_ERR_NO_MEMORY_INFO = "allocate memory failed";
 const std::string TAIHE_ERR_ILLEGAL_STATE_INFO = "Operation not permit at current state";
 const std::string TAIHE_ERR_UNSUPPORTED_INFO = "unsupported option";
+const std::string TAIHE_ERR_UNAVAILABLE_ON_DEVICE_INFO = "Capability not supported";
 const std::string TAIHE_ERR_TIMEOUT_INFO = "time out";
 const std::string TAIHE_ERR_STREAM_LIMIT_INFO = "stream number limited";
 const std::string TAIHE_ERR_SYSTEM_INFO = "system error";
@@ -90,6 +91,9 @@ std::string TaiheAudioError::GetMessageByCode(int32_t &code)
             break;
         case TAIHE_ERR_ILLEGAL_STATE:
             errMessage = TAIHE_ERR_ILLEGAL_STATE_INFO;
+            break;
+        case TAIHE_ERR_UNAVAILABLE_ON_DEVICE:
+            errMessage = TAIHE_ERR_UNAVAILABLE_ON_DEVICE_INFO;
             break;
         case TAIHE_ERR_UNSUPPORTED:
         case OHOS::AudioStandard::ERR_NOT_SUPPORTED:

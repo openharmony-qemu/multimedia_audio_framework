@@ -239,6 +239,12 @@ static std::string TranslateKeyEvent(const int32_t keyType)
     return event;
 }
 
+AudioPolicyServer::~AudioPolicyServer()
+{
+    AUDIO_WARNING_LOG("dtor should not happen");
+    StopWorkerThreads();
+};
+
 static bool HasUsbDevice(const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices)
 {
     for (auto &item : devices) {
@@ -402,6 +408,7 @@ void AudioPolicyServer::AddSystemAbilityListenerAfterAudioServerStart()
 
 void AudioPolicyServer::OnStop()
 {
+    StopWorkerThreads();
     audioPolicyService_.Deinit();
     coreService_->DeInit();
 #ifdef USB_ENABLE
@@ -680,7 +687,7 @@ void AudioPolicyServer::TriggerMuteCheck()
 
     std::set<std::string> deviceClassSet;
     for (auto info : infos) {
-        if (info == nullptr || info->outputDeviceInfo.networkId_ != LOCAL_NETWORK_ID) {
+        if (info == nullptr || info->outputDeviceInfo.IsRemote()) {
             continue;
         }
         auto deviceType = info->outputDeviceInfo.getType();
@@ -1101,10 +1108,24 @@ void AudioPolicyServer::SubscribeCommonEvent(const std::string event)
     EventFwk::CommonEventManager::SubscribeCommonEvent(commonSubscribePtr);
 }
 
+void AudioPolicyServer::StartRingtoneInitThread()
+{
+    // The thread is joined in StopWorkerThreads() (OnStop()/dtor); on shutdown it skips
+    // CallRingtoneLibrary so it never touches process-level statics after shutdown began.
+    CHECK_AND_RETURN_LOG(!isWorkerThreadsShuttingDown_.load(), "worker threads shutting down, skip");
+    std::lock_guard<std::mutex> threadLock(workerThreadsMutex_);
+    CHECK_AND_RETURN_LOG(!ringtoneInitThread_.joinable(), "ringtone init thread already running");
+    ringtoneInitThread_ = std::thread([this]() {
+        if (!isWorkerThreadsShuttingDown_.load()) {
+            CallRingtoneLibrary();
+        }
+    });
+}
+
 void AudioPolicyServer::HandleDataShareReadyEvent()
 {
     if (isInitRingtoneReady_ == false) {
-        std::thread([&]() { CallRingtoneLibrary(); }).detach();
+        StartRingtoneInitThread();
         isInitRingtoneReady_ = true;
     }
     AUDIO_INFO_LOG("DATA_SHARE_READY event received");
@@ -1168,6 +1189,78 @@ void AudioPolicyServer::OnReceiveEvent(const EventFwk::CommonEventData &eventDat
             // cast plug out
             audioPolicyManager_.HandleCastingDisconnection();
         }
+    } else if (action == "usual.event.SIM_STATE_CHANGED") {
+        HandleSimStateChange();
+    }
+}
+
+void AudioPolicyServer::HandleSimStateChange()
+{
+    AUDIO_INFO_LOG("on receive usual.event.SIM_STATE_CHANGED");
+    {
+        std::lock_guard<std::mutex> lock(simStateChangeMutex_);
+        if (isSimStateChangeProcessing_) {
+            AUDIO_INFO_LOG("SIM_STATE_CHANGED processing, ignored");
+            return;
+        }
+        isSimStateChangeProcessing_ = true;
+    }
+    // The thread is joined in StopWorkerThreads() (OnStop()/dtor) and its wait is interruptible,
+    // so it never touches process-level statics after shutdown has begun.
+    std::lock_guard<std::mutex> threadLock(workerThreadsMutex_);
+    if (isWorkerThreadsShuttingDown_.load()) {
+        // Reset the flag taken above: no worker thread will be started to reset it on these
+        // early-exit paths, leaving it stuck at true would block all future SIM events.
+        std::lock_guard<std::mutex> lock(simStateChangeMutex_);
+        isSimStateChangeProcessing_ = false;
+        return;
+    }
+    CHECK_AND_RETURN_LOG(!simStateChangeThread_.joinable(), "sim state thread already running");
+    simStateChangeThread_ = std::thread(&AudioPolicyServer::ProcessSimStateChangeTimeout, this);
+}
+
+void AudioPolicyServer::ProcessSimStateChangeTimeout()
+{
+    {
+        // Interruptible wait: on shutdown the thread wakes up early and skips the ringtone
+        // refresh below, so it never touches process-level statics after shutdown began.
+        std::unique_lock<std::mutex> lock(workerThreadsMutex_);
+        bool interruptedByShutdown = workerThreadsCv_.wait_for(lock,
+            std::chrono::seconds(DATASHARE_SERVICE_TIMEOUT_SECONDS),
+            [this]() { return isWorkerThreadsShuttingDown_.load(); });
+        if (interruptedByShutdown) {
+            AUDIO_INFO_LOG("sim state worker interrupted by shutdown, skip CallRingtoneLibrary");
+        }
+    }
+    if (!isWorkerThreadsShuttingDown_.load()) {
+        CallRingtoneLibrary(true);
+    }
+    {
+        std::lock_guard<std::mutex> lock(simStateChangeMutex_);
+        isSimStateChangeProcessing_ = false;
+    }
+}
+
+void AudioPolicyServer::StopWorkerThreads()
+{
+    // Idempotent: safe to call from both OnStop() and ~AudioPolicyServer().
+    std::thread simStateThread;
+    std::thread ringtoneThread;
+    {
+        std::lock_guard<std::mutex> lock(workerThreadsMutex_);
+        if (isWorkerThreadsShuttingDown_.exchange(true)) {
+            return; // already stopped or stopping
+        }
+        workerThreadsCv_.notify_all();
+        simStateThread = std::move(simStateChangeThread_);
+        ringtoneThread = std::move(ringtoneInitThread_);
+    }
+    // Join outside the lock: the workers briefly take workerThreadsMutex_ while exiting.
+    if (simStateThread.joinable()) {
+        simStateThread.join();
+    }
+    if (ringtoneThread.joinable()) {
+        ringtoneThread.join();
     }
 }
 
@@ -2774,20 +2867,6 @@ int32_t AudioPolicyServer::GetActiveInputDevice(int32_t &deviceType)
     return SUCCESS;
 }
 
-// deprecated since api 9.
-int32_t AudioPolicyServer::SetRingerModeLegacy(int32_t ringMode)
-{
-    pid_t pid = IPCSkeleton::GetCallingPid();
-    AudioRingerMode ringModeIn = static_cast<AudioRingerMode>(ringMode);
-    AUDIO_INFO_LOG("Set ringer mode to %{public}d, pid : %{public}d", ringModeIn, pid);
-    if (!audioVolumeManager_.IsRingerModeValid(ringModeIn)) {
-        AUDIO_ERR_LOG("The ringerMode is an invalid parameter.");
-        return ERR_INVALID_PARAM;
-    }
-    std::lock_guard<std::mutex> lock(systemVolumeMutex_);
-    return SetRingerModeInner(static_cast<AudioRingerMode>(ringMode));
-}
-
 // LCOV_EXCL_START
 int32_t AudioPolicyServer::SetRingerMode(int32_t ringModeIn)
 {
@@ -3365,7 +3444,7 @@ int32_t AudioPolicyServer::ActivateAudioInterrupt(
         audioInterrupt.streamId);
     int32_t ret = -1;
     if (StandaloneModeManager::GetInstance().CheckAndRecordStandaloneApp(audioInterrupt.uid,
-        false, audioInterrupt.streamId)) {
+        audioInterrupt.pid, false, audioInterrupt.streamId)) {
         return SUCCESS;
     } else {
         ret = UpdateAudioSceneAfterActivateInterrupt(zoneId, audioInterrupt, isUpdatedAudioStrategy);
@@ -3394,11 +3473,28 @@ int32_t AudioPolicyServer::UpdateAudioSceneAfterActivateInterrupt(int32_t zoneId
     return result.retCode;
 }
 
+int32_t AudioPolicyServer::ActivateAudioSessionAndAudioScene(const int32_t ownerPid, const int32_t appUid,
+    const int32_t mode)
+{
+    CHECK_AND_RETURN_RET_LOG(static_cast<AudioConcurrencyMode>(mode) == AudioConcurrencyMode::DEFAULT, SUCCESS,
+        "mode is not DEFAULT");
+    int32_t appPid = StandaloneModeManager::GetInstance().GetAppPidByUid(appUid);
+    CHECK_AND_RETURN_RET_LOG(appPid != -1, SUCCESS, "appPid is invalied");
+    CHECK_AND_RETURN_RET_LOG(sessionService_.IsAudioSessionActivated(appPid), SUCCESS, "audiosession not active");
+ 
+    AudioConcurrencyMode audioSessionMode = sessionService_.GetSessionStrategy(appPid);
+    AudioSessionStrategy strategy{audioSessionMode};
+ 
+    return ProcessActivateAudioSession(appPid, appUid, strategy, false, true);
+}
+
 int32_t AudioPolicyServer::SetAppConcurrencyMode(const int32_t appUid, const int32_t mode)
 {
     if (interruptService_ != nullptr) {
         bool ret = PermissionUtil::VerifySystemPermission();
         CHECK_AND_RETURN_RET_LOG(ret, ERR_PERMISSION_DENIED, "SetAppConcurrencyMode: No system permission");
+        int32_t result = ActivateAudioSessionAndAudioScene(IPCSkeleton::GetCallingPid(), appUid, mode);
+        CHECK_AND_RETURN_RET_LOG(result == SUCCESS, result, "ActivateAudioSessionAndAudioScene failed");
         return StandaloneModeManager::GetInstance().SetAppConcurrencyMode(IPCSkeleton::GetCallingPid(), appUid, mode);
     }
     return ERR_UNKNOWN;
@@ -4692,7 +4788,9 @@ int32_t AudioPolicyServer::SetAvailableDeviceChangeCallback(int32_t /*clientId*/
 
     int32_t clientPid = IPCSkeleton::GetCallingPid();
     bool hasBTPermission = PermissionUtil::VerifyBluetoothPermission();
-    return audioPolicyService_.SetAvailableDeviceChangeCallback(clientPid, usage, object, hasBTPermission);
+    bool isCarDistributedEngine = (IPCSkeleton::GetCallingUid() == UID_CAR_DISTRIBUTED_ENGINE_SA);
+    return audioPolicyService_.SetAvailableDeviceChangeCallback(clientPid, usage, object, hasBTPermission,
+        isCarDistributedEngine);
 }
 
 int32_t AudioPolicyServer::UnsetAvailableDeviceChangeCallback(int32_t /*clientId*/, int32_t usageIn)
@@ -4703,14 +4801,6 @@ int32_t AudioPolicyServer::UnsetAvailableDeviceChangeCallback(int32_t /*clientId
     if (audioPolicyServerHandler_ != nullptr) {
         audioPolicyServerHandler_->RemoveAvailableDeviceChangeMap(clientPid, usage);
     }
-    return SUCCESS;
-}
-
-int32_t AudioPolicyServer::NotifyDistributedDeviceOnline()
-{
-    CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifySystemPermission(),
-        ERR_SYSTEM_PERMISSION_DENIED, "No system permission");
-    audioDeviceStatus_.NotifyDistributedDeviceOnline();
     return SUCCESS;
 }
 
@@ -5917,13 +6007,18 @@ int32_t AudioPolicyServer::ActivateAudioSession(int32_t strategyIn, const bool s
 
     int32_t callerPid = IPCSkeleton::GetCallingPid();
     int32_t callerUid = IPCSkeleton::GetCallingUid();
+    bool isStandalone = StandaloneModeManager::GetInstance().CheckAndRecordStandaloneApp(
+        callerUid, callerPid, true);
+    return ProcessActivateAudioSession(callerPid, callerUid, strategy, isStandalone, stateChangeCallbackFlag);
+}
+
+int32_t AudioPolicyServer::ProcessActivateAudioSession(const int32_t callerPid, const int32_t callerUid,
+    const AudioSessionStrategy &strategy, const bool isStandalone, const bool stateChangeCallbackFlag)
+{
     StreamUsage streamUsage = interruptService_->GetAudioSessionStreamUsage(callerPid);
     int32_t zoneId = AudioZoneService::GetInstance().FindAudioZone(callerUid, streamUsage, OUTPUT_DEVICE);
     AUDIO_INFO_LOG("activate audio session with concurrencyMode %{public}d for pid %{public}d, zoneId %{public}d, "
         "streamUsage:%{public}d", static_cast<int32_t>(strategy.concurrencyMode), callerPid, zoneId, streamUsage);
-
-    bool isStandalone = StandaloneModeManager::GetInstance().CheckAndRecordStandaloneApp(
-        IPCSkeleton::GetCallingUid(), true);
     int32_t ret = UpdateAudioSceneAfterActivateSession(zoneId, callerPid, strategy, isStandalone,
         stateChangeCallbackFlag, callerUid);
     if ((ret == SUCCESS) && (sessionService_.IsSessionNeedToFetchOutputDevice(callerPid)) &&
@@ -6195,7 +6290,25 @@ int32_t AudioPolicyServer::SetVirtualCall(bool isVirtual, int32_t uid)
         uid = IPCSkeleton::GetCallingUid();
     }
     AUDIO_INFO_LOG("Set VirtualCall is %{public}d, uid: %{public}d", isVirtual, uid);
-    return audioDeviceCommon_.SetVirtualCall(uid, isVirtual);
+    int32_t ret = audioDeviceCommon_.SetVirtualCall(uid, isVirtual);
+    // The virtual call table is updated even when the sco operation fails. Only the virtual-to-real direction is
+    // migrated: telephony sets it to false when a voip call is managed as a real call. The reverse reset may clear
+    // the state of all uids and would wrongly downgrade running cellular call streams to voip.
+    if (!isVirtual) {
+        // The migration is routed through the event entry so that it takes the event lock and is serialized with
+        // the other stream and device events.
+        auto eventEntry = eventEntry_;
+        CHECK_AND_RETURN_RET_LOG(eventEntry != nullptr, ret, "eventEntry_ is nullptr");
+        auto task = [eventEntry]() {
+            eventEntry->NotifyVirtualCallChanged();
+        };
+        if (audioPolicyServerHandler_ == nullptr ||
+            !audioPolicyServerHandler_->PostTask(task, "NotifyVirtualCallChanged")) {
+            AUDIO_WARNING_LOG("post nearlink migration task failed, notify synchronously");
+            eventEntry->NotifyVirtualCallChanged();
+        }
+    }
+    return ret;
 }
 
 int32_t AudioPolicyServer::GetVirtualCall(int32_t uid, bool &isVirtual)
@@ -6648,7 +6761,7 @@ int32_t AudioPolicyServer::IsCollaborativePlaybackEnabledForDevice(
     return SUCCESS;
 }
 
-int32_t AudioPolicyServer::CallRingtoneLibrary()
+int32_t AudioPolicyServer::CallRingtoneLibrary(bool isUpdateSimCard)
 {
     Trace trace("AudioPolicyServer::CallRingtoneLibrary");
     AUDIO_INFO_LOG("Enter CallRingtoneLibrary");
@@ -6667,6 +6780,16 @@ int32_t AudioPolicyServer::CallRingtoneLibrary()
     auto dataShareHelper = DataShare::DataShareHelper::Creator(remoteObj, "datashare:///ringtone", "",
         DATASHARE_SERVICE_TIMEOUT_SECONDS);
     CHECK_AND_RETURN_RET_LOG(dataShareHelper != nullptr, ret, "Create dataShare failed, datashare or library error.");
+    if (isUpdateSimCard) {
+        AUDIO_WARNING_LOG("isUpdateSimCard");
+        std::string uri = "datashare:///ringtone/SimCardSetting";
+        Uri updateUri(uri);
+        DataShare::DataSharePredicates predicates;
+        const std::string selection = "isUpdateSimCard";
+        predicates.SetWhereClause(selection);
+        DataShare::DataShareValuesBucket valuesBucket;
+        dataShareHelper->Update(updateUri, predicates, valuesBucket);
+    }
     dataShareHelper->Release();
     char paramValue[RINGTONEPARA_SIZE] = {0};
     GetParameter(RINGTONE_PARAMETER_SCANNER_FIRST_KEY, "", paramValue, RINGTONEPARA_SIZE);

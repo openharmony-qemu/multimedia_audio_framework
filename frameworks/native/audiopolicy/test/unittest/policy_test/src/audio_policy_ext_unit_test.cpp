@@ -365,24 +365,6 @@ HWTEST(AudioPolicyExtUnitTest, AudioPolicyServerDied_001, TestSize.Level1)
 }
 
 /**
- * @tc.name  : Test SetRingerModeLegacy
- * @tc.number: SetRingerModeLegacy_001
- * @tc.desc  : Test SetRingerModeLegacy interface.
- */
-HWTEST(AudioPolicyExtUnitTest, SetRingerModeLegacy_001, TestSize.Level1)
-{
-    int32_t ret = AudioPolicyManager::GetInstance().SetRingerModeLegacy(AudioRingerMode::RINGER_MODE_SILENT);
-    EXPECT_EQ(SUCCESS, ret);
-    AudioRingerMode ringerMode = AudioPolicyManager::GetInstance().GetRingerMode();
-    EXPECT_TRUE(ringerMode == AudioRingerMode::RINGER_MODE_SILENT);
-
-    ret = AudioPolicyManager::GetInstance().SetRingerModeLegacy(AudioRingerMode::RINGER_MODE_NORMAL);
-    EXPECT_EQ(SUCCESS, ret);
-    ringerMode = AudioPolicyManager::GetInstance().GetRingerMode();
-    EXPECT_TRUE(ringerMode == AudioRingerMode::RINGER_MODE_NORMAL);
-}
-
-/**
  * @tc.name  : Test GetSessionInfoInFocus
  * @tc.number: GetSessionInfoInFocus_001
  * @tc.desc  : Test GetSessionInfoInFocus interface.

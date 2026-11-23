@@ -90,7 +90,7 @@ OH_AudioSuite_Result OH_AudioSuiteNodeBuilder_SetFormat(OH_AudioNodeBuilder *bui
 {
     OHAudioSuiteNodeBuilder *nodeBuilder = ConvertAudioSuitBuilder(builder);
     CHECK_AND_RETURN_RET_LOG(nodeBuilder != nullptr,
-        AUDIOSUITE_ERROR_INVALID_PARAM, "Destroy AudioNodeBuilder failed, builder is nullptr");
+        AUDIOSUITE_ERROR_INVALID_PARAM, "SetFormat failed, builder is nullptr");
 
     return nodeBuilder->SetFormat(audioFormat);
 }
@@ -100,7 +100,7 @@ int32_t OH_AudioSuiteNodeBuilderSystem_SetFormat(
 {
     OHAudioSuiteNodeBuilder *nodeBuilder = ConvertAudioSuitBuilder(builder);
     CHECK_AND_RETURN_RET_LOG(nodeBuilder != nullptr,
-        AUDIOSUITE_ERROR_INVALID_PARAM, "Destroy AudioNodeBuilder failed, builder is nullptr");
+        AUDIOSUITE_ERROR_INVALID_PARAM, "SetFormat failed, builder is nullptr");
 
     return nodeBuilder->SetFormat(audioFormat);
 }
@@ -110,7 +110,7 @@ OH_AudioSuite_Result OH_AudioSuiteNodeBuilder_SetRequestDataCallback(
 {
     OHAudioSuiteNodeBuilder *nodeBuilder = ConvertAudioSuitBuilder(builder);
     CHECK_AND_RETURN_RET_LOG(nodeBuilder != nullptr,
-        AUDIOSUITE_ERROR_INVALID_PARAM, "Destroy AudioNodeBuilder failed, builder is nullptr");
+        AUDIOSUITE_ERROR_INVALID_PARAM, "SetRequestDataCallback failed, builder is nullptr");
 
     return nodeBuilder->SetRequestDataCallback(callback, userData);
 }

@@ -1871,6 +1871,12 @@ AudioStreamType AudioInterruptService::GetStreamInFocusByUid(const int32_t uid, 
     return GetStreamInFocusInternal(uid, zoneId);
 }
 
+void AudioInterruptService::JudgeIsNeedModifyStreamType(int32_t uid, AudioStreamType &streamType)
+{
+    CHECK_AND_RETURN(streamType == STREAM_VOICE_ASSISTANT && !CheckoutSystemAppUtil::CheckoutSystemApp(uid));
+    streamType = STREAM_MUSIC;
+}
+
 AudioStreamType AudioInterruptService::GetStreamInFocusInternal(const int32_t uid, const int32_t zoneId,
     bool returnDefault)
 {
@@ -1895,25 +1901,24 @@ AudioStreamType AudioInterruptService::GetStreamInFocusInternal(const int32_t ui
         CHECK_AND_CONTINUE(!((iter->second != ACTIVE && iter->second != DUCK) ||
             (iter->first).audioFocusType.sourceType != SOURCE_TYPE_INVALID));
         CHECK_AND_CONTINUE(!(uid != 0 && (iter->first).uid != uid));
-        if ((iter->first).audioFocusType.streamType == STREAM_VOICE_ASSISTANT &&
-            !CheckoutSystemAppUtil::CheckoutSystemApp((iter->first).uid)) {
-            (iter->first).audioFocusType.streamType = STREAM_MUSIC;
-        }
         if (iter->first.isAudioSessionInterrupt) {
             const auto &sessionStreams = sessionService_.GetStreams(iter->first.pid);
             for (const auto &[stream, state] : sessionStreams) {
                 if (state == AudioFocuState::STANDBY) {
                     continue;
                 }
-                int32_t curPriority = GetStreamTypePriority(stream.audioFocusType.streamType);
+                AudioStreamType sessionStreamType = stream.audioFocusType.streamType;
+                JudgeIsNeedModifyStreamType((iter->first).uid, sessionStreamType);
+                int32_t curPriority = GetStreamTypePriority(sessionStreamType);
                 if (curPriority < focusPriority) {
                     focusPriority = curPriority;
-                    streamInFocus = stream.audioFocusType.streamType;
+                    streamInFocus = sessionStreamType;
                     focusSession = (iter->first).streamId;
                     deviceTag = (iter->first).deviceTag;
                 }
             }
         } else {
+            JudgeIsNeedModifyStreamType((iter->first).uid, (iter->first).audioFocusType.streamType);
             int32_t curPriority = GetStreamTypePriority((iter->first).audioFocusType.streamType);
             if (curPriority < focusPriority) {
                 focusPriority = curPriority;
@@ -2218,10 +2223,9 @@ void AudioInterruptService::ProcessExistInterrupt(std::list<std::pair<AudioInter
     if (IsCanMixInterrupt(incomingInterrupt, iterActive->first)) {
         UpdateHintTypeForExistingSession(incomingInterrupt, focusEntry);
     }
-    if (focusEntry.hintType == INTERRUPT_HINT_STOP || focusEntry.hintType == INTERRUPT_HINT_PAUSE) {
-        if (CheckAudioConcurrencyForInterrupt(iterActive->first, incomingInterrupt)) {
-            return;
-        }
+    if (focusEntry.hintType == INTERRUPT_HINT_STOP || focusEntry.hintType == INTERRUPT_HINT_PAUSE ||
+        focusEntry.hintType == INTERRUPT_HINT_MUTE) {
+        CHECK_AND_RETURN(!CheckAudioConcurrencyForInterrupt(iterActive->first, incomingInterrupt));
     }
     MuteCheckFocusStrategy(focusEntry, *iterActive, incomingInterrupt);
     switch (focusEntry.hintType) {
@@ -2704,7 +2708,8 @@ bool AudioInterruptService::FocusEntryContinue(std::list<std::pair<AudioInterrup
             CanMixForSession(incomingInterrupt, iterActive->first, focusEntry)) {
         return true;
     }
-    if (((focusEntry.actionOn == INCOMING && focusEntry.hintType == INTERRUPT_HINT_PAUSE) || focusEntry.isReject) &&
+    if (((focusEntry.actionOn == INCOMING && (focusEntry.hintType == INTERRUPT_HINT_PAUSE ||
+        focusEntry.hintType == INTERRUPT_HINT_MUTE)) || focusEntry.isReject) &&
         (IsAudioSourceConcurrency((iterActive->first).audioFocusType.sourceType, incomingSourceType,
         (iterActive->first).currencySources.sourcesTypes, incomingConcurrentSources) ||
         // if the rejection is caused by the existing peeling recording, just ignore it
@@ -3304,6 +3309,7 @@ bool AudioInterruptService::EvaluateWhetherContinue(const AudioInterrupt &incomi
     &inprocessing, AudioFocusEntry &focusEntry, bool bConcurrency)
 {
     if (focusEntry.hintType == INTERRUPT_HINT_MUTE) {
+        CHECK_AND_RETURN_RET(!bConcurrency, true);
         AUDIO_INFO_LOG("sessionId: %{public}u can not skip", inprocessing.streamId);
         return false;
     }
@@ -3318,6 +3324,7 @@ bool AudioInterruptService::EvaluateWhetherContinue(const AudioInterrupt &incomi
         focusEntry.hintType = INTERRUPT_HINT_PAUSE;
         AUDIO_INFO_LOG("focusEntry.hintType: %{public}d", focusEntry.hintType);
     }
+    StopEventInResumeFocus(incoming, inprocessing, focusEntry);
     return false;
 }
 
@@ -3374,6 +3381,14 @@ std::list<std::pair<AudioInterrupt, AudioFocuState>> AudioInterruptService::Simu
     }
 
     return newAudioFocuInfoList;
+}
+
+void AudioInterruptService::StopEventInResumeFocus(const AudioInterrupt &incoming, const AudioInterrupt &inprocessing,
+    AudioFocusEntry &focusEntry)
+{
+    CHECK_AND_RETURN(interruptDfx_ != nullptr);
+    CHECK_AND_RETURN(focusEntry.hintType == INTERRUPT_HINT_STOP);
+    interruptDfx_->StopEventInResumeFocus(incoming, inprocessing, focusEntry);
 }
 
 bool AudioInterruptService::UpdateFocusStateByHintType(const AudioFocusEntry &focusEntry,

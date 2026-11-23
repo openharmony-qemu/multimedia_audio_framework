@@ -552,6 +552,23 @@ HWTEST_F(AudioPolicyServiceExtendedUnitTest, SetAvailableDeviceChangeCallback_00
 
 /**
 * @tc.name  : Test AudioPolicyService.
+* @tc.number: SetAvailableDeviceChangeCallback_003
+* @tc.desc  : Test SetAvailableDeviceChangeCallback with car distributed engine, replay triggered.
+*/
+HWTEST_F(AudioPolicyServiceExtendedUnitTest, SetAvailableDeviceChangeCallback_003, TestSize.Level1)
+{
+    AUDIO_INFO_LOG("AudioPolicyServiceExtendedUnitTest SetAvailableDeviceChangeCallback_003 start");
+    ASSERT_NE(nullptr, GetServerPtr());
+    GetPermission();
+    int32_t clientId = 0;
+    const sptr<IRemoteObject> object = new RemoteObjectTestStub();
+    int32_t ret = GetServerPtr()->audioPolicyService_.SetAvailableDeviceChangeCallback(clientId,
+        AudioDeviceUsage::MEDIA_OUTPUT_DEVICES, object, true, true);
+    EXPECT_EQ(SUCCESS, ret);
+}
+
+/**
+* @tc.name  : Test AudioPolicyService.
 * @tc.number: SetQueryClientTypeCallback_001
 * @tc.desc  : Test AudioPolicyService interfaces.
 */

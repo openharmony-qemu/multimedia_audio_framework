@@ -166,7 +166,6 @@ void AudioPolicyManagerOneFuzzTest(FuzzedDataProvider& fdp)
     AudioPolicyManager::GetInstance().SetAdjustVolumeForZone(zoneId);
     AudioPolicyManager::GetInstance().SetSystemVolumeLevel(volumeType, volumeLevel, volumeFlag, uid, zoneId);
     AudioPolicyManager::GetInstance().SetSystemVolumeLevelWithDevice(volumeType, volumeLevel, deviceType, volumeFlag);
-    AudioPolicyManager::GetInstance().SetRingerModeLegacy(ringMode);
     AudioPolicyManager::GetInstance().SetRingerMode(ringMode);
     AudioPolicyManager::GetInstance().GetRingerMode();
     AudioPolicyManager::GetInstance().SetAudioScene(scene);

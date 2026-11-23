@@ -362,6 +362,8 @@ int32_t AudioSuiteCapabilities::GetNodeParameter(AudioNodeType nodeType, NodePar
     CHECK_AND_RETURN_RET_LOG(it != audioSuiteCapabilities_.end(), ERROR,
         "no such nodeType: %{public}d configured.", nodeType);
 
+    std::lock_guard<std::mutex> lock(capabilityMutex_);
+
     NodeParameter &np = it->second;
     if (!np.isLoaded) {
         auto funcIt = loadCapabilityFuncs_.find(nodeType);

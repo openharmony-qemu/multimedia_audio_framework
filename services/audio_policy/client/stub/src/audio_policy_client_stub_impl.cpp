@@ -23,6 +23,8 @@
 #include "audio_policy_log.h"
 #include "audio_utils.h"
 #include "audio_separation_effect_enabled_change_callback.h"
+#undef LOG_DOMAIN
+#define LOG_DOMAIN 0xD002B8B
 
 namespace OHOS {
 namespace AudioStandard {
@@ -368,14 +370,14 @@ std::vector<std::shared_ptr<AudioDeviceDescriptor>> AudioPolicyClientStubImpl::D
     switch (flag) {
         case DeviceFlag::ALL_DEVICES_FLAG:
             for (std::shared_ptr<AudioDeviceDescriptor> var : desc) {
-                if (var->networkId_ == LOCAL_NETWORK_ID) {
+                if (!var->IsRemote()) {
                     descRet.insert(descRet.end(), var);
                 }
             }
             break;
         case DeviceFlag::ALL_DISTRIBUTED_DEVICES_FLAG:
             for (std::shared_ptr<AudioDeviceDescriptor> var : desc) {
-                if (var->networkId_ != LOCAL_NETWORK_ID) {
+                if (var->IsRemote()) {
                     descRet.insert(descRet.end(), var);
                 }
             }
@@ -387,7 +389,7 @@ std::vector<std::shared_ptr<AudioDeviceDescriptor>> AudioPolicyClientStubImpl::D
         case DeviceFlag::INPUT_DEVICES_FLAG:
             role = flag == INPUT_DEVICES_FLAG ? INPUT_DEVICE : OUTPUT_DEVICE;
             for (std::shared_ptr<AudioDeviceDescriptor> var : desc) {
-                if (var->networkId_ == LOCAL_NETWORK_ID && var->deviceRole_ == role) {
+                if (!var->IsRemote() && var->deviceRole_ == role) {
                     descRet.insert(descRet.end(), var);
                 }
             }
@@ -396,7 +398,7 @@ std::vector<std::shared_ptr<AudioDeviceDescriptor>> AudioPolicyClientStubImpl::D
         case DeviceFlag::DISTRIBUTED_INPUT_DEVICES_FLAG:
             role = flag == DISTRIBUTED_INPUT_DEVICES_FLAG ? INPUT_DEVICE : OUTPUT_DEVICE;
             for (std::shared_ptr<AudioDeviceDescriptor> var : desc) {
-                if (var->networkId_ != LOCAL_NETWORK_ID && var->deviceRole_ == role) {
+                if (var->IsRemote() && var->deviceRole_ == role) {
                     descRet.insert(descRet.end(), var);
                 }
             }

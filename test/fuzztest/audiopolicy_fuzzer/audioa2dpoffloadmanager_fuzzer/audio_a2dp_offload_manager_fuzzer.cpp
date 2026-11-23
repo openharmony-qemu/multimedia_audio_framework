@@ -13,10 +13,8 @@
  * limitations under the License.
  */
 
-#include <iostream>
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include "audio_info.h"
 #include "audio_policy_server.h"
 #include "audio_policy_service.h"
@@ -35,44 +33,24 @@
 #include "audio_limiter_manager.h"
 #include "bluetooth_host.h"
 #include <fuzzer/FuzzedDataProvider.h>
-#include "securec.h"
 namespace OHOS {
 namespace AudioStandard {
 using namespace std;
 
-static const uint8_t* RAW_DATA = nullptr;
-static size_t g_dataSize = 0;
-static size_t g_pos;
 const size_t THRESHOLD = 10;
-const int32_t STREAM_USAGE_COUNT = 24;
-const int32_t MAX_COUNT = 10;
+const uint32_t MAX_COUNT = 10;
+const uint32_t MAX_DEVICE_ADDRESS_LENGTH = 64;
 shared_ptr<AudioA2dpOffloadManager> manager;
-typedef void (*TestFuncs)();
+using FuzzTestFunc = void (*)(FuzzedDataProvider&);
 
-template<class T>
-T GetData()
+vector<int32_t> ConsumeSessionIds(FuzzedDataProvider& fdp)
 {
-    T object {};
-    size_t objectSize = sizeof(object);
-    if (RAW_DATA == nullptr || objectSize > g_dataSize - g_pos) {
-        return object;
+    vector<int32_t> sessionIds;
+    uint32_t sessionCount = fdp.ConsumeIntegral<uint8_t>() % MAX_COUNT;
+    for (uint32_t i = 0; i < sessionCount; ++i) {
+        sessionIds.push_back(fdp.ConsumeIntegral<int32_t>());
     }
-    errno_t ret = memcpy_s(&object, objectSize, RAW_DATA + g_pos, objectSize);
-    if (ret != EOK) {
-        return {};
-    }
-    g_pos += objectSize;
-    return object;
-}
-
-template<class T>
-uint32_t GetArrLength(T& arr)
-{
-    if (arr == nullptr) {
-        AUDIO_INFO_LOG("%{public}s: The array length is equal to 0", __func__);
-        return 0;
-    }
-    return sizeof(arr) / sizeof(arr[0]);
+    return sessionIds;
 }
 
 void OnStop()
@@ -112,29 +90,25 @@ vector<DeviceType> DeviceTypeVec = {
 
 void OffloadStopPlayingFuzzTest(FuzzedDataProvider& fdp)
 {
-    manager->Init();
     constexpr int32_t stateCount = static_cast<int32_t>(BluetoothOffloadState::A2DP_OFFLOAD) + 1;
-    BluetoothOffloadState state = static_cast<BluetoothOffloadState>(GetData<int32_t>() % stateCount);
+    BluetoothOffloadState state = static_cast<BluetoothOffloadState>(fdp.ConsumeIntegral<uint8_t>() % stateCount);
     manager->SetA2dpOffloadFlag(state);
-    std::vector<int32_t> sessionIds = {1, 2, 3};
+    std::vector<int32_t> sessionIds = ConsumeSessionIds(fdp);
     manager->OffloadStopPlaying(sessionIds);
-    OnStop();
 }
 
 void OffloadStartPlayingFuzzTest(FuzzedDataProvider& fdp)
 {
-    manager->Init();
     constexpr int32_t stateCount = static_cast<int32_t>(BluetoothOffloadState::A2DP_OFFLOAD) + 1;
-    BluetoothOffloadState state = static_cast<BluetoothOffloadState>(GetData<int32_t>() % stateCount);
+    BluetoothOffloadState state = static_cast<BluetoothOffloadState>(fdp.ConsumeIntegral<uint8_t>() % stateCount);
     manager->SetA2dpOffloadFlag(state);
-    std::vector<int32_t> sessionIds = {1, 2, 3};
+    std::vector<int32_t> sessionIds = ConsumeSessionIds(fdp);
     constexpr int32_t a2dpOffloadConnectionStateCount =
         static_cast<int32_t>(A2dpOffloadConnectionState::CONNECTION_STATUS_TIMEOUT) + 1;
     A2dpOffloadConnectionState currentOffloadConnectionState =
-        static_cast<A2dpOffloadConnectionState>(GetData<uint8_t>() % a2dpOffloadConnectionStateCount);
+        static_cast<A2dpOffloadConnectionState>(fdp.ConsumeIntegral<uint8_t>() % a2dpOffloadConnectionStateCount);
     manager->audioA2dpOffloadFlag_.SetCurrentOffloadConnectedState(currentOffloadConnectionState);
     manager->OffloadStartPlaying(sessionIds);
-    OnStop();
 }
 
 constexpr int32_t TEST_DEVICE_ID = 1001;
@@ -153,202 +127,170 @@ static void PutCurrentOutputDevice(AudioDeviceDescriptor &desc)
 
 void HandleA2dpDeviceOutOffloadFuzzTest(FuzzedDataProvider& fdp)
 {
-    manager->Init();
     AudioDeviceDescriptor descriptor;
     descriptor.deviceType_ = DEVICE_TYPE_BLUETOOTH_A2DP;
+    descriptor.deviceId_ = fdp.ConsumeIntegral<int32_t>();
     PutCurrentOutputDevice(descriptor);
     constexpr int32_t stateCount = static_cast<int32_t>(BluetoothOffloadState::A2DP_OFFLOAD) + 1;
-    BluetoothOffloadState a2dpOffloadFlag = static_cast<BluetoothOffloadState>(GetData<int32_t>() % stateCount);
-    AudioDeviceDescriptor deviceDescriptor;
-    deviceDescriptor.deviceType_ = DEVICE_TYPE_BLUETOOTH_A2DP;
-    std::vector<int32_t> allRunningSessions = {1};
+    BluetoothOffloadState a2dpOffloadFlag =
+        static_cast<BluetoothOffloadState>(fdp.ConsumeIntegral<uint8_t>() % stateCount);
+    std::vector<int32_t> allRunningSessions = ConsumeSessionIds(fdp);
     manager->HandleA2dpDeviceOutOffload(a2dpOffloadFlag, allRunningSessions);
-    OnStop();
 }
 
 void GetA2dpOffloadCodecAndSendToDspFuzzTest(FuzzedDataProvider& fdp)
 {
-    manager->Init();
     AudioDeviceDescriptor deviceDescriptor;
-    deviceDescriptor.deviceType_ = DEVICE_TYPE_SPEAKER;
+    deviceDescriptor.deviceType_ = fdp.ConsumeBool() ? DEVICE_TYPE_SPEAKER : DEVICE_TYPE_BLUETOOTH_A2DP;
+    deviceDescriptor.deviceId_ = fdp.ConsumeIntegral<int32_t>();
     PutCurrentOutputDevice(deviceDescriptor);
     manager->GetA2dpOffloadCodecAndSendToDsp();
-    OnStop();
 }
 
 void OnA2dpPlayingStateChangedFuzzTest(FuzzedDataProvider& fdp)
 {
-    shared_ptr<AudioA2dpOffloadManager> manager = std::make_shared<AudioA2dpOffloadManager>();
-    manager->Init();
-    const std::string deviceAddress = manager->a2dpOffloadDeviceAddress_;
-    int32_t playingState = GetData<uint32_t>();
+    const std::string deviceAddress = fdp.ConsumeBool() ? manager->a2dpOffloadDeviceAddress_ :
+        fdp.ConsumeRandomLengthString(MAX_DEVICE_ADDRESS_LENGTH);
+    int32_t playingState = fdp.ConsumeIntegral<int32_t>();
     constexpr int32_t currentOffloadConnectionStateCount =
         static_cast<int32_t>(A2dpOffloadConnectionState::CONNECTION_STATUS_TIMEOUT) + 1;
     A2dpOffloadConnectionState currentOffloadConnectionState =
-        static_cast<A2dpOffloadConnectionState>(GetData<uint8_t>() % currentOffloadConnectionStateCount);
+        static_cast<A2dpOffloadConnectionState>(fdp.ConsumeIntegral<uint8_t>() % currentOffloadConnectionStateCount);
     manager->audioA2dpOffloadFlag_.SetCurrentOffloadConnectedState(currentOffloadConnectionState);
     manager->OnA2dpPlayingStateChanged(deviceAddress, playingState);
-    OnStop();
 }
 
 void HandleA2dpDeviceInOffloadFuzzTest(FuzzedDataProvider& fdp)
 {
-    manager->Init();
     constexpr int32_t stateCount = static_cast<int32_t>(BluetoothOffloadState::A2DP_OFFLOAD) + 1;
-    BluetoothOffloadState state = static_cast<BluetoothOffloadState>(GetData<int32_t>() % stateCount);
+    BluetoothOffloadState state = static_cast<BluetoothOffloadState>(fdp.ConsumeIntegral<uint8_t>() % stateCount);
     manager->SetA2dpOffloadFlag(state);
     AudioDeviceDescriptor deviceDescriptor;
     deviceDescriptor.deviceType_ = DEVICE_TYPE_BLUETOOTH_A2DP;
+    deviceDescriptor.deviceId_ = fdp.ConsumeIntegral<int32_t>();
     PutCurrentOutputDevice(deviceDescriptor);
     constexpr int32_t currentOffloadConnectionStateCount =
         static_cast<int32_t>(A2dpOffloadConnectionState::CONNECTION_STATUS_TIMEOUT) + 1;
     A2dpOffloadConnectionState currentOffloadConnectionState =
-        static_cast<A2dpOffloadConnectionState>(GetData<int32_t>() % currentOffloadConnectionStateCount);
+        static_cast<A2dpOffloadConnectionState>(fdp.ConsumeIntegral<uint8_t>() % currentOffloadConnectionStateCount);
     manager->audioA2dpOffloadFlag_.SetCurrentOffloadConnectedState(currentOffloadConnectionState);
     constexpr int32_t a2dpOffloadFlagCount = static_cast<int32_t>(BluetoothOffloadState::A2DP_OFFLOAD) + 1;
     BluetoothOffloadState a2dpOffloadFlag =
-        static_cast<BluetoothOffloadState>(GetData<int32_t>() % a2dpOffloadFlagCount);
-    std::vector<int32_t> allRunningSessions = {1};
+        static_cast<BluetoothOffloadState>(fdp.ConsumeIntegral<uint8_t>() % a2dpOffloadFlagCount);
+    std::vector<int32_t> allRunningSessions = ConsumeSessionIds(fdp);
     manager->HandleA2dpDeviceInOffload(a2dpOffloadFlag, allRunningSessions);
-    OnStop();
 }
 
 void IsA2dpOffloadConnectingFuzzTest(FuzzedDataProvider& fdp)
 {
-    shared_ptr<AudioA2dpOffloadManager> manager = std::make_shared<AudioA2dpOffloadManager>();
-    manager->Init();
-    manager->connectionTriggerSessionIds_ = {123};
+    manager->connectionTriggerSessionIds_ = ConsumeSessionIds(fdp);
     constexpr int32_t currentOffloadConnectionStateCount =
         static_cast<int32_t>(A2dpOffloadConnectionState::CONNECTION_STATUS_TIMEOUT) + 1;
     A2dpOffloadConnectionState currentOffloadConnectionState =
-        static_cast<A2dpOffloadConnectionState>(GetData<uint8_t>() % currentOffloadConnectionStateCount);
+        static_cast<A2dpOffloadConnectionState>(fdp.ConsumeIntegral<uint8_t>() % currentOffloadConnectionStateCount);
     manager->audioA2dpOffloadFlag_.SetCurrentOffloadConnectedState(currentOffloadConnectionState);
-    manager->IsA2dpOffloadConnecting(GetData<uint32_t>());
-    OnStop();
+    manager->IsA2dpOffloadConnecting(fdp.ConsumeIntegral<int32_t>());
 }
 
 void ConnectA2dpOffloadFuzzTest(FuzzedDataProvider& fdp)
 {
-    shared_ptr<AudioA2dpOffloadManager> manager = std::make_shared<AudioA2dpOffloadManager>();
-    manager->Init();
-    const std::string deviceAddress = manager->a2dpOffloadDeviceAddress_;
-    std::vector<int32_t> sessionIds = {1, 2, 3};
+    const std::string deviceAddress = fdp.ConsumeRandomLengthString(MAX_DEVICE_ADDRESS_LENGTH);
+    std::vector<int32_t> sessionIds = ConsumeSessionIds(fdp);
     constexpr int32_t currentOffloadConnectionStateCount =
         static_cast<int32_t>(A2dpOffloadConnectionState::CONNECTION_STATUS_TIMEOUT) + 1;
     A2dpOffloadConnectionState currentOffloadConnectionState =
-        static_cast<A2dpOffloadConnectionState>(GetData<uint8_t>() % currentOffloadConnectionStateCount);
+        static_cast<A2dpOffloadConnectionState>(fdp.ConsumeIntegral<uint8_t>() % currentOffloadConnectionStateCount);
     manager->audioA2dpOffloadFlag_.SetCurrentOffloadConnectedState(currentOffloadConnectionState);
     manager->ConnectA2dpOffload(deviceAddress, sessionIds);
-    OnStop();
 }
 
 void WaitForConnectionCompletedFuzzTest(FuzzedDataProvider& fdp)
 {
-    shared_ptr<AudioA2dpOffloadManager> manager = std::make_shared<AudioA2dpOffloadManager>();
-    manager->Init();
-    manager->connectionTriggerSessionIds_ = {1, 2, 3};
+    manager->connectionTriggerSessionIds_ = ConsumeSessionIds(fdp);
     constexpr int32_t currentOffloadConnectionStateCount =
         static_cast<int32_t>(A2dpOffloadConnectionState::CONNECTION_STATUS_TIMEOUT) + 1;
     A2dpOffloadConnectionState currentOffloadConnectionState =
-        static_cast<A2dpOffloadConnectionState>(GetData<uint8_t>() % currentOffloadConnectionStateCount);
+        static_cast<A2dpOffloadConnectionState>(fdp.ConsumeIntegral<uint8_t>() % currentOffloadConnectionStateCount);
     manager->audioA2dpOffloadFlag_.SetCurrentOffloadConnectedState(currentOffloadConnectionState);
     manager->IsA2dpOffloadConnected();
     manager->WaitForConnectionCompleted();
-    OnStop();
 }
 
 void UpdateA2dpOffloadFlagForSpatializationChangedFuzzTest(FuzzedDataProvider& fdp)
 {
-    shared_ptr<AudioA2dpOffloadManager> manager = std::make_shared<AudioA2dpOffloadManager>();
-    manager->Init();
-    DeviceType deviceType = DeviceTypeVec[GetData<uint32_t>() % DeviceTypeVec.size()];
+    DeviceType deviceType = DeviceTypeVec[fdp.ConsumeIntegral<uint8_t>() % DeviceTypeVec.size()];
     manager->UpdateA2dpOffloadFlagForSpatializationChanged(deviceType);
-    OnStop();
 }
 
 void UpdateA2dpOffloadFlagForStartStreamFuzzTest(FuzzedDataProvider& fdp)
 {
-    shared_ptr<AudioA2dpOffloadManager> manager = std::make_shared<AudioA2dpOffloadManager>();
-    manager->Init();
-    int32_t startSessionId = GetData<int32_t>();
+    int32_t startSessionId = fdp.ConsumeIntegral<int32_t>();
     manager->UpdateA2dpOffloadFlagForStartStream(startSessionId);
-    OnStop();
 }
 
 void GetSpatialAudioFuzzTest(FuzzedDataProvider& fdp)
 {
-    shared_ptr<AudioA2dpOffloadManager> manager = std::make_shared<AudioA2dpOffloadManager>();
-    manager->Init();
-    bool getSpatialFromService = GetData<bool>();
-    int32_t sessionId = GetData<int32_t>();
-    StreamUsage usage = static_cast<StreamUsage>(GetData<int32_t>() % STREAM_USAGE_COUNT);
+    bool getSpatialFromService = fdp.ConsumeBool();
+    int32_t sessionId = fdp.ConsumeIntegral<int32_t>();
+    StreamUsage usage = static_cast<StreamUsage>(
+        fdp.ConsumeIntegral<uint8_t>() % (static_cast<int32_t>(STREAM_USAGE_MAX) + 1));
     std::unordered_map<uint32_t, bool> sessionIDToSpatializationEnabledMap;
-    uint32_t mapSize = GetData<uint32_t>();
+    uint32_t mapSize = fdp.ConsumeIntegral<uint8_t>() % MAX_COUNT;
     for (uint32_t i = 0; i < mapSize; ++i) {
-        uint32_t key = GetData<uint32_t>();
-        bool value = GetData<bool>();
+        uint32_t key = fdp.ConsumeIntegral<uint32_t>();
+        bool value = fdp.ConsumeBool();
         sessionIDToSpatializationEnabledMap[key] = value;
     }
     manager->GetSpatialAudio(getSpatialFromService, sessionId, usage, sessionIDToSpatializationEnabledMap);
-    OnStop();
 }
 
 void UpdateA2dpOffloadFlagInternalFuzzTest(FuzzedDataProvider& fdp)
 {
-    shared_ptr<AudioA2dpOffloadManager> manager = std::make_shared<AudioA2dpOffloadManager>();
-    manager->Init();
     std::vector<Bluetooth::A2dpStreamInfo> allRunningA2dpInfos;
-    uint32_t infosSize = GetData<uint32_t>() % 10;
+    uint32_t infosSize = fdp.ConsumeIntegral<uint8_t>() % MAX_COUNT;
     for (uint32_t i = 0; i < infosSize; ++i) {
         Bluetooth::A2dpStreamInfo info;
-        info.sessionId = GetData<int32_t>();
-        info.streamType = GetData<int32_t>();
-        info.isSpatialAudio = GetData<bool>();
+        info.sessionId = fdp.ConsumeIntegral<int32_t>();
+        info.streamType = fdp.ConsumeIntegral<int32_t>();
+        info.isSpatialAudio = fdp.ConsumeBool();
         allRunningA2dpInfos.push_back(info);
     }
     std::vector<int32_t> allRunningSessions;
-    uint32_t sessionsSize = GetData<uint32_t>() % 10;
+    uint32_t sessionsSize = fdp.ConsumeIntegral<uint8_t>() % MAX_COUNT;
     for (uint32_t i = 0; i < sessionsSize; ++i) {
-        allRunningSessions.push_back(GetData<int32_t>());
+        allRunningSessions.push_back(fdp.ConsumeIntegral<int32_t>());
     }
-    DeviceType deviceType = DeviceTypeVec[GetData<uint32_t>() % DeviceTypeVec.size()];
+    DeviceType deviceType = DeviceTypeVec[fdp.ConsumeIntegral<uint8_t>() % DeviceTypeVec.size()];
     manager->UpdateA2dpOffloadFlagInternal(allRunningA2dpInfos, allRunningSessions, deviceType);
-    OnStop();
 }
 
 void Test(FuzzedDataProvider& fdp)
 {
-    auto func = fdp.PickValueInArray({OffloadStartPlayingFuzzTest,
-    OffloadStopPlayingFuzzTest,
-    HandleA2dpDeviceOutOffloadFuzzTest,
-    HandleA2dpDeviceInOffloadFuzzTest,
-    GetA2dpOffloadCodecAndSendToDspFuzzTest,
-    OnA2dpPlayingStateChangedFuzzTest,
-    IsA2dpOffloadConnectingFuzzTest,
-    ConnectA2dpOffloadFuzzTest,
-    WaitForConnectionCompletedFuzzTest,
-    UpdateA2dpOffloadFlagForSpatializationChangedFuzzTest,
-    UpdateA2dpOffloadFlagForStartStreamFuzzTest,
-    GetSpatialAudioFuzzTest,
-    UpdateA2dpOffloadFlagInternalFuzzTest,
+    FuzzTestFunc func = fdp.PickValueInArray({
+        OffloadStartPlayingFuzzTest,
+        OffloadStopPlayingFuzzTest,
+        HandleA2dpDeviceOutOffloadFuzzTest,
+        HandleA2dpDeviceInOffloadFuzzTest,
+        GetA2dpOffloadCodecAndSendToDspFuzzTest,
+        OnA2dpPlayingStateChangedFuzzTest,
+        IsA2dpOffloadConnectingFuzzTest,
+        ConnectA2dpOffloadFuzzTest,
+        WaitForConnectionCompletedFuzzTest,
+        UpdateA2dpOffloadFlagForSpatializationChangedFuzzTest,
+        UpdateA2dpOffloadFlagForStartStreamFuzzTest,
+        GetSpatialAudioFuzzTest,
+        UpdateA2dpOffloadFlagInternalFuzzTest,
     });
     func(fdp);
-}
-void Init(const uint8_t* data, size_t size)
-{
-    if (data == nullptr) {
-        return;
-    }
-    RAW_DATA = data;
-    g_dataSize = size;
-    g_pos = 0;
+    OnStop();
 }
 void Init()
 {
     manager = std::make_shared<AudioA2dpOffloadManager>();
+    manager->Init();
 }
 } // namespace AudioStandard
-} // namesapce OHOS
+} // namespace OHOS
 
 /* Fuzzer entry point */
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
@@ -356,12 +298,11 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     if (size < OHOS::AudioStandard::THRESHOLD) {
         return 0;
     }
-    OHOS::AudioStandard::Init(data, size);
     FuzzedDataProvider fdp(data, size);
     OHOS::AudioStandard::Test(fdp);
     return 0;
 }
-extern "C" int LLVMFuzzerInitialize(const uint8_t* data, size_t size)
+extern "C" int LLVMFuzzerInitialize(int *, char ***)
 {
     OHOS::AudioStandard::Init();
     return 0;

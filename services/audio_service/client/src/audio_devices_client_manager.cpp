@@ -131,7 +131,7 @@ int32_t AudioDevicesClientManager::ExcludeOutputDevices(AudioDeviceUsage audioDe
     for (const auto &devDesc : audioDeviceDescriptors) {
         CHECK_AND_RETURN_RET_LOG(devDesc != nullptr, ERR_INVALID_PARAM, "invalid parameter: mull pointer in list");
         CHECK_AND_RETURN_RET_LOG(!(devDesc->deviceType_ == DEVICE_TYPE_SPEAKER &&
-            devDesc->networkId_ == LOCAL_NETWORK_ID),
+            !devDesc->IsRemote()),
             ERR_INVALID_PARAM, "invalid parameter: speaker can not be excluded.");
         CHECK_AND_RETURN_RET_LOG(devDesc->deviceType_ != DEVICE_TYPE_EARPIECE, ERR_INVALID_PARAM,
             "invalid parameter: earpiece can not be excluded.");
@@ -149,7 +149,7 @@ int32_t AudioDevicesClientManager::UnexcludeOutputDevices(AudioDeviceUsage audio
     for (const auto &devDesc : audioDeviceDescriptors) {
         CHECK_AND_RETURN_RET_LOG(devDesc != nullptr, ERR_INVALID_PARAM, "invalid parameter: mull pointer in list");
         CHECK_AND_RETURN_RET_LOG(!(devDesc->deviceType_ == DEVICE_TYPE_SPEAKER &&
-            devDesc->networkId_ == LOCAL_NETWORK_ID),
+            !devDesc->IsRemote()),
             ERR_INVALID_PARAM, "invalid parameter: speaker can not be excluded.");
         CHECK_AND_RETURN_RET_LOG(devDesc->deviceType_ != DEVICE_TYPE_EARPIECE, ERR_INVALID_PARAM,
             "invalid parameter: earpiece can not be excluded.");
@@ -169,7 +169,7 @@ int32_t AudioDevicesClientManager::UnexcludeOutputDevices(AudioDeviceUsage audio
     for (const auto &devDesc : unexcludeOutputDevices) {
         CHECK_AND_RETURN_RET_LOG(devDesc != nullptr, ERR_INVALID_PARAM, "invalid parameter: mull pointer in list");
         CHECK_AND_RETURN_RET_LOG(!(devDesc->deviceType_ == DEVICE_TYPE_SPEAKER &&
-            devDesc->networkId_ == LOCAL_NETWORK_ID),
+            !devDesc->IsRemote()),
             ERR_INVALID_PARAM, "invalid parameter: speaker can not be excluded.");
         CHECK_AND_RETURN_RET_LOG(devDesc->deviceType_ != DEVICE_TYPE_EARPIECE, ERR_INVALID_PARAM,
             "invalid parameter: earpiece can not be excluded.");

@@ -607,21 +607,6 @@ namespace AudioStandard {
 
 using namespace OHOS::AudioStandard::AudioSuite;
 
-static constexpr int32_t EQ_FREQUENCY_BAND_GAINS_MIN = -10;
-static constexpr int32_t EQ_FREQUENCY_BAND_GAINS_MAX = 10;
-static constexpr float SPEED_RATE_MIN = 0.5f;
-static constexpr float SPEED_RATE_MAX = 10.0f;
-static constexpr float PITCH_RATE_MIN = 0.1f;
-static constexpr float PITCH_RATE_MAX = 5.0f;
-static const float SPACE_RENDER_MIN_CART_POINT_DISTANCE = -5.0f;
-static const float SPACE_RENDER_MAX_CART_POINT_DISTANCE = 5.0f;
-static const float SPACE_RENDER_MIN_TIME = 2.0f;
-static const float SPACE_RENDER_MAX_TIME = 40.0f;
-static const int SPACE_RENDER_MIN_EXPAND_ANGLE = 0;
-static const int SPACE_RENDER_MAX_EXPAND_ANGLE = 360;
-static const float SPACE_RENDER_MIN_EXPAND_RADIUS = 1.0f;
-static const float SPACE_RENDER_MAX_EXPAND_RADIUS = 5.0f;
-
 int32_t OHSuiteInputNodeRequestDataCallBack::OnRequestDataCallBack(
     void *audioData, int32_t audioDataSize, bool *finished)
 {

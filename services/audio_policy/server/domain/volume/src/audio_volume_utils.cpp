@@ -65,7 +65,7 @@ int32_t AudioVolumeUtils::GetDefaultVolumeLevel(std::shared_ptr<AudioDeviceDescr
             GetDefaultVolumeLevelForDPsDevice(desc, streamType, defaultVolumeLevel);
             break;
         case DEVICE_TYPE_SPEAKER:
-            if (desc->networkId_ != LOCAL_NETWORK_ID) {
+            if (desc->IsRemote()) {
                 GetDefaultVolumeLevelForDistributedDevice(desc, streamType, defaultVolumeLevel);
             } else {
                 GetDefaultVolumeLevelFromConfig(desc, streamType, defaultVolumeLevel, zoneId);
@@ -300,7 +300,7 @@ void AudioVolumeUtils::GetMinVolumeLevelFromConfig(DeviceType deviceType,
 bool AudioVolumeUtils::IsDistributedDevice(std::shared_ptr<AudioDeviceDescriptor> desc)
 {
     CHECK_AND_RETURN_RET_LOG(desc != nullptr, false, "desc is null");
-    if (desc->deviceType_ == DEVICE_TYPE_SPEAKER && desc->networkId_ != LOCAL_NETWORK_ID) {
+    if (desc->deviceType_ == DEVICE_TYPE_SPEAKER && desc->IsRemote()) {
         return true;
     }
     if (desc->deviceType_ == DEVICE_TYPE_REMOTE_CAST) {

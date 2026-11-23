@@ -25,6 +25,7 @@
 #include <sys/stat.h>
 #include <cinttypes>
 #include "audio_utils.h"
+#include "audio_suite_common.h"
 
 namespace OHOS {
 namespace AudioStandard {
@@ -36,7 +37,6 @@ static constexpr int32_t DOWNLOAD_REGISTER_TIMEOUT_MS = 1000;  // 回调注册�
 
 static constexpr int32_t FEATURE_INSTALL_SUCCESS = 36;
 static constexpr size_t DOWNLOAD_FEATURE_NAMES_MAX_SIZE = 128;
-static constexpr size_t DOWNLOAD_FEATURE_NAME_MAX_LEN = 256;
 static const std::string CLOUD_ROM_BASE_PATH = "/data/service/el1/public/update/cloudRom/";
 static const std::string PRODUCT_BASE_VERSION_KEY = "const.comp.hl.product_base_version.real";
 // CloudRomStatus state values for background download decision
@@ -63,12 +63,6 @@ static bool IsCloudRomInProgress(int32_t state)
     return state == CLOUD_ROM_DOWNLOADING || state == CLOUD_ROM_INSTALLING || state == CLOUD_ROM_DOWNLOAD_SUCCESS ||
            state == CLOUD_ROM_WAIT_REBOOT_THEN_INSTALL || state == CLOUD_ROM_WAIT_UPGRADE_THEN_INSTALL;
 }
-
-static constexpr int32_t DOWNLOAD_ERROR_NETWORK = 503;
-static constexpr int32_t DOWNLOAD_ERROR_STORAGE_NOT_ENOUGH = 402;
-static constexpr int32_t RESULT_ERROR_SERVICE_DIED = 6800302;
-static constexpr int32_t ERROR_NETWORK = 6800501;
-static constexpr int32_t ERROR_STORAGE_NOT_ENOUGH = 6800502;
 
 static constexpr int32_t WAIT_REBOOT_THEN_INSTALL = 31;
 static constexpr int32_t WAIT_UPGRADE_THEN_INSTALL = 32;

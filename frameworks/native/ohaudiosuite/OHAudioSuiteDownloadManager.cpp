@@ -28,14 +28,15 @@
 #include "audio_suite_download_manager.h"
 #include "native_audio_common.h"
 #include "securec.h"
+#include "audio_suite_common.h"
 
 using OHOS::AudioStandard::OHAudioSuiteDownloadManager;
+using OHOS::AudioStandard::AudioSuite::DOWNLOAD_ERROR_NETWORK;
+using OHOS::AudioStandard::AudioSuite::DOWNLOAD_ERROR_STORAGE_NOT_ENOUGH;
+using OHOS::AudioStandard::AudioSuite::DOWNLOAD_FEATURE_NAME_MAX_LEN;
 
 namespace {
-static constexpr size_t DOWNLOAD_FEATURE_NAME_MAX_LEN = 256;
 static constexpr int32_t DOWNLOAD_SYSTEM_PERMISSION_DENIED = 202;
-static constexpr int32_t DOWNLOAD_ERROR_NETWORK = 503;
-static constexpr int32_t DOWNLOAD_ERROR_STORAGE_NOT_ENOUGH = 402;
 }
 
 static int32_t ConvertToApiResult(int32_t errCode, int32_t defaultResult)
@@ -104,7 +105,7 @@ int32_t OH_AudioSuite_UnregisterDownloadCallback(
     CHECK_AND_RETURN_RET_LOG(callback != nullptr,
         AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "UnregisterDownloadStatusCallback callback is nullptr");
     CHECK_AND_RETURN_RET_LOG(*callback != nullptr,
-        AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "RegisterDownloadStatusCallback callback function is nullptr");
+        AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "UnregisterDownloadStatusCallback callback function is nullptr");
 
     int32_t ret = OHAudioSuiteDownloadManager::GetInstance().UnregisterDownloadStatusCallback(*callback);
     return ConvertToApiResult(ret, AUDIOCOMMON_RESULT_ERROR_SYSTEM);

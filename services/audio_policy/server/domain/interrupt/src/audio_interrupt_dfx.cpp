@@ -137,6 +137,23 @@ void AudioInterruptDfx::AddInterruptErrorEvent(const AudioInterrupt &audioInterr
     }
 }
 
+void AudioInterruptDfx::StopEventInResumeFocus(const AudioInterrupt &incoming, const AudioInterrupt &inprocessing,
+    AudioFocusEntry &focusEntry)
+{
+    AudioFocusErrorEvent interruptError;
+    interruptError.appName = AudioInterruptUtils::GetAudioInterruptBundleName(incoming);
+    interruptError.isAppInForeground = AudioInterruptUtils::GetAppState(incoming.pid);
+    interruptError.rendererInfo += "streamType: " + std::to_string(incoming.audioFocusType.streamType) +
+        " sourceType: " + std::to_string(incoming.audioFocusType.sourceType);
+    interruptError.hintType = focusEntry.hintType;
+    interruptError.errorInfo = "stopeventinresumefocus";
+    interruptError.interruptedAppName = AudioInterruptUtils::GetAudioInterruptBundleName(inprocessing);
+    interruptError.interruptedRendererInfo += "streamType: " +
+        std::to_string(inprocessing.audioFocusType.streamType) +
+        " sourceType: " + std::to_string(inprocessing.audioFocusType.sourceType) + ";";
+    WriteAudioInterruptErrorEvent(interruptError);
+}
+
 void AudioInterruptDfx::RecordSilentWithPauseStrategyEvent(const AudioInterrupt &incomingInterrupt,
     const AudioInterrupt &activeInterrupt, const AudioFocusEntry &focusEntry)
 {

@@ -55,7 +55,8 @@
           "audio_framework_feature_multi_zone_volume",
           "audio_framework_feature_multi_user_zone",
           "audio_framework_feature_thermal_manager",
-          "audio_framework_feature_soundcard_info"
+          "audio_framework_feature_soundcard_info",
+          "audio_framework_feature_api_metrics"
         ],
         "adapted_system_type": [ "standard" ],
         "rom": "4500KB",
@@ -66,6 +67,7 @@
             "ability_runtime",
             "access_token",
             "accessibility",
+            "api_metrics",
             "battery_manager",
             "bluetooth",
             "bundle_framework",
@@ -398,7 +400,7 @@
               }
             },
             {
-              "type": "none",
+              "type": "so",
               "name": "//foundation/multimedia/audio_framework/services/audio_suite:audio_suite_generic",
               "header": {
                 "header_files": [

@@ -972,7 +972,7 @@ void AudioServer::OnStart()
             cachedSoundCardInfo_ = std::make_shared<SoundCardInfo>(info);
             AUDIO_INFO_LOG("Cached sound card info: name=%{public}s", info.name.c_str());
         }
-    } else if (ret != ERR_NOT_SUPPORTED) {
+    } else if (ret != ERR_DEVICE_NOT_SUPPORTED) {
         // Best effort cache warm up, it must not disturb the service startup.
         AUDIO_WARNING_LOG("Get sound card info at startup failed, ret: %{public}d", ret);
     }
@@ -1175,7 +1175,7 @@ int32_t AudioServer::TrySetAudioEffectParameterToRemote(std::vector<std::pair<st
             ++it;
         }
     }
-    CHECK_AND_RETURN_RET(networkId != LOCAL_NETWORK_ID &&
+    CHECK_AND_RETURN_RET(IsRemote(networkId) &&
         PolicyHandler::GetInstance().IsValidNetworkIdForSendEffectParam(networkId), ERR_NOT_SUPPORTED);
 
     AUDIO_INFO_LOG("found match device, networkId: %{public}s", GetEncryptStr(networkId).c_str());
@@ -1734,7 +1734,7 @@ int32_t AudioServer::GetAudioParameter(const std::string& networkId, int32_t key
 const std::string AudioServer::GetAudioParameterInner(const std::string& networkId, const AudioParamKey key,
     const std::string& condition)
 {
-    if (networkId == LOCAL_NETWORK_ID) {
+    if (!IsRemote(networkId)) {
         AudioXCollie audioXCollie("GetAudioParameter", TIME_OUT_SECONDS,
             nullptr, nullptr, AUDIO_XCOLLIE_FLAG_LOG | AUDIO_XCOLLIE_FLAG_RECOVERY);
         if (key == AudioParamKey::USB_DEVICE) {
@@ -1941,7 +1941,7 @@ int32_t AudioServer::SetIORoutes(std::vector<std::pair<DeviceType, DeviceFlag>> 
     if (Util::IsEnhancedRoutingSupported()) {
         return SetIORoutesForSpecificPipe(type, flag, deviceTypes, pipeId, networkId);
     } else {
-        int32_t ret = networkId == LOCAL_NETWORK_ID ? SetIORoutes(type, flag, deviceTypes) :
+        int32_t ret = !IsRemote(networkId) ? SetIORoutes(type, flag, deviceTypes) :
             SetIORoutesForRemote(flag, deviceTypes, networkId);
         return ret;
     }
@@ -1953,7 +1953,7 @@ int32_t AudioServer::SetIORoutesForSpecificPipe(const DeviceType type, const Dev
     std::shared_ptr<IAudioRenderSink> sink = nullptr;
     std::shared_ptr<IAudioCaptureSource> source = nullptr;
     if (pipeId == DEFAULT_PIPE_ID) { // Default pipe id is used for modem communication and wifi-soundbox
-        sink = networkId == LOCAL_NETWORK_ID ? GetSinkByProp(HDI_ID_TYPE_PRIMARY, HDI_ID_INFO_DEFAULT, true) :
+        sink = !IsRemote(networkId) ? GetSinkByProp(HDI_ID_TYPE_PRIMARY, HDI_ID_INFO_DEFAULT, true) :
             GetSinkByProp(HDI_ID_TYPE_REMOTE, networkId, true);
         source = GetSourceByProp(HDI_ID_TYPE_PRIMARY, HDI_ID_INFO_DEFAULT, false);
     } else {
@@ -3455,6 +3455,16 @@ int32_t AudioServer::SetNonInterruptMute(uint32_t sessionId, bool muteFlag)
     CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifyIsAudio(), ERR_PERMISSION_DENIED,
         "Refused for %{public}d", callingUid);
     AudioService::GetInstance()->SetNonInterruptMute(sessionId, muteFlag);
+    return SUCCESS;
+}
+
+int32_t AudioServer::HasCachedHistoryData(uint32_t sessionId, bool &hasData)
+{
+    AUDIO_INFO_LOG("sessionId_: %{public}u", sessionId);
+    int32_t callingUid = IPCSkeleton::GetCallingUid();
+    CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifyIsAudio(), ERR_PERMISSION_DENIED,
+        "Refused for %{public}d", callingUid);
+    hasData = AudioService::GetInstance()->HasCachedHistoryData(sessionId);
     return SUCCESS;
 }
 

@@ -283,18 +283,6 @@ void AudioDeviceStatus::TriggerAvailableDeviceChangedCallback(
     audioPolicyServerHandler_->SendAvailableDeviceChange(desc, isConnected, zoneId);
 }
 
-void AudioDeviceStatus::NotifyDistributedDeviceOnline()
-{
-    std::vector<std::shared_ptr<AudioDeviceDescriptor>> distributedDevices;
-    for (const auto &desc : audioConnectedDevice_.GetAllOutputDevices()) {
-        CHECK_AND_CONTINUE(desc != nullptr && desc->networkId_ != LOCAL_NETWORK_ID);
-        distributedDevices.push_back(desc);
-    }
-    AUDIO_INFO_LOG("distributed output device count: %{public}zu", distributedDevices.size());
-    CHECK_AND_RETURN_LOG(!distributedDevices.empty(), "no distributed device online, skip trigger");
-    TriggerAvailableDeviceChangedCallback(distributedDevices, true);
-}
-
 void AudioDeviceStatus::TriggerDeviceChangedCallback(const vector<std::shared_ptr<AudioDeviceDescriptor>> &desc,
     bool isConnected, const int32_t zoneId)
 {
@@ -1644,7 +1632,7 @@ void AudioDeviceStatus::ClearActiveHfpDevice(AudioDeviceDescriptor &desc,
 
 void AudioDeviceStatus::HandleDeviceStateChange(std::shared_ptr<AudioDeviceDescriptor> desc, bool isAvailable)
 {
-    CHECK_AND_RETURN_LOG(desc != nullptr && desc->networkId_ != LOCAL_NETWORK_ID, "not valid remote desc");
+    CHECK_AND_RETURN_LOG(desc != nullptr && desc->IsRemote(), "not valid remote desc");
     AUDIO_INFO_LOG("networkId: %{public}s, deviceRole: %{public}d, isAvailable: %{public}d",
         GetEncryptStr(desc->networkId_).c_str(), desc->deviceRole_, isAvailable);
 
@@ -1691,7 +1679,7 @@ void AudioDeviceStatus::ClearPreferredWhenCategoryUpdated(AudioDeviceDescriptor 
     audioDescriptor->deviceRole_ = OUTPUT_DEVICE;
     auto existed = audioDeviceManager_.GetExistedDevice(audioDescriptor);
     CHECK_AND_RETURN_LOG(existed != nullptr && existed->deviceType_ != DEVICE_TYPE_NONE, "desc doesn't in connected");
-    CHECK_AND_RETURN_LOG(existed->networkId_ == LOCAL_NETWORK_ID, "desc isn't local");
+    CHECK_AND_RETURN_LOG(!existed->IsRemote(), "desc isn't local");
 
     auto usage = audioDeviceManager_.GetDeviceUsage(desc);
     auto &strategy = AudioRouterSelectStrategy::GetInstance();
@@ -1797,7 +1785,7 @@ void AudioDeviceStatus::HandleOfflineDistributedDevice()
     std::vector<std::shared_ptr<AudioDeviceDescriptor>> connectedDevices = audioConnectedDevice_.GetCopy();
     std::vector<std::string> modulesNeedClose = {};
     for (auto deviceDesc : connectedDevices) {
-        if (deviceDesc != nullptr && deviceDesc->networkId_ != LOCAL_NETWORK_ID) {
+        if (deviceDesc != nullptr && deviceDesc->IsRemote()) {
             const std::string networkId = deviceDesc->networkId_;
             if (AudioPolicyUtils::GetInstance().GetDeviceRole(deviceDesc->deviceType_) == OUTPUT_DEVICE) {
                 AudioCoreService::GetCoreService()->RemoveSplitModuleArgs(networkId);

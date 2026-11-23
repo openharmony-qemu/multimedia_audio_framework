@@ -81,7 +81,6 @@ int32_t CabinAudioRenderSink::Init(const IAudioSinkAttr &attr)
     }
     Trace trace("CabinAudioRenderSink::Init");
     attr_ = attr;
-    attr_.busName = "bus10_3da_out";
     // The 3DA HDI render supports S16LE/F32LE only; reject other formats explicitly instead
     // of letting ConvertToHdiFormat silently downgrade them to 16-bit.
     CHECK_AND_RETURN_RET_LOG(attr.format == SAMPLE_S16LE || attr.format == SAMPLE_F32LE,

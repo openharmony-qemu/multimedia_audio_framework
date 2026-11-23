@@ -20,6 +20,10 @@
 #include "sle_audio_device_manager.h"
 #include "audio_errors.h"
 
+#include <functional>
+#include <utility>
+#include <vector>
+
 namespace OHOS {
 namespace AudioStandard {
 
@@ -64,20 +68,46 @@ public:
         return 0;
     }
 
+    // Test switches to simulate failures of the nearlink service.
+    bool setActiveSinkDeviceFail = false;
+    bool startPlayingFail = false;
+    // Counts the SetActiveSinkDevice calls, so cases can verify the migration reaches the nearlink service.
+    int32_t setActiveSinkDeviceCalls = 0;
+
     int32_t SetActiveSinkDevice(const std::string &device, uint32_t streamType, int32_t &ret) override
     {
+        setActiveSinkDeviceCalls++;
+        if (setActiveSinkDeviceFail) {
+            ret = ERROR;
+            return ERROR;
+        }
         ret = SUCCESS;
         return SUCCESS;
     }
+
+    // Invoked when the nearlink service is asked to start a stream, so cases can inject the record changes
+    // that happen during the migration window.
+    std::function<void(const std::string &)> startPlayingHook;
 
     int32_t StartPlaying(const std::string &device, uint32_t streamType, int32_t timeoutMs, int32_t &ret) override
     {
+        if (startPlayingFail) {
+            ret = ERROR;
+            return ERROR;
+        }
+        if (startPlayingHook != nullptr) {
+            startPlayingHook(device);
+        }
         ret = SUCCESS;
         return SUCCESS;
     }
 
+    // Records the stream type passed to the nearlink service, so cases can verify which type is notified.
+    std::vector<std::pair<std::string, uint32_t>> stoppedStreamTypes;
+
     int32_t StopPlaying(const std::string &device, uint32_t streamType, int32_t &ret) override
     {
+        stoppedStreamTypes.emplace_back(device, streamType);
         ret = SUCCESS;
         return SUCCESS;
     }

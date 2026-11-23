@@ -118,6 +118,10 @@ public:
     // Bus address of the 3da direct bus port pipe (module name when busAddress is empty);
     // empty when this device has no 3da pipe.
     std::string Get3daDirectBusAddress();
+    // Zone-aware variant for multi-bus products: the 3da bus of the pipe carrying one of the
+    // app's streams (the outcome of the zone routing), instead of the first 3da pipe. Empty
+    // when the app has no stream on any 3da pipe yet; the caller falls back to the no-arg scan.
+    std::string Get3daDirectBusAddress(int32_t appUid);
 
     void StartClient(uint32_t sessionId);
     void PauseClient(uint32_t sessionId);

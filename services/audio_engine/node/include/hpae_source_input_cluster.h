@@ -17,7 +17,7 @@
 #define HPAE_SOURCE_INPUT_CLUSTER_H
 
 #include "hpae_source_input_node.h"
-#include "hpae_audio_format_converter_node.h"
+#include "hpae_audio_format_converter_cluster.h"
 namespace OHOS {
 namespace AudioStandard {
 namespace HPAE {
@@ -62,7 +62,7 @@ private:
     HpaeNodeInfo &GetNodeInfoWithInfo(HpaeSourceBufferType &type);
 
     std::shared_ptr<HpaeSourceInputNode> sourceInputNode_;
-    std::unordered_map<std::string, std::shared_ptr<HpaeAudioFormatConverterNode>> fmtConverterNodeMap_;
+    std::unordered_map<std::string, std::shared_ptr<HpaeAudioFormatConverterCluster>> fmtConverterNodeMap_;
 };
 }  // namespace HPAE
 }  // namespace AudioStandard

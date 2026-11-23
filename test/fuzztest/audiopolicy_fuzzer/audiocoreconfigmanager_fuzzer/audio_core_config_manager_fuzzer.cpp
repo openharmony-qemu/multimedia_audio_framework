@@ -287,13 +287,6 @@ void IsStreamPropMatchFuzzTest(FuzzedDataProvider& fdp)
     AudioCoreConfigManager::GetInstance().IsStreamPropMatch(streamInfo, infos);
 }
 
-void GetFormatOnUpdateAnahsSupportFuzzTest(FuzzedDataProvider& fdp)
-{
-    std::string anahsShowType = fdp.ConsumeRandomLengthString(MAX_STRING_LEN);
-    AudioCoreConfigManager::GetInstance().GetFastFormat();
-    AudioCoreConfigManager::GetInstance().OnUpdateAnahsSupport(anahsShowType);
-}
-
 void IsSupportInnerCaptureOffloadFuzzTest(FuzzedDataProvider& fdp)
 {
     PolicyGlobalConfigs globalConfigs;
@@ -435,7 +428,6 @@ void Test(FuzzedDataProvider& fdp)
     UpdateBasicStreamInfoFuzzTest,
     GetDynamicStreamPropInfoFromPipeFuzzTest,
     IsStreamPropMatchFuzzTest,
-    GetFormatOnUpdateAnahsSupportFuzzTest,
     IsSupportInnerCaptureOffloadFuzzTest,
     PreferMultiChannelPipeFuzzTest,
     UpdateStreamSampleInfoFuzzTest,

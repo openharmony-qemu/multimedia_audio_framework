@@ -1255,7 +1255,9 @@ napi_value NapiAudioSessionMgr::SetDefaultOutputDevice(napi_env env, napi_callba
         DeviceType deviceType = static_cast<DeviceType>(context->deviceType);
         context->intValue = napiSessionMgr->audioSessionMngr_->SetDefaultOutputDevice(deviceType);
         if (context->intValue != SUCCESS) {
-            context->SignError(NAPI_ERR_SYSTEM);
+            AUDIO_ERR_LOG("SetDefaultOutputDevice failed, errCode: %{public}d", context->intValue);
+            context->SignError(NAPI_ERR_SYSTEM,
+                "System error. An unexpected error occurred while setting default output device.");
         }
     };
 

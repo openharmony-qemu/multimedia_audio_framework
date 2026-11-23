@@ -155,6 +155,7 @@ public:
         int32_t SetSplitModeReady();
         int32_t SetSupportReload(bool isSupportReload, const std::string &networkId);
         int32_t LoadSplitModule(const std::string &splitArgs, const std::string &networkId);
+        void NotifyVirtualCallChanged();
         void OnCheckActiveMusicTime(const std::string &reason) override;
         int32_t SetCapturerMuteHint(uint32_t sessionId, bool mute) override;
         void OnDeviceStateChange(const std::string &networkId, DeviceRole role, bool isAvailable) override;
@@ -392,6 +393,7 @@ public:
     std::string GetAdapterNameBySessionId(uint32_t sessionId);
     std::string GetModuleNameBySessionId(uint32_t sessionId);
     std::string Get3daDirectBusAddress();
+    std::string Get3daDirectBusAddress(int32_t appUid);
     int32_t GetProcessDeviceInfoBySessionId(uint32_t sessionId, AudioDeviceDescriptor &deviceInfo,
         AudioStreamInfo &streamInfo, bool &isUltraFast);
     int32_t GetAudioDebugInfoBySessionId(uint32_t sessionId, AudioDebugInfo &audioDebugInfo);
@@ -576,6 +578,7 @@ public:
         const std::shared_ptr<AudioDeviceDescriptor> &deviceDesc,
         std::vector<AudioRendererInfo> &rendererInfos);
     void RemoveSplitModuleArgs(const std::string &networkId);
+    void NotifyVirtualCallChanged();
 
     void OnVolumeChanged(const VolumeEvent &volumeEvent, const int32_t zoneId);
 

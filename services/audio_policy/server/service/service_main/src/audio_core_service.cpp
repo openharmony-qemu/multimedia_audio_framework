@@ -275,7 +275,7 @@ static bool IsVoiceRecognitionMicInEcSupportedInputDeviceType(DeviceType deviceT
 static bool IsVoiceRecognitionMicInEcSupportedInputDevice(
     const std::shared_ptr<AudioDeviceDescriptor> &deviceDesc)
 {
-    return deviceDesc != nullptr && deviceDesc->networkId_ == LOCAL_NETWORK_ID &&
+    return deviceDesc != nullptr && !deviceDesc->IsRemote() &&
         IsVoiceRecognitionMicInEcSupportedInputDeviceType(deviceDesc->deviceType_);
 }
 
@@ -295,7 +295,7 @@ static bool IsDegradeInputStream(const std::shared_ptr<AudioStreamDescriptor> &s
 static bool IsCamcorderMicInSupportedInputDevice(
     const std::shared_ptr<AudioDeviceDescriptor> &deviceDesc)
 {
-    return deviceDesc != nullptr && deviceDesc->networkId_ == LOCAL_NETWORK_ID &&
+    return deviceDesc != nullptr && !deviceDesc->IsRemote() &&
         Util::IsCamcorderMicInSupportedInputDeviceType(deviceDesc->deviceType_);
 }
 
@@ -755,13 +755,14 @@ int32_t AudioCoreService::CreateRendererClient(std::shared_ptr<AudioStreamDescri
         AudioBundleManager::GetBundleNameFromUid(GetRealUid(streamDesc)));
 
     UpdateStreamDevicesForCreate(streamDesc, "CreateRendererClient");
-    UpdateLocalSessionIdsFromStreamDesc();
     // Call(Modem/Transfer) stream need special process, because there are no real hdi output or input in fwk.
     // Input also need to be handled because capturer won't be created, only has renderer.
     StreamUsage streamUsage = streamDesc->rendererInfo_.streamUsage;
     if ((streamUsage == STREAM_USAGE_VOICE_MODEM_COMMUNICATION && !streamDesc->rendererInfo_.toneFlag) ||
         streamUsage == STREAM_USAGE_VOICE_TRANSFER_COMMUNICATION) {
-        return CreateCallCommunicationRenderer(streamDesc, flagInfo, sessionId);
+        auto ret = CreateCallCommunicationRenderer(streamDesc, flagInfo, sessionId);
+        UpdateLocalSessionIdsFromStreamDesc();
+        return ret;
     }
     CHECK_AND_RETURN_RET_LOG(streamDesc->newDeviceDescs_.size() > 0
         && streamDesc->newDeviceDescs_.front() != nullptr, ERR_NULL_POINTER, "Invalid deviceDesc");
@@ -786,6 +787,7 @@ int32_t AudioCoreService::CreateRendererClient(std::shared_ptr<AudioStreamDescri
     flagInfo.isSupportUltraFast = (isSupportUltraFast_ || isSupportArmUsbUltraFast_);
     networkId = streamDesc->newDeviceDescs_.front()->networkId_;
     CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, ret, "FetchPipeAndExecute failed");
+    UpdateLocalSessionIdsFromStreamDesc();
     AddSessionId(sessionId);
 
     // xml bus flag (AUDIO_OUTPUT_FLAG_3DA_DIRECT) obtained by pipe routing must be passed
@@ -876,7 +878,6 @@ int32_t AudioCoreService::CreateCapturerClient(
     pipeManager_->UpdateNewDeviceDesc(streamDesc, {inputDeviceDesc});
     HILOG_COMM_INFO("[DeviceFetchInfo] device %{public}s for stream %{public}d",
         streamDesc->GetNewDevicesTypeString().c_str(), sessionId);
-    UpdateLocalSessionIdsFromStreamDesc();
     if (!hasInputDeviceSnapshot && IsVoiceRecognitionMicInEcRequested(streamDesc)) {
         CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifySystemPermission(), ERR_PERMISSION_DENIED,
             "micin/ec capture denied: no system permission");
@@ -892,6 +893,7 @@ int32_t AudioCoreService::CreateCapturerClient(
     // Fetch pipe
     ret = FetchCapturerPipeAndExecute(streamDesc, audioFlag, sessionId);
     CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, ret, "FetchPipeAndExecute failed");
+    UpdateLocalSessionIdsFromStreamDesc();
     AddSessionId(sessionId);
     pipeManager_->RemoveSwitchStream(sessionId);
     streamDesc->SetFutureRoute(AUDIO_FLAG_NONE);
@@ -1114,7 +1116,7 @@ void AudioCoreService::UpdatePlaybackStreamFlag(std::shared_ptr<AudioStreamDescr
     CHECK_AND_RETURN_LOG(IsForcedNormal(streamDesc) == false, "Forced normal");
 
     if (streamDesc->newDeviceDescs_.back()->deviceType_ == DEVICE_TYPE_REMOTE_CAST ||
-        streamDesc->newDeviceDescs_.back()->networkId_ != LOCAL_NETWORK_ID) {
+        streamDesc->newDeviceDescs_.back()->IsRemote()) {
         streamDesc->audioFlag_ = SelectRemoteAudioFlag(streamDesc);
         return;
     }
@@ -1391,7 +1393,7 @@ void AudioCoreService::CheckForRemoteDeviceState(std::shared_ptr<AudioDeviceDesc
     CHECK_AND_RETURN_LOG(desc != nullptr, "desc is null");
     std::string networkId = desc->networkId_;
     DeviceRole deviceRole = desc->deviceRole_;
-    CHECK_AND_RETURN(networkId != LOCAL_NETWORK_ID);
+    CHECK_AND_RETURN(desc->IsRemote());
     int32_t res = AudioServerProxy::GetInstance().CheckRemoteDeviceStateProxy(networkId, deviceRole, true);
     CHECK_AND_RETURN_LOG(res == SUCCESS, "remote device state is invalid!");
 }
@@ -2088,7 +2090,7 @@ std::vector<std::shared_ptr<AudioDeviceDescriptor>> AudioCoreService::GetPreferr
         }
         return deviceList;
     }
-    if (networkId == LOCAL_NETWORK_ID) {
+    if (!IsRemote(networkId)) {
         FetchDeviceInfo info = { rendererInfo.streamUsage, "GetPreferredOutputDeviceDescInner_1", bypassType };
         info.streamId = streamId;
         info.clientUID = uid;
@@ -2139,7 +2141,7 @@ void AudioCoreService::UpdateSinkLatencyForOutputDevices(const AudioRendererInfo
         std::string sinkName;
         if (streamId != INVALID_STREAM_ID) {
             sinkName = AudioPolicyUtils::GetInstance().GetSinkName(*deviceDesc, static_cast<int32_t>(streamId));
-        } else if (deviceDesc->networkId_ == LOCAL_NETWORK_ID) {
+        } else if (!deviceDesc->IsRemote()) {
             sinkName = AudioPolicyUtils::GetInstance().GetSinkPortName(deviceDesc->deviceType_, rendererInfo.pipeType);
         } else {
             sinkName = AudioPolicyUtils::GetInstance().GetRemoteModuleName(
@@ -2189,7 +2191,7 @@ std::vector<std::shared_ptr<AudioDeviceDescriptor>> AudioCoreService::GetPreferr
         return deviceList;
     }
 
-    if (networkId == LOCAL_NETWORK_ID) {
+    if (!IsRemote(networkId)) {
         FetchDeviceInfo info;
         info.sourceType = captureInfo.sourceType;
         info.clientUID = uid;
@@ -2315,7 +2317,7 @@ void AudioCoreService::OnDeviceInfoUpdated(AudioDeviceDescriptor &desc, const De
 
 void AudioCoreService::OnDeviceStateChange(const std::string &networkId, DeviceRole role, bool isAvailable)
 {
-    CHECK_AND_RETURN(networkId != LOCAL_NETWORK_ID);
+    CHECK_AND_RETURN(IsRemote(networkId));
     AUDIO_INFO_LOG("networkId: %{public}s, role: %{public}d, isAvailable: %{public}d",
         GetEncryptStr(networkId).c_str(), static_cast<int32_t>(role), isAvailable);
 
@@ -2940,14 +2942,14 @@ void AudioCoreService::UpdateLocalSessionIdsFromStreamDesc()
 {
     CHECK_AND_RETURN_LOG(pipeManager_ != nullptr, "pipeManager_ is nullptr");
     std::vector<uint32_t> localSessionIds;
-    auto outputStreamDescs = pipeManager_->GetAllOutputStreamDescs();
+    auto outputStreamDescs = pipeManager_->GetAllOutputStreamDescsIncludingModemCopy();
     for (const auto &streamDesc : outputStreamDescs) {
         if (streamDesc == nullptr || streamDesc->IsDeviceRemote()) {
             continue;
         }
         localSessionIds.push_back(streamDesc->sessionId_);
     }
-    auto inputStreamDescs = pipeManager_->GetAllInputStreamDescs();
+    auto inputStreamDescs = pipeManager_->GetAllInputStreamDescsCopy();
     for (const auto &streamDesc : inputStreamDescs) {
         if (streamDesc == nullptr || streamDesc->IsDeviceRemote()) {
             continue;
@@ -3379,7 +3381,7 @@ int32_t AudioCoreService::A2dpOffloadGetRenderPosition(uint32_t &delayValue, uin
         audioA2dpOffloadFlag_.GetA2dpOffloadFlag(), curOutputDeviceType);
     int32_t ret = SUCCESS;
     if (curOutputDeviceType == DEVICE_TYPE_BLUETOOTH_A2DP &&
-        audioActiveDevice_.GetCurrentOutputDeviceNetworkId() == LOCAL_NETWORK_ID &&
+        !IsRemote(audioActiveDevice_.GetCurrentOutputDeviceNetworkId()) &&
         audioA2dpOffloadFlag_.GetA2dpOffloadFlag() == A2DP_OFFLOAD) {
         ret = Bluetooth::AudioA2dpManager::GetRenderPosition(delayValue, sendDataSize, timeStamp);
     } else {
@@ -3456,7 +3458,7 @@ void AudioCoreService::HandleDeviceConfigChanged(const std::shared_ptr<AudioDevi
 
 void AudioCoreService::DeactivateRemoteDevice(const std::string &networkId, DeviceType deviceType)
 {
-    CHECK_AND_RETURN(networkId != LOCAL_NETWORK_ID);
+    CHECK_AND_RETURN(IsRemote(networkId));
     std::string moduleName = AudioPolicyUtils::GetInstance().GetRemoteModuleName(networkId,
         AudioPolicyUtils::GetInstance().GetDeviceRole(deviceType));
     audioPolicyManager_.StopAudioPort(moduleName);
@@ -3464,7 +3466,7 @@ void AudioCoreService::DeactivateRemoteDevice(const std::string &networkId, Devi
 
 void AudioCoreService::NotifyRemoteRouteStateChange(const std::string &networkId, DeviceType deviceType, bool enable)
 {
-    CHECK_AND_RETURN(networkId != LOCAL_NETWORK_ID);
+    CHECK_AND_RETURN(IsRemote(networkId));
     std::shared_ptr<AudioDeviceDescriptor> desc = audioConnectedDevice_.GetConnectedDeviceByType(networkId,
         deviceType);
     CHECK_AND_RETURN_LOG(desc != nullptr, "desc is nullptr");
@@ -3486,7 +3488,7 @@ void AudioCoreService::NotifyRemoteRouteStateChange(const std::string &networkId
 void AudioCoreService::NotifyRemoteDeviceStatusUpdate(std::shared_ptr<AudioDeviceDescriptor> desc)
 {
     CHECK_AND_RETURN_LOG(desc != nullptr, "desc is nullptr");
-    CHECK_AND_RETURN(desc->networkId_ != LOCAL_NETWORK_ID);
+    CHECK_AND_RETURN(desc->IsRemote());
     audioActiveDevice_.NotifyUserDisSelectionEventToRemote(desc);
     desc->connectState_ = VIRTUAL_CONNECTED;
     AudioStreamDeviceChangeReasonExt reason = AudioStreamDeviceChangeReason::UNKNOWN;

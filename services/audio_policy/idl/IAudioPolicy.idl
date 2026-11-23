@@ -91,7 +91,6 @@ interface IAudioPolicy {
     void IsDeviceActive([in] int deviceType, [out] boolean retActive);
     void GetActiveOutputDevice([out] int retDeviceType);
     void GetActiveInputDevice([out] int deviceType);
-    void SetRingerModeLegacy([in] int ringMode);
     void SetRingerMode([in] int ringMode);
     void GetRingerMode([out] int retRingMode);
     void SetAudioScene([in] int scene);
@@ -399,6 +398,5 @@ interface IAudioPolicy {
     void IsUltraFastRecordingSupported([in] AudioStreamInfo streamInfo, [in] int source, [out] boolean supported);
     void IsUltraFastRecordingPlatformSupported([out] boolean supported);
     void StartVoipStreamByUid([in] int appUid);
-    void NotifyDistributedDeviceOnline();
     void FactoryResetVolumeParameters();
 }

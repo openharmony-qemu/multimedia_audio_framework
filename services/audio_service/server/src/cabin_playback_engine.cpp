@@ -360,6 +360,7 @@ int32_t CabinPlayBackEngine::InitSink(uint32_t channel, AudioSampleFormat format
     attr.channelLayout = layout;
     attr.deviceType = device_.deviceType_;
     attr.address = device_.deviceName_; // routed bus port name, passed down to HDI port selection
+    attr.busName = device_.deviceName_; // real bus name, reported to HAL via MULTI_BUS status key
     attr.volume = 1.0f;
     attr.openMicSpeaker = 1;
     attr.encodingType = ENCODING_AUDIOVIVID;
