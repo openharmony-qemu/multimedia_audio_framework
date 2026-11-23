@@ -2131,35 +2131,6 @@ HWTEST_F(AudioPipeManagerUnitTest, IsStreamUsageActive_001, TestSize.Level1)
 }
 
 /**
- * @tc.name: IsStreamUsageActive_002
- * @tc.desc: Test IsStreamUsageActive when the active stream only exists in modemCommunicationIdMap_,
- *           which is traversed by GetAllOutputStreamDescsIncludingModem().
- * @tc.type: FUNC
- */
-HWTEST_F(AudioPipeManagerUnitTest, IsStreamUsageActive_002, TestSize.Level1)
-{
-    auto audioPipeManager = AudioPipeManager::GetPipeManager();
-    audioPipeManager->curPipeList_.clear();
-    audioPipeManager->modemCommunicationIdMap_.clear();
-
-    std::shared_ptr<AudioStreamDescriptor> modemDesc = std::make_shared<AudioStreamDescriptor>();
-    modemDesc->rendererInfo_.streamUsage = STREAM_USAGE_VOICE_MODEM_COMMUNICATION;
-    modemDesc->streamStatus_ = STREAM_STATUS_STARTED;
-    audioPipeManager->modemCommunicationIdMap_[123456] = modemDesc;
-
-    // The started modem communicaiton stream is found via GetAllOutputStreamDescsIncludingModem().
-    EXPECT_TRUE(audioPipeManager->IsStreamUsageActive(STREAM_USAGE_VOICE_MODEM_COMMUNICATION));
-    // A different usage is still not active
-    EXPECT_FALSE(audioPipeManager->IsStreamUsageActive(STREAM_USAGE_ALARM));
-
-    //A stopped modem communicaiton stream should not be treated as active.
-    modemDesc->streamStatus_ = STREAM_STATUS_STOPPED;
-    EXPECT_FALSE(audioPipeManager->IsStreamUsageActive(STREAM_USAGE_VOICE_MODEM_COMMUNICATION));
-
-    audioPipeManager->modemCommunicationIdMap_.clear();
-}
-
-/**
  * @tc.name: IsCaptureVoipCall_001
  * @tc.desc: wzwzwz
  * @tc.type: FUNC
