@@ -2055,20 +2055,17 @@ bool AudioInterruptService::IsStandbyStreamType(AudioStreamType streamType)
 
 void AudioInterruptService::CleanInvalidPendingStandby(int32_t pid)
 {
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
-        for (auto &zonePair : zonesMap_) {
-            CHECK_AND_CONTINUE(zonePair.second != nullptr);
-            CHECK_AND_RETURN_LOG(!HasAudioSessionFakeInterrupt(zonePair.first, pid),
-                "pid %{public}d has audio fake interrupt in zone %{public}d, skip clean", pid, zonePair.first);
-        }
-    }
     auto activeStreamIds = GetActiveStreamsByPid(pid);
+    std::unordered_set<uint32_t> sessionStreamIds;
+    for (const auto &[stream, state] : sessionService_.GetStreams(pid)) {
+        sessionStreamIds.insert(stream.streamId);
+    }
     std::lock_guard<std::mutex> lock(pendingStandbyMutex_);
     auto mapIt = pendingStandbyMap_.find(pid);
     CHECK_AND_RETURN(mapIt != pendingStandbyMap_.end());
     for (auto setIt = mapIt->second.begin(); setIt != mapIt->second.end();) {
-        if (activeStreamIds.find(*setIt) == activeStreamIds.end()) {
+        if (activeStreamIds.find(*setIt) == activeStreamIds.end() &&
+            sessionStreamIds.find(*setIt) == sessionStreamIds.end()) {
             setIt = mapIt->second.erase(setIt);
         } else {
             ++setIt;
