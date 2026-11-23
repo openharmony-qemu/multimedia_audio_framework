@@ -989,7 +989,7 @@ std::unordered_map<uint32_t, std::shared_ptr<AudioStreamDescriptor>> AudioPipeMa
 
 void AudioPipeManager::UpdateModemStreamStatus(AudioStreamStatus streamStatus)
 {
-    std::shared_lock<std::shared_mutex> pLock(pipeListLock_);
+    std::lock_guard<std::shared_mutex> pLock(pipeListLock_);
     for (auto &entry : modemCommunicationIdMap_) {
         CHECK_AND_CONTINUE_LOG(entry.second != nullptr, "StreamDesc is nullptr");
         entry.second->streamStatus_ = streamStatus;
