@@ -702,6 +702,9 @@ public:
     int32_t SetInputDevice(int32_t deviceType, uint32_t sessionID, int32_t sourceType, bool isRunning) override;
 
     int32_t SetSplitModeReady() override;
+    int32_t GetPreferredOutputDeviceExtByFilter(const AudioRendererFilter &filter,
+        std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices, bool &isInSplitCastMode,
+        int32_t &splitCastUid) override;
 
     int32_t SetSupportReload(bool isSupportReload, const std::string &networkId) override;
 

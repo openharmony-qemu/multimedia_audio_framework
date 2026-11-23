@@ -2157,6 +2157,11 @@ int32_t AudioPolicyServer::SelectOutputDevice(const sptr<AudioRendererFilter> &a
     const int32_t audioDeviceSelectMode)
 {
     CHECK_AND_RETURN_RET_LOG(audioRendererFilter != nullptr, ERROR, "SelectOutputDevice: ptr exception");
+    if (audioRendererFilter->isSplitCastMode) {
+        CHECK_AND_RETURN_RET(PermissionUtil::VerifySystemPermission(), ERR_SYSTEM_PERMISSION_DENIED);
+        CHECK_AND_RETURN_RET(PermissionUtil::VerifyBluetoothPermission(), ERR_PERMISSION_DENIED);
+        CHECK_AND_RETURN_RET(audioRendererFilter->uid > 0, ERR_INVALID_PARAM);
+    }
     if (!(IsEnhancedRoutingAvailableForSelectMode(audioDeviceSelectMode) &&
         audioRendererFilter->uid == IPCSkeleton::GetCallingUid())) {
         CHECK_AND_CALL_FUNC_RETURN_RET_LOG(PermissionUtil::VerifySystemPermission(), ERR_SYSTEM_PERMISSION_DENIED,
@@ -2186,6 +2191,13 @@ int32_t AudioPolicyServer::RestoreOutputDevice(const sptr<AudioRendererFilter> &
 {
     CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifySystemPermission(), ERR_SYSTEM_PERMISSION_DENIED,
         "No system permission");
+    CHECK_AND_RETURN_RET(audioRendererFilter != nullptr, ERR_INVALID_PARAM);
+    if (audioRendererFilter->isSplitCastMode) {
+        // Quitting an app split only affects the local split state, but keep the same permission
+        // boundary as starting a split so a non-BT caller cannot drive it.
+        CHECK_AND_RETURN_RET(audioRendererFilter->uid > 0, ERR_INVALID_PARAM);
+        CHECK_AND_RETURN_RET(PermissionUtil::VerifyBluetoothPermission(), ERR_PERMISSION_DENIED);
+    }
     std::vector<std::shared_ptr<AudioDeviceDescriptor>> restoreDescs;
     restoreDescs.push_back(std::make_shared<AudioDeviceDescriptor>(DeviceType::DEVICE_TYPE_NONE,
         DeviceRole::OUTPUT_DEVICE));
@@ -6189,6 +6201,37 @@ int32_t AudioPolicyServer::SetSplitModeReady()
     CHECK_AND_RETURN_RET_LOG(callerUid == UID_CAR_DISTRIBUTED_ENGINE_SA, ERR_PERMISSION_DENIED,
         "callerUid %{public}d is not allow SetSplitModeReady", callerUid);
     return eventEntry_->SetSplitModeReady();
+}
+
+int32_t AudioPolicyServer::GetPreferredOutputDeviceExtByFilter(const AudioRendererFilter &filter,
+    std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices, bool &isInSplitCastMode, int32_t &splitCastUid)
+{
+    devices.clear();
+    isInSplitCastMode = false;
+    splitCastUid = INVALID_UID;
+    CHECK_AND_RETURN_RET(PermissionUtil::VerifySystemPermission(), ERR_SYSTEM_PERMISSION_DENIED);
+    CHECK_AND_RETURN_RET(PermissionUtil::VerifyBluetoothPermission(), ERR_PERMISSION_DENIED);
+    bool isSupportedUsage = std::find(AUDIO_SUPPORTED_STREAM_USAGES.begin(), AUDIO_SUPPORTED_STREAM_USAGES.end(),
+        filter.rendererInfo.streamUsage) != AUDIO_SUPPORTED_STREAM_USAGES.end();
+    CHECK_AND_RETURN_RET(filter.uid >= 0 && filter.streamId >= -1 && isSupportedUsage, ERR_INVALID_PARAM);
+    CHECK_AND_RETURN_RET(eventEntry_ != nullptr, ERR_OPERATION_FAILED);
+    int32_t ret = eventEntry_->GetPreferredOutputDeviceExtByFilter(filter, devices,
+        isInSplitCastMode, splitCastUid);
+    CHECK_AND_RETURN_RET(ret == SUCCESS, ret);
+    AudioPolicyUtils::GetInstance().FilterDevicesByTokenId(devices);
+    if (devices.empty() && !isInSplitCastMode) {
+        AUDIO_ERR_LOG("no preferred output device for uid %{public}d usage %{public}d after token filter",
+            filter.uid, filter.rendererInfo.streamUsage);
+        return ERR_OPERATION_FAILED;
+    }
+    int32_t apiVersion = CheckAndGetApiVersion(devices, true);
+    for (auto &device : devices) {
+        CHECK_AND_RETURN_RET(device != nullptr, ERR_OPERATION_FAILED);
+        device->descriptorType_ = AudioDeviceDescriptor::AUDIO_DEVICE_DESCRIPTOR;
+        device->SetClientInfo(AudioDeviceDescriptor::ClientInfo {true, true, apiVersion});
+        device->deviceType_ = device->MapInternalToExternalDeviceType(apiVersion);
+    }
+    return SUCCESS;
 }
 
 int32_t AudioPolicyServer::SetSupportReload(bool isSupportReload, const std::string &networkId)

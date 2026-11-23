@@ -33,7 +33,8 @@ bool AudioRendererFilter::Marshalling(Parcel &parcel) const
         parcel.WriteInt32(static_cast<int32_t>(streamType)) &&
         parcel.WriteInt32(rendererInfo.rendererFlags) &&
         parcel.WriteInt32(streamId) &&
-        parcel.WriteBool(blockFirstOverrode);
+        parcel.WriteBool(blockFirstOverrode) &&
+        parcel.WriteBool(isSplitCastMode);
 }
 
 AudioRendererFilter *AudioRendererFilter::Unmarshalling(Parcel &parcel)
@@ -49,6 +50,7 @@ AudioRendererFilter *AudioRendererFilter::Unmarshalling(Parcel &parcel)
     info->rendererInfo.rendererFlags = parcel.ReadInt32();
     info->streamId = parcel.ReadInt32();
     info->blockFirstOverrode = parcel.ReadBool();
+    info->isSplitCastMode = parcel.ReadBool();
     return info;
 }
 

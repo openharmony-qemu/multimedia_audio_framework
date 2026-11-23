@@ -126,6 +126,14 @@ public:
         EventEntry(std::shared_ptr<AudioCoreService> coreService,
             const MultiConditionNotifier &readyConditionNotifier);
         void RegistCoreService();
+        void HandleStreamSplitTimeout(uint64_t generation);
+        void HandleStreamSplitAppExit(int32_t uid);
+        void HandleStreamSplitDeviceOffline(const AudioDeviceDescriptor &device);
+        void HandleStreamSplitDeviceInfoUpdated(const AudioDeviceDescriptor &device, DeviceInfoUpdateCommand command);
+        void HandleStreamSplitSupportedChanged(bool supported);
+        int32_t GetPreferredOutputDeviceExtByFilter(const AudioRendererFilter &filter,
+            std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices, bool &isInSplitCastMode,
+            int32_t &splitCastUid);
 
         // Stream operations
         int32_t CreateRendererClient(
@@ -303,6 +311,7 @@ public:
     std::shared_ptr<EventEntry> GetEventEntry();
     void SetAsyncActionHandler(std::shared_ptr<AsyncActionHandler> &handler);
     std::shared_ptr<AsyncActionHandler> GetAsyncActionHandler() const;
+    void NotifyStreamSplitStateChanged();
     std::shared_ptr<AudioPipeManager> GetPipeManager() const;
     int32_t GetRealStreamInfoByDevice(const std::shared_ptr<AudioDeviceDescriptor> &device, int32_t uid,
         AudioStreamInfo &streamInfo, bool &hasStream);
@@ -438,6 +447,8 @@ public:
     int32_t RegisterTracker(AudioMode &mode, AudioStreamChangeInfo &streamChangeInfo,
         const sptr<IRemoteObject> &object, const int32_t apiVersion);
     int32_t UpdateTracker(AudioMode &mode, AudioStreamChangeInfo &streamChangeInfo);
+    void HandleStreamSplitCallState(AudioMode mode, const AudioStreamChangeInfo &streamChangeInfo,
+        RendererState rendererState);
     void RegisteredTrackerClientDied(pid_t uid, pid_t pid);
     bool ConnectServiceAdapter();
     void OnReceiveUpdateDeviceNameEvent(const std::string macAddress, const std::string deviceName);
@@ -674,6 +685,9 @@ private:
     void RemoveUnusedRecordPipe();
     void MoveStreamSink(std::shared_ptr<AudioStreamDescriptor> streamDesc,
         std::shared_ptr<AudioPipeInfo> pipeInfo, const AudioStreamDeviceChangeReasonExt reason);
+    // Keeps every renderer change info on the device its own stream is routed to instead of
+    // overwriting all of them with the device of the stream that just moved.
+    void UpdateRendererDeviceInfoForStreams(const std::shared_ptr<AudioDeviceDescriptor> &legacyDevice);
     void MoveToNewOutputDevice(std::shared_ptr<AudioStreamDescriptor> streamDesc,
         std::shared_ptr<AudioPipeInfo> pipeInfo,
         const AudioStreamDeviceChangeReasonExt reason = AudioStreamDeviceChangeReason::UNKNOWN);

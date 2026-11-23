@@ -40,6 +40,7 @@ public:
     void DeInit();
     
     int32_t CreateAudioZone(const std::string &name, const AudioZoneContext &context, pid_t clientPid);
+    int32_t CreateAudioZone(const std::string &name, const AudioZoneContext &context, pid_t clientPid, bool isInternal);
     void ReleaseAudioZone(int32_t zoneId, bool isInternal = false);
     void UpdateContextForAudioZone(int32_t zoneId, const AudioZoneContext &context);
     int32_t GetAudioZoneForApp(const std::vector<int32_t> &userIds, std::vector<int32_t> &retUserIds);
@@ -50,9 +51,13 @@ public:
 
     int32_t BindDeviceToAudioZone(int32_t zoneId,
         std::vector<std::shared_ptr<AudioDeviceDescriptor>> devices);
+    int32_t BindDeviceToAudioZone(int32_t zoneId,
+        std::vector<std::shared_ptr<AudioDeviceDescriptor>> devices, bool isNeedFetch);
     int32_t UnBindDeviceToAudioZone(int32_t zoneId,
         std::vector<std::shared_ptr<AudioDeviceDescriptor>> devices, bool isNeedFetch = true);
     void MoveDeviceToGlobalFromZones(std::shared_ptr<AudioDeviceDescriptor> device);
+    int32_t SetAudioZoneDevicesAvailable(int32_t zoneId,
+        const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices, bool available);
     int32_t UpdateDeviceFromGlobalForAllZone(std::shared_ptr<AudioDeviceDescriptor> device);
     bool UpdateDevicesListInfo(const std::shared_ptr<AudioDeviceDescriptor> &devDesc,
         DeviceInfoUpdateCommand updateCommand, AudioStreamDeviceChangeReasonExt &reason);
@@ -67,6 +72,7 @@ public:
     int32_t AddUidToAudioZone(int32_t zoneId, int32_t uid);
     int32_t RemoveUidFromAudioZone(int32_t zoneId, int32_t uid, bool isInternal = false);
     int32_t AddUidUsagesToAudioZone(int32_t zoneId, int32_t uid, const std::set<StreamUsage> &usages);
+    int32_t AddUidUsagesToAudioZone(int32_t zoneId, int32_t uid, const std::set<StreamUsage> &usages, bool isInternal);
     int32_t RemoveUidUsagesFromAudioZone(int32_t zoneId, int32_t uid, const std::set<StreamUsage> &usages);
     int32_t AddStreamToAudioZone(int32_t zoneId, AudioZoneStream stream);
     int32_t AddStreamsToAudioZone(int32_t zoneId, std::vector<AudioZoneStream> streams);
@@ -170,13 +176,15 @@ private:
 
     std::shared_ptr<AudioZone> FindZone(int32_t zoneId);
     int32_t AddKeyToAudioZone(int32_t zoneId, int32_t uid, const std::string &deviceTag,
-        uint32_t streamId, const StreamUsage &usage);
+        uint32_t streamId, const StreamUsage &usage, bool isInternal = false);
     int32_t RemoveKeysFromAudioZone(int32_t zoneId, const std::vector<AudioZoneBindKey> &bindKeys,
         bool isInternal = false);
     int32_t FindAudioZoneByKey(int32_t uid, const std::string &deviceTag, uint32_t streamId,
         const StreamUsage &usage, DeviceRole deviceRole);
     bool CheckIsZoneValid(int32_t zoneId);
     void RemoveDeviceFromGlobal(std::shared_ptr<AudioDeviceDescriptor> device, const int32_t zoneId = 0);
+    void RemoveDeviceFromGlobal(std::shared_ptr<AudioDeviceDescriptor> device, const int32_t zoneId,
+        bool isNeedFetch);
 #ifdef MULTI_USER_ZONE
     int32_t FindAudioZoneByUserId(int32_t userId);
     bool UpdateDevicesListInfoForZone(int32_t zoneId, const std::shared_ptr<AudioDeviceDescriptor> &devDesc,

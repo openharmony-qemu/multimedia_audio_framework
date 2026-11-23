@@ -20,7 +20,9 @@
 #include "audio_router_center.h"
 #include "audio_policy_service.h"
 #include "audio_zone_service.h"
+#include "audio_stream_split_manager.h"
 #include "audio_scene_manager.h"
+#include "audio_connected_device.h"
 #include "audio_utils.h"
 #ifdef FEATURE_DEVICE_MANAGER
 #include "dm_device_info.h"
@@ -51,7 +53,8 @@ shared_ptr<AudioDeviceDescriptor> AudioRouterCenter::FetchMediaRenderDevice(
             continue;
         }
         shared_ptr<AudioDeviceDescriptor> desc = router->GetMediaRenderDevice(streamUsage, clientUID, streamId);
-        if ((desc != nullptr) && (desc->deviceType_ != DEVICE_TYPE_NONE)) {
+        if ((desc != nullptr) && (desc->deviceType_ != DEVICE_TYPE_NONE) &&
+            !AudioStreamSplitManager::IsDeviceConflict(*desc)) {
             routerType = usedType;
             return desc;
         }
@@ -106,7 +109,11 @@ shared_ptr<AudioDeviceDescriptor> AudioRouterCenter::FetchMediaRenderDevice(Stre
         return router->GetRouterType() == routerType;
     });
     CHECK_AND_RETURN_RET_LOG(it != routers.end(), std::make_shared<AudioDeviceDescriptor>(), "miss target router");
-    return (*it)->GetMediaRenderDevice(streamUsage, clientUID, streamId);
+    auto device = (*it)->GetMediaRenderDevice(streamUsage, clientUID, streamId);
+    if (device != nullptr && AudioStreamSplitManager::IsDeviceConflict(*device)) {
+        return make_shared<AudioDeviceDescriptor>();
+    }
+    return device;
 }
 
 shared_ptr<AudioDeviceDescriptor> AudioRouterCenter::FetchCallRenderDevice(StreamUsage streamUsage, int32_t clientUID,
@@ -302,7 +309,10 @@ shared_ptr<AudioDeviceDescriptor> AudioRouterCenter::FetchMediaOrToneRenderDevic
         ClockTime::GetCurMilli());
     AudioScene audioScene = AudioSceneManager::GetInstance().GetAudioScene(hasSystemPermission);
     shared_ptr<AudioDeviceDescriptor> desc = make_shared<AudioDeviceDescriptor>();
-    if (IsMediaFollowCallStrategy(audioScene)) {
+    // A call split keeps the call on its own device, so media must not follow the call.
+    bool isMediaFollowCall = IsMediaFollowCallStrategy(audioScene) &&
+        !AudioStreamSplitManager::IsCallSplitActive();
+    if (isMediaFollowCall) {
         bak.streamUsage = AudioPipeManager::GetPipeManager()->GetLastestRunningCallStreamUsage();
         bak.streamUsage = (bak.streamUsage == STREAM_USAGE_UNKNOWN) ? STREAM_USAGE_VOICE_COMMUNICATION :
             bak.streamUsage;
@@ -357,9 +367,47 @@ std::vector<std::shared_ptr<AudioDeviceDescriptor>> AudioRouterCenter::FetchOutp
     }
     info.routerType = routerType;
     PostProcessOutPutDeviceLog(descs, bak, routerType, info);
+    FilterSplitConflictDevices(descs, streamUsage);
     AudioPolicyDump::GetInstance().RecordBootStateTime(BootAnimationState::FETCH_OUTPUT_DEVICES, clientUID,
         ClockTime::GetCurMilli());
     return descs;
+}
+
+void AudioRouterCenter::FilterSplitConflictDevices(std::vector<std::shared_ptr<AudioDeviceDescriptor>> &descs,
+    StreamUsage streamUsage)
+{
+    if (!AudioStreamSplitManager::IsStreamSplitEnabled()) {
+        return;
+    }
+    if (AudioStreamSplitManager::GetSplitStatus().splitDevice == nullptr) {
+        return;
+    }
+    // The split device belongs to the split route only. Every other route, including a
+    // call of the same application or a call that arrives while a media split is active,
+    // must avoid it so that the split endpoint never leaks another stream. The uid is
+    // therefore deliberately not exempted here; only the owner's own split fetch, which
+    // happens before this filter, may use the device.
+    auto isConflict = [](const std::shared_ptr<AudioDeviceDescriptor> &desc) {
+        return desc == nullptr || AudioStreamSplitManager::IsDeviceConflict(*desc);
+    };
+    descs.erase(std::remove_if(descs.begin(), descs.end(), isConflict), descs.end());
+    if (descs.empty()) {
+        if (AudioStreamCollector::GetAudioStreamCollector().IsCallStreamUsage(streamUsage)) {
+            // A call falls back to a privacy safe device before the speaker is considered.
+            auto earpiece = AudioConnectedDevice::GetInstance().GetConnectedDeviceByType(DEVICE_TYPE_EARPIECE);
+            if (earpiece != nullptr) {
+                descs.push_back(std::make_shared<AudioDeviceDescriptor>(*earpiece));
+            }
+        }
+        if (descs.empty()) {
+            auto fallback = AudioDeviceManager::GetAudioDeviceManager().GetRenderDefaultDevice();
+            descs.push_back(fallback != nullptr && !AudioStreamSplitManager::IsDeviceConflict(*fallback) ?
+                fallback : make_shared<AudioDeviceDescriptor>());
+        }
+    }
+    if (Util::IsRingerOrAlarmerStreamUsage(streamUsage) && descs.size() > 1) {
+        descs.resize(1);
+    }
 }
 
 std::vector<std::shared_ptr<AudioDeviceDescriptor>> AudioRouterCenter::FetchOutputDevicesNoArbiter(
@@ -401,11 +449,36 @@ std::vector<std::shared_ptr<AudioDeviceDescriptor>> AudioRouterCenter::PreFetchO
     int32_t zoneId = AudioZoneService::GetInstance().FindAudioZone(info.clientUID, info.streamUsage, OUTPUT_DEVICE,
         info.streamId);
     if (zoneId != 0) {
+        auto split = AudioStreamSplitManager::GetSplitStatus();
+        // The split binding is kept while the path is closed, so media falls back instead
+        // of following the split device (worn off, device unavailable or a Bluetooth sink
+        // call). The zone was already marked unavailable in that case, so the fetch below
+        // naturally returns no device and the caller falls through to the default route.
         vector<shared_ptr<AudioDeviceDescriptor>> zoneDescs =
             AudioZoneService::GetInstance().FetchOutputDevices(zoneId, info.streamUsage,
                 info.clientUID, ROUTER_TYPE_NONE);
         if (zoneDescs.size() != 0) {
-            return zoneDescs;
+            // The zone stores the very instance that also lives in the connected device list,
+            // so a descriptor must never be annotated in place here: a marker written on it
+            // would survive the fetch and relabel the global device. Route a per-fetch copy
+            // that carries the facts of this fetch instead.
+            const bool isSplitRoute = split.splitDevice != nullptr && split.zoneId == zoneId;
+            vector<shared_ptr<AudioDeviceDescriptor>> routedDescs;
+            routedDescs.reserve(zoneDescs.size());
+            for (const auto &desc : zoneDescs) {
+                CHECK_AND_CONTINUE(desc != nullptr);
+                auto device = make_shared<AudioDeviceDescriptor>(*desc);
+                // isSupportSplit_ is derived from the device fields and cached copies of the
+                // same device drift apart as soon as the category or role is updated, so the
+                // value is refreshed here before it reaches the pipe and the change info.
+                device->isSupportSplit_ = device->IsSplitSupported();
+                device->isSplitDevice_ = isSplitRoute;
+                routedDescs.push_back(device);
+            }
+            if (routedDescs.size() == 0) {
+                return zoneDescs;
+            }
+            return routedDescs;
         }
     }
     if (info.streamUsage == STREAM_USAGE_ULTRASONIC &&

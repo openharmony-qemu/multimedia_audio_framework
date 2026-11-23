@@ -81,6 +81,9 @@ private:
     static napi_value GetPreferOutputDeviceForRendererInfo(napi_env env, napi_callback_info info);
     static napi_value GetPreferredOutputDeviceForRendererInfoSync(napi_env env, napi_callback_info info);
     static napi_value GetPreferredOutputDeviceByFilter(napi_env env, napi_callback_info info);
+    static napi_value GetPreferredOutputDeviceExtByFilter(napi_env env, napi_callback_info info);
+    static napi_value OnPreferredOutputDeviceChangeExtByFilter(napi_env env, napi_callback_info info);
+    static napi_value OffPreferredOutputDeviceChangeExtByFilter(napi_env env, napi_callback_info info);
     static napi_value DeclareDeviceTypesCompatibility(napi_env env, napi_callback_info info);
     static napi_value GetPreferredInputDeviceForCapturerInfo(napi_env env, napi_callback_info info);
     static napi_value GetPreferredInputDeviceForCapturerInfoSync(napi_env env, napi_callback_info info);
@@ -111,6 +114,8 @@ private:
     static napi_value UnregisterCallback(napi_env env, napi_value jsThis, const std::string &callbackName,
         napi_value callback);
     static napi_value Construct(napi_env env, napi_callback_info info);
+    static napi_value CreateRoutingManagerClass(napi_env env, napi_value exports, napi_value errorValue,
+        napi_property_descriptor *properties, size_t propertyCount);
     static void Destructor(napi_env env, void *nativeObject, void *finalizeHint);
 
     static bool CheckContextStatus(std::shared_ptr<AudioRoutingManagerAsyncContext> context);
@@ -128,6 +133,10 @@ private:
 
     static std::shared_ptr<NapiAudioPreferredOutputDeviceChangeCallback> GetNapiPrefOutputDeviceChangeCb(
         napi_value args, NapiAudioRoutingManager *napiRoutingMgr);
+    // Duplicate detection for the ext variant: the same JS function may be registered
+    // for several filters, so the filter is part of the identity.
+    static std::shared_ptr<NapiAudioPreferredOutputDeviceChangeCallback> GetNapiPrefOutputDeviceChangeCbByFilter(
+        napi_value args, const sptr<AudioRendererFilter> &filter, NapiAudioRoutingManager *napiRoutingMgr);
     static std::shared_ptr<NapiAudioPreferredInputDeviceChangeCallback> GetNapiPrefInputDeviceChangeCb(
         napi_value args, NapiAudioRoutingManager *napiRoutingMgr);
     static std::vector<std::shared_ptr<NapiAudioPreferredOutputDeviceChangeCallback>>

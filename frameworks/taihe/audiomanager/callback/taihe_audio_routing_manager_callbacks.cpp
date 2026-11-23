@@ -17,8 +17,17 @@
 #endif
 
 #include "taihe_audio_routing_manager_callbacks.h"
+#include "audio_policy_manager.h"
 
 namespace ANI::Audio {
+int32_t QueryPreferredOutputDeviceExt(const OHOS::sptr<OHOS::AudioStandard::AudioRendererFilter> &filter,
+    std::vector<std::shared_ptr<OHOS::AudioStandard::AudioDeviceDescriptor>> &devices,
+    bool &isInSplitCastMode, int32_t &splitCastUid)
+{
+    return OHOS::AudioStandard::AudioPolicyManager::GetInstance().GetPreferredOutputDeviceExtByFilter(
+        filter, devices, isInSplitCastMode, splitCastUid);
+}
+
 TaiheAudioPreferredInputDeviceChangeCallback::TaiheAudioPreferredInputDeviceChangeCallback()
 {
     AUDIO_DEBUG_LOG("TaiheAudioPreferredInputDeviceChangeCallback: instance create");
@@ -102,8 +111,9 @@ void TaiheAudioPreferredInputDeviceChangeCallback::SafeJsCallbackActiveInputDevi
     std::string request = event->callbackName;
 
     do {
-        std::shared_ptr<taihe::callback<void(array_view<AudioDeviceDescriptor>)>> cacheCallback =
-            std::reinterpret_pointer_cast<taihe::callback<void(array_view<AudioDeviceDescriptor>)>>(
+        std::shared_ptr<taihe::callback<void(array_view<ohos::multimedia::audio::AudioDeviceDescriptor>)>>
+            cacheCallback = std::reinterpret_pointer_cast<
+                taihe::callback<void(array_view<ohos::multimedia::audio::AudioDeviceDescriptor>)>>(
                 event->callback->cb_);
         CHECK_AND_BREAK_LOG(cacheCallback != nullptr, "%{public}s get reference value fail", request.c_str());
         (*cacheCallback)(TaiheParamUtils::SetDeviceDescriptors(event->desc));
@@ -153,6 +163,14 @@ void TaiheAudioPreferredOutputDeviceChangeCallback::OnPreferredOutputDeviceUpdat
     cb->callback = callback_;
     cb->callbackName = PREFERRED_INPUT_DEVICE_CALLBACK_NAME;
     cb->desc = desc;
+    if (extendedFilter_ != nullptr) {
+        CHECK_AND_RETURN(extendedActive_->load());
+        cb->extended = true;
+        cb->active = extendedActive_;
+        int32_t ret = QueryPreferredOutputDeviceExt(
+            extendedFilter_, cb->desc, cb->isInSplitCastMode, cb->splitCastUid);
+        CHECK_AND_RETURN(ret == OHOS::AudioStandard::SUCCESS);
+    }
     OnJsCallbackActiveOutputDeviceChange(cb);
     return;
 }
@@ -192,9 +210,29 @@ void TaiheAudioPreferredOutputDeviceChangeCallback::SafeJsCallbackActiveOutputDe
     });
     std::string request = event->callbackName;
 
+    if (event->extended) {
+        CHECK_AND_RETURN(event->active != nullptr && event->active->load());
+        auto callback = std::reinterpret_pointer_cast<taihe::callback<void(array_view<AudioPreferredDeviceInfo>)>>(
+            event->callback->cb_);
+        CHECK_AND_RETURN(callback != nullptr);
+        std::vector<AudioPreferredDeviceInfo> preferredDevices;
+        preferredDevices.reserve(event->desc.size());
+        for (const auto &device : event->desc) {
+            CHECK_AND_CONTINUE(device != nullptr);
+            preferredDevices.push_back({
+                TaiheParamUtils::SetDeviceDescriptor(*device),
+                optional<bool>(std::in_place_t{}, event->isInSplitCastMode),
+                optional<int32_t>(std::in_place_t{}, event->splitCastUid),
+            });
+        }
+        taihe::array<AudioPreferredDeviceInfo> preferredDeviceArray(preferredDevices);
+        (*callback)(preferredDeviceArray);
+        return;
+    }
     do {
-        std::shared_ptr<taihe::callback<void(array_view<AudioDeviceDescriptor>)>> cacheCallback =
-            std::reinterpret_pointer_cast<taihe::callback<void(array_view<AudioDeviceDescriptor>)>>(
+        std::shared_ptr<taihe::callback<void(array_view<ohos::multimedia::audio::AudioDeviceDescriptor>)>>
+            cacheCallback = std::reinterpret_pointer_cast<
+                taihe::callback<void(array_view<ohos::multimedia::audio::AudioDeviceDescriptor>)>>(
                 event->callback->cb_);
         CHECK_AND_BREAK_LOG(cacheCallback != nullptr, "%{public}s get reference value fail", request.c_str());
         (*cacheCallback)(TaiheParamUtils::SetDeviceDescriptors(event->desc));

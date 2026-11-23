@@ -188,6 +188,7 @@ ohos_unittest("audio_zone_service_unit_test") {
 
   sources = [
     "./unittest/audio_zone_service_unit_test/audio_zone_device_unit_test.cpp",
+    "./unittest/audio_zone_service_unit_test/audio_stream_split_unit_test.cpp",
     "./unittest/audio_zone_service_unit_test/audio_zone_unit_test.cpp",
   ]
 

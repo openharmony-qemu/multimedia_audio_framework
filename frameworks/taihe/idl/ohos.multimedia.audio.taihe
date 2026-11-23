@@ -255,6 +255,7 @@ struct AudioRendererFilter {
   rendererInfo: Optional<AudioRendererInfo>;
   rendererId: Optional<i32>;
   blockFirstOverrode: Optional<bool>;
+  isSplitCastMode: Optional<bool>;
 }
 
 struct AudioCapturerFilter {
@@ -416,6 +417,12 @@ struct DeviceBlockStatusInfo {
   devices: Array<AudioDeviceDescriptor>;
 }
 
+struct AudioPreferredDeviceInfo {
+  device: AudioDeviceDescriptor;
+  isInSplitCastMode: Optional<bool>;
+  splitCastUid: Optional<i32>;
+}
+
 interface AudioRoutingManager {
   @gen_async("getDevices")
   @gen_promise("getDevices")
@@ -465,6 +472,11 @@ interface AudioRoutingManager {
   GetPreferredInputDeviceByFilter(filter: AudioCapturerFilter): Array<AudioDeviceDescriptor>;
 
   GetPreferredOutputDeviceByFilter(filter: AudioRendererFilter): Array<AudioDeviceDescriptor>;
+
+  GetPreferredOutputDeviceExtByFilterSync(filter: AudioRendererFilter): Array<AudioPreferredDeviceInfo>;
+  OnPreferredOutputDeviceChangeExtByFilter(filter: AudioRendererFilter,
+    callback: (info: Array<AudioPreferredDeviceInfo>) => void): void;
+  OffPreferredOutputDeviceChangeExtByFilter(callback: Optional<(info: Array<AudioPreferredDeviceInfo>) => void>): void;
 
   DeclareDeviceTypesCompatibility(deviceTypes: Array<DeviceType>): void;
 
@@ -768,6 +780,7 @@ struct AudioDeviceDescriptor {
   @readonly highQualityRecordingSupported: Optional<bool>;
   @readonly model: Optional<String>;
   @readonly capabilities: Optional<Array<AudioStreamInfo>>;
+  @readonly isSupportSplitCastMode: Optional<bool>;
 }
 
 struct AudioDevicePair {

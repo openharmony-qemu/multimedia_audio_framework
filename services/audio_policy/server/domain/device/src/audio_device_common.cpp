@@ -17,6 +17,7 @@
 #endif
 
 #include "audio_device_common.h"
+#include "audio_stream_split_manager.h"
 #include <algorithm>
 #include "parameter.h"
 #include "parameters.h"
@@ -311,6 +312,16 @@ void AudioDeviceCommon::ClearPreferredDevices(const vector<shared_ptr<AudioDevic
 void AudioDeviceCommon::UpdateConnectedDevicesWhenDisconnecting(const AudioDeviceDescriptor& updatedDesc,
     std::vector<std::shared_ptr<AudioDeviceDescriptor>> &descForCb, bool updateVolume)
 {
+    if (AudioStreamSplitManager::IsStreamSplitEnabled()) {
+        // The split manager touches zones and re-fetches routing, so it is entered through
+        // the service event entry instead of the device thread. An offline device can
+        // affect the split even when the volume path is not updated.
+        auto coreService = AudioCoreService::GetCoreService();
+        auto entry = coreService == nullptr ? nullptr : coreService->GetEventEntry();
+        if (entry != nullptr) {
+            entry->HandleStreamSplitDeviceOffline(updatedDesc);
+        }
+    }
     AUDIO_INFO_LOG("[%{public}s], devType:[%{public}d]", __func__, updatedDesc.deviceType_);
 
     // Remember the disconnected device descriptor and remove it

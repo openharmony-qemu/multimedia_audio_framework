@@ -698,13 +698,47 @@ int32_t AudioStreamCollector::UpdateRendererDeviceInfo(int32_t clientUID, int32_
     bool deviceInfoUpdated = false;
 
     for (auto it = audioRendererChangeInfos_.begin(); it != audioRendererChangeInfos_.end(); it++) {
-        if ((*it)->clientUID == clientUID && (*it)->sessionId == sessionId &&
-            !(*it)->outputDeviceInfo.IsSameDeviceInfo(outputDeviceInfo)) {
+        // The split marker is reported to the Bluetooth module, so a stream that enters or
+        // leaves the split path on the same device must still refresh the change info.
+        bool sameDevice = (*it)->outputDeviceInfo.IsSameDeviceInfo(outputDeviceInfo) &&
+            (*it)->outputDeviceInfo.isSplitDevice_ == outputDeviceInfo.isSplitDevice_;
+        if ((*it)->clientUID == clientUID && (*it)->sessionId == sessionId && !sameDevice) {
             AUDIO_DEBUG_LOG("uid %{public}d sessionId %{public}d update device: old %{public}d, new %{public}d",
                 clientUID, sessionId, (*it)->outputDeviceInfo.deviceType_, outputDeviceInfo.deviceType_);
             (*it)->outputDeviceInfo = outputDeviceInfo;
             deviceInfoUpdated = true;
         }
+    }
+
+    if (deviceInfoUpdated && audioPolicyServerHandler_ != nullptr) {
+        audioPolicyServerHandler_->SendRendererInfoEvent(audioRendererChangeInfos_);
+    }
+    if (deviceInfoUpdated) {
+        AudioSpatializationService::GetAudioSpatializationService().UpdateRendererInfo(audioRendererChangeInfos_);
+    }
+    return SUCCESS;
+}
+
+int32_t AudioStreamCollector::UpdateRendererDeviceInfoBySession(
+    const std::unordered_map<uint32_t, std::shared_ptr<AudioDeviceDescriptor>> &devices)
+{
+    std::lock_guard<std::mutex> lock(streamsInfoMutex_);
+    bool deviceInfoUpdated = false;
+    for (auto &changeInfo : audioRendererChangeInfos_) {
+        CHECK_AND_CONTINUE(changeInfo != nullptr);
+        auto it = devices.find(changeInfo->sessionId);
+        CHECK_AND_CONTINUE(it != devices.end() && it->second != nullptr);
+        // The split marker is part of the reported device: a stream can enter or leave the
+        // split path without changing device identity, and the Bluetooth module relies on
+        // the marker to spot exactly that.
+        if (changeInfo->outputDeviceInfo.IsSameDeviceDescPtr(it->second) &&
+            changeInfo->outputDeviceInfo.isSplitDevice_ == it->second->isSplitDevice_) {
+            continue;
+        }
+        AUDIO_DEBUG_LOG("sessionId %{public}d update device: old %{public}d, new %{public}d",
+            changeInfo->sessionId, changeInfo->outputDeviceInfo.deviceType_, it->second->deviceType_);
+        changeInfo->outputDeviceInfo = *it->second;
+        deviceInfoUpdated = true;
     }
 
     if (deviceInfoUpdated && audioPolicyServerHandler_ != nullptr) {

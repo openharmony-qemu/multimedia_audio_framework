@@ -122,6 +122,14 @@ public:
     // app's streams (the outcome of the zone routing), instead of the first 3da pipe. Empty
     // when the app has no stream on any 3da pipe yet; the caller falls back to the no-arg scan.
     std::string Get3daDirectBusAddress(int32_t appUid);
+    // True when the uid owns a running call stream that was placed on a split device.
+    bool HasRunningSplitCallOfUid(int32_t uid);
+    // True when the uid owns any running call stream, regardless of its route.
+    bool HasRunningCallOfUid(int32_t uid);
+    // Session id to the device the stream is currently routed to. Only playback streams
+    // that already have a new device are reported.
+    using OutputStreamDeviceMap = std::unordered_map<uint32_t, std::shared_ptr<AudioDeviceDescriptor>>;
+    OutputStreamDeviceMap GetOutputStreamDeviceBySession();
 
     void StartClient(uint32_t sessionId);
     void PauseClient(uint32_t sessionId);

@@ -46,6 +46,7 @@
 #include "ipc_skeleton.h"
 #include "audio_collaborative_service.h"
 #include "audio_record_controller.h"
+#include "audio_stream_split_manager.h"
 
 namespace {
     #include "v6_2/iaudio_manager.h"
@@ -521,6 +522,13 @@ void AudioCoreService::SetAsyncActionHandler(std::shared_ptr<AsyncActionHandler>
 std::shared_ptr<AsyncActionHandler> AudioCoreService::GetAsyncActionHandler() const
 {
     return asyncHandler_;
+}
+
+void AudioCoreService::NotifyStreamSplitStateChanged()
+{
+    if (audioPolicyServerHandler_ != nullptr) {
+        audioPolicyServerHandler_->SendPreferredOutputDeviceUpdated();
+    }
 }
 
 std::shared_ptr<AudioPipeManager> AudioCoreService::GetPipeManager() const
@@ -1615,8 +1623,24 @@ int32_t AudioCoreService::StartClientForPlayback(uint32_t sessionId,
     if (pipeManager_->GetUpdateRouteSupport()) {
         UpdateOutputRoute(streamDesc, pipeManager_->QueryPipeIdBySessionId(sessionId));
     }
-    streamCollector_.UpdateRendererDeviceInfo(deviceDesc);
+    UpdateRendererDeviceInfoForStreams(deviceDesc);
     return SUCCESS;
+}
+
+void AudioCoreService::UpdateRendererDeviceInfoForStreams(const std::shared_ptr<AudioDeviceDescriptor> &legacyDevice)
+{
+    // With the split feature on, each renderer must report the device its own stream is
+    // routed to. Without it the historic behaviour is preserved untouched: the updated
+    // stream device is applied to every renderer change info.
+    if (AudioStreamSplitManager::IsStreamSplitEnabled() && pipeManager_ != nullptr) {
+        auto devices = pipeManager_->GetOutputStreamDeviceBySession();
+        if (!devices.empty()) {
+            streamCollector_.UpdateRendererDeviceInfoBySession(devices);
+            return;
+        }
+    }
+    CHECK_AND_RETURN(legacyDevice != nullptr);
+    streamCollector_.UpdateRendererDeviceInfo(legacyDevice);
 }
 
 void AudioCoreService::CheckFastToNormalForRecord(std::shared_ptr<AudioStreamDescriptor> &streamDesc,
@@ -2539,6 +2563,26 @@ void AudioCoreService::UnsetAudioRouteCallback(uint32_t sessionId)
     routeUpdateCallback_.erase(sessionId);
 }
 
+void AudioCoreService::HandleStreamSplitCallState(AudioMode mode, const AudioStreamChangeInfo &streamChangeInfo,
+    RendererState rendererState)
+{
+    CHECK_AND_RETURN(mode == AUDIO_MODE_PLAYBACK);
+    const auto &rendererInfo = streamChangeInfo.audioRendererChangeInfo;
+    CHECK_AND_RETURN(streamCollector_.IsCallStreamUsage(rendererInfo.rendererInfo.streamUsage));
+    bool started = rendererState == RENDERER_RUNNING;
+    bool stopped = rendererState == RENDERER_STOPPED || rendererState == RENDERER_RELEASED;
+    CHECK_AND_RETURN(started || stopped);
+    int32_t uid = rendererInfo.clientUID;
+    std::shared_ptr<AudioStreamDescriptor> streamDesc = pipeManager_ == nullptr ? nullptr :
+        pipeManager_->GetStreamDescById(rendererInfo.sessionId);
+    if (streamDesc != nullptr) {
+        uid = GetRealUid(streamDesc);
+    }
+    // A preempted call split re-fetches the device inside StopSplit, so no extra fetch here.
+    AudioStreamSplitManager::HandleCallStreamStateChanged(
+        uid, rendererInfo.rendererInfo.streamUsage, started);
+}
+
 int32_t AudioCoreService::UpdateTracker(AudioMode &mode, AudioStreamChangeInfo &streamChangeInfo)
 {
     int32_t ret = streamCollector_.UpdateTracker(mode, streamChangeInfo);
@@ -2548,6 +2592,9 @@ int32_t AudioCoreService::UpdateTracker(AudioMode &mode, AudioStreamChangeInfo &
         (rendererState == RENDERER_PREPARED || rendererState == RENDERER_NEW || rendererState == RENDERER_INVALID)) {
         return ret; // only update tracker in new and prepared
     }
+
+    // A preempted call split re-fetches the device inside StopSplit, so nothing else is needed.
+    HandleStreamSplitCallState(mode, streamChangeInfo, rendererState);
 
     UpdateTracker(mode, streamChangeInfo, rendererState);
 

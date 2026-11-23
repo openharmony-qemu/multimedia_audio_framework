@@ -208,6 +208,7 @@ void RestoreOutputDeviceFuzzTest(FuzzedDataProvider& fdp)
 {
     sptr<AudioRendererFilter> audioRendererFilter = new AudioRendererFilter();
     audioRendererFilter->uid = GetData<int32_t>();
+    audioRendererFilter->isSplitCastMode = (GetData<int32_t>() % NUM_2) == 0;
     AudioPolicyManager::GetInstance().RestoreOutputDevice(audioRendererFilter);
 }
 

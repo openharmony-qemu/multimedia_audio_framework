@@ -72,6 +72,7 @@ config("audio_policy_public_config") {
     "server/domain/device/src/sco",
     "server/domain/device/src/sle",
     "server/domain/router",
+    "server/domain/split",
     "server/domain/router_context",
     "server/include/service/service",
     "server/domain/zone/include",
@@ -247,6 +248,7 @@ audio_ohos_library("audio_policy_service") {
     "server/domain/volume/src/volume_data_maintainer.cpp",
     "server/domain/volume/src/audio_volume_utils.cpp",
     "server/domain/router/audio_router_center.cpp",
+    "server/domain/split/audio_stream_split_manager.cpp",
     "server/domain/router/cockpit_phone_router.cpp",
     "server/domain/router/default_router.cpp",
     "server/domain/router/package_filter_router.cpp",
@@ -312,6 +314,7 @@ audio_ohos_library("audio_policy_service") {
     "server/service/service_main/src/audio_core_service_utils.cpp",
     "server/service/service_main/src/audio_select_interface_service.cpp",
     "server/domain/pipe/src/audio_pipe_manager.cpp",
+    "server/domain/pipe/src/audio_pipe_manager_split.cpp",
     "server/domain/pipe/src/audio_pipe_selector.cpp",
     "server/service/service_main/src/audio_injector_policy.cpp",
   ]

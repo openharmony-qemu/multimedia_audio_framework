@@ -18,6 +18,7 @@
 #endif
 
 #include "audio_device_status.h"
+#include "audio_stream_split_manager.h"
 #include <ability_manager_client.h>
 #include "iservice_registry.h"
 #include "parameter.h"
@@ -467,12 +468,25 @@ int32_t AudioDeviceStatus::HandleLocalDeviceConnected(AudioDeviceDescriptor &upd
         SleAudioDeviceManager::GetInstance().AddNearlinkDevice(updatedDesc);
         UpdateNearlinkDeviceVolume(updatedDesc);
     } else if (updatedDesc.deviceType_ == DEVICE_TYPE_HEARING_AID) {
-        A2dpDeviceConfigInfo configInfo = {audioStreamInfo, false};
-        audioA2dpDevice_.AddHearingAidDevice(updatedDesc.macAddress_, configInfo);
+        HandleHearingAidConnected(updatedDesc, audioStreamInfo);
     } else if (updatedDesc.deviceType_ == DEVICE_TYPE_BT_SPP) {
         AUDIO_INFO_LOG("not supported");
     }
     return SUCCESS;
+}
+
+void AudioDeviceStatus::HandleHearingAidConnected(AudioDeviceDescriptor &updatedDesc,
+    const DeviceStreamInfo &audioStreamInfo)
+{
+    A2dpDeviceConfigInfo configInfo = {audioStreamInfo, false};
+    audioA2dpDevice_.AddHearingAidDevice(updatedDesc.macAddress_, configInfo);
+    // The hearing aid occupies the wireless radio exclusively, so no other device can be split.
+    CHECK_AND_RETURN(AudioStreamSplitManager::IsStreamSplitEnabled());
+    auto coreService = AudioCoreService::GetCoreService();
+    CHECK_AND_RETURN(coreService != nullptr);
+    auto entry = coreService->GetEventEntry();
+    CHECK_AND_RETURN(entry != nullptr);
+    entry->HandleStreamSplitSupportedChanged(false);
 }
 
 int32_t AudioDeviceStatus::UpdateNearlinkDeviceVolume(AudioDeviceDescriptor &updatedDesc)
@@ -542,6 +556,15 @@ int32_t AudioDeviceStatus::HandleLocalDeviceDisconnected(const AudioDeviceDescri
     } else if (updatedDesc.deviceType_ == DEVICE_TYPE_HEARING_AID) {
         if (audioA2dpDevice_.DelHearingAidDevice(updatedDesc.macAddress_) == 0) {
             audioIOHandleMap_.ClosePortAndEraseIOHandle(HEARING_AID_SPEAKER);
+        }
+        // Splitting stays unsupported while any hearing aid is still connected.
+        if (AudioStreamSplitManager::IsStreamSplitEnabled() &&
+            audioConnectedDevice_.GetAllOutputDeviceTypes().count(DEVICE_TYPE_HEARING_AID) == 0) {
+            auto coreService = AudioCoreService::GetCoreService();
+            auto entry = coreService == nullptr ? nullptr : coreService->GetEventEntry();
+            if (entry != nullptr) {
+                entry->HandleStreamSplitSupportedChanged(true);
+            }
         }
     } else if (updatedDesc.deviceType_ == DEVICE_TYPE_BT_SPP) {
         AUDIO_INFO_LOG("not supported");
@@ -1507,6 +1530,17 @@ void AudioDeviceStatus::CheckAndActiveHfpDevice(AudioDeviceDescriptor &desc)
 }
 #endif
 
+void AudioDeviceStatus::NotifyStreamSplitDeviceInfoUpdated(AudioDeviceDescriptor &desc,
+    const DeviceInfoUpdateCommand command)
+{
+    CHECK_AND_RETURN(AudioStreamSplitManager::IsStreamSplitEnabled());
+    auto coreService = AudioCoreService::GetCoreService();
+    CHECK_AND_RETURN(coreService != nullptr);
+    auto entry = coreService->GetEventEntry();
+    CHECK_AND_RETURN(entry != nullptr);
+    entry->HandleStreamSplitDeviceInfoUpdated(desc, command);
+}
+
 void AudioDeviceStatus::OnDeviceInfoUpdated(AudioDeviceDescriptor &desc, const DeviceInfoUpdateCommand command)
 {
     HILOG_COMM_WARN("[ADeviceEvent] bt [%{public}s] type[%{public}d] command: %{public}d category[%{public}d] " \
@@ -1532,6 +1566,7 @@ void AudioDeviceStatus::OnDeviceInfoUpdated(AudioDeviceDescriptor &desc, const D
     bool isZoneUpdated = AudioZoneService::GetInstance().UpdateDevicesListInfo(audioDescriptor, command, reason);
     bool isManagerUpdated = audioDeviceManager_.UpdateDevicesListInfo(audioDescriptor, command, reason);
     bool isStatusUpdated = isZoneUpdated || isManagerUpdated;
+    NotifyStreamSplitDeviceInfoUpdated(desc, command);
     CheckForA2dpSuspend(desc);
     if (isStatusUpdated) {
         OnPreferredStateUpdated(desc, command, reason);
@@ -1749,6 +1784,12 @@ bool AudioDeviceStatus::NeedClearPreferredWhenCategoryUpdated(const AudioDeviceD
 
 void AudioDeviceStatus::RemoveDeviceFromGlobalOnly(std::shared_ptr<AudioDeviceDescriptor> desc, const int32_t zoneId)
 {
+    RemoveDeviceFromGlobalOnly(desc, zoneId, true);
+}
+
+void AudioDeviceStatus::RemoveDeviceFromGlobalOnly(std::shared_ptr<AudioDeviceDescriptor> desc, const int32_t zoneId,
+    bool isNeedFetch)
+{
     CHECK_AND_RETURN_LOG(desc != nullptr, "desc is nullptr");
     AUDIO_INFO_LOG("remove device from global list only");
     std::vector<std::shared_ptr<AudioDeviceDescriptor>> descForCb = {};
@@ -1758,6 +1799,7 @@ void AudioDeviceStatus::RemoveDeviceFromGlobalOnly(std::shared_ptr<AudioDeviceDe
     TriggerAvailableDeviceChangedCallback(descForCb, true, zoneId);
     AudioRouterSelectStrategy::GetInstance().UnexcludeDevices(descForCb, D_ALL_DEVICES);
 #endif
+    CHECK_AND_RETURN(isNeedFetch);
     AudioCoreService::GetCoreService()->GetEventEntry()->FetchOutputDeviceAndRoute("RemoveDeviceFromGlobalOnly");
     AudioCoreService::GetCoreService()->GetEventEntry()->FetchInputDeviceAndRoute("RemoveDeviceFromGlobalOnly");
 }

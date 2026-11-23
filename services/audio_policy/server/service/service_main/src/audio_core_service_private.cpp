@@ -1726,7 +1726,7 @@ void AudioCoreService::MoveStreamSink(std::shared_ptr<AudioStreamDescriptor> str
     CHECK_AND_RETURN_LOG(ret == SUCCESS, "Move sink input %{public}d to device %{public}d failed!",
         streamDesc->sessionId_, newDeviceDesc->deviceType_);
     sleAudioDeviceManager_.UpdateSleStreamTypeCount(streamDesc, false);
-    streamCollector_.UpdateRendererDeviceInfo(newDeviceDesc);
+    UpdateRendererDeviceInfoForStreams(newDeviceDesc);
 }
 
 bool AudioCoreService::IsNewDevicePlaybackSupported(std::shared_ptr<AudioStreamDescriptor> streamDesc)
@@ -1826,7 +1826,7 @@ void AudioCoreService::MoveToNewOutputDevice(std::shared_ptr<AudioStreamDescript
         UpdateOutputRoute(streamDesc, pipeInfo->id_);
     }
 
-    streamCollector_.UpdateRendererDeviceInfo(newDeviceDesc);
+    UpdateRendererDeviceInfoForStreams(newDeviceDesc);
 }
 
 void AudioCoreService::OnMicrophoneBlockedUpdate(DeviceType devType, DeviceBlockStatus status)

@@ -16,6 +16,7 @@
 #define TAIHE_AUDIO_ROUTING_MANAGER_CALLBACK_H
 
 #include <mutex>
+#include <atomic>
 #include <thread>
 #include "event_handler.h"
 #include "audio_system_manager.h"
@@ -35,6 +36,10 @@ const std::string PREFERRED_OUTPUT_DEVICE_CALLBACK_NAME = "preferredOutputDevice
 const std::string PREFER_OUTPUT_DEVICE_CALLBACK_NAME = "preferOutputDeviceChangeForRendererInfo";
 const std::string PREFERRED_INPUT_DEVICE_CALLBACK_NAME  = "preferredInputDeviceChangeForCapturerInfo";
 const std::string PREFER_OUTPUT_DEVICE_BY_FILTER_CALLBACK_NAME = "preferredOutputDeviceChangeByFilter";
+const std::string PREFER_OUTPUT_DEVICE_EXT_CALLBACK_NAME = "preferredOutputDeviceChangeExtByFilter";
+int32_t QueryPreferredOutputDeviceExt(const OHOS::sptr<OHOS::AudioStandard::AudioRendererFilter> &filter,
+    std::vector<std::shared_ptr<OHOS::AudioStandard::AudioDeviceDescriptor>> &devices,
+    bool &isInSplitCastMode, int32_t &splitCastUid);
 const std::string PREFER_INPUT_DEVICE_BY_FILTER_CALLBACK_NAME = "preferredInputDeviceChangeByFilter";
 
 class TaiheAudioPreferredInputDeviceChangeCallback :
@@ -71,6 +76,12 @@ public:
     explicit TaiheAudioPreferredOutputDeviceChangeCallback();
     virtual ~TaiheAudioPreferredOutputDeviceChangeCallback();
     void SaveCallbackReference(std::shared_ptr<uintptr_t> &callback);
+    void SetExtendedFilter(const OHOS::sptr<OHOS::AudioStandard::AudioRendererFilter> &filter)
+    {
+        extendedFilter_ = filter;
+    }
+    bool IsExtendedCallback() const { return extendedFilter_ != nullptr; }
+    void DisableExtendedCallback() { extendedActive_->store(false); }
     void OnPreferredOutputDeviceUpdated(
         const std::vector<std::shared_ptr<OHOS::AudioStandard::AudioDeviceDescriptor>> &desc) override;
     bool ContainSameJsCallback(std::shared_ptr<uintptr_t> callback);
@@ -79,12 +90,18 @@ private:
         std::shared_ptr<AutoRef> callback = nullptr;
         std::string callbackName = "unknown";
         std::vector<std::shared_ptr<OHOS::AudioStandard::AudioDeviceDescriptor>> desc;
+        bool extended = false;
+        bool isInSplitCastMode = false;
+        int32_t splitCastUid = -1;
+        std::shared_ptr<std::atomic<bool>> active;
     };
 
     void OnJsCallbackActiveOutputDeviceChange(std::unique_ptr<AudioActiveOutputDeviceChangeJsCallback> &jsCb);
     static void SafeJsCallbackActiveOutputDeviceChangeWork(AudioActiveOutputDeviceChangeJsCallback *event);
 
     std::mutex mutex_;
+    OHOS::sptr<OHOS::AudioStandard::AudioRendererFilter> extendedFilter_;
+    std::shared_ptr<std::atomic<bool>> extendedActive_ = std::make_shared<std::atomic<bool>>(true);
     std::shared_ptr<AutoRef> callback_ = nullptr;
     std::shared_ptr<OHOS::AppExecFwk::EventHandler> mainHandler_ = nullptr;
 };

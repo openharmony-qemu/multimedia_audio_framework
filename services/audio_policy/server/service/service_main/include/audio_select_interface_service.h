@@ -87,6 +87,7 @@ private:
     int32_t ExcludeOutputDevicesInner(AudioDeviceUsage audioDevUsage,
         const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &deviceDescs);
     int32_t ClearActiveHfpDevice(const std::shared_ptr<AudioDeviceDescriptor> &deviceDesc);
+    void RefreshPathForScoExcluded(bool excluded, const char *reason);
     int32_t UnexcludeOutputDevicesInner(AudioDeviceUsage audioDevUsage,
         const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &deviceDescs);
     void HandleActiveBt(DeviceType deviceType, std::string macAddress);
@@ -120,6 +121,15 @@ private:
     void HandleActiveBtOriginalLogic(DeviceType deviceType, const std::string &macAddress);
     int32_t SelectOutputDevicePrepare(std::vector<std::shared_ptr<AudioDeviceDescriptor>> &selectedDesc,
         StreamUsage strUsage);
+    int32_t SelectOutputDeviceForSplit(sptr<AudioRendererFilter> audioRendererFilter,
+        std::vector<std::shared_ptr<AudioDeviceDescriptor>> &selectedDesc, StreamUsage strUsage,
+        const bool isNeedNotifyBt);
+    int32_t RefreshSelectedDeviceForSplit(sptr<AudioRendererFilter> audioRendererFilter,
+        std::vector<std::shared_ptr<AudioDeviceDescriptor>> &selectedDesc, int32_t &splitResult);
+    void StopSplitForRestore(sptr<AudioRendererFilter> audioRendererFilter);
+    int32_t FinalizeOutputDeviceSelection(sptr<AudioRendererFilter> audioRendererFilter,
+        std::vector<std::shared_ptr<AudioDeviceDescriptor>> &selectedDesc, StreamUsage strUsage, int32_t splitResult,
+        const bool isNeedNotifyBt);
 
     std::shared_ptr<AudioA2dpOffloadManager> audioA2dpOffloadManager_ = nullptr;
     sptr<IStandardAudioPolicyManagerListener> audioClientInfoMgrCallback_ = nullptr;

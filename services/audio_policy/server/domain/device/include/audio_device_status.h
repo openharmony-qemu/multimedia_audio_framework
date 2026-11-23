@@ -85,6 +85,8 @@ public:
     void OnConnectFailed(AudioDeviceDescriptor &desc);
     uint16_t GetDmDeviceType();
     void RemoveDeviceFromGlobalOnly(std::shared_ptr<AudioDeviceDescriptor> desc, const int32_t zoneId = 0);
+    void RemoveDeviceFromGlobalOnly(std::shared_ptr<AudioDeviceDescriptor> desc, const int32_t zoneId,
+        bool isNeedFetch);
     void AddDeviceBackToGlobalOnly(std::shared_ptr<AudioDeviceDescriptor> desc, bool isNeedFetch = true);
     uint32_t GetPaIndexByPortName(const std::string &portName);
     void TriggerDeviceInfoUpdatedCallback(const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devChangeDesc);
@@ -126,6 +128,8 @@ private:
     int32_t HandleArmUsbDevice(DeviceType deviceType, DeviceRole deviceRole, const std::string &address);
     int32_t HandleDpDevice(DeviceType deviceType, const std::string &address);
     int32_t HandleAccessoryDevice(DeviceType deviceType, const std::string &address);
+    void HandleHearingAidConnected(AudioDeviceDescriptor &updatedDesc, const DeviceStreamInfo &audioStreamInfo);
+    void NotifyStreamSplitDeviceInfoUpdated(AudioDeviceDescriptor &desc, const DeviceInfoUpdateCommand command);
     int32_t LoadAccessoryModule(std::string deviceInfo);
     int32_t HandleSpecialDeviceType(DeviceType &devType, bool &isConnected,
         const std::string &address, DeviceRole role);

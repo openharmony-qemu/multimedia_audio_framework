@@ -21,6 +21,7 @@
 
 #include "audio_select_interface_service.h"
 #include "audio_stream_types.h"
+#include "audio_stream_split_manager.h"
 
 namespace OHOS {
 namespace AudioStandard {
@@ -157,6 +158,7 @@ sptr<AudioRendererFilter> MakeRendererFilter(FuzzedDataProvider &fdp)
     filter->rendererInfo.streamUsage = Pick(fdp, STREAM_USAGES);
     filter->rendererInfo.rendererFlags = Pick(fdp, STREAM_FLAGS);
     filter->streamType = static_cast<AudioStreamType>(fdp.ConsumeIntegral<int32_t>());
+    filter->isSplitCastMode = fdp.ConsumeBool();
     return filter;
 }
 
@@ -312,6 +314,10 @@ void FuzzSetDeviceEnableAndUsage(FuzzedDataProvider &fdp)
 
 void FuzzTest(FuzzedDataProvider &fdp)
 {
+    auto first = MakeDevice(fdp);
+    auto second = MakeDevice(fdp);
+    AudioStreamSplitManager::DevicesConflict(*first, *second);
+    AudioStreamSplitManager::IsSplitUsage(Pick(fdp, STREAM_USAGES));
     auto func = fdp.PickValueInArray({
         FuzzSetDeviceActive,
         FuzzSelectOutputDevice,

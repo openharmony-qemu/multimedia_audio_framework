@@ -24,9 +24,50 @@
 #include "audio_errors.h"
 #include "audio_manager_log.h"
 #include "napi_audio_manager_callbacks.h"
+#include "audio_policy_manager.h"
 
 namespace OHOS {
 namespace AudioStandard {
+int32_t QueryPreferredOutputDeviceExt(const sptr<AudioRendererFilter> &filter,
+    std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices, bool &isInSplitCastMode, int32_t &splitCastUid)
+{
+    return AudioPolicyManager::GetInstance().GetPreferredOutputDeviceExtByFilter(filter,
+        devices, isInSplitCastMode, splitCastUid);
+}
+
+napi_value CreatePreferredDeviceInfoArray(napi_env env,
+    const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices, bool isInSplitCastMode, int32_t splitCastUid)
+{
+    napi_value result = nullptr;
+    napi_status status = napi_create_array_with_length(env, devices.size(), &result);
+    CHECK_AND_RETURN_RET(status == napi_ok && result != nullptr, nullptr);
+    uint32_t index = 0;
+    for (const auto &desc : devices) {
+        CHECK_AND_CONTINUE(desc != nullptr);
+        napi_value item = nullptr;
+        napi_value device = nullptr;
+        napi_value split = nullptr;
+        napi_value uid = nullptr;
+        status = NapiParamUtils::SetDeviceDescriptor(env, *desc, device);
+        CHECK_AND_CONTINUE(status == napi_ok && device != nullptr);
+        status = napi_create_object(env, &item);
+        CHECK_AND_CONTINUE(status == napi_ok && item != nullptr);
+        status = napi_get_boolean(env, isInSplitCastMode, &split);
+        CHECK_AND_CONTINUE(status == napi_ok && split != nullptr);
+        status = napi_create_int32(env, splitCastUid, &uid);
+        CHECK_AND_CONTINUE(status == napi_ok && uid != nullptr);
+        status = napi_set_named_property(env, item, "device", device);
+        CHECK_AND_CONTINUE(status == napi_ok);
+        status = napi_set_named_property(env, item, "isInSplitCastMode", split);
+        CHECK_AND_CONTINUE(status == napi_ok);
+        status = napi_set_named_property(env, item, "splitCastUid", uid);
+        CHECK_AND_CONTINUE(status == napi_ok);
+        status = napi_set_element(env, result, index++, item);
+        CHECK_AND_CONTINUE(status == napi_ok);
+    }
+    return result;
+}
+
 NapiAudioPreferredOutputDeviceChangeCallback::NapiAudioPreferredOutputDeviceChangeCallback(napi_env env)
     : env_(env)
 {
@@ -78,6 +119,17 @@ void NapiAudioPreferredOutputDeviceChangeCallback::OnPreferredOutputDeviceUpdate
     cb->callback = callback_;
     cb->callbackName = PREFERRED_OUTPUT_DEVICE_CALLBACK_NAME;
     cb->desc = desc;
+    if (extendedFilter_ != nullptr) {
+        CHECK_AND_RETURN(extendedActive_->load());
+        cb->extended = true;
+        cb->active = extendedActive_;
+        int32_t ret = QueryPreferredOutputDeviceExt(extendedFilter_,
+            cb->desc, cb->isInSplitCastMode, cb->splitCastUid);
+        if (ret != SUCCESS) {
+            AUDIO_ERR_LOG("query preferred output device ext failed: %{public}d", ret);
+            return;
+        }
+    }
     OnJsCallbackActiveOutputDeviceChange(cb);
     return;
 }
@@ -94,6 +146,9 @@ void NapiAudioPreferredOutputDeviceChangeCallback::SafeJsCallbackActiveOutputDev
             delete ptr;
             ptr = nullptr;
     });
+    if (event->extended) {
+        CHECK_AND_RETURN(event->active != nullptr && event->active->load());
+    }
     std::string request = event->callbackName;
     napi_ref callback = event->callback->cb_;
     napi_handle_scope scope = nullptr;
@@ -109,7 +164,12 @@ void NapiAudioPreferredOutputDeviceChangeCallback::SafeJsCallbackActiveOutputDev
 
         // Call back function
         napi_value args[ARGS_ONE] = { nullptr };
-        NapiParamUtils::SetDeviceDescriptors(env, event->desc, args[PARAM0]);
+        if (event->extended) {
+            args[PARAM0] = CreatePreferredDeviceInfoArray(env, event->desc,
+                event->isInSplitCastMode, event->splitCastUid);
+        } else {
+            NapiParamUtils::SetDeviceDescriptors(env, event->desc, args[PARAM0]);
+        }
         CHECK_AND_BREAK_LOG(nstatus == napi_ok && args[PARAM0] != nullptr,
             "%{public}s fail to create ringer mode callback", request.c_str());
 

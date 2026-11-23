@@ -172,6 +172,10 @@ public:
 
     bool IsA2dpOffload() const;
 
+    // Whether this device is capable of being an audio stream split target. This only
+    // checks static capability, runtime availability must be checked separately.
+    bool IsSplitSupported() const;
+
     bool IsSystemVisibility() const;
 
     bool IsSpeakerOrEarpiece() const;
@@ -244,7 +248,10 @@ private:
     
     bool MarshallingInnerdata(Parcel &parcel, int32_t devType, const std::list<AudioStreamInfo> &capabilities) const;
 
-    bool MarshallingExt(Parcel &parcel) const;
+    // includeSplitDevice controls whether the runtime split marker is exported. It is only
+    // meaningful for the stream change information read by privileged clients, and is left
+    // out for callers that are not allowed to know the split layout.
+    bool MarshallingExt(Parcel &parcel, bool includeSplitDevice) const;
 public:
     DeviceType deviceType_ = DEVICE_TYPE_NONE;
     DeviceRole deviceRole_ = DEVICE_ROLE_NONE;
@@ -296,6 +303,17 @@ public:
     uint32_t deviceTokenId_ = 0;
     bool isSupportWearDetectionEnable_ = false;
     bool isSupportMultiZone_ = false;
+    // Whether this device can be selected as an audio stream split target. The value is
+    // derived from the device fields (see IsSplitSupported), so it is only a cache for
+    // in-process readers: the IPC value is recomputed while marshalling and must not be
+    // taken from this member.
+    bool isSupportSplit_ = false;
+    // Whether this descriptor was produced by the stream split route. The server sets it on
+    // the per-fetch copy handed to routing, on the split manager snapshot and on the
+    // renderer change info. It travels over IPC only for Bluetooth and system callers,
+    // because the Bluetooth module uses it to tell which streams already run on the split
+    // path. It is never written on a descriptor owned by the zone or the connected list.
+    bool isSplitDevice_ = false;
     bool isSupportReload_ = true;
     VisibleMode visibleMode_ = GLOBAL_VISIBLE;
     int32_t isSupportCommunicationSharing_ = 0;

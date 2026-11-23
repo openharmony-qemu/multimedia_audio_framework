@@ -1028,6 +1028,9 @@ bool AudioPolicyUtils::IsSupportedDevice(const std::string &bundleName, DeviceTy
         IsDeclaredByApp(bundleName, deviceType) || IsBundleNameInList(bundleName, deviceType);
 }
 
+// Wireless routes on the phone side: BT A2DP/SCO and NearLink in/out. Deliberately narrower
+// than AudioStreamSplitManager::IsWirelessDevice; this set drives the general wireless
+// priority and mute paths, so widening it changes those behaviors.
 bool AudioPolicyUtils::IsWirelessDevice(DeviceType deviceType)
 {
     switch (deviceType) {
@@ -1164,6 +1167,16 @@ bool AudioPolicyUtils::UpdateDevicesListInfo(std::vector<std::shared_ptr<AudioDe
             break;
         default:
             break;
+    }
+    if (updateCommand == CATEGORY_UPDATE) {
+        // The split capability is derived from the device fields, but every list keeps its
+        // own descriptor instance for the same device (connected list, zone, split snapshot).
+        // Refreshing the cache here keeps all of them consistent, no matter which list this
+        // update was applied to.
+        for (const auto &desc : devices) {
+            CHECK_AND_CONTINUE(desc != nullptr && IsDeviceMatch(desc, devDesc));
+            desc->isSupportSplit_ = desc->IsSplitSupported();
+        }
     }
     if (!ret) {
         int32_t audioId = devDesc->deviceId_;

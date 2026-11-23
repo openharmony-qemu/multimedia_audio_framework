@@ -611,6 +611,10 @@ int32_t TaiheParamUtils::GetAudioRendererFilter(
     if (in.blockFirstOverrode.has_value()) {
         audioRendererFilter->blockFirstOverrode = in.blockFirstOverrode.value();
     }
+
+    if (in.isSplitCastMode.has_value()) {
+        audioRendererFilter->isSplitCastMode = in.isSplitCastMode.value();
+    }
     return AUDIO_OK;
 }
 
@@ -1004,6 +1008,10 @@ AudioDeviceDescriptor TaiheParamUtils::SetDeviceDescriptor(
         .highQualityRecordingSupported = optional<bool>(std::in_place_t{}, deviceInfo.highQualityRecordingSupported_),
         .model = optional<taihe::string>(std::in_place_t{}, deviceInfo.model_),
         .capabilities = optional<taihe::array<AudioStreamInfo>>(std::in_place_t{}, audioStreamInfosArray),
+        // A descriptor that was just created may not have the cached flag computed yet, so the
+        // capability is derived on demand instead of trusting the field alone.
+        .isSupportSplitCastMode = optional<bool>(std::in_place_t{},
+            deviceInfo.isSupportSplit_ || deviceInfo.IsSplitSupported()),
     };
     return taiheDescriptor;
 }

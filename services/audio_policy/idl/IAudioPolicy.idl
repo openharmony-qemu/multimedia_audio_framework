@@ -399,4 +399,8 @@ interface IAudioPolicy {
     void IsUltraFastRecordingPlatformSupported([out] boolean supported);
     void StartVoipStreamByUid([in] int appUid);
     void FactoryResetVolumeParameters();
+    // Append-only: existing interface codes and parcel layouts are unchanged.
+    void GetPreferredOutputDeviceExtByFilter([in] AudioRendererFilter filter,
+        [out] List<sharedptr<AudioDeviceDescriptor>> devices, [out] boolean isInSplitCastMode,
+        [out] int splitCastUid);
 }

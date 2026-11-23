@@ -618,6 +618,7 @@ void AudioDeviceManager::RemoveVirtualConnectedDevice(const shared_ptr<AudioDevi
 
 void AudioDeviceManager::AddNewDevice(const std::shared_ptr<AudioDeviceDescriptor> &deviceDescriptor)
 {
+    deviceDescriptor->isSupportSplit_ = deviceDescriptor->IsSplitSupported();
     deviceDescriptor->connectState_ = AudioCoreConfigManager::GetInstance().IsDeviceSimulated(deviceDescriptor)
         ? SIMULATED_CONNECTED : deviceDescriptor->connectState_;
     shared_ptr<AudioDeviceDescriptor> devDesc = make_shared<AudioDeviceDescriptor>(deviceDescriptor);
@@ -1335,6 +1336,8 @@ bool AudioDeviceManager::UpdateDevicesListInfo(const std::shared_ptr<AudioDevice
     ret = AudioPolicyUtils::GetInstance().UpdateDevicesListInfo(connectedDevices_, devDesc, updateCommand, reason);
 
     CHECK_AND_RETURN_RET(updateCommand == CATEGORY_UPDATE, ret);
+    // The split capability cache is refreshed for every updated list by
+    // AudioPolicyUtils::UpdateDevicesListInfo, so only the Bluetooth list bookkeeping remains here.
     UpdateBtDeviceListForCategory(devDesc);
     return ret;
 }

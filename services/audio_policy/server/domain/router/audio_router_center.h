@@ -186,6 +186,8 @@ private:
     bool IsBlockedDeviceForTransferCall(shared_ptr<AudioDeviceDescriptor> desc);
     std::vector<std::shared_ptr<AudioDeviceDescriptor>> PreFetchOutputDevices(
         const FetchDeviceInfo &info);
+    void FilterSplitConflictDevices(std::vector<std::shared_ptr<AudioDeviceDescriptor>> &descs,
+        StreamUsage streamUsage);
 
     std::vector<StreamDeviceInfo> CollectOutputStreamDevices(const FetchDeviceInfo &deviceInfo);
     std::vector<StreamDeviceInfo> CollectOutputStreamDevices(RouterType bypassType = ROUTER_TYPE_NONE);
