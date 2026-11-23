@@ -890,7 +890,7 @@ void AudioPipeSelector::HandleFastStreamLimitOnCreate(
                 (desc->GetRoute() == AUDIO_INPUT_FLAG_FAST || desc->GetRoute() == AUDIO_INPUT_FLAG_ULTRA_FAST);
         }
         if (routeFlag == AUDIO_INPUT_FLAG_ULTRA_FAST &&
-            (ultraFastInputCount >= 2 || fastInputCount >= MAX_FAST_STREAM_COUNT)) {
+            (ultraFastInputCount >= MAX_ULTRA_FAST_STREAM_COUNT || fastInputCount >= MAX_FAST_STREAM_COUNT)) {
             newStreamDesc->ResetToNormalRoute(false);
             return;
         }
@@ -923,6 +923,46 @@ void AudioPipeSelector::HandleFastStreamLimitOnCreate(
     newStreamDesc->ResetToNormalRoute(false);
 }
 
+void AudioPipeSelector::HandleNearLinkState(std::shared_ptr<AudioStreamDescriptor> &streamDesc)
+{
+    if (streamDesc->isNearLinkCollaborationEnable_ && streamDesc->IsPlayback() &&
+        (!(streamDesc->GetRoute() & AUDIO_OUTPUT_FLAG_MULTICHANNEL))) {
+        streamDesc->isNearLinkCollaborationEnable_ = false;
+    }
+}
+
+void AudioPipeSelector::HandlePlaybackFastStreamLimit(std::shared_ptr<AudioStreamDescriptor> &streamDesc,
+    int32_t &fastOutputNum, int32_t &ultraFastOutputNum)
+{
+    uint32_t route = streamDesc->GetRoute();
+    if (route == AUDIO_OUTPUT_FLAG_ULTRA_FAST) {
+        HandleUltraFastStreamLimit(streamDesc, fastOutputNum, ultraFastOutputNum);
+    } else if (route == AUDIO_OUTPUT_FLAG_FAST && ++fastOutputNum > MAX_FAST_STREAM_COUNT) {
+        AUDIO_INFO_LOG("reach fast limit, set %{public}u to normal", streamDesc->sessionId_);
+        streamDesc->ResetToNormalRoute(false);
+    }
+}
+
+void AudioPipeSelector::HandleRecordingFastStreamLimit(std::shared_ptr<AudioStreamDescriptor> &streamDesc,
+    int32_t &fastInputNum, int32_t &ultraFastInputNum)
+{
+    uint32_t route = streamDesc->GetRoute();
+    if (route == AUDIO_INPUT_FLAG_ULTRA_FAST) {
+        if (ultraFastInputNum >= MAX_ULTRA_FAST_STREAM_COUNT || fastInputNum >= MAX_FAST_STREAM_COUNT) {
+            streamDesc->ResetToNormalRoute(false);
+        } else {
+            ++ultraFastInputNum;
+            ++fastInputNum;
+        }
+    } else if (route == AUDIO_INPUT_FLAG_FAST) {
+        if (fastInputNum >= MAX_FAST_STREAM_COUNT) {
+            streamDesc->ResetToNormalRoute(false);
+        } else {
+            ++fastInputNum;
+        }
+    }
+}
+
 void AudioPipeSelector::HandleFastStreamLimitAndNearLinkState(
     std::vector<std::shared_ptr<AudioStreamDescriptor>> &streamDescs)
 {
@@ -932,35 +972,11 @@ void AudioPipeSelector::HandleFastStreamLimitAndNearLinkState(
     int32_t ultraFastOutputNum = 0;
     for (auto &streamDesc : streamDescs) {
         CHECK_AND_CONTINUE(streamDesc != nullptr);
-        if (streamDesc->isNearLinkCollaborationEnable_ && streamDesc->IsPlayback() &&
-            (!(streamDesc->GetRoute() & AUDIO_OUTPUT_FLAG_MULTICHANNEL))) {
-            streamDesc->isNearLinkCollaborationEnable_ = false;
-        }
-        uint32_t route = streamDesc->GetRoute();
-        if (streamDesc->IsPlayback() && route == AUDIO_OUTPUT_FLAG_ULTRA_FAST) {
-            HandleUltraFastStreamLimit(streamDesc, fastOutputNum, ultraFastOutputNum);
-            continue;
-        } else if (streamDesc->IsPlayback() && route == AUDIO_OUTPUT_FLAG_FAST &&
-            ++fastOutputNum > MAX_FAST_STREAM_COUNT) {
-            AUDIO_INFO_LOG("reach fast limit, set %{public}u to normal", streamDesc->sessionId_);
-            streamDesc->ResetToNormalRoute(false);
-            continue;
-        }
-        if (streamDesc->IsRecording() && route == AUDIO_INPUT_FLAG_ULTRA_FAST) {
-            if (ultraFastInputNum >= 2 || fastInputNum >= MAX_FAST_STREAM_COUNT) {
-                streamDesc->ResetToNormalRoute(false);
-            } else {
-                ++ultraFastInputNum;
-                ++fastInputNum;
-            }
-            continue;
-        }
-        if (streamDesc->IsRecording() && streamDesc->GetRoute() == AUDIO_INPUT_FLAG_FAST) {
-            if (fastInputNum >= MAX_FAST_STREAM_COUNT) {
-                streamDesc->ResetToNormalRoute(false);
-            } else {
-                ++fastInputNum;
-            }
+        HandleNearLinkState(streamDesc);
+        if (streamDesc->IsPlayback()) {
+            HandlePlaybackFastStreamLimit(streamDesc, fastOutputNum, ultraFastOutputNum);
+        } else if (streamDesc->IsRecording()) {
+            HandleRecordingFastStreamLimit(streamDesc, fastInputNum, ultraFastInputNum);
         }
     }
 }
