@@ -880,7 +880,7 @@ bool RendererInClientInner::DoHdiSetSpeed(float speed, bool force)
 
 void RendererInClientInner::NotifyRouteUpdate(const StreamFlagInfo &flagInfo, const std::string &networkId)
 {
-    AUDIO_INFO_LOG("AudioFlag=0x%{public}x staticCheckFlag=0x%{public}x, isSupportUltraFast=%{public}d",
+    AUDIO_DEBUG_LOG("AudioFlag=0x%{public}x staticCheckFlag=0x%{public}x, isSupportUltraFast=%{public}d",
         flagInfo.audioFlag, flagInfo.staticCheckFlag, flagInfo.isSupportUltraFast);
 
     if (flagInfo.staticCheckFlag != 0) {
