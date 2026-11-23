@@ -175,6 +175,17 @@ void AudioInterruptDfx::RecordSilentWithPauseStrategyEvent(const AudioInterrupt 
     WriteAudioInterruptErrorEvent(interruptError);
 }
 
+void AudioInterruptDfx::RecordStartMusicWhenCalling(const AudioInterrupt &incomingInterrupt)
+{
+    AudioFocusErrorEvent interruptError;
+    interruptError.appName = AudioInterruptUtils::GetAudioInterruptBundleName(incomingInterrupt);
+    interruptError.isAppInForeground = AudioInterruptUtils::GetAppState(incomingInterrupt.pid);
+    interruptError.rendererInfo += GetInterruptRendererInfo(incomingInterrupt);
+    interruptError.errorInfo = "StartMusicWhenCalling";
+    interruptError.audiosessionInfo = GetInterruptSessionInfo(incomingInterrupt);
+    WriteAudioInterruptErrorEvent(interruptError);
+}
+
 void AudioInterruptDfx::RecordNavWithPauseStrategyEvent(const AudioInterrupt &incomingInterrupt)
 {
     AudioFocusErrorEvent interruptError;

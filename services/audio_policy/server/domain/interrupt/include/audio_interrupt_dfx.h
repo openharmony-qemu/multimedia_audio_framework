@@ -80,6 +80,7 @@ public:
     void AddInterruptErrorEvent(const AudioInterrupt &audioInterrupt, const int32_t callerPid);
     void RecordSilentWithPauseStrategyEvent(const AudioInterrupt &incomingInterrupt,
         const AudioInterrupt &activeInterrupt, const AudioFocusEntry &focusEntry);
+    void RecordStartMusicWhenCalling(const AudioInterrupt &incomingInterrupt);
     void RecordNavWithPauseStrategyEvent(const AudioInterrupt &incomingInterrupt);
     void RecordInterruptEvent(const InterruptEventInternal &interruptEvent,
         const AudioInterrupt &activeInterrupt, const AudioInterrupt &incomingInterrupt);
