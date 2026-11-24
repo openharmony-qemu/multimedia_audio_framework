@@ -532,8 +532,7 @@ void HpaeFastSourceInputNode::RecordCheckSyncInfo(uint64_t curReadPos)
 
 bool HpaeFastSourceInputNode::IsVoipFast()
 {
-    return (GetNodeInfo().routeFlag & AUDIO_INPUT_FLAG_VOIP_FAST) != 0 ||
-        ((GetNodeInfo().routeFlag & AUDIO_INPUT_FLAG_FAST) != 0 &&
+    return ((GetNodeInfo().routeFlag & AUDIO_INPUT_FLAG_FAST) != 0 &&
         (GetNodeInfo().routeFlag & AUDIO_INPUT_FLAG_VOIP) != 0);
 }
 

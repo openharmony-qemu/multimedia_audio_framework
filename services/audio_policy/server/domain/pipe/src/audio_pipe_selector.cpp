@@ -544,7 +544,7 @@ bool AudioPipeSelector::IsBothFastArmUsbNeedRecreate(std::shared_ptr<AudioPipeIn
     CHECK_AND_RETURN_RET(!streamDesc->newDeviceDescs_.empty() && !streamDesc->oldDeviceDescs_.empty(), false);
     const auto newDeviceID = streamDesc->newDeviceDescs_.front()->GetDeviceId();
     const auto oldDeviceID = streamDesc->oldDeviceDescs_.front()->GetDeviceId();
-    if (newPipe->IsRouteFast() && oldPipe->IsRouteFast() &&
+    if (newPipe->IsRouteFastOrUltraFast() && oldPipe->IsRouteFastOrUltraFast() &&
         newPipe->moduleInfo_.className == "usb" && oldPipe->moduleInfo_.className == "usb" &&
         newDeviceID != oldDeviceID) {
         return true;
@@ -789,7 +789,7 @@ SelectedDeviceFormat AudioPipeSelector::SelectArmUsbFormat(
     const std::shared_ptr<AudioDeviceDescriptor> &deviceDesc,
     bool &isVoip, bool &hasVoip)
 {
-    isVoip = streamDesc->IsPlayback() && ((streamDesc->routeFlag_ & AUDIO_OUTPUT_FLAG_VOIP) != 0);
+    isVoip = streamDesc->IsPlaybackVoip();
     auto allStreams = pipeManager_->GetAllOutputStreamDescs();
     hasVoip = isVoip || (AudioSceneManager::GetInstance().GetAudioScene() != AUDIO_SCENE_DEFAULT);
     if (hasVoip) {
@@ -1890,7 +1890,7 @@ bool AudioPipeSelector::GetIncomingStreamPriority(const std::shared_ptr<AudioStr
     // When two music streams need to be played on remote offload, select multi-channel audio source, or source with a
     // higher sampling rate.
     CHECK_AND_RETURN_RET(existingStream != nullptr && incomingStream != nullptr, false);
-    CHECK_AND_RETURN_RET(existingStream->IsRunningOffload() && incomingStream->IsRunningOffload(), false);
+    CHECK_AND_RETURN_RET(existingStream->IsRunningOutputOffload() && incomingStream->IsRunningOutputOffload(), false);
     CHECK_AND_RETURN_RET(existingStream->IsDeviceRemote() && incomingStream->IsDeviceRemote(), false);
 
     bool startTimePriority = incomingStream->startTimeStamp_ < existingStream->startTimeStamp_;
@@ -1921,8 +1921,8 @@ ConcurrencyAction AudioPipeSelector::DetermineConcurrencyAction(
     // incoming is loopback, concede existing offload
     // Two remote offload streams, concede the one with lower quality.
     bool isConcedeExisting = action == CONCEDE_INCOMING &&
-        (existingStream->IsNoRunningOffload() ||
-        (existingStream->IsRouteOffload() && isIncomingStreamIsLoopback) ||
+        (existingStream->IsNoRunningOutputOffload() ||
+        (existingStream->IsRouteOutputOffload() && isIncomingStreamIsLoopback) ||
         GetIncomingStreamPriority(existingStream, incomingStream));
     CHECK_AND_RETURN_RET(isConcedeExisting, action);
     action = CONCEDE_EXISTING;
@@ -2700,7 +2700,7 @@ void AudioPipeSelector::SyncArmUsbSiblingFastPipe(std::shared_ptr<AudioStreamDes
     std::vector<std::shared_ptr<AudioPipeInfo>> &pipeInfos)
 {
     CHECK_AND_RETURN(streamDesc != nullptr && streamPropInfo != nullptr);
-    CHECK_AND_RETURN(streamDesc->IsPlayback() && !(streamDesc->GetRoute() & AUDIO_OUTPUT_FLAG_FAST));
+    CHECK_AND_RETURN(!streamDesc->IsPlaybackFast());
     auto deviceDesc = streamDesc->GetMainNewDeviceDesc();
     CHECK_AND_RETURN(deviceDesc != nullptr && deviceDesc->deviceType_ == DEVICE_TYPE_USB_ARM_HEADSET);
 
@@ -2812,13 +2812,13 @@ void AudioPipeSelector::UpdateActionForHdPlay(std::shared_ptr<AudioStreamDescrip
     CHECK_AND_RETURN(existingHdPlayMode != HdPlaybackMode::HD_NOT_SUPPORTED &&
         incomingHdPlayMode != HdPlaybackMode::HD_NOT_SUPPORTED &&
         (existingStream->IsRunning() && incomingStream->IsRunning()) &&
-        (existingStream->IsRouteOffload() || incomingStream->IsRouteOffload()));
+        (existingStream->IsRouteOutputOffload() || incomingStream->IsRouteOutputOffload()));
 
     ConcurrencyAction newAction = action;
-    if (existingStream->IsRouteOffload()) {
+    if (existingStream->IsRouteOutputOffload()) {
         newAction = (action == CONCEDE_INCOMING) ? CONCEDE_BOTH :
             (action == PLAY_BOTH) ? CONCEDE_EXISTING : action;
-    } else if (incomingStream->IsRouteOffload()) {
+    } else if (incomingStream->IsRouteOutputOffload()) {
         newAction = (action == PLAY_BOTH) ? CONCEDE_INCOMING : action;
     }
     AUDIO_INFO_LOG("old action: %{public}d, update as %{public}d", action, newAction);

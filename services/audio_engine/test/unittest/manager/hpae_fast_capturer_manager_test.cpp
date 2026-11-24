@@ -225,7 +225,7 @@ HWTEST_F(HpaeFastCapturerManagerTest, CreateSourceAttrFlagBranches, TestSize.Lev
     EXPECT_EQ(attr.format, sourceInfo.format);
     EXPECT_EQ(attr.audioStreamFlag, AUDIO_FLAG_MMAP);
 
-    sourceInfo = CreateFastSourceInfo(AUDIO_INPUT_FLAG_VOIP_FAST);
+    sourceInfo = CreateFastSourceInfo(AUDIO_INPUT_FLAG_VOIP | AUDIO_INPUT_FLAG_FAST);
     manager = std::make_shared<HpaeFastCapturerManager>(sourceInfo);
     manager->CreateSourceAttr(attr);
     EXPECT_EQ(attr.audioStreamFlag, AUDIO_FLAG_VOIP_FAST);

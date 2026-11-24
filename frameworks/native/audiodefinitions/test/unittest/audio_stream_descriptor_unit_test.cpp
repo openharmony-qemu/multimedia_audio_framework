@@ -78,23 +78,6 @@ HWTEST_F(AudioStreamDescriptorUnitTest, AllSimpleGet_001, TestSize.Level2)
 }
 
 /**
- * @tc.name   : AudioStreamDescriptor_AudioFlag_001
- * @tc.number : AudioFlag_001
- * @tc.desc   : Test audio flag funcs by renderer AudioStreamDescriptor instance
- */
-HWTEST_F(AudioStreamDescriptorUnitTest, AudioFlag_001, TestSize.Level2)
-{
-    EXPECT_EQ(AUDIO_FLAG_NONE, testRendererStream_->GetAudioFlag());
-
-    testRendererStream_->SetAudioFlag(AUDIO_OUTPUT_FLAG_NORMAL);
-    EXPECT_EQ(false, testRendererStream_->IsUseMoveToConcedeType());
-    testRendererStream_->SetAudioFlag(AUDIO_OUTPUT_FLAG_LOWPOWER);
-    EXPECT_EQ(true, testRendererStream_->IsUseMoveToConcedeType());
-    testRendererStream_->SetAudioFlag(AUDIO_OUTPUT_FLAG_MULTICHANNEL);
-    EXPECT_EQ(true, testRendererStream_->IsUseMoveToConcedeType());
-}
-
-/**
  * @tc.name   : AudioStreamDescriptor_RendererRoute_001
  * @tc.number : RendererRoute_001
  * @tc.desc   : Test all route funcs by renderer AudioStreamDescriptor instance
@@ -114,10 +97,10 @@ HWTEST_F(AudioStreamDescriptorUnitTest, RendererRoute_001, TestSize.Level2)
     EXPECT_EQ(true, testRendererStream_->IsRouteNormal());
 
     testRendererStream_->SetRoute(AUDIO_OUTPUT_FLAG_LOWPOWER);
-    EXPECT_EQ(true, testRendererStream_->IsRouteOffload());
-    EXPECT_EQ(true, testRendererStream_->IsNoRunningOffload());
+    EXPECT_EQ(true, testRendererStream_->IsRouteOutputOffload());
+    EXPECT_EQ(true, testRendererStream_->IsNoRunningOutputOffload());
     testRendererStream_->SetStatus(STREAM_STATUS_STARTED);
-    EXPECT_EQ(false, testRendererStream_->IsNoRunningOffload());
+    EXPECT_EQ(false, testRendererStream_->IsNoRunningOutputOffload());
 
     testRendererStream_->SetOldRoute(TEST_SET_ROUTE);
     EXPECT_EQ(TEST_SET_ROUTE, testRendererStream_->GetOldRoute());

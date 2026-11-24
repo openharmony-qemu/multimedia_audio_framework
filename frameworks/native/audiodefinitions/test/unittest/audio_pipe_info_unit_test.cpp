@@ -114,18 +114,18 @@ HWTEST_F(AudioPipeInfoUnitTest, AllOutputRoute_001, TestSize.Level2)
 {
     testOutputPipe_->routeFlag_ = AUDIO_OUTPUT_FLAG_NORMAL;
     EXPECT_EQ(true, testOutputPipe_->IsRouteNormal());
-    EXPECT_EQ(false, testOutputPipe_->IsRouteFast());
-    EXPECT_EQ(false, testOutputPipe_->IsRouteDirect());
+    EXPECT_EQ(false, testOutputPipe_->IsRouteFastOrUltraFast());
+    EXPECT_EQ(false, testOutputPipe_->IsRouteOutputDirect());
 
     testOutputPipe_->routeFlag_ = AUDIO_OUTPUT_FLAG_FAST;
     EXPECT_EQ(false, testOutputPipe_->IsRouteNormal());
-    EXPECT_EQ(true, testOutputPipe_->IsRouteFast());
-    EXPECT_EQ(false, testOutputPipe_->IsRouteDirect());
+    EXPECT_EQ(true, testOutputPipe_->IsRouteFastOrUltraFast());
+    EXPECT_EQ(false, testOutputPipe_->IsRouteOutputDirect());
 
     testOutputPipe_->routeFlag_ = AUDIO_OUTPUT_FLAG_DIRECT;
     EXPECT_EQ(false, testOutputPipe_->IsRouteNormal());
-    EXPECT_EQ(false, testOutputPipe_->IsRouteFast());
-    EXPECT_EQ(true, testOutputPipe_->IsRouteDirect());
+    EXPECT_EQ(false, testOutputPipe_->IsRouteFastOrUltraFast());
+    EXPECT_EQ(true, testOutputPipe_->IsRouteOutputDirect());
 }
 
 /**
@@ -137,11 +137,11 @@ HWTEST_F(AudioPipeInfoUnitTest, AllInputRoute_001, TestSize.Level2)
 {
     testInputPipe_->routeFlag_ = AUDIO_INPUT_FLAG_NORMAL;
     EXPECT_EQ(true, testInputPipe_->IsRouteNormal());
-    EXPECT_EQ(false, testInputPipe_->IsRouteFast());
+    EXPECT_EQ(false, testInputPipe_->IsRouteFastOrUltraFast());
 
     testInputPipe_->routeFlag_ = AUDIO_INPUT_FLAG_FAST;
     EXPECT_EQ(false, testInputPipe_->IsRouteNormal());
-    EXPECT_EQ(true, testInputPipe_->IsRouteFast());
+    EXPECT_EQ(true, testInputPipe_->IsRouteFastOrUltraFast());
 }
 
 /**

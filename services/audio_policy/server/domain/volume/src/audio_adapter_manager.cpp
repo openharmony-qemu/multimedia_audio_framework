@@ -1455,11 +1455,9 @@ bool AudioAdapterManager::IsPaRoute(uint32_t routeFlag)
 bool AudioAdapterManager::IsLowLatencyRoute(uint32_t routeFlag, bool isOutput)
 {
     if (isOutput) {
-        return (routeFlag & AUDIO_OUTPUT_FLAG_FAST) || (routeFlag & AUDIO_OUTPUT_FLAG_VOIP_FAST) ||
-            (routeFlag & AUDIO_OUTPUT_FLAG_ULTRA_FAST);
+        return (routeFlag & AUDIO_OUTPUT_FLAG_FAST) || (routeFlag & AUDIO_OUTPUT_FLAG_ULTRA_FAST);
     }
-    return (routeFlag & AUDIO_INPUT_FLAG_FAST) || (routeFlag & AUDIO_INPUT_FLAG_VOIP_FAST) ||
-        (routeFlag & AUDIO_INPUT_FLAG_ULTRA_FAST);
+    return (routeFlag & AUDIO_INPUT_FLAG_FAST) || (routeFlag & AUDIO_INPUT_FLAG_ULTRA_FAST);
 }
 
 void AudioAdapterManager::DepressVolume(float &volume, int32_t volumeLevel,
@@ -1679,8 +1677,7 @@ int32_t AudioAdapterManager::CreateHdiPort(std::shared_ptr<AudioPipeInfo> pipeIn
         HdiIdType idType = HDI_ID_TYPE_PRIMARY;
         if (IsLowLatencyRoute(pipeInfo->routeFlag_, pipeInfo->IsOutput())) {
             GetSinkIdInfoAndIdType(pipeInfo, idInfo, idType);
-            if ((pipeInfo->routeFlag_ & AUDIO_OUTPUT_FLAG_VOIP) ||
-                (pipeInfo->routeFlag_ & AUDIO_OUTPUT_FLAG_VOIP_FAST)) {
+            if (pipeInfo->routeFlag_ & AUDIO_OUTPUT_FLAG_VOIP) {
                 AUDIO_INFO_LOG("Use voip mmap");
                 attr.audioStreamFlag = AUDIO_FLAG_VOIP_FAST;
             } else if (pipeInfo->routeFlag_ & AUDIO_OUTPUT_FLAG_ULTRA_FAST) {
@@ -1797,8 +1794,7 @@ AudioIOHandle AudioAdapterManager::OpenNotPaAudioPort(std::shared_ptr<AudioPipeI
         if (IsLowLatencyRoute(pipeInfo->routeFlag_, pipeInfo->IsOutput())) {
             if (pipeInfo->routeFlag_ & AUDIO_INPUT_FLAG_ULTRA_FAST) {
                 attr.audioStreamFlag = AUDIO_FLAG_ULTRA_FAST;
-            } else if ((pipeInfo->routeFlag_ & AUDIO_INPUT_FLAG_VOIP) ||
-                (pipeInfo->routeFlag_ & AUDIO_INPUT_FLAG_VOIP_FAST)) {
+            } else if (pipeInfo->routeFlag_ & AUDIO_INPUT_FLAG_VOIP) {
                 AUDIO_INFO_LOG("Use voip mmap");
                 attr.audioStreamFlag = AUDIO_FLAG_VOIP_FAST;
             } else {

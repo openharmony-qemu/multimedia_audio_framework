@@ -1059,7 +1059,7 @@ void AudioCoreConfigManager::GetStreamPropInfo(std::shared_ptr<AudioStreamDescri
     CHECK_AND_RETURN_LOG(pipeIt != deviceInfo->supportPipeMap_.end(), "Find no support pipe for stream %{public}u, "
         "route %{public}u", desc->GetSessionId(), desc->GetRoute());
 
-    if (desc->IsPlayback() && (desc->routeFlag_ & AUDIO_OUTPUT_FLAG_HWDECODING)) {
+    if (desc->IsPlaybackHwDecoding()) {
         info = pipeIt->second->streamPropInfos_.front();
         return;
     }

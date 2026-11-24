@@ -180,8 +180,8 @@ void HpaeFastCapturerManager::CreateSourceAttr(IAudioSourceAttr &attr)
     attr.openMicSpeaker = sourceInfo_.openMicSpeaker;
     attr.macAddress = sourceInfo_.macAddress;
     attr.routeFlag = sourceInfo_.routeFlag;
-    bool isVoipFast = (sourceInfo_.routeFlag & AUDIO_INPUT_FLAG_VOIP_FAST) != 0 ||
-        ((sourceInfo_.routeFlag & AUDIO_INPUT_FLAG_FAST) != 0 && (sourceInfo_.routeFlag & AUDIO_INPUT_FLAG_VOIP) != 0);
+    bool isVoipFast = ((sourceInfo_.routeFlag & AUDIO_INPUT_FLAG_FAST) != 0 &&
+        (sourceInfo_.routeFlag & AUDIO_INPUT_FLAG_VOIP) != 0);
     attr.audioStreamFlag = isVoipFast ? AUDIO_FLAG_VOIP_FAST : AUDIO_FLAG_MMAP;
     if (sourceInfo_.isUltraFast) {
         attr.audioStreamFlag = AUDIO_FLAG_ULTRA_FAST;

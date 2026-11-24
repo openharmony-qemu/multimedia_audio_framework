@@ -106,25 +106,35 @@ public:
             (routeFlag_ == AUDIO_OUTPUT_FLAG_NORMAL) : (routeFlag_ == AUDIO_INPUT_FLAG_NORMAL);
     }
 
-    bool IsRouteFast() const
+    bool IsRouteFastOrUltraFast() const
     {
         return IsOutput() ? ((routeFlag_ & AUDIO_OUTPUT_FLAG_FAST) || (routeFlag_ & AUDIO_OUTPUT_FLAG_ULTRA_FAST))
                           : ((routeFlag_ & AUDIO_INPUT_FLAG_FAST));
     }
 
-    bool IsRouteOffload() const
+    bool IsRouteOutputOffload() const
     {
         return IsOutput() && (routeFlag_ & AUDIO_OUTPUT_FLAG_LOWPOWER);
     }
 
-    bool IsRouteDirect() const
+    bool IsRouteOutputDirect() const
     {
         return IsOutput() && (routeFlag_ & AUDIO_OUTPUT_FLAG_DIRECT);
     }
 
-    bool IsDirectOutputPipe() const
+    bool IsRouteOutputFast() const
     {
-        return pipeRole_ == PIPE_ROLE_OUTPUT &&
+        return IsOutput() && (routeFlag_ & AUDIO_OUTPUT_FLAG_FAST);
+    }
+
+    bool IsRouteOutputNormal() const
+    {
+        return IsOutput() && (routeFlag_ & AUDIO_OUTPUT_FLAG_NORMAL);
+    }
+
+    bool IsRouteOutputMusicDirect() const
+    {
+        return IsOutput() &&
             routeFlag_ == (AUDIO_OUTPUT_FLAG_HD | AUDIO_OUTPUT_FLAG_DIRECT);
     }
 

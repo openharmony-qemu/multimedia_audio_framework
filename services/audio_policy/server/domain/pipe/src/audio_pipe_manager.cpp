@@ -679,7 +679,7 @@ std::shared_ptr<AudioPipeInfo> AudioPipeManager::FindDirectOutputPipe()
 {
     std::shared_lock<std::shared_mutex> pLock(pipeListLock_);
     for (const auto &pipe : curPipeList_) {
-        if (pipe != nullptr && pipe->IsDirectOutputPipe()) {
+        if (pipe != nullptr && pipe->IsRouteOutputMusicDirect()) {
             return pipe;
         }
     }
@@ -1148,7 +1148,7 @@ uint32_t AudioPipeManager::PcmOffloadSessionCount()
     std::shared_lock<std::shared_mutex> pLock(pipeListLock_);
     for (auto &pipeInfo : curPipeList_) {
         CHECK_AND_CONTINUE_LOG(pipeInfo != nullptr, "pipeInfo is nullptr");
-        if (pipeInfo->IsOutput() && (pipeInfo->routeFlag_ & AUDIO_OUTPUT_FLAG_LOWPOWER)) {
+        if (pipeInfo->IsRouteOutputOffload()) {
             return pipeInfo->streamDescriptors_.size();
         }
     }
@@ -1655,7 +1655,7 @@ bool AudioPipeManager::HasFastOutputPipe()
     std::shared_lock<std::shared_mutex> pLock(pipeListLock_);
     for (auto &pipeInfo : curPipeList_) {
         CHECK_AND_CONTINUE_LOG(pipeInfo != nullptr, "pipeInfo is nullptr");
-        if (pipeInfo->IsOutput() && (pipeInfo->GetRoute() & AUDIO_OUTPUT_FLAG_FAST)) {
+        if (pipeInfo->IsRouteOutputFast()) {
             return true;
         }
     }
@@ -2170,7 +2170,7 @@ bool AudioPipeManager::HasPausedFastPipeInDelayedSwitch()
 
     for (auto &pipeInfo : curPipeList_) {
         CHECK_AND_CONTINUE_LOG(pipeInfo != nullptr, "pipeInfo is nullptr");
-        if (!pipeInfo->IsRouteFast()) {
+        if (!pipeInfo->IsRouteFastOrUltraFast()) {
             continue;
         }
 
@@ -2207,7 +2207,7 @@ std::string AudioPipeManager::GetPausedFastPipeModuleNameInDelayedSwitch()
 
     for (auto &pipeInfo : curPipeList_) {
         CHECK_AND_CONTINUE_LOG(pipeInfo != nullptr, "pipeInfo is nullptr");
-        if (!pipeInfo->IsRouteFast()) {
+        if (!pipeInfo->IsRouteFastOrUltraFast()) {
             continue;
         }
 

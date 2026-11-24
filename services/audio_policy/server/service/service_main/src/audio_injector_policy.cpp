@@ -321,7 +321,7 @@ void AudioInjectorPolicy::RebuildCaptureInjector(uint32_t streamId)
     }
     capturePortIdx_ = paIndex;
     CHECK_AND_RETURN(streamDesc != nullptr);
-    if (streamDesc->IsRecording() && (streamDesc->routeFlag_ & AUDIO_INPUT_FLAG_NORMAL) &&
+    if (streamDesc->IsRecordingNormal() &&
             streamDesc->capturerInfo_.sourceType == SOURCE_TYPE_VOICE_COMMUNICATION) {
         voipType_ = NORMAL_VOIP;
     } else if (streamDesc->IsRecording() &&
@@ -480,7 +480,7 @@ std::shared_ptr<AudioPipeInfo> AudioInjectorPolicy::FindCaptureVoipPipe(
             AudioStreamAction action = stream->streamAction_;
             bool actionFlag = (action == AUDIO_STREAM_ACTION_MOVE);
             CHECK_AND_CONTINUE_LOG(actionFlag, "Injector::streamAction is not right");
-            if (stream->IsRecording() && (stream->routeFlag_ & AUDIO_INPUT_FLAG_NORMAL) &&
+            if (stream->IsRecordingNormal() &&
                     stream->capturerInfo_.sourceType == SOURCE_TYPE_VOICE_COMMUNICATION) {
                 voipPipe = pipe;
                 streamId = stream->sessionId_;
@@ -518,7 +518,7 @@ std::shared_ptr<AudioPipeInfo> AudioInjectorPolicy::FindCaptureVoipPipeByTarget(
                 AUDIO_ERR_LOG("Injector::target capturer is not running");
                 return nullptr;
             }
-            if (stream->IsRecording() && (stream->routeFlag_ & AUDIO_INPUT_FLAG_NORMAL)) {
+            if (stream->IsRecordingNormal()) {
                 type = NORMAL_VOIP;
                 ret = SUCCESS;
                 return pipe;

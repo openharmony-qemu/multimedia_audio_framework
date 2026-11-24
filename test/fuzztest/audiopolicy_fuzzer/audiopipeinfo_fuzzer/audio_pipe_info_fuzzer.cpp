@@ -195,9 +195,9 @@ void ToStringFuzzTest(FuzzedDataProvider& fdp)
     CHECK_AND_RETURN(pipeInfo != nullptr);
     pipeInfo->ToString();
     pipeInfo->IsRouteNormal();
-    pipeInfo->IsRouteFast();
-    pipeInfo->IsRouteOffload();
-    pipeInfo->IsRouteDirect();
+    pipeInfo->IsRouteFastOrUltraFast();
+    pipeInfo->IsRouteOutputOffload();
+    pipeInfo->IsRouteOutputDirect();
     pipeInfo->IsRenderPipeNeedMoveToNormal();
     pipeInfo->IsSameAdapter(ConsumeString(fdp, "primary"));
     pipeInfo->IsSameName(ConsumeString(fdp, "audio_pipe"));

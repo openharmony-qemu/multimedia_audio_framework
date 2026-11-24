@@ -336,13 +336,13 @@ void AudioCoreService::CheckAndUpdateOffloadEnableForStream(
 {
     if (action == OFFLOAD_NEW || action == OFFLOAD_MOVE_IN) {
         // Check stream is offload and then set
-        if (streamDesc->IsRouteOffload()) {
+        if (streamDesc->IsRouteOutputOffload()) {
             OffloadAdapter adapter = (streamDesc->IsDeviceRemote() ? OFFLOAD_IN_REMOTE : OFFLOAD_IN_PRIMARY);
             audioOffloadStream_.SetOffloadStatus(adapter, streamDesc->GetSessionId(), ioHandle);
         }
     } else {
         // Check stream is moved from offload and then unset
-        if (streamDesc->IsRouteNormal() && (streamDesc->IsOldRouteOffload())) {
+        if (streamDesc->IsRouteNormal() && (streamDesc->IsOldRouteOutputOffload())) {
             audioOffloadStream_.UnsetOffloadStatus(streamDesc->GetSessionId());
         }
     }
@@ -405,7 +405,7 @@ int32_t AudioCoreService::FetchRendererPipesAndExecute(
     bool hasNewOffloadPipe = false;
     for (auto &pipeInfo : pipeInfos) {
         CHECK_AND_CONTINUE_LOG(pipeInfo != nullptr, "pipeInfo is nullptr");
-        if (pipeInfo->pipeAction_ == PIPE_ACTION_NEW && pipeInfo->IsRouteOffload()) {
+        if (pipeInfo->pipeAction_ == PIPE_ACTION_NEW && pipeInfo->IsRouteOutputOffload()) {
             hasNewOffloadPipe = true;
             AUDIO_INFO_LOG("Found new offload pipe to create: %{public}s", pipeInfo->name_.c_str());
             break;
@@ -1072,7 +1072,7 @@ void AudioCoreService::HandleDirectPipeConflictForVoipDirect(
     // silent or variable-speed playback. Therefore, when a voip direct stream is
     // created, existing direct pipe streams must be moved to primary and the
     // direct pipe must be closed first to avoid the conflict.
-    CHECK_AND_RETURN(streamDesc != nullptr && streamDesc->IsVoipDirectRoute());
+    CHECK_AND_RETURN(streamDesc != nullptr && streamDesc->IsRouteOutputVoipDirect());
     std::shared_ptr<AudioPipeInfo> directPipe = pipeManager_->FindDirectOutputPipe();
     CHECK_AND_RETURN(directPipe != nullptr);
     std::shared_ptr<AudioPipeInfo> primaryPipe =
@@ -1343,7 +1343,7 @@ void AudioCoreService::RemoveAndCloseUnusedPipeInternal(const std::vector<std::s
     for (auto pipeInfo : pipeInfos) {
         CHECK_AND_CONTINUE_LOG(pipeInfo != nullptr, "pipeInfo is nullptr");
         HILOG_COMM_INFO("[PipeExecInfo] Remove and close Pipe %{public}s", pipeInfo->ToString().c_str());
-        if (pipeInfo->IsOutput() && (pipeInfo->routeFlag_ & AUDIO_OUTPUT_FLAG_LOWPOWER)) {
+        if (pipeInfo->IsRouteOutputOffload()) {
             OffloadType type = pipeInfo->moduleInfo_.className == "remote_offload" ? REMOTE_OFFLOAD : LOCAL_OFFLOAD;
             if (type == REMOTE_OFFLOAD) {
                 CHECK_AND_CONTINUE(isOffloadOpened_[type].load());
@@ -1352,7 +1352,7 @@ void AudioCoreService::RemoveAndCloseUnusedPipeInternal(const std::vector<std::s
                 DelayReleaseOffloadPipe(pipeInfo->id_, pipeInfo->paIndex_, type);
                 continue;
             }
-        } else if (pipeInfo->IsRouteFast()) {
+        } else if (pipeInfo->IsRouteFastOrUltraFast()) {
             DelayReleaseFastPipe(pipeInfo);
             continue;
         } else if (pipeInfo->moduleInfo_.name == MCH_PRIMARY_SPEAKER && pipeInfo->isCollaborationEnable_) {
@@ -1362,7 +1362,7 @@ void AudioCoreService::RemoveAndCloseUnusedPipeInternal(const std::vector<std::s
             }
             pipeInfo->isCollaborationEnable_ = false;
             UpdateNearLinkCollaborativeState(false);
-        } else if (pipeInfo->IsOutput() && (pipeInfo->routeFlag_ & AUDIO_OUTPUT_FLAG_NORMAL) &&
+        } else if (pipeInfo->IsRouteOutputNormal() &&
             pipeInfo->moduleInfo_.className == PRIMARY_EXTRA_CLASS) {
             if (!isOldDeviceUnavailable) {
                 DelayReleasePrimaryExtraPipe(pipeInfo->id_, pipeInfo->paIndex_, pipeInfo->name_,
@@ -1415,7 +1415,7 @@ void AudioCoreService::RemoveUnusedRecordPipe()
     for (auto pipeInfo : pipeInfos) {
         CHECK_AND_CONTINUE_LOG(pipeInfo != nullptr, "pipeInfo is nullptr");
         HILOG_COMM_INFO("[PipeExecInfo] Remove and close Pipe %{public}s", pipeInfo->ToString().c_str());
-        if (pipeInfo->IsRouteFast()) {
+        if (pipeInfo->IsRouteFastOrUltraFast()) {
             DelayReleaseFastPipe(pipeInfo);
             continue;
         }
@@ -2611,7 +2611,7 @@ uint32_t AudioCoreService::OpenNewAudioPortAndRoute(std::shared_ptr<AudioPipeInf
     std::shared_ptr<AudioStreamDescriptor> streamDesc = pipeInfo->streamDescriptors_[0];
     CHECK_AND_RETURN_RET_LOG(streamDesc->newDeviceDescs_.size() > 0 &&
         streamDesc->newDeviceDescs_[0] != nullptr, OPEN_PORT_FAILURE, "invalid streamDesc");
-    if (streamDesc->IsPlayback() && (streamDesc->routeFlag_ & AUDIO_OUTPUT_FLAG_HWDECODING)) {
+    if (streamDesc->IsPlaybackHwDecoding()) {
         AUDIO_INFO_LOG("[PipeExecInfo] hwdecoding type do not need open pipe");
         id = streamDesc->sessionId_;
     } else if (streamDesc->newDeviceDescs_.front()->deviceType_ == DEVICE_TYPE_REMOTE_CAST) {
@@ -3173,7 +3173,7 @@ int32_t AudioCoreService::ReleaseFastPipe(AudioIOHandle id, uint32_t paIndex, co
 void AudioCoreService::UpdateFastState(std::shared_ptr<AudioPipeInfo> pipeInfo)
 {
     CHECK_AND_RETURN(pipeInfo != nullptr && pipeInfo->GetStreamSize() > 0);
-    CHECK_AND_RETURN(pipeInfo->IsRouteFast());
+    CHECK_AND_RETURN(pipeInfo->IsRouteFastOrUltraFast());
     {
         std::lock_guard<std::mutex> lock(fastCloseMutex_);
         isFastOpenedMap_[pipeInfo->name_] = true;

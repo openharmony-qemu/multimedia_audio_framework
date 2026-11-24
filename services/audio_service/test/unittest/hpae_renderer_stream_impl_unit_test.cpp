@@ -1882,7 +1882,7 @@ HWTEST_F(HpaeRendererStreamUnitTest, HpaeRenderer_UltraRequested_SpanSize_001, T
 HWTEST_F(HpaeRendererStreamUnitTest, HpaeRenderer_VOIP_FAST_DelayedWake_001, TestSize.Level1)
 {
     AudioProcessConfig processConfig = GetInnerCapConfig();
-    processConfig.rendererInfo.audioFlag = AUDIO_OUTPUT_FLAG_VOIP_FAST;
+    processConfig.rendererInfo.audioFlag = AUDIO_OUTPUT_FLAG_VOIP | AUDIO_OUTPUT_FLAG_FAST;
     processConfig.isInnerCapturer = false;
     
     std::string deviceName = "temp";

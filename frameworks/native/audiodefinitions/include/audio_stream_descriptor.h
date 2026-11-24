@@ -263,12 +263,12 @@ public:
         return futureRouteFlag_;
     }
 
-    bool IsRouteOffload() const
+    bool IsRouteOutputOffload() const
     {
         return IsPlayback() && (routeFlag_ & AUDIO_OUTPUT_FLAG_LOWPOWER);
     }
 
-    bool IsVoipDirectRoute() const
+    bool IsRouteOutputVoipDirect() const
     {
         return IsPlayback() && (routeFlag_ == (AUDIO_OUTPUT_FLAG_DIRECT | AUDIO_OUTPUT_FLAG_VOIP));
     }
@@ -295,14 +295,14 @@ public:
         return callerPid_ == pid;
     }
 
-    bool IsNoRunningOffload() const
+    bool IsNoRunningOutputOffload() const
     {
-        return IsRouteOffload() && !IsRunning();
+        return IsRouteOutputOffload() && !IsRunning();
     }
 
-    bool IsRunningOffload() const
+    bool IsRunningOutputOffload() const
     {
-        return IsRouteOffload() && IsRunning();
+        return IsRouteOutputOffload() && IsRunning();
     }
 
     bool IsMultiChannelStream() const
@@ -317,7 +317,7 @@ public:
 
     void ResetToNormalRoute(bool updateRoute);
 
-    bool IsOldRouteOffload() const
+    bool IsOldRouteOutputOffload() const
     {
         return IsPlayback() && (oldRouteFlag_ & AUDIO_OUTPUT_FLAG_LOWPOWER);
     }
@@ -328,14 +328,34 @@ public:
             ((routeFlag_ & AUDIO_OUTPUT_FLAG_DIRECT) || (routeFlag_ & AUDIO_OUTPUT_FLAG_FAST));
     }
 
-    bool IsSelectFlagOffload() const
+    bool IsSelectFlagOutputOffload() const
     {
         return IsPlayback() && (audioFlag_ & AUDIO_OUTPUT_FLAG_LOWPOWER);
     }
 
-    bool IsSelectFlagHd() const
+    bool IsSelectFlagOutputHd() const
     {
         return IsPlayback() && (audioFlag_ & AUDIO_OUTPUT_FLAG_HD);
+    }
+
+    bool IsPlaybackHwDecoding() const
+    {
+        return IsPlayback() && (routeFlag_ & AUDIO_OUTPUT_FLAG_HWDECODING);
+    }
+
+    bool IsPlaybackVoip() const
+    {
+        return IsPlayback() && ((routeFlag_ & AUDIO_OUTPUT_FLAG_VOIP) != 0);
+    }
+
+    bool IsPlaybackFast() const
+    {
+        return IsPlayback() && ((GetRoute() & AUDIO_OUTPUT_FLAG_FAST) != 0);
+    }
+
+    bool IsRecordingNormal() const
+    {
+        return IsRecording() && (routeFlag_ & AUDIO_INPUT_FLAG_NORMAL);
     }
 
     // Check if this stream requests fast output pipe (based on audioFlag_, not routeFlag_)
@@ -546,7 +566,7 @@ public:
 
     bool NeedForcedNormal() const
     {
-        return ((IsSelectFlagOffload() || IsSelectFlagHd()) && streamStatus_ != STREAM_STATUS_NEW) && IsRouteNormal();
+        return ((IsSelectFlagOutputOffload() || IsSelectFlagOutputHd()) && streamStatus_ != STREAM_STATUS_NEW) && IsRouteNormal();
     }
 
 private:
