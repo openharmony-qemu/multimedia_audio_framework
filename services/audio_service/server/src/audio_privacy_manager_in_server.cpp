@@ -146,21 +146,21 @@ bool AudioPrivacyManagerInServer::UpdateActiveAncoCapturer(const std::vector<Anc
 
     // Turn off mic indicator for apps that exist in lastAncoParamList_ but completely disappear
     // from currentList (no remaining stream for the same uid+packageName).
-    // StopUsingMicrophone is NOT idempotent, so dedup via processed set is required to avoid
+    // StopUsingMicrophone is NOT idempotent, so dedup via stoppedApps set is required to avoid
     // calling it multiple times for the same ancoParam when lastAncoParamList_ has duplicates.
-    std::set<std::string> processed;
-    for (const auto &ancoParam : lastAncoParamList_) {
-        if (processed.count(ancoParam) > 0) {
+    std::set<std::string> stoppedApps;
+    for (const auto &prevAncoParam : lastAncoParamList_) {
+        if (stoppedApps.count(prevAncoParam) > 0) {
             continue;
         }
-        processed.insert(ancoParam);
-        if (std::find(currentList.begin(), currentList.end(), ancoParam) != currentList.end()) {
+        stoppedApps.insert(prevAncoParam);
+        if (std::find(currentList.begin(), currentList.end(), prevAncoParam) != currentList.end()) {
             continue;
         }
-        AUDIO_INFO_LOG("App removed: %{public}s, calling StopUsingMicrophone", ancoParam.c_str());
-        bool ret = StopUsingMicrophone(ancoParam);
+        AUDIO_INFO_LOG("App removed: %{public}s, calling StopUsingMicrophone", prevAncoParam.c_str());
+        bool ret = StopUsingMicrophone(prevAncoParam);
         CHECK_AND_RETURN_RET_LOG(ret, false,
-            "StopUsingMicrophone failed for ancoParam:%{public}s", ancoParam.c_str());
+            "StopUsingMicrophone failed for ancoParam:%{public}s", prevAncoParam.c_str());
     }
 
     lastAncoParamList_ = currentList;
