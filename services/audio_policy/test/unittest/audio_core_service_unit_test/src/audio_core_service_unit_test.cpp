@@ -1611,18 +1611,6 @@ HWTEST_F(AudioCoreServiceUnitTest, IsStreamSupportMultiChannel_004, TestSize.Lev
     ASSERT_NE(nullptr, GetServerPtr());
     auto* coreService = GetServerPtr()->coreService_.get();
     ASSERT_NE(nullptr, coreService);
-    auto pipeManager = AudioPipeManager::GetPipeManager();
-    ASSERT_NE(nullptr, pipeManager);
-
-    // Prepare an active vocie modem communicaiton stream in the pipe manager
-    pipeManager->curPipeList_.clear();
-    pipeManager->ringAndVoipDescMap_.clear();
-    pipeManager->modemCommunicationIdMap_.clear();
-
-    std::shared_ptr<AudioStreamDescriptor> modemDesc = std::make_shared<AudioStreamDescriptor>();
-    modemDesc->rendererInfo_.streamUsage = STREAM_USAGE_VOICE_MODEM_COMMUNICATION;
-    modemDesc->streamStatus_ = STREAM_STATUS_STARTED;
-    pipeManager->modemCommunicationIdMap_[TEST_SESSION_ID] = modemDesc;
 
     // Prepare a nearlink stream whose collaborative playback is enabled.
     const std::string macAddress = "00:11:22:33:44:55";
@@ -1638,13 +1626,15 @@ HWTEST_F(AudioCoreServiceUnitTest, IsStreamSupportMultiChannel_004, TestSize.Lev
     coreService->isRingDualToneOnPrimarySpeaker_ = false;
 
     // An active modem communication stream must keep the nearlink collaboration branch disabled.
+    auto &sceneManager = AudioSceneManager::GetInstance();
+    sceneManager.audioScene_ = AUDIO_SCENE_PHONE_CALL;
     EXPECT_FALSE(coreService->IsStreamSupportMultiChannel(streamDesc));
     EXPECT_FALSE(streamDesc->isNearLinkCollaborationEnable_);
 
     // cleanup the shared singleton state to avoid polluting other cases.
-    pipeManager->modemCommunicationIdMap_.clear();
     AudioCollaborativeService::GetAudioCollaborativeService()
         .addressToCollaborativeEnabledMap_.erase(macAddress);
+    sceneManager.audioScene_ = AUDIO_SCENE_DEFAULT;
 }
 
 /**
