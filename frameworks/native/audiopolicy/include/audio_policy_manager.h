@@ -777,9 +777,12 @@ public:
     int32_t UnsetAudioSceneChangeCallback(const std::shared_ptr<AudioManagerAudioSceneChangedCallback> &callback);
 
     int32_t SetSplitModeReady();
+#ifndef CROSS_PLATFORM
+    // Split routing is served by the policy service, which is not part of cross-platform builds.
     int32_t GetPreferredOutputDeviceExtByFilter(const sptr<AudioRendererFilter> &filter,
         std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices, bool &isInSplitCastMode,
         int32_t &splitCastUid);
+#endif
 
     int32_t SetSupportReload(bool isSupportReload, const std::string &networkId);
 
