@@ -24,15 +24,26 @@
 #include "audio_errors.h"
 #include "audio_manager_log.h"
 #include "napi_audio_manager_callbacks.h"
+#ifndef CROSS_PLATFORM
 #include "audio_policy_manager.h"
+#endif
 
 namespace OHOS {
 namespace AudioStandard {
 int32_t QueryPreferredOutputDeviceExt(const sptr<AudioRendererFilter> &filter,
     std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices, bool &isInSplitCastMode, int32_t &splitCastUid)
 {
+#ifndef CROSS_PLATFORM
     return AudioPolicyManager::GetInstance().GetPreferredOutputDeviceExtByFilter(filter,
         devices, isInSplitCastMode, splitCastUid);
+#else
+    // The policy client is not part of the cross-platform build, so the split query is unavailable.
+    (void)filter;
+    (void)devices;
+    (void)isInSplitCastMode;
+    (void)splitCastUid;
+    return ERR_OPERATION_FAILED;
+#endif
 }
 
 napi_value CreatePreferredDeviceInfoArray(napi_env env,
