@@ -419,8 +419,10 @@ float AudioSuiteTimeStretchImpl::GetSpeed() const
 {
     std::lock_guard<std::mutex> lock(mutex_);
     if (algoHandle_ == nullptr || algoApi_.getSpeed == nullptr) {
-        AUDIO_WARNING_LOG("GetSpeed called with invalid state, algoHandle=%{public}p, getSpeed=%{public}p, "
-                          "returning default 1.0f", algoHandle_, algoApi_.getSpeed);
+        AUDIO_WARNING_LOG("GetSpeed called with invalid state, algoHandle is %{public}s, getSpeed is %{public}s, "
+                          "returning default 1.0f",
+                          algoHandle_ != nullptr ? "not null" : "null",
+                          algoApi_.getSpeed != nullptr ? "not null" : "null");
         return 1.0f;
     }
     float speed = algoApi_.getSpeed(algoHandle_);
@@ -449,8 +451,10 @@ float AudioSuiteTimeStretchImpl::GetPitch() const
 {
     std::lock_guard<std::mutex> lock(mutex_);
     if (algoHandle_ == nullptr || algoApi_.getPitch == nullptr) {
-        AUDIO_WARNING_LOG("GetPitch called with invalid state, algoHandle=%{public}p, getPitch=%{public}p, "
-                          "returning default 1.0f", algoHandle_, algoApi_.getPitch);
+        AUDIO_WARNING_LOG("GetPitch called with invalid state, algoHandle is %{public}s, getPitch is %{public}s, "
+                          "returning default 1.0f",
+                          algoHandle_ != nullptr ? "not null" : "null",
+                          algoApi_.getPitch != nullptr ? "not null" : "null");
         return 1.0f;
     }
     float pitch = algoApi_.getPitch(algoHandle_);
