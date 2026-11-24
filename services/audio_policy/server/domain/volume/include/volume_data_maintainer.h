@@ -208,6 +208,7 @@ private:
     void LoadDeviceVolumeMapFromDb(std::shared_ptr<AudioDeviceDescriptor> device, int32_t zoneId);
     void LoadDeviceMuteMapFromDb(std::shared_ptr<AudioDeviceDescriptor> device, int32_t zoneId);
     void CheckNotificationVolumeState(std::shared_ptr<AudioDeviceDescriptor> device, int32_t zoneId);
+    void CheckNotificationMuteState(std::shared_ptr<AudioDeviceDescriptor> device, int32_t zoneId);
     void LoadLegacyDeviceVolumeFromDb(std::shared_ptr<AudioDeviceDescriptor> device,
         std::vector<IntValueInfo> &infos, std::vector<IntValueInfo> &degreeInfos,
         std::vector<AudioStreamType> &volumeList);
