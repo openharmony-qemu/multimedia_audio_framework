@@ -184,10 +184,10 @@ public:
     /**
      * @brief set anco record config change.
      *
-     * @param bundleNameList bundleNameList.
+     * @param bundleNameList ancoCapturerInfos.
      * @since 26
      */
-    int32_t SetAncoRecordingConfigChanged(const std::vector<std::string> &bundleNameList);
+    int32_t SetAncoRecordingConfigChanged(const std::vector<AncoCapturerInfo> &ancoCapturerInfos);
 private:
     AudioSystemClientEngineManager() = default;
     ~AudioSystemClientEngineManager() = default;

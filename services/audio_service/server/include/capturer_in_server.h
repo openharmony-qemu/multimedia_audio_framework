@@ -17,6 +17,7 @@
 #define CAPTURER_IN_SERVER_H
 
 #include <mutex>
+#include "audio_capturer_types.h"
 #include "i_capturer_stream.h"
 #include "i_stream_listener.h"
 #include "oh_audio_buffer.h"
@@ -83,7 +84,7 @@ public:
     void TurnOffRemoteMicIndicator();
     int32_t ReportPlaybackCaptureUserAllowed(uint32_t sessionId, bool choice);
     int32_t GetAppUid() const {return processConfig_.appInfo.appUid;};
-    void HandleMultiAncoCapturer(const std::vector<std::string> &bundleNameList);
+    void HandleMultiAncoCapturer(const std::vector<AncoCapturerInfo> &ancoCapturerInfos);
     void NotifySensitiveRecordPermit(const bool isPermitted);
 
 private:

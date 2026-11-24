@@ -36,6 +36,7 @@ sequenceable audio_engine_callback_types..OHOS.AudioStandard.AudioOutputPipeInfo
 sequenceable audio_engine_callback_types..OHOS.AudioStandard.AudioInputPipeInfo;
 sequenceable audio_capturer_types..OHOS.AudioStandard.AudioWakeupTrackInfo;
 sequenceable audio_device_enhance_manager..OHOS.AudioStandard.SoundCardInfo;
+sequenceable audio_capturer_types..OHOS.AudioStandard.AncoCapturerInfo;
 
 interface IStandardAudioService {
     [ipccode 0] void GetAudioParameter([in] String key, [out] String value);
@@ -151,7 +152,7 @@ interface IStandardAudioService {
     void SetAuxiliarySinkEnable([in] boolean isEnabled);
     void ReportPlaybackCaptureUserAllowed([in] unsigned int sessionId, [in] boolean choice);
     [oneway] void ReportWakeupEvent([in] AudioWakeupTrackInfo audioWakeupTrackInfo);
-    void SetAncoRecordingConfigChanged([in] List<String> bundleNameList);
+    void SetAncoRecordingConfigChanged([in] List<AncoCapturerInfo> ancoCapturerInfos);
     // WARNING: above functions correspond with AudioServerInterfaceCode
 
     // undefined in AudioServerInterfaceCode

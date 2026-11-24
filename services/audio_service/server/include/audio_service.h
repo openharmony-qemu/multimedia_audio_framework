@@ -128,10 +128,11 @@ public:
     int32_t GetPrivacyType(const uint32_t sessionId, AudioPrivacyType &privacyType);
     int32_t RequestUserPrivacyAuthority(uint32_t sessionId);
     int32_t ReportPlaybackCaptureUserAllowed(uint32_t sessionId, bool choice);
-    void SetAncoRecordingConfigChanged(const std::vector<std::string> &bundleNameList);
+    void SetAncoRecordingConfigChanged(const std::vector<AncoCapturerInfo> &ancoCapturerInfos);
     void NotifySensitiveRecordPermit(uint32_t sessionId, bool isPermitted);
     int32_t ReportWakeupEvent(const AudioWakeupTrackInfo &audioWakeupTrackInfo);
     void RegisterWakeupEventCallback(WakeupEventCallback callback);
+    void SetAncoAudioCapturerMute(bool muteFlag);
 private:
     AudioService();
     void DelayCallReleaseEndpoint(std::string endpointName);

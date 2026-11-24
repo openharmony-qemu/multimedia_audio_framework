@@ -39,6 +39,12 @@ AudioPrivacyManagerInServer &AudioPrivacyManagerInServer::GetInstance()
     return instance;
 }
 
+bool AudioPrivacyManagerInServer::GetStartMicResult()
+{
+    std::lock_guard<std::mutex> lock(activeCaptureMutex_);
+    return !lastAncoParamList_.empty();
+}
+
 bool AudioPrivacyManagerInServer::StartUsingMicrophone(const std::string &ancoPkgName)
 {
     AudioXCollie audioXCollie("AudioPrivacyManagerInServer::StartUsingMicrophone", TIME_OUT_SECONDS,
@@ -110,33 +116,54 @@ bool AudioPrivacyManagerInServer::StopUsingMicrophone(uint32_t targetTokenId)
     return true;
 }
 
-bool AudioPrivacyManagerInServer::UpdateActiveAncoCapturer(const std::vector<std::string> &bundleNameList)
+bool AudioPrivacyManagerInServer::UpdateActiveAncoCapturer(const std::vector<AncoCapturerInfo> &ancoCapturerInfos)
 {
     std::lock_guard<std::mutex> lock(activeCaptureMutex_);
-    std::set<std::string> currentList;
-    for (const auto &bundleName : bundleNameList) {
-        CHECK_AND_CONTINUE(!bundleName.empty());
-        currentList.insert(bundleName);
+    AUDIO_INFO_LOG("UpdateActiveAncoCapturer enter, ancoCapturerInfos size:%{public}zu, lastList size:%{public}zu",
+        ancoCapturerInfos.size(), lastAncoParamList_.size());
+    std::vector<std::string> currentList;
+    for (const auto &info : ancoCapturerInfos) {
+        std::string packageName = info.GetPackageName();
+        CHECK_AND_CONTINUE(!packageName.empty());
+        int32_t uid = info.GetUid();
+        bool isTrust = info.GetIsTrust();
+        std::string ancoParam = std::to_string(uid) + "_" + (isTrust ? "true" : "false") + "_" + packageName;
+        currentList.push_back(ancoParam);
     }
 
-    for (const auto &bundleName : currentList) {
-        CHECK_AND_CONTINUE(lastAncoBundlenameList_.find(bundleName) == lastAncoBundlenameList_.end());
-        AUDIO_INFO_LOG("New app added: %{public}s, calling StartUsingMicrophone", bundleName.c_str());
-        bool ret = StartUsingMicrophone(bundleName);
+    // Turn on mic indicator for apps that appear in currentList but not in lastAncoParamList_.
+    // StartUsingMicrophone is idempotent (returns ERR_PERMISSION_ALREADY_START_USING), so no
+    // dedup is needed for duplicate entries in currentList.
+    for (const auto &ancoParam : currentList) {
+        if (std::find(lastAncoParamList_.begin(), lastAncoParamList_.end(), ancoParam) != lastAncoParamList_.end()) {
+            continue;
+        }
+        AUDIO_INFO_LOG("New app added: %{public}s, calling StartUsingMicrophone", ancoParam.c_str());
+        bool ret = StartUsingMicrophone(ancoParam);
         CHECK_AND_RETURN_RET_LOG(ret, false,
-            "StartUsingMicrophone failed for bundleName:%{public}s", bundleName.c_str());
-        startUsingMicFlag_ = true;
+            "StartUsingMicrophone failed for ancoParam:%{public}s", ancoParam.c_str());
     }
 
-    for (const auto &bundleName : lastAncoBundlenameList_) {
-        CHECK_AND_CONTINUE(currentList.find(bundleName) == currentList.end());
-        AUDIO_INFO_LOG("App removed: %{public}s, calling StopUsingMicrophone", bundleName.c_str());
-        bool ret = StopUsingMicrophone(bundleName);
+    // Turn off mic indicator for apps that exist in lastAncoParamList_ but completely disappear
+    // from currentList (no remaining stream for the same uid+packageName).
+    // StopUsingMicrophone is NOT idempotent, so dedup via stoppedApps set is required to avoid
+    // calling it multiple times for the same ancoParam when lastAncoParamList_ has duplicates.
+    std::set<std::string> stoppedApps;
+    for (const auto &prevAncoParam : lastAncoParamList_) {
+        if (stoppedApps.count(prevAncoParam) > 0) {
+            continue;
+        }
+        stoppedApps.insert(prevAncoParam);
+        if (std::find(currentList.begin(), currentList.end(), prevAncoParam) != currentList.end()) {
+            continue;
+        }
+        AUDIO_INFO_LOG("App removed: %{public}s, calling StopUsingMicrophone", prevAncoParam.c_str());
+        bool ret = StopUsingMicrophone(prevAncoParam);
         CHECK_AND_RETURN_RET_LOG(ret, false,
-            "StopUsingMicrophone failed for bundleName:%{public}s", bundleName.c_str());
+            "StopUsingMicrophone failed for ancoParam:%{public}s", prevAncoParam.c_str());
     }
 
-    lastAncoBundlenameList_ = currentList;
+    lastAncoParamList_ = currentList;
     AUDIO_INFO_LOG("UpdateActiveCaptureList done, current list size:%{public}zu", currentList.size());
     return true;
 }

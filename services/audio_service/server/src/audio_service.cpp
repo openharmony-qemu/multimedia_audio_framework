@@ -1426,19 +1426,31 @@ int32_t AudioService::ReportPlaybackCaptureUserAllowed(uint32_t sessionId, bool 
     return capturerInServer->ReportPlaybackCaptureUserAllowed(sessionId, choice);
 }
 
-void AudioService::SetAncoRecordingConfigChanged(const std::vector<std::string> &bundleNameList)
+void AudioService::SetAncoRecordingConfigChanged(const std::vector<AncoCapturerInfo> &ancoCapturerInfos)
 {
-    std::lock_guard<std::mutex> lock(capturerMapMutex_);
-    bool isAncoCapturerExist = false;
-    for (auto &capturerMap : allCapturerMap_) {
-        std::shared_ptr<CapturerInServer> capturerInServer = capturerMap.second.lock();
-        CHECK_AND_CONTINUE(capturerInServer != nullptr && capturerInServer->GetAppUid() == UID_AUDIO);
-        capturerInServer->HandleMultiAncoCapturer(bundleNameList);
-        isAncoCapturerExist = true;
+    AudioPrivacyManagerInServer::GetInstance().UpdateActiveAncoCapturer(ancoCapturerInfos);
+    bool hasActiveAncoApp = AudioPrivacyManagerInServer::GetInstance().GetStartMicResult();
+    SetAncoAudioCapturerMute(!hasActiveAncoApp);
+}
+
+void AudioService::SetAncoAudioCapturerMute(bool muteFlag)
+{
+    std::vector<std::shared_ptr<CapturerInServer>> targetCapturers;
+    {
+        std::lock_guard<std::mutex> lock(capturerMapMutex_);
+        for (auto &item : allCapturerMap_) {
+            auto capturer = item.second.lock();
+            if (capturer == nullptr) {
+                continue;
+            }
+            if (capturer->GetAppUid() == UID_AUDIO) {
+                targetCapturers.push_back(capturer);
+            }
+        }
     }
-    AUDIO_ERR_LOG("isAncoCapturerExist: %{public}d", isAncoCapturerExist);
-    CHECK_AND_CALL_FUNC_RETURN(isAncoCapturerExist,
-        AudioPrivacyManagerInServer::GetInstance().UpdateActiveAncoCapturer(bundleNameList));
+    for (const auto &capturer : targetCapturers) {
+        capturer->SetNonInterruptMute(muteFlag);
+    }
 }
 
 void AudioService::NotifySensitiveRecordPermit(uint32_t sessionId, bool isPermitted)

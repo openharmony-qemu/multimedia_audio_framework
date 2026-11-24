@@ -342,7 +342,7 @@ public:
     int32_t SetAuxiliarySinkEnable(bool isEnabled) override;
     int32_t ReportPlaybackCaptureUserAllowed(uint32_t sessionId, bool choice) override;
     int32_t ReportWakeupEvent(const AudioWakeupTrackInfo &audioWakeupTrackInfo) override;
-    int32_t SetAncoRecordingConfigChanged(const std::vector<std::string> &bundleNameList) override;
+    int32_t SetAncoRecordingConfigChanged(const std::vector<AncoCapturerInfo> &ancoCapturerInfos) override;
     int32_t NotifySensitiveRecordPermit(uint32_t sessionId, bool isPermitted) override;
 
 protected:
