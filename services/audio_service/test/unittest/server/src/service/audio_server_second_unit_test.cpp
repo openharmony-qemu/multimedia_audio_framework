@@ -1031,8 +1031,14 @@ HWTEST_F(AudioServerSecondUnitTest, AudioServerSetAncoRecordingConfigChanged_001
 {
     EXPECT_NE(nullptr, audioServer);
     
-    std::vector<std::string> bundleNameList = {"com.test.app1", "com.test.app2"};
-    int32_t ret = audioServer->SetAncoRecordingConfigChanged(bundleNameList);
+    std::vector<AncoCapturerInfo> ancoCapturerInfos;
+    AncoCapturerInfo info1;
+    info1.SetPackageName("com.test.app1");
+    ancoCapturerInfos.push_back(info1);
+    AncoCapturerInfo info2;
+    info2.SetPackageName("com.test.app2");
+    ancoCapturerInfos.push_back(info2);
+    int32_t ret = audioServer->SetAncoRecordingConfigChanged(ancoCapturerInfos);
     EXPECT_EQ(SUCCESS, ret);
 }
 

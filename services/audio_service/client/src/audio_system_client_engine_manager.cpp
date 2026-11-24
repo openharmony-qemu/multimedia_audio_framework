@@ -188,11 +188,12 @@ int32_t AudioSystemClientEngineManager::ReportWakeupEvent(const AudioWakeupTrack
     return res;
 }
 
-int32_t AudioSystemClientEngineManager::SetAncoRecordingConfigChanged(const std::vector<std::string> &bundleNameList)
+int32_t AudioSystemClientEngineManager::SetAncoRecordingConfigChanged(
+    const std::vector<AncoCapturerInfo> &ancoCapturerInfos)
 {
     const sptr<IStandardAudioService> gasp = AudioServiceProxy::GetAudioSystemManagerProxy();
     CHECK_AND_RETURN_RET_LOG(gasp != nullptr, ERR_INVALID_PARAM, "Audio service unavailable.");
-    int32_t res = gasp->SetAncoRecordingConfigChanged(bundleNameList);
+    int32_t res = gasp->SetAncoRecordingConfigChanged(ancoCapturerInfos);
     return res;
 }
 } // namespace AudioStandard

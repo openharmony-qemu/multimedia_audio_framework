@@ -4200,11 +4200,11 @@ int32_t AudioServer::ReportWakeupEvent(const AudioWakeupTrackInfo &audioWakeupTr
     return SUCCESS;
 }
 
-int32_t AudioServer::SetAncoRecordingConfigChanged(const std::vector<std::string> &bundleNameList)
+int32_t AudioServer::SetAncoRecordingConfigChanged(const std::vector<AncoCapturerInfo> &ancoCapturerInfos)
 {
     CHECK_AND_RETURN_RET_LOG(AudioService::GetInstance() != nullptr, ERR_INVALID_OPERATION, "AudioService is nullptr");
     CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifyIsAudioBroker(), ERR_OPERATION_FAILED, "Not audio broker calling");
-    AudioService::GetInstance()->SetAncoRecordingConfigChanged(bundleNameList);
+    AudioService::GetInstance()->SetAncoRecordingConfigChanged(ancoCapturerInfos);
     return SUCCESS;
 }
 

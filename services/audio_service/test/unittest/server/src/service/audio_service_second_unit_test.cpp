@@ -745,8 +745,11 @@ HWTEST_F(AudioServiceSecondUnitTest, AudioServiceSetAncoRecordingConfigChanged_0
 {
     AudioService *audioService = AudioService::GetInstance();
     ASSERT_NE(audioService, nullptr);
-    std::vector<std::string> bundleNameList = {"com.test.anco1"};
-    audioService->SetAncoRecordingConfigChanged(bundleNameList);
+    std::vector<AncoCapturerInfo> ancoCapturerInfos;
+    AncoCapturerInfo info;
+    info.SetPackageName("com.test.anco1");
+    ancoCapturerInfos.push_back(info);
+    audioService->SetAncoRecordingConfigChanged(ancoCapturerInfos);
     EXPECT_TRUE(true);
 }
 

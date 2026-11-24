@@ -432,8 +432,14 @@ HWTEST_F(AudioServiceCoreAiut, AudioService_SetAncoRecordingConfigChanged_EmptyC
     AudioService *audioService = AudioService::GetInstance();
     AIUT_ASSERT_NE_INFO_LOG(audioService, nullptr, "audioService is null");
     audioService->allCapturerMap_.clear();
-    std::vector<std::string> bundleNameList = {"com.test.app1", "com.test.app2"};
-    audioService->SetAncoRecordingConfigChanged(bundleNameList);
+    std::vector<AncoCapturerInfo> ancoCapturerInfos;
+    AncoCapturerInfo info1;
+    info1.SetPackageName("com.test.app1");
+    ancoCapturerInfos.push_back(info1);
+    AncoCapturerInfo info2;
+    info2.SetPackageName("com.test.app2");
+    ancoCapturerInfos.push_back(info2);
+    audioService->SetAncoRecordingConfigChanged(ancoCapturerInfos);
     AIUT_EXPECT_TRUE_INFO_LOG(audioService->allCapturerMap_.empty(),
         "allCapturerMap_ should remain empty, size=%zu", audioService->allCapturerMap_.size());
 }
@@ -458,8 +464,11 @@ HWTEST_F(AudioServiceCoreAiut, AudioService_SetAncoRecordingConfigChanged_Captur
 
     audioService->allCapturerMap_.clear();
     audioService->allCapturerMap_[200006] = capturer;
-    std::vector<std::string> bundleNameList = {"com.test.app1"};
-    audioService->SetAncoRecordingConfigChanged(bundleNameList);
+    std::vector<AncoCapturerInfo> ancoCapturerInfos;
+    AncoCapturerInfo info;
+    info.SetPackageName("com.test.app1");
+    ancoCapturerInfos.push_back(info);
+    audioService->SetAncoRecordingConfigChanged(ancoCapturerInfos);
     AIUT_EXPECT_FALSE_INFO_LOG(audioService->allCapturerMap_.empty(),
         "allCapturerMap_ should still contain entry after SetAncoRecordingConfigChanged, size=%zu",
         audioService->allCapturerMap_.size());

@@ -878,9 +878,9 @@ bool CapturerInServer::CheckBgRecordPermission(CapturerState capturerState)
     return true;
 }
  
-void CapturerInServer::HandleMultiAncoCapturer(const std::vector<std::string> &bundleNameList)
+void CapturerInServer::HandleMultiAncoCapturer(const std::vector<AncoCapturerInfo> &ancoCapturerInfos)
 {
-    bool ret = AudioPrivacyManagerInServer::GetInstance().UpdateActiveAncoCapturer(bundleNameList);
+    bool ret = AudioPrivacyManagerInServer::GetInstance().UpdateActiveAncoCapturer(ancoCapturerInfos);
     CHECK_AND_RETURN_LOG(ret, "UpdateActiveAncoCapturer failed, need mute anco capturer");
 }
 
@@ -890,9 +890,11 @@ bool CapturerInServer::TurnOnMicIndicator()
     if (isMicIndicatorOn_) {
         AUDIO_WARNING_LOG("MicIndicator:already on, Stream:%{public}u.", streamIndex_);
     } else {
-        bool startMicResult = AudioPrivacyManagerInServer::GetInstance().GetStartMicResult();
         if (processConfig_.appInfo.appUid == UID_AUDIO) {
-            CHECK_AND_RETURN_RET_LOG(startMicResult, false, "Anco NotifyPrivacyStart failed!");
+            if (!AudioPrivacyManagerInServer::GetInstance().GetStartMicResult()) {
+                AUDIO_WARNING_LOG("No active anco app, muting stream:%{public}u", streamIndex_);
+                SetNonInterruptMute(true);
+            }
         } else {
             CHECK_AND_CALL_FUNC_RETURN_RET_LOG(
                 RecordPrivacyManager::GetInstance().NotifyPrivacyStart(tokenId, streamIndex_), false,
@@ -910,11 +912,16 @@ bool CapturerInServer::TurnOffMicIndicator(CapturerState capturerState)
 {
     uint32_t tokenId = processConfig_.effectivePrivacyTokenId;
     if (isMicIndicatorOn_) {
-        bool ret = RecordPrivacyManager::GetInstance().NotifyPrivacyStop(tokenId, streamIndex_);
-        if (!ret) {
-            AUDIO_ERR_LOG("NotifyPrivacyStop failed!");
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
-                RECORD_STOP_ILLEGAL_STATE, "NotifyPrivacyStop failed", false);
+        bool ret = false;
+        if (processConfig_.appInfo.appUid == UID_AUDIO) {
+            ret = true;
+        } else {
+            ret = RecordPrivacyManager::GetInstance().NotifyPrivacyStop(tokenId, streamIndex_);
+            if (!ret) {
+                AUDIO_ERR_LOG("NotifyPrivacyStop failed!");
+                StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+                    RECORD_STOP_ILLEGAL_STATE, "NotifyPrivacyStop failed", false);
+            }
         }
         AUDIO_INFO_LOG("MicIndicator:turn off, Stream:%{public}u", streamIndex_);
         isMicIndicatorOn_ = false;

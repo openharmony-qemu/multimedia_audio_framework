@@ -94,6 +94,66 @@ struct AudioWakeupTrackInfo : public Parcelable  {
         return audioWakeupTrackInfo;
     }
 };
+
+class AncoCapturerInfo : public Parcelable {
+public:
+    AncoCapturerInfo() = default;
+    ~AncoCapturerInfo() = default;
+
+    bool Marshalling(Parcel &parcel) const override
+    {
+        return parcel.WriteInt32(uid_) &&
+            parcel.WriteString(packageName_) &&
+            parcel.WriteBool(isTrust_);
+    }
+
+    static AncoCapturerInfo *Unmarshalling(Parcel &parcel)
+    {
+        auto info = new(std::nothrow) AncoCapturerInfo();
+        if (info == nullptr) {
+            return nullptr;
+        }
+        info->uid_ = parcel.ReadInt32();
+        info->packageName_ = parcel.ReadString();
+        info->isTrust_ = parcel.ReadBool();
+        return info;
+    }
+
+    void SetUid(int32_t uid)
+    {
+        uid_ = uid;
+    }
+
+    int32_t GetUid() const
+    {
+        return uid_;
+    }
+
+    void SetPackageName(const std::string &packageName)
+    {
+        packageName_ = packageName;
+    }
+
+    std::string GetPackageName() const
+    {
+        return packageName_;
+    }
+
+    void SetIsTrust(bool isTrust)
+    {
+        isTrust_ = isTrust;
+    }
+
+    bool GetIsTrust() const
+    {
+        return isTrust_;
+    }
+
+private:
+    int32_t uid_ = 0;
+    std::string packageName_ = "";
+    bool isTrust_ = false;
+};
 } // namespace AudioStandard
 } // namespace OHOS
 #endif // AUDIO_CAPTURER_TYPES_H

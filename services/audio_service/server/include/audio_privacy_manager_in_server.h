@@ -19,6 +19,8 @@
 #include <cstdint>
 #include <string>
 #include <mutex>
+#include <vector>
+#include "audio_capturer_types.h"
 
 namespace OHOS {
 namespace AudioStandard {
@@ -30,8 +32,8 @@ public:
     bool StopUsingMicrophone(uint32_t targetTokenId);
     bool StartUsingMicrophone(const std::string &ancoPkgName);
     bool StopUsingMicrophone(const std::string &ancoPkgName);
-    bool UpdateActiveAncoCapturer(const std::vector<std::string> &bundleNameList);
-    bool GetStartMicResult() const {return startUsingMicFlag_;};
+    bool UpdateActiveAncoCapturer(const std::vector<AncoCapturerInfo> &ancoCapturerInfos);
+    bool GetStartMicResult();
 
 private:
     AudioPrivacyManagerInServer() = default;
@@ -40,8 +42,7 @@ private:
     AudioPrivacyManagerInServer &operator=(const AudioPrivacyManagerInServer &) = delete;
 
     std::mutex activeCaptureMutex_;
-    std::set<std::string> lastAncoBundlenameList_;
-    bool startUsingMicFlag_ = false;
+    std::vector<std::string> lastAncoParamList_;
 };
 } // namespace AudioStandard
 } // namespace OHOS
