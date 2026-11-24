@@ -797,7 +797,9 @@ export struct AutoTest {
           const result = await this.executeSingleFileWithSyncInit(jsonFile.summary, false);
 
           if (result !== SUCCESS) {
-            this.failedCases.push(jsonFile.summary);
+            if (!this.failedCases.includes(jsonFile.summary)) {
+              this.failedCases.push(jsonFile.summary);
+            }
             Logger.error(TAG, `executeAllFile: Real-time case ${jsonFile.summary} FAILED`);
           } else {
             Logger.info(TAG, `executeAllFile: Real-time case ${jsonFile.summary} SUCCEEDED`);
@@ -805,7 +807,9 @@ export struct AutoTest {
         } catch (error) {
           Logger.error(TAG,
             `executeAllFile: Exception while executing real-time case ${jsonFile.summary}: ${JSON.stringify(error)}`);
-          this.failedCases.push(jsonFile.summary);
+          if (!this.failedCases.includes(jsonFile.summary)) {
+            this.failedCases.push(jsonFile.summary);
+          }
         }
       }
 
@@ -820,7 +824,9 @@ export struct AutoTest {
           const result = await this.executeSingleFileWithSyncInit(jsonFile.summary, false);
 
           if (result !== SUCCESS) {
-            this.failedCases.push(jsonFile.summary);
+            if (!this.failedCases.includes(jsonFile.summary)) {
+              this.failedCases.push(jsonFile.summary);
+            }
             Logger.error(TAG, `executeAllFile: Offline case ${jsonFile.summary} FAILED`);
           } else {
             Logger.info(TAG, `executeAllFile: Offline case ${jsonFile.summary} SUCCEEDED`);
@@ -828,7 +834,9 @@ export struct AutoTest {
         } catch (error) {
           Logger.error(TAG,
             `executeAllFile: Exception while executing offline case ${jsonFile.summary}: ${JSON.stringify(error)}`);
-          this.failedCases.push(jsonFile.summary);
+          if (!this.failedCases.includes(jsonFile.summary)) {
+            this.failedCases.push(jsonFile.summary);
+          }
         }
       }
 
@@ -958,9 +966,10 @@ export struct AutoTest {
 
     await Promise.all(promises);
 
+    let hasFailed = false;
     sceneReports.forEach(report => {
       if (!report.result) {
-        this.failedCases.push(report.sceneName);
+        hasFailed = true;
       }
     });
 
@@ -972,7 +981,7 @@ export struct AutoTest {
 
     const endTime = new Date().getTime();
     Logger.info(TAG, `executeFormatConversion completed in ${(endTime - startTime) / 1000}s`);
-    return SUCCESS;
+    return hasFailed ? FAILED : SUCCESS;
   }
 
   async executeSingleFormatConversion(fcScene: FormatConversionSceneInfo): Promise<ExecuteReport> {
@@ -1168,22 +1177,27 @@ export struct AutoTest {
       return SUCCESS;
     })
 
-    await Promise.all(scenePromises).then(async () => {
-      Logger.info(TAG, `scenePromises done `);
+    const sceneResults: number[] = await Promise.all(scenePromises);
+    Logger.info(TAG, `scenePromises done `);
 
-      this.autoTestProcessMap.forEach((value, key) => {
-        if (value < 100) {
-          this.autoTestProcessMap.set(key, 100);
-          Logger.warn(TAG, `Force set process ${key} to 100% after all tasks completed`);
-        }
-      });
-
-      if (reportFlag) {
-        await this.saveSingleCaseExecuteReport(jsonFileInfo.summary);
+    this.autoTestProcessMap.forEach((value, key) => {
+      if (value < 100) {
+        this.autoTestProcessMap.set(key, 100);
+        Logger.warn(TAG, `Force set process ${key} to 100% after all tasks completed`);
       }
-    })
+    });
+
+    if (reportFlag) {
+      await this.saveSingleCaseExecuteReport(jsonFileInfo.summary);
+    }
 
     Logger.info(TAG, `executeStandardPlayback completed`);
+    for (const sceneResult of sceneResults) {
+      if (sceneResult !== SUCCESS) {
+        Logger.error(TAG, `executeStandardPlayback: scene execution failed`);
+        return FAILED;
+      }
+    }
     return SUCCESS;
   }
 
