@@ -2126,7 +2126,8 @@ int32_t AudioInterruptService::UpdateStreamFocusStateToStandby(int32_t pid, uint
             if (iter.first.pid != pid || !iter.first.isAudioSessionInterrupt) {
                 continue;
             }
-            if (!sessionService_.IsAllStreamsInState(pid, AudioFocuState::STANDBY)) {
+            if (iter.first.audioFocusType.streamType != STREAM_VOICE_COMMUNICATION ||
+                !sessionService_.IsAllStreamsInState(pid, AudioFocuState::STANDBY)) {
                 SendActiveVolumeTypeChangeEvent(zonePair.first);
                 AudioScene targetAudioScene = GetHighestPriorityAudioScene(zonePair.first);
                 UpdateAudioSceneFromInterrupt(targetAudioScene, ACTIVATE_AUDIO_INTERRUPT, zonePair.first);
