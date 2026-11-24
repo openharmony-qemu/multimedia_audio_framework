@@ -1435,15 +1435,21 @@ void AudioService::SetAncoRecordingConfigChanged(const std::vector<AncoCapturerI
 
 void AudioService::SetAncoAudioCapturerMute(bool muteFlag)
 {
-    std::lock_guard<std::mutex> lock(capturerMapMutex_);
-    for (auto &item : allCapturerMap_) {
-        auto capturer = item.second.lock();
-        if (capturer == nullptr) {
-            continue;
+    std::vector<std::shared_ptr<CapturerInServer>> targetCapturers;
+    {
+        std::lock_guard<std::mutex> lock(capturerMapMutex_);
+        for (auto &item : allCapturerMap_) {
+            auto capturer = item.second.lock();
+            if (capturer == nullptr) {
+                continue;
+            }
+            if (capturer->GetAppUid() == UID_AUDIO) {
+                targetCapturers.push_back(capturer);
+            }
         }
-        if (capturer->GetAppUid() == UID_AUDIO) {
-            capturer->SetNonInterruptMute(muteFlag);
-        }
+    }
+    for (const auto &capturer : targetCapturers) {
+        capturer->SetNonInterruptMute(muteFlag);
     }
 }
 
