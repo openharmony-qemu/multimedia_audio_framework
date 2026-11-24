@@ -200,6 +200,7 @@ void AudioPolicyManagerTwoFuzzTest(FuzzedDataProvider& fdp)
     uint32_t sessionId = GetData<uint32_t>();
 
     AudioPolicyManager::GetInstance().GetSelfAppVolumeLevel(volumeLevel);
+    AudioPolicyManager::GetInstance().GetSelfAppVolumePercentage(volumePercentage);
     AudioPolicyManager::GetInstance().GetSystemAppVolumePercentageForUid(appUid, volumePercentage);
     AudioPolicyManager::GetInstance().GetSystemVolumeLevel(volumeType, uid);
     AudioPolicyManager::GetInstance().SetStreamMute(volumeType, mute, isLegacy, deviceType);

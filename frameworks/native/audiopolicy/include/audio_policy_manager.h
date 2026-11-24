@@ -107,6 +107,8 @@ public:
 
     int32_t GetSelfAppVolumeLevel(int32_t &volumeLevel);
 
+    int32_t GetSelfAppVolumePercentage(int32_t &volumePercentage);
+
     int32_t SetLowPowerVolume(int32_t streamId, float volume);
 
     float GetLowPowerVolume(int32_t streamId);

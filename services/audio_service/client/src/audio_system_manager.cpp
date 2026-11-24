@@ -215,6 +215,11 @@ int32_t AudioSystemManager::GetSelfAppVolume(int32_t &volumeLevel) const
     return AudioVolumeClientManager::GetInstance().GetSelfAppVolume(volumeLevel);
 }
 
+int32_t AudioSystemManager::GetSelfAppVolumePercentage(int32_t &volumePercentage) const
+{
+    return AudioVolumeClientManager::GetInstance().GetSelfAppVolumePercentage(volumePercentage);
+}
+
 int32_t AudioSystemManager::SetUnmuteWhitelist(const std::vector<int32_t> &uids)
 {
     return AudioVolumeClientManager::GetInstance().SetUnmuteWhitelist(uids);

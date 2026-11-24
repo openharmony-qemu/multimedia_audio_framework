@@ -990,6 +990,12 @@ int32_t AudioVolumeClientManager::GetSelfAppVolume(int32_t &volumeLevel) const
     return AudioPolicyManager::GetInstance().GetSelfAppVolumeLevel(volumeLevel);
 }
 
+int32_t AudioVolumeClientManager::GetSelfAppVolumePercentage(int32_t &volumePercentage) const
+{
+    AUDIO_INFO_LOG("enter AudioVolumeClientManager::GetSelfAppVolumePercentage");
+    return AudioPolicyManager::GetInstance().GetSelfAppVolumePercentage(volumePercentage);
+}
+
 int32_t AudioVolumeClientManager::SetAppVolumeMuted(int32_t appUid, bool muted, int32_t volumeFlag)
 {
     AUDIO_INFO_LOG("SetAppVolumeMuted: appUid[%{public}d], muted[%{public}d], flag[%{public}d]",
