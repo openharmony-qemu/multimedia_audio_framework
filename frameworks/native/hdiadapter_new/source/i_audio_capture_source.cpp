@@ -15,12 +15,33 @@
 
 #include "source/i_audio_capture_source.h"
 
+#include <unordered_map>
 #include "audio_hdi_log.h"
 #include "audio_errors.h"
 #include "audio_bundle_manager.h"
 
 namespace OHOS {
 namespace AudioStandard {
+
+static const std::unordered_map<uint32_t, AudioChannelLayout> DEFAULT_CAPTURE_CHANNEL_LAYOUT_MAP = {
+    {AudioChannel::MONO, AudioChannelLayout::CH_LAYOUT_MONO},
+    {AudioChannel::STEREO, AudioChannelLayout::CH_LAYOUT_STEREO},
+    {AudioChannel::CHANNEL_4, AudioChannelLayout::CH_LAYOUT_QUAD},
+    {AudioChannel::CHANNEL_6, AudioChannelLayout::CH_LAYOUT_5POINT1},
+    {AudioChannel::CHANNEL_8, AudioChannelLayout::CH_LAYOUT_7POINT1},
+    {AudioChannel::CHANNEL_10, AudioChannelLayout::CH_LAYOUT_7POINT1POINT2},
+    {AudioChannel::CHANNEL_12, AudioChannelLayout::CH_LAYOUT_7POINT1POINT4},
+    {AudioChannel::CHANNEL_16, AudioChannelLayout::CH_LAYOUT_9POINT1POINT6},
+};
+
+AudioChannelLayout GetDefaultCaptureChannelLayout(uint32_t channelCount)
+{
+    auto iter = DEFAULT_CAPTURE_CHANNEL_LAYOUT_MAP.find(channelCount);
+    if (iter != DEFAULT_CAPTURE_CHANNEL_LAYOUT_MAP.end()) {
+        return iter->second;
+    }
+    return AudioChannelLayout::CH_LAYOUT_STEREO;
+}
 
 void IAudioCaptureSource::RegistCallback(uint32_t type, IAudioSourceCallback *callback)
 {

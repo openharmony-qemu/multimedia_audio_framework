@@ -863,34 +863,7 @@ AudioFormat AudioCaptureSource::ConvertToHdiFormat(AudioSampleFormat format)
 
 uint64_t AudioCaptureSource::GetChannelLayoutByChannelCount(uint32_t channelCount)
 {
-    uint64_t channelLayout = 0;
-    switch (channelCount) {
-        case MONO:
-            channelLayout = CH_LAYOUT_MONO;
-            break;
-        case STEREO:
-            channelLayout = CH_LAYOUT_STEREO;
-            break;
-        case CHANNEL_4:
-            channelLayout = CH_LAYOUT_QUAD;
-            break;
-        case CHANNEL_8:
-            channelLayout = CH_LAYOUT_7POINT1;
-            break;
-        case CHANNEL_10:
-            channelLayout = CH_LAYOUT_7POINT1POINT2;
-            break;
-        case CHANNEL_12:
-            channelLayout = CH_LAYOUT_7POINT1POINT4;
-            break;
-        case CHANNEL_16:
-            channelLayout = CH_LAYOUT_9POINT1POINT6;
-            break;
-        default:
-            channelLayout = CH_LAYOUT_STEREO;
-            break;
-    }
-    return channelLayout;
+    return static_cast<uint64_t>(GetDefaultCaptureChannelLayout(channelCount));
 }
 
 uint64_t AudioCaptureSource::GetChannelCountByChannelLayout(uint64_t channelLayout)
@@ -1252,7 +1225,8 @@ void AudioCaptureSource::InitAudioSampleAttr(struct AudioSampleAttributes &param
     param.channelCount = attr_.channel;
     param.channelLayout = attr_.channelLayout;
     if (GetChannelCountByChannelLayout(param.channelLayout) != param.channelCount) {
-        AUDIO_WARNING_LOG("channelLayout is ot suitable for channelCount, convert channel to channelLayout");
+        AUDIO_WARNING_LOG("channelLayout does not match channelCount %{public}u, use default layout",
+            param.channelCount);
         param.channelLayout = GetChannelLayoutByChannelCount(attr_.channel);
     }
     param.silenceThreshold = silenceThreTest;
