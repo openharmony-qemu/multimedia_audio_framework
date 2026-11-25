@@ -87,14 +87,16 @@ public:
         int32_t &selectResult);
 private:
     bool CheckDeviceSupported(DeviceType devicetype);
+    void SetClientInfoForDesc(const AudioDeviceDescriptor &desc);
+    void SetClientInfoForDesc(const std::shared_ptr<AudioDeviceDescriptor> &desc);
+    void SetClientInfoForDescs(const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &descs);
 public:
     bool hasBTPermission_ = true;
     bool hasSystemPermission_ = true;
     bool isSystemService_ = false;
     int32_t apiVersion_ = API_VERSION_MAX;
     uint32_t tokenId_ = 0;
-    std::set<DeviceType> needDeclaredDevices_;
-    std::set<DeviceType> alreadyDeclaredDevicesByApp_;
+    std::string bundleName_ = "";
 private:
     sptr<IAudioPolicyClient> audioPolicyClient_ = nullptr;
 };

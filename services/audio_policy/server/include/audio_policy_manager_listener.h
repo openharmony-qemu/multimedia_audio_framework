@@ -41,6 +41,8 @@ public:
     bool hasSystemPermission_ = true;
     bool isSystemService_ = false;
     uint32_t tokenId_ = 0;
+    int32_t apiVersion_ = 0;
+    std::string bundleName_ = "";
 
 private:
     sptr<IStandardAudioPolicyManagerListener> listener_ = nullptr;

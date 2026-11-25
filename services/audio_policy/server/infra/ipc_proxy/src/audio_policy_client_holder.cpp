@@ -52,36 +52,21 @@ void AudioPolicyClientHolder::OnAudioFocusAbandoned(const AudioInterrupt &abando
 void AudioPolicyClientHolder::OnDeviceChange(const DeviceChangeAction &deviceChangeAction)
 {
     CHECK_AND_RETURN_LOG(audioPolicyClient_ != nullptr, "audioPolicyClient_ is nullptr.");
-    AudioDeviceDescriptor::ClientInfo clientInfo { apiVersion_ };
-    for (auto &deviceDesc : deviceChangeAction.deviceDescriptors) {
-        CHECK_AND_CONTINUE_LOG(deviceDesc != nullptr, "deviceDesc is nullptr.");
-        clientInfo.isSupportedDevice_ = CheckDeviceSupported(deviceDesc->deviceType_);
-        deviceDesc->SetClientInfo(clientInfo);
-    }
+    SetClientInfoForDescs(deviceChangeAction.deviceDescriptors);
     audioPolicyClient_->OnDeviceChange(deviceChangeAction);
 }
 
 void AudioPolicyClientHolder::OnDeviceInfoUpdate(const DeviceChangeAction &deviceChangeAction)
 {
     CHECK_AND_RETURN_LOG(audioPolicyClient_ != nullptr, "audioPolicyClient_ is nullptr.");
-    AudioDeviceDescriptor::ClientInfo clientInfo { apiVersion_ };
-    for (auto &deviceDesc : deviceChangeAction.deviceDescriptors) {
-        CHECK_AND_CONTINUE_LOG(deviceDesc != nullptr, "deviceDesc is nullptr.");
-        clientInfo.isSupportedDevice_ = CheckDeviceSupported(deviceDesc->deviceType_);
-        deviceDesc->SetClientInfo(clientInfo);
-    }
+    SetClientInfoForDescs(deviceChangeAction.deviceDescriptors);
     audioPolicyClient_->OnDeviceInfoUpdate(deviceChangeAction);
 }
 
 void AudioPolicyClientHolder::OnMicrophoneBlocked(const MicrophoneBlockedInfo &microphoneBlockedInfo)
 {
     CHECK_AND_RETURN_LOG(audioPolicyClient_ != nullptr, "audioPolicyClient_ is nullptr.");
-    AudioDeviceDescriptor::ClientInfo clientInfo { apiVersion_ };
-    for (auto &deviceDesc : microphoneBlockedInfo.devices) {
-        CHECK_AND_CONTINUE_LOG(deviceDesc != nullptr, "deviceDesc is nullptr.");
-        clientInfo.isSupportedDevice_ = CheckDeviceSupported(deviceDesc->deviceType_);
-        deviceDesc->SetClientInfo(clientInfo);
-    }
+    SetClientInfoForDescs(microphoneBlockedInfo.devices);
     audioPolicyClient_->OnMicrophoneBlocked(microphoneBlockedInfo);
 }
 
@@ -126,12 +111,7 @@ void AudioPolicyClientHolder::OnPreferredOutputDeviceUpdated(const AudioRenderer
     const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &desc)
 {
     CHECK_AND_RETURN_LOG(audioPolicyClient_ != nullptr, "audioPolicyClient_ is nullptr.");
-    AudioDeviceDescriptor::ClientInfo clientInfo { apiVersion_ };
-    for (auto &deviceDesc : desc) {
-        CHECK_AND_CONTINUE_LOG(deviceDesc != nullptr, "deviceDesc is nullptr.");
-        clientInfo.isSupportedDevice_ = CheckDeviceSupported(deviceDesc->deviceType_);
-        deviceDesc->SetClientInfo(clientInfo);
-    }
+    SetClientInfoForDescs(desc);
     audioPolicyClient_->OnPreferredOutputDeviceUpdated(rendererInfo, uid, desc);
 }
 
@@ -139,12 +119,7 @@ void AudioPolicyClientHolder::OnPreferredInputDeviceUpdated(const AudioCapturerI
     const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &desc)
 {
     CHECK_AND_RETURN_LOG(audioPolicyClient_ != nullptr, "audioPolicyClient_ is nullptr.");
-    AudioDeviceDescriptor::ClientInfo clientInfo { apiVersion_ };
-    for (auto &deviceDesc : desc) {
-        CHECK_AND_CONTINUE_LOG(deviceDesc != nullptr, "deviceDesc is nullptr.");
-        clientInfo.isSupportedDevice_ = CheckDeviceSupported(deviceDesc->deviceType_);
-        deviceDesc->SetClientInfo(clientInfo);
-    }
+    SetClientInfoForDescs(desc);
     audioPolicyClient_->OnPreferredInputDeviceUpdated(capturerInfo, uid, desc);
 }
 
@@ -166,11 +141,9 @@ void AudioPolicyClientHolder::OnCapturerStateChange(
     std::vector<std::shared_ptr<AudioCapturerChangeInfo>> &audioCapturerChangeInfos)
 {
     CHECK_AND_RETURN_LOG(audioPolicyClient_ != nullptr, "audioPolicyClient_ is nullptr.");
-    AudioDeviceDescriptor::ClientInfo clientInfo { hasBTPermission_, hasSystemPermission_, apiVersion_ };
     for (auto &audioCapturerChangeInfo : audioCapturerChangeInfos) {
         CHECK_AND_CONTINUE_LOG(audioCapturerChangeInfo != nullptr, "audioCapturerChangeInfo is nullptr.");
-        clientInfo.isSupportedDevice_ = CheckDeviceSupported(audioCapturerChangeInfo->inputDeviceInfo.deviceType_);
-        audioCapturerChangeInfo->SetClientInfo(clientInfo);
+        SetClientInfoForDesc(audioCapturerChangeInfo->inputDeviceInfo);
     }
     audioPolicyClient_->OnCapturerStateChange(audioCapturerChangeInfos);
 }
@@ -180,11 +153,8 @@ void AudioPolicyClientHolder::OnRendererDeviceChange(const uint32_t sessionId,
     const AudioDeviceDescriptor &preDeviceInfo)
 {
     CHECK_AND_RETURN_LOG(audioPolicyClient_ != nullptr, "audioPolicyClient_ is nullptr.");
-    AudioDeviceDescriptor::ClientInfo clientInfo { apiVersion_ };
-    clientInfo.isSupportedDevice_ = CheckDeviceSupported(deviceInfo.deviceType_);
-    deviceInfo.SetClientInfo(clientInfo);
-    clientInfo.isSupportedDevice_ = CheckDeviceSupported(preDeviceInfo.deviceType_);
-    preDeviceInfo.SetClientInfo(clientInfo);
+    SetClientInfoForDesc(deviceInfo);
+    SetClientInfoForDesc(preDeviceInfo);
     audioPolicyClient_->OnRendererDeviceChange(sessionId, deviceInfo, reason, preDeviceInfo);
 }
 
@@ -223,10 +193,8 @@ void AudioPolicyClientHolder::OnSpatializationEnabledChangeForAnyDevice(
 {
     CHECK_AND_RETURN_LOG(audioPolicyClient_ != nullptr, "audioPolicyClient_ is nullptr.");
     CHECK_AND_RETURN_LOG(deviceDescriptor != nullptr, "deviceDescriptor is nullptr.");
+    SetClientInfoForDesc(deviceDescriptor);
     if (hasSystemPermission_) {
-        AudioDeviceDescriptor::ClientInfo clientInfo { apiVersion_ };
-        clientInfo.isSupportedDevice_ = CheckDeviceSupported(deviceDescriptor->deviceType_);
-        deviceDescriptor->SetClientInfo(clientInfo);
         audioPolicyClient_->OnSpatializationEnabledChangeForAnyDevice(deviceDescriptor, enabled);
     } else {
         audioPolicyClient_->OnSpatializationEnabledChangeForAnyDevice(deviceDescriptor, false);
@@ -254,10 +222,8 @@ void AudioPolicyClientHolder::OnHeadTrackingEnabledChangeForAnyDevice(
 {
     CHECK_AND_RETURN_LOG(audioPolicyClient_ != nullptr, "audioPolicyClient_ is nullptr.");
     CHECK_AND_RETURN_LOG(deviceDescriptor != nullptr, "deviceDescriptor is nullptr.");
+    SetClientInfoForDesc(deviceDescriptor);
     if (hasSystemPermission_) {
-        AudioDeviceDescriptor::ClientInfo clientInfo { apiVersion_ };
-        clientInfo.isSupportedDevice_ = CheckDeviceSupported(deviceDescriptor->deviceType_);
-        deviceDescriptor->SetClientInfo(clientInfo);
         audioPolicyClient_->OnHeadTrackingEnabledChangeForAnyDevice(deviceDescriptor, enabled);
     } else {
         audioPolicyClient_->OnHeadTrackingEnabledChangeForAnyDevice(deviceDescriptor, false);
@@ -318,6 +284,8 @@ void AudioPolicyClientHolder::OnAudioSessionCurrentDeviceChanged(
     const CurrentOutputDeviceChangedEvent &deviceChangedEvent)
 {
     CHECK_AND_RETURN_LOG(audioPolicyClient_ != nullptr, "audioPolicyClient_ is nullptr.");
+    SetClientInfoForDescs(deviceChangedEvent.devices);
+    SetClientInfoForDescs(deviceChangedEvent.preDevices);
     audioPolicyClient_->OnAudioSessionCurrentDeviceChanged(deviceChangedEvent);
 }
 
@@ -325,6 +293,7 @@ void AudioPolicyClientHolder::OnAudioSessionCurrentInputDeviceChanged(
     const CurrentInputDeviceChangedEvent &deviceChangedEvent)
 {
     CHECK_AND_RETURN_LOG(audioPolicyClient_ != nullptr, "audioPolicyClient_ is nullptr.");
+    SetClientInfoForDescs(deviceChangedEvent.devices);
     audioPolicyClient_->OnAudioSessionCurrentInputDeviceChanged(deviceChangedEvent);
 }
 
@@ -359,10 +328,8 @@ void AudioPolicyClientHolder::OnAdaptiveSpatialRenderingEnabledChangeForAnyDevic
 {
     CHECK_AND_RETURN_LOG(audioPolicyClient_ != nullptr, "audioPolicyClient_ is nullptr.");
     CHECK_AND_RETURN_LOG(deviceDescriptor != nullptr, "deviceDescriptor is nullptr.");
+    SetClientInfoForDesc(deviceDescriptor);
     if (hasSystemPermission_) {
-        AudioDeviceDescriptor::ClientInfo clientInfo { apiVersion_ };
-        clientInfo.isSupportedDevice_ = CheckDeviceSupported(deviceDescriptor->deviceType_);
-        deviceDescriptor->SetClientInfo(clientInfo);
         audioPolicyClient_->OnAdaptiveSpatialRenderingEnabledChangeForAnyDevice(deviceDescriptor, enabled);
     } else {
         audioPolicyClient_->OnAdaptiveSpatialRenderingEnabledChangeForAnyDevice(deviceDescriptor, false);
@@ -374,10 +341,8 @@ void AudioPolicyClientHolder::OnPersonalizedSpatializationEnabledChangeForAnyDev
 {
     CHECK_AND_RETURN_LOG(audioPolicyClient_ != nullptr, "audioPolicyClient_ is nullptr.");
     CHECK_AND_RETURN_LOG(deviceDescriptor != nullptr, "deviceDescriptor is nullptr.");
+    SetClientInfoForDesc(deviceDescriptor);
     if (hasSystemPermission_) {
-        AudioDeviceDescriptor::ClientInfo clientInfo { apiVersion_ };
-        clientInfo.isSupportedDevice_ = CheckDeviceSupported(deviceDescriptor->deviceType_);
-        deviceDescriptor->SetClientInfo(clientInfo);
         AUDIO_INFO_LOG("OnPersonalizedSpatializationEnabledChangeForAnyDevice %{public}d", enabled);
         audioPolicyClient_->OnPersonalizedSpatializationEnabledChangeForAnyDevice(deviceDescriptor, enabled);
     } else {
@@ -414,8 +379,28 @@ int32_t AudioPolicyClientHolder::OnAudioRouteSelectRefined(
 
 bool AudioPolicyClientHolder::CheckDeviceSupported(DeviceType devicetype)
 {
-    CHECK_AND_RETURN_RET(needDeclaredDevices_.contains(devicetype), true);
-    return alreadyDeclaredDevicesByApp_.contains(devicetype);
+    return AudioPolicyUtils::GetInstance().IsSupportedDevice(bundleName_, devicetype, hasSystemPermission_);
+}
+
+void AudioPolicyClientHolder::SetClientInfoForDesc(const AudioDeviceDescriptor &desc)
+{
+    AudioDeviceDescriptor::ClientInfo clientInfo { hasBTPermission_, hasSystemPermission_, apiVersion_ };
+    clientInfo.isSupportedDevice_ = CheckDeviceSupported(desc.deviceType_);
+    desc.SetClientInfo(clientInfo);
+}
+
+void AudioPolicyClientHolder::SetClientInfoForDesc(const std::shared_ptr<AudioDeviceDescriptor> &desc)
+{
+    CHECK_AND_RETURN_LOG(desc != nullptr, "desc is nullptr.");
+    SetClientInfoForDesc(*desc);
+}
+
+void AudioPolicyClientHolder::SetClientInfoForDescs(
+    const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &descs)
+{
+    for (auto &desc : descs) {
+        SetClientInfoForDesc(desc);
+    }
 }
 } // namespace AudioStandard
 } // namespace OHOS
