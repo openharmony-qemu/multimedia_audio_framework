@@ -89,7 +89,7 @@ public:
      * @return Returns the number of input frames that have been written to the algorithm
      *         but not yet consumed. Returns ERR_INVALID_HANDLE if the processor is not initialized.
      */
-    virtual int32_t GetUnprocessedDataSizes() const = 0;
+    virtual int32_t GetUnprocessedDataSize() const = 0;
 
     /**
      * @brief Process audio data (single input, single output)

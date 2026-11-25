@@ -59,14 +59,16 @@ constexpr uint32_t F32_SIZE = 4;
 
 static uint32_t Read24Bit(const uint8_t *p)
 {
-    return ((uint32_t)p[BIT_DEPTH_TWO] << BIT_16) | ((uint32_t)p[1] << BIT_8) | ((uint32_t)p[0]);
+    return (static_cast<uint32_t>(p[BIT_DEPTH_TWO]) << BIT_16) |
+           (static_cast<uint32_t>(p[1]) << BIT_8) |
+           static_cast<uint32_t>(p[0]);
 }
 
 static void Write24Bit(uint8_t *p, uint32_t u)
 {
-    p[BIT_DEPTH_TWO] = (uint8_t)(u >> BIT_16);
-    p[1] = (uint8_t)(u >> BIT_8);
-    p[0] = (uint8_t)u;
+    p[BIT_DEPTH_TWO] = static_cast<uint8_t>(u >> BIT_16);
+    p[1] = static_cast<uint8_t>(u >> BIT_8);
+    p[0] = static_cast<uint8_t>(u);
 }
 
 static float CapMax(float v)
@@ -91,7 +93,7 @@ static void ConvertFrom16BitToFloat(unsigned n, const int16_t *a, float *b)
 static void ConvertFrom24BitToFloat(unsigned n, const uint8_t *a, float *b)
 {
     for (; n > 0; n--) {
-        int32_t s = static_cast<int32_t>(Read24Bit(a)) << BIT_8;
+        int32_t s = static_cast<int32_t>(Read24Bit(a) << BIT_8);
         *b = s * (1.0f / (1U << (BIT_32 - 1)));
         a += OFFSET_BIT_24;
         b++;
@@ -138,23 +140,23 @@ static void ConvertFromFloatTo32Bit(unsigned n, const float *a, int32_t *b)
     }
 }
 
-static void ConvertToFloat(AudioSampleFormat format, unsigned n, void *src, float *dst)
+static void ConvertToFloat(AudioSampleFormat format, unsigned n, const void *src, float *dst)
 {
     CHECK_AND_RETURN_LOG(src != nullptr, "ConvertToFloat failed: src is null");
     CHECK_AND_RETURN_LOG(dst != nullptr, "ConvertToFloat failed: dst is null");
 
     switch (format) {
         case SAMPLE_U8:
-            ConvertFromU8ToFloat(n, (const uint8_t *)src, dst);
+            ConvertFromU8ToFloat(n, reinterpret_cast<const uint8_t *>(src), dst);
             break;
         case SAMPLE_S16LE:
-            ConvertFrom16BitToFloat(n, (const int16_t *)src, dst);
+            ConvertFrom16BitToFloat(n, reinterpret_cast<const int16_t *>(src), dst);
             break;
         case SAMPLE_S24LE:
-            ConvertFrom24BitToFloat(n, (const uint8_t *)src, dst);
+            ConvertFrom24BitToFloat(n, reinterpret_cast<const uint8_t *>(src), dst);
             break;
         case SAMPLE_S32LE:
-            ConvertFrom32BitToFloat(n, (const int32_t *)src, dst);
+            ConvertFrom32BitToFloat(n, reinterpret_cast<const int32_t *>(src), dst);
             break;
         default:
             break;
@@ -168,16 +170,16 @@ static void ConvertFromFloat(AudioSampleFormat format, unsigned n, float *src, v
 
     switch (format) {
         case SAMPLE_U8:
-            ConvertFromFloatToU8(n, src, (uint8_t *)dst);
+            ConvertFromFloatToU8(n, src, reinterpret_cast<uint8_t *>(dst));
             break;
         case SAMPLE_S16LE:
-            ConvertFromFloatTo16Bit(n, src, (int16_t *)dst);
+            ConvertFromFloatTo16Bit(n, src, reinterpret_cast<int16_t *>(dst));
             break;
         case SAMPLE_S24LE:
-            ConvertFromFloatTo24Bit(n, src, (uint8_t *)dst);
+            ConvertFromFloatTo24Bit(n, src, reinterpret_cast<uint8_t *>(dst));
             break;
         case SAMPLE_S32LE:
-            ConvertFromFloatTo32Bit(n, src, (int32_t *)dst);
+            ConvertFromFloatTo32Bit(n, src, reinterpret_cast<int32_t *>(dst));
             break;
         default:
             break;
@@ -369,7 +371,7 @@ int32_t AudioSuiteTimeStretchImpl::RunChangeSpeed(const uint8_t *inputData,
         if (inFrames > 0) {
             int64_t inSamples = static_cast<int64_t>(inFrames) * static_cast<int64_t>(channels_);
             ConvertToFloat(format_, static_cast<unsigned>(inSamples),
-                           const_cast<uint8_t *>(inputData), floatInputBuffer_.data());
+                           inputData, floatInputBuffer_.data());
         }
         int32_t outFrames = algoApi_.changeSpeedFloat(algoHandle_,
             inFrames > 0 ? floatInputBuffer_.data() : nullptr,
@@ -415,8 +417,10 @@ float AudioSuiteTimeStretchImpl::GetSpeed() const
 {
     std::lock_guard<std::mutex> lock(mutex_);
     if (algoHandle_ == nullptr || algoApi_.getSpeed == nullptr) {
-        AUDIO_WARNING_LOG("GetSpeed called with invalid state, algoHandle=%{public}p, getSpeed=%{public}p, "
-                          "returning default 1.0f", algoHandle_, algoApi_.getSpeed);
+        AUDIO_WARNING_LOG("GetSpeed called with invalid state, algoHandle is %{public}s, getSpeed is %{public}s, "
+                          "returning default 1.0f",
+                          algoHandle_ != nullptr ? "not null" : "null",
+                          algoApi_.getSpeed != nullptr ? "not null" : "null");
         return 1.0f;
     }
     float speed = algoApi_.getSpeed(algoHandle_);
@@ -445,8 +449,10 @@ float AudioSuiteTimeStretchImpl::GetPitch() const
 {
     std::lock_guard<std::mutex> lock(mutex_);
     if (algoHandle_ == nullptr || algoApi_.getPitch == nullptr) {
-        AUDIO_WARNING_LOG("GetPitch called with invalid state, algoHandle=%{public}p, getPitch=%{public}p, "
-                          "returning default 1.0f", algoHandle_, algoApi_.getPitch);
+        AUDIO_WARNING_LOG("GetPitch called with invalid state, algoHandle is %{public}s, getPitch is %{public}s, "
+                          "returning default 1.0f",
+                          algoHandle_ != nullptr ? "not null" : "null",
+                          algoApi_.getPitch != nullptr ? "not null" : "null");
         return 1.0f;
     }
     float pitch = algoApi_.getPitch(algoHandle_);
@@ -465,11 +471,11 @@ int32_t AudioSuiteTimeStretchImpl::GetMinWorkBufferSize() const
     return static_cast<int32_t>(spec.algorithmDelayFrames);
 }
 
-int32_t AudioSuiteTimeStretchImpl::GetUnprocessedDataSizes() const
+int32_t AudioSuiteTimeStretchImpl::GetUnprocessedDataSize() const
 {
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET_LOG(algoHandle_ != nullptr && algoApi_.inputPending != nullptr, ERR_INVALID_HANDLE,
-        "GetUnprocessedDataSizes failed: algoHandle is %{public}s, inputPending is %{public}s",
+        "GetUnprocessedDataSize failed: algoHandle is %{public}s, inputPending is %{public}s",
         algoHandle_ != nullptr ? "not null" : "null",
         algoApi_.inputPending != nullptr ? "not null" : "null");
     return algoApi_.inputPending(algoHandle_);
