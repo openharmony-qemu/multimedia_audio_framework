@@ -41,6 +41,9 @@
 #include "napi_audio_renderer_device_change_callback.h"
 #include "napi_audio_renderer_policy_service_died_callback.h"
 #include "securec.h"
+#ifdef API_METRICS_ENABLE
+#include "histogram_plugin_macros.h"
+#endif
 
 namespace OHOS {
 namespace AudioStandard {
@@ -391,6 +394,15 @@ napi_value NapiAudioRenderer::CreateAudioRenderer(napi_env env, napi_callback_in
         context->status = NapiParamUtils::GetRendererOptions(env, &context->rendererOptions, argv[PARAM0]);
         NAPI_CHECK_ARGS_RETURN_VOID(context, context->status == napi_ok, "get audioRendererRate failed",
             NAPI_ERR_INVALID_PARAM);
+        bool hasKeepActiveOnSilence = false;
+        napi_status keepActiveStatus =
+            napi_has_named_property(env, argv[PARAM0], "keepActiveOnSilence", &hasKeepActiveOnSilence);
+        if (keepActiveStatus == napi_ok && hasKeepActiveOnSilence) {
+#ifdef API_METRICS_ENABLE
+            HISTOGRAM_BOOLEAN("AudioKit.AudioRouter.KeepActiveOnSilence.ApiCall",
+                context->rendererOptions.rendererInfo.keepActiveOnSilence);
+#endif
+        }
     };
     context->GetCbInfo(env, info, inputParser);
 
@@ -431,6 +443,15 @@ napi_value NapiAudioRenderer::CreateAudioRendererSync(napi_env env, napi_callbac
     AudioRendererOptions rendererOptions;
     CHECK_AND_RETURN_RET_LOG(NapiParamUtils::GetRendererOptions(env, &rendererOptions, argv[PARAM0]) == napi_ok,
         NapiAudioError::ThrowErrorAndReturnDoNotUse(env, NAPI_ERR_INVALID_PARAM), "GetRendererOptions failed");
+    bool hasKeepActiveOnSilence = false;
+    napi_status keepActiveStatus =
+        napi_has_named_property(env, argv[PARAM0], "keepActiveOnSilence", &hasKeepActiveOnSilence);
+    if (keepActiveStatus == napi_ok && hasKeepActiveOnSilence) {
+#ifdef API_METRICS_ENABLE
+        HISTOGRAM_BOOLEAN("AudioKit.AudioRouter.KeepActiveOnSilence.ApiCall",
+            rendererOptions.rendererInfo.keepActiveOnSilence);
+#endif
+    }
 
 #ifndef MULTI_ALARM_LEVEL
     auto streamUsage = rendererOptions.rendererInfo.streamUsage;

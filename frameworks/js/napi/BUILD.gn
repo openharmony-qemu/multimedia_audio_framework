@@ -181,6 +181,11 @@ ohos_shared_library("audio") {
     external_deps += [ "hiview:libxpower_event_js" ]
   }
 
+  if (audio_framework_feature_api_metrics) {
+    external_deps += [ "api_metrics:histogrammanager" ]
+    defines += [ "API_METRICS_ENABLE" ]
+  }
+
   relative_install_dir = "module/multimedia"
   part_name = "audio_framework"
   subsystem_name = "multimedia"
