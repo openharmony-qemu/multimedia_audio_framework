@@ -131,7 +131,7 @@ int32_t AudioSessionService::DeactivateAudioSessionInternal(const int32_t caller
     if (session == sessionMap_.end()) {
         // The audio session of the callerPid is not existed or has been released.
         AUDIO_ERR_LOG("The audio seesion of pid %{public}d is not found!", callerPid);
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             SESSION_START_ILLEGAL_STATE, "The audio session is not found", false);
         return ERR_ILLEGAL_STATE;
     }
@@ -370,7 +370,7 @@ AudioInterrupt AudioSessionService::GenerateFakeAudioInterrupt(int32_t callerPid
     std::lock_guard<std::mutex> lock(sessionServiceMutex_);
     AudioInterrupt fakeAudioInterrupt;
     fakeAudioInterrupt.pid = callerPid;
-    fakeAudioInterrupt.uid = IPCSkeleton::GetCallingUid();
+    fakeAudioInterrupt.uid = IPCSkeleton::GetCallingAppUid();
     fakeAudioInterrupt.isAudioSessionInterrupt = true;
     auto session = sessionMap_.find(callerPid);
     if (session != sessionMap_.end()) {
@@ -730,18 +730,18 @@ int32_t AudioSessionService::EnableMuteSuggestionWhenMixWithOthers(int32_t calle
 
     auto session = sessionMap_.find(callerPid);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(session != sessionMap_.end(), ERROR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             SESSION_CONFIG_ILLEGAL_STATE, "The audio session has not been created", false),
         "The audio session of pid %{public}d has not been created", callerPid);
 
     std::shared_ptr<AudioSession> audioSession = session->second;
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioSession->IsSceneParameterSet(), ERROR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             SESSION_CONFIG_ILLEGAL_STATE, "The audio session not set audio session scene", false),
         "The audio session of pid %{public}d not set audio session scene", callerPid);
 
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(!audioSession->IsActivated(), ERROR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             SESSION_CONFIG_ILLEGAL_STATE, "mute suggestion must be set before activating the audio session", false),
         "The audio session of pid %{public}d mute suggestion must be set before activating the audio session",
         callerPid);
@@ -782,7 +782,7 @@ int32_t AudioSessionService::SetAudioSessionCapturerMuteHint(int32_t callerPid, 
         runningCapturerStreamIds.emplace_back(static_cast<uint32_t>(capturerInfo->sessionId));
     }
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(!runningCapturerStreamIds.empty(), ERROR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             SESSION_CONFIG_INVALID_PARAM, "no running capturer stream", false),
         "no running capturer stream for pid %{public}d", callerPid);
 
