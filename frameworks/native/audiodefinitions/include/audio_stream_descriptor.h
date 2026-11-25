@@ -566,7 +566,8 @@ public:
 
     bool NeedForcedNormal() const
     {
-        return ((IsSelectFlagOutputOffload() || IsSelectFlagOutputHd()) && streamStatus_ != STREAM_STATUS_NEW) && IsRouteNormal();
+        return ((IsSelectFlagOutputOffload() || IsSelectFlagOutputHd()) &&
+            streamStatus_ != STREAM_STATUS_NEW) && IsRouteNormal();
     }
 
 private:
