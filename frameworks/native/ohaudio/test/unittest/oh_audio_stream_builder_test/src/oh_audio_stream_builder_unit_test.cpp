@@ -2412,5 +2412,30 @@ HWTEST(OHAudioStreamBuilderUnitTest, UltraFastLatencyModeRendererAccepted_001, T
     EXPECT_EQ(OH_AudioStreamBuilder_Destroy(builder), AUDIOSTREAM_SUCCESS);
 }
 
+/** @tc.desc: Renderer builder accepts keepActiveOnSilence and preserves the configured value. */
+HWTEST(OHAudioStreamBuilderUnitTest, SetKeepActiveOnSilence_Renderer_001, TestSize.Level1)
+{
+    OH_AudioStreamBuilder *builder = nullptr;
+    ASSERT_EQ(OH_AudioStreamBuilder_Create(&builder, AUDIOSTREAM_TYPE_RENDERER), AUDIOSTREAM_SUCCESS);
+    EXPECT_EQ(OH_AudioStreamBuilder_SetKeepActiveOnSilence(builder, true), AUDIOSTREAM_SUCCESS);
+    EXPECT_EQ(OH_AudioStreamBuilder_SetKeepActiveOnSilence(builder, false), AUDIOSTREAM_SUCCESS);
+    EXPECT_EQ(OH_AudioStreamBuilder_Destroy(builder), AUDIOSTREAM_SUCCESS);
+}
+
+/** @tc.desc: Capturer builder is rejected because keepActiveOnSilence is renderer-only. */
+HWTEST(OHAudioStreamBuilderUnitTest, OH_AudioStreamBuilder_SetKeepActiveOnSilence_002, TestSize.Level0)
+{
+    OH_AudioStreamBuilder *builder = nullptr;
+    ASSERT_EQ(OH_AudioStreamBuilder_Create(&builder, AUDIOSTREAM_TYPE_CAPTURER), AUDIOSTREAM_SUCCESS);
+    EXPECT_EQ(OH_AudioStreamBuilder_SetKeepActiveOnSilence(builder, true), AUDIOSTREAM_ERROR_INVALID_PARAM);
+    EXPECT_EQ(OH_AudioStreamBuilder_Destroy(builder), AUDIOSTREAM_SUCCESS);
+}
+
+/** @tc.desc: Null builder returns invalid parameter instead of crashing. */
+HWTEST(OHAudioStreamBuilderUnitTest, OH_AudioStreamBuilder_SetKeepActiveOnSilence_003, TestSize.Level0)
+{
+    EXPECT_EQ(OH_AudioStreamBuilder_SetKeepActiveOnSilence(nullptr, true), AUDIOSTREAM_ERROR_INVALID_PARAM);
+}
+
 } // namespace AudioStandard
 } // namespace OHOS

@@ -819,6 +819,25 @@ HWTEST_F(HpaeSinkInputNodeTest, testGetKeepRunning, TestSize.Level0)
 }
 
 /**
+ * @tc.name  : testGetKeepActiveOnSilence
+ * @tc.type  : FUNC
+ * @tc.desc  : Test GetKeepActiveOnSilence function
+ */
+HWTEST_F(HpaeSinkInputNodeTest, testGetKeepActiveOnSilence, TestSize.Level0)
+{
+    HpaeNodeInfo nodeInfo;
+    PrepareNodeInfo(nodeInfo);
+    nodeInfo.keepActiveOnSilence = true;
+    auto sinkInputNode = std::make_unique<HpaeSinkInputNode>(nodeInfo);
+
+    EXPECT_TRUE(sinkInputNode->GetKeepActiveOnSilence());
+
+    nodeInfo.keepActiveOnSilence = false;
+    sinkInputNode = std::make_unique<HpaeSinkInputNode>(nodeInfo);
+    EXPECT_FALSE(sinkInputNode->GetKeepActiveOnSilence());
+}
+
+/**
  * @tc.name  : testSetNodeInfoFrameLenChanged
  * @tc.type  : FUNC
  * @tc.desc  : Test SetNodeInfo when frameLen changed

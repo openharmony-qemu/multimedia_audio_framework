@@ -43,6 +43,7 @@ public:
     OH_AudioStream_Result SetChannelLayout(AudioChannelLayout channelLayout);
     OH_AudioStream_Result SetRendererKeepRunning(bool keepRunning);
     OH_AudioStream_Result SetOffloadAllowed(bool allowed);
+    OH_AudioStream_Result SetKeepActiveOnSilence(bool keepActive);
     OH_AudioStream_Result SetPlaybackCaptureMode(uint32_t mode);
     OH_AudioStream_Result StartPlaybackCapture(OH_AudioStream_PlaybackCaptureStartState stateCode);
 
@@ -104,6 +105,7 @@ private:
     AudioVolumeMode volumeMode_ = AUDIOSTREAM_VOLUMEMODE_SYSTEM_GLOBAL;
     bool keepRunning_ = false;
     bool offloadAllowed_ = true;
+    bool keepActiveOnSilence_ = false;
     // capturer params
     SourceType sourceType_ = SOURCE_TYPE_MIC;
     bool modernInnerCapturer_ = false;

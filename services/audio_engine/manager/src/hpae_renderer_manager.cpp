@@ -1671,12 +1671,15 @@ void HpaeRendererManager::UpdateAppsUid()
 {
     CHECK_AND_RETURN_LOG(outputCluster_ != nullptr, "outputCluster_ is nullptr");
     appsUid_.clear();
+    bool keepActiveOnSilence = false;
     for (const auto &sinkInputNodePair : sinkInputNodeMap_) {
         if (sinkInputNodePair.second->GetState() == HPAE_SESSION_RUNNING) {
             appsUid_.emplace_back(sinkInputNodePair.second->GetAppUid());
+            keepActiveOnSilence = sinkInputNodePair.second->GetKeepActiveOnSilence() || keepActiveOnSilence;
         }
     }
     outputCluster_->UpdateAppsUid(appsUid_);
+    outputCluster_->SetKeepActiveOnSilence(keepActiveOnSilence);
 }
 
 void HpaeRendererManager::NotifyStreamChangeToSink(

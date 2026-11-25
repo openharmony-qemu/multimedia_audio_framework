@@ -469,6 +469,7 @@ void AudioRendererPrivate::HandleSetRendererInfoByOptions(const AudioRendererOpt
 
     rendererInfo_.privacyType = rendererOptions.privacyType;
     rendererInfo_.isCallWaitingTone = rendererOptions.rendererInfo.isCallWaitingTone;
+    rendererInfo_.keepActiveOnSilence = rendererOptions.rendererInfo.keepActiveOnSilence;
     strategy_ = rendererOptions.strategy;
     originalStrategy_ = rendererOptions.strategy;
     ancoBundleName_ = rendererOptions.ancoBundleName;

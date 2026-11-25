@@ -231,6 +231,7 @@ private:
     void HandleOperationUnderflow();
     bool IsHighResolution() const noexcept;
     void WriteMuteDataSysEvent(BufferDesc &bufferDesc);
+    void UpdateSilentStateOnMuteData(BufferDesc &bufferDesc);
     bool IsInvalidBuffer(uint8_t *buffer, size_t bufferSize);
     int32_t ConfigFixedSizeBuffer();
     void ReportDataToResSched(std::unordered_map<std::string, std::string> payload, uint32_t type);

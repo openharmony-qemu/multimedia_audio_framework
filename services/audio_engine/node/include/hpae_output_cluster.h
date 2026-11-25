@@ -52,6 +52,7 @@ public:
     int32_t UpdateAppsUid(const std::vector<int32_t> &appsUid) override;
     void UpdateBusStatus(bool isActive) override;
     int32_t SetPriPaPower(void) override;
+    void SetKeepActiveOnSilence(bool keepActiveOnSilence) override;
     int32_t SetSyncId(int32_t syncId) override;
     uint32_t GetHdiLatency() override;
     uint64_t GetLatency(HpaeProcessorType sceneType) override;

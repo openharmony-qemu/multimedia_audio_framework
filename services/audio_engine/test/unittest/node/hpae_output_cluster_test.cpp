@@ -416,6 +416,54 @@ HWTEST_F(HpaeOutputClusterTest, SetCollaborationState_AllStates_002, TestSize.Le
     outputCluster->SetCollaborationState(COLLABORATION_CLOSE);
     SUCCEED();
 }
+
+/**
+ * @tc.name  : SetKeepActiveOnSilence_ForwardToSinkOutputNode
+ * @tc.type  : FUNC
+ * @tc.number: SetKeepActiveOnSilence_001
+ * @tc.desc  : Test SetKeepActiveOnSilence forwards the value to the sink output node.
+ */
+HWTEST_F(HpaeOutputClusterTest, SetKeepActiveOnSilence_ForwardToSinkOutputNode, TestSize.Level1)
+{
+    HpaeNodeInfo nodeInfo;
+    nodeInfo.nodeId = NODE_ID;
+    nodeInfo.frameLen = FRAME_LEN;
+    nodeInfo.samplingRate = SAMPLE_RATE_48000;
+    nodeInfo.channels = STEREO;
+    nodeInfo.format = SAMPLE_F32LE;
+    nodeInfo.deviceClass = "primary";
+
+    auto outputCluster = std::make_shared<HpaeOutputCluster>(nodeInfo);
+    ASSERT_NE(outputCluster, nullptr);
+    ASSERT_NE(outputCluster->hpaeSinkOutputNode_, nullptr);
+
+    outputCluster->SetKeepActiveOnSilence(true);
+    EXPECT_TRUE(outputCluster->hpaeSinkOutputNode_->keepActiveOnSilence_);
+    outputCluster->SetKeepActiveOnSilence(false);
+    EXPECT_FALSE(outputCluster->hpaeSinkOutputNode_->keepActiveOnSilence_);
+}
+
+/**
+ * @tc.name  : SetKeepActiveOnSilence_NullSinkOutputNode
+ * @tc.type  : FUNC
+ * @tc.number: SetKeepActiveOnSilence_002
+ * @tc.desc  : Test SetKeepActiveOnSilence does nothing when the sink output node is null.
+ */
+HWTEST_F(HpaeOutputClusterTest, SetKeepActiveOnSilence_NullSinkOutputNode, TestSize.Level1)
+{
+    HpaeNodeInfo nodeInfo;
+    nodeInfo.nodeId = NODE_ID;
+    nodeInfo.frameLen = FRAME_LEN;
+    nodeInfo.samplingRate = SAMPLE_RATE_48000;
+    nodeInfo.channels = STEREO;
+    nodeInfo.format = SAMPLE_F32LE;
+
+    auto outputCluster = std::make_shared<HpaeOutputCluster>(nodeInfo);
+    ASSERT_NE(outputCluster, nullptr);
+    outputCluster->hpaeSinkOutputNode_ = nullptr;
+    outputCluster->SetKeepActiveOnSilence(true);
+    SUCCEED();
+}
 }  // namespace HPAE
 }  // namespace AudioStandard
 }  // namespace OHOS

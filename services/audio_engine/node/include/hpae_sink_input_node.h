@@ -66,6 +66,7 @@ public:
     void SetAppUid(int32_t appUid);
     int32_t GetAppUid();
     bool GetKeepRunning();
+    bool GetKeepActiveOnSilence();
 
     void SetStreamSilentMode(bool silentMode) { silentMode_ = silentMode; }
     bool GetStreamSilentMode() const { return silentMode_; }

@@ -119,6 +119,14 @@ OH_AudioStream_Result OH_AudioStreamBuilder_SetRendererKeepRunning(OH_AudioStrea
     return audioStreamBuilder->SetRendererKeepRunning(keepRunning);
 }
 
+OH_AudioStream_Result OH_AudioStreamBuilder_SetKeepActiveOnSilence(OH_AudioStreamBuilder* builder, bool keepActive)
+{
+    OHAudioStreamBuilder *audioStreamBuilder = convertBuilder(builder);
+    CHECK_AND_RETURN_RET_LOG(audioStreamBuilder != nullptr, AUDIOSTREAM_ERROR_INVALID_PARAM,
+        "Parameter verification failed. keepActive parameter value is invalid.");
+    return audioStreamBuilder->SetKeepActiveOnSilence(keepActive);
+}
+
 OH_AudioStream_Result OH_AudioStreamBuilder_SetChannelLayout(OH_AudioStreamBuilder *builder,
     OH_AudioChannelLayout channelLayout)
 {
@@ -582,6 +590,7 @@ OH_AudioStream_Result OHAudioStreamBuilder::Generate(OH_AudioRenderer **renderer
     rendererInfo.playerType = PLAYER_TYPE_OH_AUDIO_RENDERER;
     rendererInfo.keepRunning = keepRunning_;
     rendererInfo.isOffloadAllowed = offloadAllowed_;
+    rendererInfo.keepActiveOnSilence = keepActiveOnSilence_;
 
     AudioRendererOptions options = {
         streamInfo,
@@ -839,6 +848,14 @@ OH_AudioStream_Result OHAudioStreamBuilder::SetOffloadAllowed(bool allowed)
     CHECK_AND_RETURN_RET_LOG(streamType_ == RENDERER_TYPE, AUDIOSTREAM_ERROR_INVALID_PARAM,
         "SetOffloadAllowed error, invalid type input.");
     offloadAllowed_ = allowed;
+    return AUDIOSTREAM_SUCCESS;
+}
+
+OH_AudioStream_Result OHAudioStreamBuilder::SetKeepActiveOnSilence(bool keepActive)
+{
+    CHECK_AND_RETURN_RET_LOG(streamType_ == RENDERER_TYPE, AUDIOSTREAM_ERROR_INVALID_PARAM,
+        "Parameter verification failed. keepActive parameter value is invalid.");
+    keepActiveOnSilence_ = keepActive;
     return AUDIOSTREAM_SUCCESS;
 }
 

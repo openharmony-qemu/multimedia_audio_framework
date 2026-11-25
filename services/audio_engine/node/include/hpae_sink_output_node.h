@@ -15,6 +15,7 @@
 #ifndef HPAE_SINK_OUTPUT_NODE_H
 #define HPAE_SINK_OUTPUT_NODE_H
 #include <memory>
+#include <mutex>
 #include "hpae_node.h"
 #include "hpae_pcm_buffer.h"
 #include "audio_info.h"
@@ -57,6 +58,7 @@ public:
     StreamManagerState GetSinkState(void);
     int32_t SetSinkState(StreamManagerState sinkState);
     int32_t UpdateAppsUid(const std::vector<int32_t> &appsUid);
+    void SetKeepActiveOnSilence(bool keepActiveOnSilence);
     void UpdateBusStatus(bool isActive);
     uint32_t GetLatency();
     void NotifyStreamChangeToSink(StreamChangeType change,
@@ -70,6 +72,7 @@ public:
 private:
     void HandleRemoteTiming();
     void HandlePaPower(HpaePcmBuffer *pcmBuffer);
+    void ApplyKeepActiveParamToHal();
     void HandleHapticParam(uint64_t syncTime);
     bool ReadDataAndConvertFormat();
     void OnTraceInfoChanged() override;
@@ -101,6 +104,8 @@ private:
     int64_t silenceDataUs_ = 0;
     bool isOpenPaPower_ = true;
     bool isDisplayPaPowerState_ = false;
+    bool keepActiveOnSilence_ = false;
+    std::mutex paPowerMutex_;
     uint32_t streamRunningNum_ = 0;
     bool isSyncIdSet_ = false;
     int32_t syncId_ = -1;

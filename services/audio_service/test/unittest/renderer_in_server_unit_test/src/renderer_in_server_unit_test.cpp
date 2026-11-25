@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Copyright (c) 2024 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -3480,6 +3480,90 @@ HWTEST_F(RendererInServerUnitTest, WriteMuteDataSysEvent_003, TestSize.Level1)
     int ret = rendererInServer.IsInvalidBuffer(buffer, bufferSize);
     rendererInServer.WriteMuteDataSysEvent(bufferDesc);
     EXPECT_EQ(ret, true);
+}
+/**
+ * @tc.name  : Test OnWriteData API
+ * @tc.type  : FUNC
+ * @tc.number: WriteMuteDataSysEvent_KeepActiveOnSilence_001
+ * @tc.desc  : Silent data keeps the silent state cleared and does not enter the first sound buffer branch.
+ */
+HWTEST_F(RendererInServerUnitTest, WriteMuteDataSysEvent_KeepActiveOnSilence_001, TestSize.Level1)
+{
+    AudioProcessConfig processConfig;
+    processConfig.streamInfo.format = SAMPLE_U8;
+    processConfig.rendererInfo.keepActiveOnSilence = true;
+    RendererInServer rendererInServer(processConfig, stateListener);
+    rendererInServer.startMuteTime_ = 1;
+    rendererInServer.isInSilentState_ = true;
+    rendererInServer.volumeDataCount_ = 0;
+    uint8_t buffer[10] = {0};
+    size_t bufferSize = sizeof(buffer);
+    bufferDesc.buffer = buffer;
+    bufferDesc.bufLength = bufferSize;
+    bufferDesc.dataLength = bufferSize;
+
+    rendererInServer.WriteMuteDataSysEvent(bufferDesc);
+    EXPECT_EQ(rendererInServer.startMuteTime_, 0);
+    EXPECT_FALSE(rendererInServer.isInSilentState_);
+    // Silent data drives the frame counter negative, so the DataResume() branch is not taken.
+    EXPECT_LT(rendererInServer.volumeDataCount_, 0);
+}
+/**
+ * @tc.name  : Test OnWriteData API
+ * @tc.type  : FUNC
+ * @tc.number: WriteMuteDataSysEvent_KeepActiveOnSilence_002
+ * @tc.desc  : The first non silent buffer takes the DataResume() branch while keepActiveOnSilence is true.
+ */
+HWTEST_F(RendererInServerUnitTest, WriteMuteDataSysEvent_KeepActiveOnSilence_002, TestSize.Level1)
+{
+    AudioProcessConfig processConfig;
+    processConfig.streamInfo.format = SAMPLE_U8;
+    processConfig.rendererInfo.keepActiveOnSilence = true;
+    RendererInServer rendererInServer(processConfig, stateListener);
+    rendererInServer.startMuteTime_ = 1;
+    rendererInServer.isInSilentState_ = true;
+    rendererInServer.volumeDataCount_ = 0;
+    uint8_t buffer[10] = {0};
+    for (size_t i = 0; i < sizeof(buffer); i++) {
+        buffer[i] = 0x40;
+    }
+    size_t bufferSize = sizeof(buffer);
+    bufferDesc.buffer = buffer;
+    bufferDesc.bufLength = bufferSize;
+    bufferDesc.dataLength = bufferSize;
+
+    rendererInServer.WriteMuteDataSysEvent(bufferDesc);
+    EXPECT_EQ(rendererInServer.startMuteTime_, 0);
+    EXPECT_FALSE(rendererInServer.isInSilentState_);
+    // Non silent data drives the frame counter to FIRST_SOUND_BUFFER, so DataResume() is called.
+    EXPECT_EQ(rendererInServer.volumeDataCount_, 1);
+}
+/**
+ * @tc.name  : Test OnWriteData API
+ * @tc.type  : FUNC
+ * @tc.number: WriteMuteDataSysEvent_KeepActiveOnSilence_003
+ * @tc.desc  : Test WriteMuteDataSysEvent keeps the origin behavior when the attribute is not set.
+ */
+HWTEST_F(RendererInServerUnitTest, WriteMuteDataSysEvent_KeepActiveOnSilence_003, TestSize.Level1)
+{
+    AudioProcessConfig processConfig;
+    processConfig.streamInfo.format = SAMPLE_U8;
+    EXPECT_FALSE(processConfig.rendererInfo.keepActiveOnSilence);
+    RendererInServer rendererInServer(processConfig, stateListener);
+    rendererInServer.startMuteTime_ = 0;
+    rendererInServer.isInSilentState_ = false;
+    rendererInServer.volumeDataCount_ = 0;
+    uint8_t buffer[10] = {0};
+    size_t bufferSize = sizeof(buffer);
+    bufferDesc.buffer = buffer;
+    bufferDesc.bufLength = bufferSize;
+    bufferDesc.dataLength = bufferSize;
+
+    rendererInServer.WriteMuteDataSysEvent(bufferDesc);
+    // The origin silent detection starts its timer on invalid data.
+    EXPECT_NE(rendererInServer.startMuteTime_, 0);
+    EXPECT_LT(rendererInServer.volumeDataCount_, 0);
+    EXPECT_FALSE(rendererInServer.isInSilentState_);
 }
 /**
  * @tc.name  : Test OnWriteData API

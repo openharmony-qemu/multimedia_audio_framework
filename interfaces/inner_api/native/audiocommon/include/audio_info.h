@@ -902,6 +902,7 @@ struct AudioRendererInfo : public Parcelable {
     bool isStatic = false;
     uint32_t ultraFastFlag = ULTRA_NONE;
     bool isCallWaitingTone = false;
+    bool keepActiveOnSilence = false;
 
     AudioRendererInfo() {}
     AudioRendererInfo(ContentType contentTypeIn, StreamUsage streamUsageIn, int32_t rendererFlagsIn)
@@ -941,7 +942,8 @@ struct AudioRendererInfo : public Parcelable {
             && parcel.WriteBool(toneFlag)
             && parcel.WriteBool(keepRunning)
             && parcel.WriteBool(isStatic)
-            && parcel.WriteBool(isCallWaitingTone);
+            && parcel.WriteBool(isCallWaitingTone)
+            && parcel.WriteBool(keepActiveOnSilence);
     }
     void UnmarshallingSelf(Parcel &parcel)
     {
@@ -972,6 +974,7 @@ struct AudioRendererInfo : public Parcelable {
         keepRunning = parcel.ReadBool();
         isStatic = parcel.ReadBool();
         isCallWaitingTone = parcel.ReadBool();
+        keepActiveOnSilence = parcel.ReadBool();
     }
 
     static AudioRendererInfo *Unmarshalling(Parcel &parcel)
@@ -1883,6 +1886,7 @@ struct AudioProcessConfig : public Parcelable {
         }
 
         parcel.WriteUint32(actualUsingTokenId);
+        parcel.WriteBool(rendererInfo.keepActiveOnSilence);
 
         return true;
     }
@@ -1951,6 +1955,7 @@ struct AudioProcessConfig : public Parcelable {
         }
 
         config->actualUsingTokenId = parcel.ReadUint32();
+        config->rendererInfo.keepActiveOnSilence = parcel.ReadBool();
         return config;
     }
 

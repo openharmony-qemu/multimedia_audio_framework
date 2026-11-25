@@ -114,6 +114,7 @@ struct HpaeStreamInfo {
     std::string deviceName;
     bool isMoveAble = true;
     bool keepRunning = false;
+    bool keepActiveOnSilence = false;
     bool isLoopback = false;
     AudioPrivacyType privacyType = PRIVACY_TYPE_PUBLIC;
     bool mixWithWakeUp = false;
