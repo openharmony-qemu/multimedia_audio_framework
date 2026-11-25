@@ -1198,6 +1198,21 @@ void VolumeDataMaintainer::CheckNotificationVolumeState(std::shared_ptr<AudioDev
     }
 }
 
+void VolumeDataMaintainer::CheckNotificationMuteState(std::shared_ptr<AudioDeviceDescriptor> device, int32_t zoneId)
+{
+    // There is no notification volume on PC. (only all and system)
+    CHECK_AND_RETURN(!VolumeUtils::IsPCVolumeEnable());
+
+    // If the user upgrades from the version without notification volume,
+    // it is necessary to check whether the initial value of the notification mute status is correct.
+    if (CheckMuteState(device, STREAM_NOTIFICATION) != SUCCESS) {
+        // There is no notification mute status value. Use ringtone volume as the initial value.
+        bool ringtoneMute = LoadMuteFromMap(device, STREAM_RING, zoneId);
+        SaveMuteToMap(device, STREAM_NOTIFICATION, ringtoneMute, zoneId);
+        SaveMuteToDb(device, STREAM_NOTIFICATION, ringtoneMute, zoneId);
+    }
+}
+
 IntValueInfo VolumeDataMaintainer::GetVolumeLevelInfo(std::shared_ptr<AudioDeviceDescriptor> device,
     AudioStreamType streamType, int32_t zoneId)
 {
@@ -1467,15 +1482,7 @@ void VolumeDataMaintainer::LoadDeviceMuteMapFromDb(std::shared_ptr<AudioDeviceDe
         loadFlag = loadFlag && infos[i].loadFlag;
     }
     SaveLoadFlagToMap(device, VolumeKeyType::MUTE, loadFlag, zoneId);
-
-    // If the user upgrades from the version without notification volume,
-    // it is necessary to check whether the initial value of the notification mute status is correct.
-    if (CheckMuteState(device, STREAM_NOTIFICATION) != SUCCESS) {
-        // There is no notification mute status value. Use ringtone volume as the initial value.
-        bool ringtoneMute = LoadMuteFromMap(device, STREAM_RING, zoneId);
-        SaveMuteToMap(device, STREAM_NOTIFICATION, ringtoneMute, zoneId);
-        SaveMuteToDb(device, STREAM_NOTIFICATION, ringtoneMute, zoneId);
-    }
+    CheckNotificationMuteState(device, zoneId);
 }
 
 int32_t VolumeDataMaintainer::SaveMuteToDb(std::shared_ptr<AudioDeviceDescriptor> device,
