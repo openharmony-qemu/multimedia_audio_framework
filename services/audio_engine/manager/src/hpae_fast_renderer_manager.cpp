@@ -316,15 +316,17 @@ void HpaeFastRendererManager::UpdateAppsUid()
     for (auto &[sessionId, node] : sinkInputNodeMap_) {
         if (node->GetState() == HPAE_SESSION_RUNNING) {
             appsUid_.emplace_back(node->GetAppUid());
-            needCheckZeroVolume = node->GetKeepRunning() ? false : needCheckZeroVolume;
+            // Fast path reuses needCheckZeroVolume to keep the stream active on silence.
+            needCheckZeroVolume = (node->GetKeepRunning() || node->GetKeepActiveOnSilence()) ?
+                false : needCheckZeroVolume;
         }
     }
     if (sinkOutputNode_ != nullptr) {
         sinkOutputNode_->UpdateAppsUid(appsUid_);
         sinkOutputNode_->SetNeedCheckZeroVolume(needCheckZeroVolume);
     }
-    AUDIO_DEBUG_LOG("UpdateAppsUid size:%{public}zu needCheckZeroVolume:%{public}d", appsUid_.size(),
-        needCheckZeroVolume);
+    AUDIO_DEBUG_LOG("UpdateAppsUid size:%{public}zu needCheckZeroVolume:%{public}d",
+        appsUid_.size(), needCheckZeroVolume);
 }
 
 void HpaeFastRendererManager::NotifyStreamChangeToSink(

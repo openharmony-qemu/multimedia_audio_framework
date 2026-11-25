@@ -1849,6 +1849,105 @@ HWTEST_F(HpaeFastRendererManagerTest, updateAppsUid_WithKeepRunning_001, TestSiz
     WaitForMsgProcessing(fastManager_);
 }
 
+/**
+ * @tc.name  : updateAppsUid_WithKeepActiveOnSilence_001
+ * @tc.type  : FUNC
+ * @tc.number: HpaeFastRendererManagerTest_keepActive_001
+ * @tc.desc  : Test the aggregated keepActiveOnSilence value is applied to the fast sink node
+ *             and cleared again after the last stream is removed.
+ */
+HWTEST_F(HpaeFastRendererManagerTest, updateAppsUid_WithKeepActiveOnSilence_001, TestSize.Level1)
+{
+    EXPECT_EQ(fastManager_->Init(), SUCCESS);
+    WaitForMsgProcessing(fastManager_);
+    InitWithMockSink(fastManager_);
+
+    HpaeStreamInfo streamInfo = MakeStreamInfo(TEST_STREAM_SESSION_ID);
+    streamInfo.keepActiveOnSilence = true;
+    EXPECT_EQ(fastManager_->CreateStream(streamInfo), SUCCESS);
+    WaitForMsgProcessing(fastManager_);
+    EXPECT_EQ(fastManager_->Start(TEST_STREAM_SESSION_ID), SUCCESS);
+    WaitForMsgProcessing(fastManager_);
+
+    fastManager_->UpdateAppsUid();
+    EXPECT_TRUE(fastManager_->sinkOutputNode_->keepActiveOnSilence_);
+    EXPECT_FALSE(fastManager_->sinkOutputNode_->needCheckZeroVolume_);
+
+    EXPECT_EQ(fastManager_->Stop(TEST_STREAM_SESSION_ID), SUCCESS);
+    WaitForMsgProcessing(fastManager_);
+    fastManager_->UpdateAppsUid();
+    EXPECT_FALSE(fastManager_->sinkOutputNode_->keepActiveOnSilence_);
+    EXPECT_TRUE(fastManager_->sinkOutputNode_->needCheckZeroVolume_);
+
+    EXPECT_EQ(fastManager_->DeInit(), SUCCESS);
+    WaitForMsgProcessing(fastManager_);
+}
+
+/**
+ * @tc.name  : updateAppsUid_WithKeepActiveOnSilence_002
+ * @tc.type  : FUNC
+ * @tc.number: HpaeFastRendererManagerTest_keepActive_002
+ * @tc.desc  : Test the default value keeps the origin zero volume detection of the fast sink node.
+ */
+HWTEST_F(HpaeFastRendererManagerTest, updateAppsUid_WithKeepActiveOnSilence_002, TestSize.Level1)
+{
+    EXPECT_EQ(fastManager_->Init(), SUCCESS);
+    WaitForMsgProcessing(fastManager_);
+    InitWithMockSink(fastManager_);
+
+    HpaeStreamInfo streamInfo = MakeStreamInfo(TEST_STREAM_SESSION_ID);
+    EXPECT_FALSE(streamInfo.keepActiveOnSilence);
+    EXPECT_EQ(fastManager_->CreateStream(streamInfo), SUCCESS);
+    WaitForMsgProcessing(fastManager_);
+    EXPECT_EQ(fastManager_->Start(TEST_STREAM_SESSION_ID), SUCCESS);
+    WaitForMsgProcessing(fastManager_);
+
+    fastManager_->UpdateAppsUid();
+    EXPECT_FALSE(fastManager_->sinkOutputNode_->keepActiveOnSilence_);
+    EXPECT_TRUE(fastManager_->sinkOutputNode_->needCheckZeroVolume_);
+
+    EXPECT_EQ(fastManager_->DeInit(), SUCCESS);
+    WaitForMsgProcessing(fastManager_);
+}
+
+/**
+ * @tc.name  : updateAppsUid_WithKeepActiveOnSilence_003
+ * @tc.type  : FUNC
+ * @tc.number: HpaeFastRendererManagerTest_keepActive_003
+ * @tc.desc  : Two running streams exercise the right operand of the aggregation expression with the
+ *             accumulated value already true, and the aggregate falls back after that stream stops.
+ */
+HWTEST_F(HpaeFastRendererManagerTest, updateAppsUid_WithKeepActiveOnSilence_003, TestSize.Level1)
+{
+    EXPECT_EQ(fastManager_->Init(), SUCCESS);
+    WaitForMsgProcessing(fastManager_);
+    InitWithMockSink(fastManager_);
+
+    HpaeStreamInfo firstInfo = MakeStreamInfo(300001);
+    firstInfo.keepActiveOnSilence = true;
+    EXPECT_EQ(fastManager_->CreateStream(firstInfo), SUCCESS);
+    WaitForMsgProcessing(fastManager_);
+    EXPECT_EQ(fastManager_->Start(300001), SUCCESS);
+    WaitForMsgProcessing(fastManager_);
+    EXPECT_EQ(fastManager_->CreateStream(MakeStreamInfo(300002)), SUCCESS);
+    WaitForMsgProcessing(fastManager_);
+    EXPECT_EQ(fastManager_->Start(300002), SUCCESS);
+    WaitForMsgProcessing(fastManager_);
+
+    fastManager_->UpdateAppsUid();
+    EXPECT_TRUE(fastManager_->sinkOutputNode_->keepActiveOnSilence_);
+    EXPECT_FALSE(fastManager_->sinkOutputNode_->needCheckZeroVolume_);
+
+    EXPECT_EQ(fastManager_->Stop(300001), SUCCESS);
+    WaitForMsgProcessing(fastManager_);
+    fastManager_->UpdateAppsUid();
+    EXPECT_FALSE(fastManager_->sinkOutputNode_->keepActiveOnSilence_);
+    EXPECT_TRUE(fastManager_->sinkOutputNode_->needCheckZeroVolume_);
+
+    EXPECT_EQ(fastManager_->DeInit(), SUCCESS);
+    WaitForMsgProcessing(fastManager_);
+}
+
 // ==================== StopOutputNode branch tests ====================
 
 /**

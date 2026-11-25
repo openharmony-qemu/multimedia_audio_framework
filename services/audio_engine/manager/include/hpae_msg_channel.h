@@ -146,6 +146,7 @@ struct HpaeDfxNodeInfo {
     SourceType sourceType;
     uint32_t routeFlag = 0;
     bool keepRunning = false;
+    bool keepActiveOnSilence = false;
     uint8_t appMicInChannelCount = 0;
     int32_t deviceType = 0;
     uint32_t captureAdapterType = HDI_ADAPTER_TYPE_UNKNOWN;

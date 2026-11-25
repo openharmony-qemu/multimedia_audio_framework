@@ -608,6 +608,7 @@ void ConfigNodeInfo(HpaeNodeInfo &nodeInfo, const HpaeStreamInfo &streamInfo)
     nodeInfo.fadeType = streamInfo.fadeType;
     nodeInfo.sourceType = streamInfo.sourceType;
     nodeInfo.keepRunning = streamInfo.keepRunning;
+    nodeInfo.keepActiveOnSilence = streamInfo.keepActiveOnSilence;
 }
 
 void TransSinkInfoToNodeInfo(const HpaeSinkInfo &sinkInfo, const std::weak_ptr<INodeCallback> &statusCallback,

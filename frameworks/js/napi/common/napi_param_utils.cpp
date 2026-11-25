@@ -409,7 +409,11 @@ napi_status NapiParamUtils::GetRendererOptions(const napi_env &env, AudioRendere
     }
 
     GetValueBoolean(env, "offloadAllowed", opts->rendererInfo.isOffloadAllowed, in);
-
+    bool hasKeepActiveOnSilence = false;
+    napi_status hasStatus = napi_has_named_property(env, in, "keepActiveOnSilence", &hasKeepActiveOnSilence);
+    if (hasStatus == napi_ok && hasKeepActiveOnSilence) {
+        GetValueBoolean(env, "keepActiveOnSilence", opts->rendererInfo.keepActiveOnSilence, in);
+    }
     return napi_ok;
 }
 

@@ -315,6 +315,9 @@ int32_t HpaeSinkOutputNode::RenderSinkInit(IAudioSinkAttr &attr)
     if (audioRendererSink_->IsInited()) {
         AUDIO_WARNING_LOG("audioRenderSink already inited");
         SetSinkState(STREAM_MANAGER_IDLE);
+        if (keepActiveOnSilence_) {
+            ApplyKeepActiveParamToHal();
+        }
         AuxiliarySinkInit();
         return SUCCESS;
     }
@@ -343,6 +346,9 @@ int32_t HpaeSinkOutputNode::RenderSinkInit(IAudioSinkAttr &attr)
         sinkOutAttr_.adapterName.c_str(), interval, ret);
     std::string adapterName = sinkOutAttr_.adapterName;
 #endif
+    if (keepActiveOnSilence_) {
+        ApplyKeepActiveParamToHal();
+    }
     AuxiliarySinkInit();
     return ret;
 }
@@ -612,11 +618,13 @@ void HpaeSinkOutputNode::UpdateAuxiliarySinkState(StreamChangeType change,
 
 void HpaeSinkOutputNode::HandlePaPower(HpaePcmBuffer *pcmBuffer)
 {
+    std::lock_guard<std::mutex> lock(paPowerMutex_);
     if (GetDeviceClass() != "primary") {
         return;
     }
     CHECK_AND_RETURN(collaborationState_ == COLLABORATION_CLOSE);
-    if (pcmBuffer->IsSilence() && streamRunningNum_ > 0) {
+    bool bufferSilence = (pcmBuffer != nullptr) && pcmBuffer->IsSilence();
+    if (!keepActiveOnSilence_ && bufferSilence && streamRunningNum_ > 0) {
         if (!isDisplayPaPowerState_) {
             AUDIO_INFO_LOG("Timing begins, will close speaker after [%{public}" PRId64 "]s", WAIT_CLOSE_PA_TIME);
             isDisplayPaPowerState_ = true;
@@ -649,6 +657,31 @@ void HpaeSinkOutputNode::HandlePaPower(HpaePcmBuffer *pcmBuffer)
                 GetDeviceClass().c_str(), (ret == 0 ? "success" : "failed"), ret);
         }
     }
+}
+
+void HpaeSinkOutputNode::SetKeepActiveOnSilence(bool keepActiveOnSilence)
+{
+    {
+        std::lock_guard<std::mutex> lock(paPowerMutex_);
+        if (keepActiveOnSilence_ == keepActiveOnSilence) {
+            return;
+        }
+        AUDIO_INFO_LOG("SetKeepActiveOnSilence to:%{public}d, sessionId:%{public}u",
+            keepActiveOnSilence, GetSessionId());
+        keepActiveOnSilence_ = keepActiveOnSilence;
+    }
+    if (keepActiveOnSilence) {
+        HandlePaPower(nullptr);
+    }
+    ApplyKeepActiveParamToHal();
+}
+
+void HpaeSinkOutputNode::ApplyKeepActiveParamToHal()
+{
+    CHECK_AND_RETURN(audioRendererSink_ != nullptr && audioRendererSink_->IsInited());
+    std::lock_guard<std::mutex> lock(paPowerMutex_);
+    std::string param = keepActiveOnSilence_ ? "disable_zero_data=true" : "disable_zero_data=false";
+    audioRendererSink_->SetAudioParameter(AudioParamKey::NONE, "", param);
 }
 
 int32_t HpaeSinkOutputNode::RenderSinkSetPriPaPower()

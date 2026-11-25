@@ -1012,6 +1012,13 @@ bool HpaeFastSinkOutputNode::IsInvalidBuffer(uint8_t *buffer, size_t bufferSize)
 
 void HpaeFastSinkOutputNode::UpdateSilentState(uint8_t *buffer, size_t bufferSize)
 {
+    // Fast path reuses needCheckZeroVolume (aggregated from keepRunning/keepActiveOnSilence)
+    // to bypass silent detection, so it needs neither a dedicated flag nor HAL zero-data config.
+    if (!needCheckZeroVolume_) {
+        startMuteTime_ = 0;
+        isInSilentState_ = false;
+        return;
+    }
     if (IsInvalidBuffer(buffer, bufferSize)) {
         if (startMuteTime_ == 0) {
             startMuteTime_ = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());

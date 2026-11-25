@@ -883,6 +883,22 @@ void RendererInServer::WriteMuteDataSysEvent(BufferDesc &bufferDesc)
     if (volumeDataCount_ == FIRST_SOUND_BUFFER) {
         audioStreamChecker_->DataResume();
     }
+    if (processConfig_.rendererInfo.keepActiveOnSilence) {
+        // Silent data is a normal playback state when keepActiveOnSilence is enabled, do not treat it as a
+        // silent session, and clear the state left by the previous silent detection.
+        startMuteTime_ = 0;
+        isInSilentState_ = false;
+    } else {
+        UpdateSilentStateOnMuteData(bufferDesc);
+    }
+
+    if ((!latestForWorkgroupInited_) || (latestForWorkgroup_.isInSilentState != isInSilentState_)) {
+        AudioService::GetInstance()->RenderersCheckForAudioWorkgroup(processConfig_.appInfo.appPid);
+    }
+}
+
+void RendererInServer::UpdateSilentStateOnMuteData(BufferDesc &bufferDesc)
+{
     if (IsInvalidBuffer(bufferDesc.buffer, bufferDesc.bufLength)) {
         if (startMuteTime_ == 0) {
             startMuteTime_ = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
@@ -914,10 +930,6 @@ void RendererInServer::WriteMuteDataSysEvent(BufferDesc &bufferDesc)
             payload["isSilent"] = std::to_string(false);
             ReportDataToResSched(payload, ResourceSchedule::ResType::RES_TYPE_AUDIO_RENDERER_SILENT_PLAYBACK);
         }
-    }
-
-    if ((!latestForWorkgroupInited_) || (latestForWorkgroup_.isInSilentState != isInSilentState_)) {
-        AudioService::GetInstance()->RenderersCheckForAudioWorkgroup(processConfig_.appInfo.appPid);
     }
 }
 

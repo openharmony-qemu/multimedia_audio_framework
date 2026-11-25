@@ -265,6 +265,12 @@ int32_t HpaeOutputCluster::SetPriPaPower(void)
     return hpaeSinkOutputNode_->RenderSinkSetPriPaPower();
 }
 
+void HpaeOutputCluster::SetKeepActiveOnSilence(bool keepActiveOnSilence)
+{
+    CHECK_AND_RETURN_LOG(hpaeSinkOutputNode_ != nullptr, "hpaeSinkOutputNode_ is null");
+    hpaeSinkOutputNode_->SetKeepActiveOnSilence(keepActiveOnSilence);
+}
+
 uint32_t HpaeOutputCluster::GetHdiLatency()
 {
     return hpaeSinkOutputNode_->GetLatency();

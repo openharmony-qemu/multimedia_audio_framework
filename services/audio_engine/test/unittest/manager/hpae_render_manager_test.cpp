@@ -3726,6 +3726,58 @@ HWTEST_F(HpaeRendererManagerTest, UpdateAppsUidNullCluster_001, TestSize.Level1)
 }
 
 /**
+ * @tc.name  : Test UpdateAppsUid forwards the aggregated keepActiveOnSilence value
+ * @tc.type  : FUNC
+ * @tc.number: UpdateAppsUidKeepActiveOnSilence_001
+ * @tc.desc  : A running stream with the switch on enables the sink node, turning it off restores it.
+ */
+HWTEST_F(HpaeRendererManagerTest, UpdateAppsUidKeepActiveOnSilence_001, TestSize.Level1)
+{
+    ASSERT_NE(outputCluster_->hpaeSinkOutputNode_, nullptr);
+    EXPECT_FALSE(outputCluster_->hpaeSinkOutputNode_->keepActiveOnSilence_);
+
+    sinkInputNode_->GetNodeInfo().keepActiveOnSilence = true;
+    EXPECT_NO_FATAL_FAILURE(hpaeRendererManager_->UpdateAppsUid());
+    EXPECT_TRUE(outputCluster_->hpaeSinkOutputNode_->keepActiveOnSilence_);
+
+    sinkInputNode_->GetNodeInfo().keepActiveOnSilence = false;
+    EXPECT_NO_FATAL_FAILURE(hpaeRendererManager_->UpdateAppsUid());
+    EXPECT_FALSE(outputCluster_->hpaeSinkOutputNode_->keepActiveOnSilence_);
+}
+
+/**
+ * @tc.name  : Test UpdateAppsUid aggregates keepActiveOnSilence across running streams
+ * @tc.type  : FUNC
+ * @tc.number: UpdateAppsUidKeepActiveOnSilence_002
+ * @tc.desc  : The switch of any running stream keeps the sink node enabled even if the first one is off.
+ */
+HWTEST_F(HpaeRendererManagerTest, UpdateAppsUidKeepActiveOnSilence_002, TestSize.Level1)
+{
+    ASSERT_NE(outputCluster_->hpaeSinkOutputNode_, nullptr);
+    auto secondNode = CreateTestNode(HPAE_SESSION_RUNNING);
+    ASSERT_NE(secondNode, nullptr);
+    secondNode->GetNodeInfo().keepActiveOnSilence = true;
+    hpaeRendererManager_->sinkInputNodeMap_[2] = secondNode;
+    sinkInputNode_->GetNodeInfo().keepActiveOnSilence = false;
+
+    EXPECT_NO_FATAL_FAILURE(hpaeRendererManager_->UpdateAppsUid());
+    EXPECT_TRUE(outputCluster_->hpaeSinkOutputNode_->keepActiveOnSilence_);
+    EXPECT_EQ(hpaeRendererManager_->appsUid_.size(), 2);
+
+    // Second round: the first stream carries the switch and the second one does not, so the
+    // aggregation expression evaluates its right operand with an already true accumulated value.
+    sinkInputNode_->GetNodeInfo().keepActiveOnSilence = true;
+    secondNode->GetNodeInfo().keepActiveOnSilence = false;
+    EXPECT_NO_FATAL_FAILURE(hpaeRendererManager_->UpdateAppsUid());
+    EXPECT_TRUE(outputCluster_->hpaeSinkOutputNode_->keepActiveOnSilence_);
+
+    sinkInputNode_->GetNodeInfo().keepActiveOnSilence = false;
+    hpaeRendererManager_->sinkInputNodeMap_.erase(2);
+    EXPECT_NO_FATAL_FAILURE(hpaeRendererManager_->UpdateAppsUid());
+    EXPECT_FALSE(outputCluster_->hpaeSinkOutputNode_->keepActiveOnSilence_);
+}
+
+/**
  * @tc.name  : Test HandleSyncId guards
  * @tc.type  : FUNC
  * @tc.number: HandleSyncIdNullCluster_001

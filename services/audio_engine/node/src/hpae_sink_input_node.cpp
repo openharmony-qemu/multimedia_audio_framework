@@ -268,6 +268,11 @@ bool HpaeSinkInputNode::GetKeepRunning()
     return GetNodeInfo().keepRunning;
 }
 
+bool HpaeSinkInputNode::GetKeepActiveOnSilence()
+{
+    return GetNodeInfo().keepActiveOnSilence;
+}
+
 void HpaeSinkInputNode::SetIsLowLatency(bool isLowLatency)
 {
     isLowLatency_ = isLowLatency;

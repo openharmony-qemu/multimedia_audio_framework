@@ -576,6 +576,30 @@ OH_AudioStream_Result OH_AudioStreamBuilder_SetCellularRecordSecurityParams(
  * @since 26.1.0
  */
 OH_AudioStream_Result OH_AudioStreamBuilder_SetOffloadAllowed(OH_AudioStreamBuilder* builder, bool allowed);
+
+/**
+ * @brief Sets whether to keep the audio path active when the renderer stream plays silent data.
+ * Silent data includes zero volume and all-zero input data. The default value is **false**.
+ * When it is set to **true**, the audio path and hardware are not powered off while the stream
+ * plays silent data, so no startup delay is introduced when audible data resumes.
+ * When it is set to **false**, the default power-off policy is applied to save power.
+ * This function must be called before {@link OH_AudioStreamBuilder_GenerateRenderer}, otherwise
+ * the setting does not affect the generated stream.
+ *
+ * @param builder The pointer to the {@link OH_AudioStreamBuilder} object created
+ *     by {@link OH_AudioStreamBuilder_Create}.
+ * @param keepActive Indicates whether to keep the audio path active when silent data is played.
+ *     **true** means keeping the audio path active, **false** means applying the default
+ *     power-off policy.
+ * @return <ul>
+ *         <li>{@link AUDIOSTREAM_SUCCESS} If the execution is successful.</li>
+ *         <li>{@link AUDIOSTREAM_ERROR_INVALID_PARAM} The param of builder is nullptr, or the
+ *             builder is not a renderer builder.</li>
+ *         </ul>
+ * @since 26.1.0
+ */
+OH_AudioStream_Result OH_AudioStreamBuilder_SetKeepActiveOnSilence(OH_AudioStreamBuilder* builder, bool keepActive);
+
 #ifdef __cplusplus
 }
 #endif
