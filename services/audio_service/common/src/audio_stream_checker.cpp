@@ -337,7 +337,6 @@ void AudioStreamChecker::MonitorOnAllCallback(DataTransferStateChangeType type, 
                 continue;
             }
             checkParaVector_[index].lastStatus = type;
-            AUDIO_INFO_LOG("type = %{public}d", type);
             checkParaVector_[index].lastUpdateTime = ClockTime::GetCurNano();
             CleanRecordData(checkParaVector_[index]);
             PendingMonitorCallback pendingCallback;
