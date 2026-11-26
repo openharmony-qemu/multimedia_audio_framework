@@ -13,88 +13,51 @@
 * limitations under the License.
 */
 
-#include <iostream>
-#include <cstddef>
 #include <cstdint>
-#include <cstring>
-#include "audio_info.h"
-#include "audio_policy_server.h"
-#include "audio_policy_service.h"
-#include "audio_device_info.h"
-#include "audio_utils.h"
-#include "accesstoken_kit.h"
-#include "nativetoken_kit.h"
-#include "token_setproc.h"
-#include "access_token.h"
-#include "audio_channel_blend.h"
-#include "volume_ramp.h"
-#include "audio_speed.h"
+#include <memory>
+#include <string>
 
-#include "audio_policy_utils.h"
-#include "audio_stream_descriptor.h"
-#include "audio_limiter_manager.h"
-#include "dfx_msg_manager.h"
-
-#include "audio_source_clock.h"
-#include "capturer_clock_manager.h"
-#include "hpae_policy_manager.h"
-#include "audio_policy_state_monitor.h"
-#include "audio_device_info.h"
-#include "audio_spatialization_service.h"
 #include <fuzzer/FuzzedDataProvider.h>
-#include "securec.h"
+
+#include "audio_info.h"
+#include "audio_interrupt_types.h"
+
 namespace OHOS {
 namespace AudioStandard {
 using namespace std;
 
-static const uint8_t* RAW_DATA = nullptr;
-static size_t g_dataSize = 0;
-static size_t g_pos;
 const size_t THRESHOLD = 10;
+constexpr size_t MAX_RANDOM_STRING_LENGTH = 128;
+constexpr uint8_t CONNECT_TYPE_COUNT = 2; // CONNECT_TYPE_LOCAL / CONNECT_TYPE_DISTRIBUTED
 
-typedef void (*TestFuncs)();
-
-template<class T>
-T GetData()
+void FillInterruptGroupInfo(InterruptGroupInfo &interruptGroupInfo, FuzzedDataProvider &fdp)
 {
-    T object {};
-    size_t objectSize = sizeof(object);
-    if (RAW_DATA == nullptr || objectSize > g_dataSize - g_pos) {
-        return object;
-    }
-    errno_t ret = memcpy_s(&object, objectSize, RAW_DATA + g_pos, objectSize);
-    if (ret != EOK) {
-        return {};
-    }
-    g_pos += objectSize;
-    return object;
+    interruptGroupInfo.interruptGroupId_ = fdp.ConsumeIntegral<int32_t>();
+    interruptGroupInfo.mappingId_ = fdp.ConsumeIntegral<int32_t>();
+    interruptGroupInfo.groupName_ = fdp.ConsumeRandomLengthString(MAX_RANDOM_STRING_LENGTH);
+    interruptGroupInfo.networkId_ = fdp.ConsumeRandomLengthString(MAX_RANDOM_STRING_LENGTH);
+    interruptGroupInfo.connectType_ = static_cast<ConnectType>(
+        fdp.ConsumeIntegral<uint8_t>() % CONNECT_TYPE_COUNT);
 }
 
-template<class T>
-uint32_t GetArrLength(T& arr)
-{
-    if (arr == nullptr) {
-        AUDIO_INFO_LOG("%{public}s: The array length is equal to 0", __func__);
-        return 0;
-    }
-    return sizeof(arr) / sizeof(arr[0]);
-}
-
-void UnmarshallingFuzzTest(FuzzedDataProvider& fdp)
+void MarshallingFuzzTest(FuzzedDataProvider &fdp)
 {
     InterruptGroupInfo interruptGroupInfo;
-    Parcel in;
-    interruptGroupInfo.Unmarshalling(in);
-}
-
-void MarshallingFuzzTest(FuzzedDataProvider& fdp)
-{
-    InterruptGroupInfo interruptGroupInfo;
+    FillInterruptGroupInfo(interruptGroupInfo, fdp);
     Parcel parcel;
     interruptGroupInfo.Marshalling(parcel);
 }
 
-void Test(FuzzedDataProvider& fdp)
+void UnmarshallingFuzzTest(FuzzedDataProvider &fdp)
+{
+    InterruptGroupInfo interruptGroupInfo;
+    FillInterruptGroupInfo(interruptGroupInfo, fdp);
+    Parcel parcel;
+    interruptGroupInfo.Marshalling(parcel);
+    std::shared_ptr<InterruptGroupInfo> groupInfo(InterruptGroupInfo::Unmarshalling(parcel));
+}
+
+void Test(FuzzedDataProvider &fdp)
 {
     auto func = fdp.PickValueInArray({
     MarshallingFuzzTest,
@@ -102,20 +65,8 @@ void Test(FuzzedDataProvider& fdp)
     });
     func(fdp);
 }
-void Init(const uint8_t* data, size_t size)
-{
-    if (data == nullptr) {
-        return;
-    }
-    RAW_DATA = data;
-    g_dataSize = size;
-    g_pos = 0;
-}
-void Init()
-{
-}
 } // namespace AudioStandard
-} // namesapce OHOS
+} // namespace OHOS
 
 /* Fuzzer entry point */
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
@@ -123,13 +74,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     if (size < OHOS::AudioStandard::THRESHOLD) {
         return 0;
     }
-    OHOS::AudioStandard::Init(data, size);
     FuzzedDataProvider fdp(data, size);
     OHOS::AudioStandard::Test(fdp);
-    return 0;
-}
-extern "C" int LLVMFuzzerInitialize(const uint8_t* data, size_t size)
-{
-    OHOS::AudioStandard::Init();
     return 0;
 }
