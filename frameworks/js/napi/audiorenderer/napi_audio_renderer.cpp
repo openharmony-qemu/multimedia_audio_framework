@@ -394,15 +394,17 @@ napi_value NapiAudioRenderer::CreateAudioRenderer(napi_env env, napi_callback_in
         context->status = NapiParamUtils::GetRendererOptions(env, &context->rendererOptions, argv[PARAM0]);
         NAPI_CHECK_ARGS_RETURN_VOID(context, context->status == napi_ok, "get audioRendererRate failed",
             NAPI_ERR_INVALID_PARAM);
-        bool hasKeepActiveOnSilence = false;
-        napi_status keepActiveStatus =
-            napi_has_named_property(env, argv[PARAM0], "keepActiveOnSilence", &hasKeepActiveOnSilence);
-        if (keepActiveStatus == napi_ok && hasKeepActiveOnSilence) {
 #ifdef API_METRICS_ENABLE
+        bool hasKeepActiveOnSilence = false;
+        context->status = napi_has_named_property(env, argv[PARAM0], "keepActiveOnSilence",
+            &hasKeepActiveOnSilence);
+        NAPI_CHECK_ARGS_RETURN_VOID(context, context->status == napi_ok, "Parse keepActiveOnSilence failed",
+            NAPI_ERR_INVALID_PARAM);
+        if (hasKeepActiveOnSilence) {
             HISTOGRAM_BOOLEAN("AudioKit.AudioRouter.KeepActiveOnSilence.ApiCall",
                 context->rendererOptions.rendererInfo.keepActiveOnSilence);
-#endif
         }
+#endif
     };
     context->GetCbInfo(env, info, inputParser);
 
@@ -443,15 +445,18 @@ napi_value NapiAudioRenderer::CreateAudioRendererSync(napi_env env, napi_callbac
     AudioRendererOptions rendererOptions;
     CHECK_AND_RETURN_RET_LOG(NapiParamUtils::GetRendererOptions(env, &rendererOptions, argv[PARAM0]) == napi_ok,
         NapiAudioError::ThrowErrorAndReturnDoNotUse(env, NAPI_ERR_INVALID_PARAM), "GetRendererOptions failed");
+#ifdef API_METRICS_ENABLE
     bool hasKeepActiveOnSilence = false;
     napi_status keepActiveStatus =
         napi_has_named_property(env, argv[PARAM0], "keepActiveOnSilence", &hasKeepActiveOnSilence);
-    if (keepActiveStatus == napi_ok && hasKeepActiveOnSilence) {
-#ifdef API_METRICS_ENABLE
+    CHECK_AND_RETURN_RET_LOG(keepActiveStatus == napi_ok,
+        NapiAudioError::ThrowErrorAndReturnDoNotUse(env, NAPI_ERR_INVALID_PARAM),
+        "Parse keepActiveOnSilence failed");
+    if (hasKeepActiveOnSilence) {
         HISTOGRAM_BOOLEAN("AudioKit.AudioRouter.KeepActiveOnSilence.ApiCall",
             rendererOptions.rendererInfo.keepActiveOnSilence);
-#endif
     }
+#endif
 
 #ifndef MULTI_ALARM_LEVEL
     auto streamUsage = rendererOptions.rendererInfo.streamUsage;
