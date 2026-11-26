@@ -721,7 +721,7 @@ int32_t OHAudioSuiteEngine::DestroyPipeline(OHAudioSuitePipeline *audioPipeline)
     auto pipeline = GetAudioSuitePipeline(audioPipeline);
     if (pipeline == nullptr) {
         (void)StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()), ERR_DESTROY_PIPELINE_NOT_FOUND,
+            static_cast<int32_t>(getappuid()), ERR_DESTROY_PIPELINE_NOT_FOUND,
             "OHAudioSuiteEngine::The pipeline does not exist.", true);
         return ERR_AUDIO_SUITE_PIPELINE_NOT_EXIST;
     }
@@ -1087,7 +1087,7 @@ int32_t OHAudioSuiteEngine::LookupPipelineAndNodeId(OHAudioNode* node,
         nodeType = node->GetNodeType();
         return SUCCESS;
     }
-    StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+    StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
         BuildErrorCode(ProblemCategory::FAULT_WRONG_AUDIO_EFFECT, OperationType::EDIT,
             BusinessScenario::CONFIG, ERR_AUDIO_SUITE_NODE_NOT_EXIST), "node does not exist.", true);
     return ERR_AUDIO_SUITE_NODE_NOT_EXIST;
@@ -1102,7 +1102,7 @@ int32_t OHAudioSuiteEngine::GetAudioSuitePipelineAndNodeId(OHAudioNode* node, Au
 
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(
         expectedType == NODE_TYPE_EMPTY || nodeType == expectedType, ERR_NOT_SUPPORTED,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_WRONG_AUDIO_EFFECT, OperationType::EDIT, BusinessScenario::CONFIG,
                 ERR_NOT_SUPPORTED), "Node type does not match the parameters.", true),
         "Operation failed, node type = %{public}d must be %{public}d type",
@@ -1138,7 +1138,7 @@ int32_t OHAudioSuiteEngine::SetEqualizerFrequencyBandGains(
                 (audioGains.gains[idx] <= EQ_FREQUENCY_BAND_GAINS_MAX),
             ERR_INVALID_PARAM,
             StreamDfxManager::GetInstance().SendAudioErrorEvent(
-                static_cast<int32_t>(getuid()),
+                static_cast<int32_t>(getappuid()),
                 BuildErrorCode(ProblemCategory::FAULT_WRONG_AUDIO_EFFECT, OperationType::EDIT,
                                BusinessScenario::CONFIG, ERR_INVALID_PARAM),
                 "SetEqualizerFrequencyBandGains failed, input value not in -10, 10.", true),
@@ -1242,7 +1242,7 @@ int32_t OHAudioSuiteEngine::SetSpaceRenderPositionParams(
             position.z >= SPACE_RENDER_MIN_CART_POINT_DISTANCE && position.z <= SPACE_RENDER_MAX_CART_POINT_DISTANCE,
         ERR_INVALID_PARAM,
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()), EDIT_NODE_PARAMETERS_INVALID,
+            static_cast<int32_t>(getappuid()), EDIT_NODE_PARAMETERS_INVALID,
             "SetSpaceRenderPositionParams failed, point distance must be in the -5.0f~5.0f", true),
         "SetSpaceRenderPositionParams failed, point distance must be in the -5.0f~5.0f");
     AudioSpaceRenderPositionParams positionParams;
@@ -1290,14 +1290,14 @@ int32_t OHAudioSuiteEngine::SetSpaceRenderRotationParams(
         rotation.z >= SPACE_RENDER_MIN_CART_POINT_DISTANCE && rotation.z <= SPACE_RENDER_MAX_CART_POINT_DISTANCE,
         ERR_INVALID_PARAM,
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()), EDIT_NODE_PARAMETERS_INVALID,
+            static_cast<int32_t>(getappuid()), EDIT_NODE_PARAMETERS_INVALID,
             "SetSpaceRenderRotationParams failed, point distance must be in the -5.0f~5.0f.", true),
         "SetSpaceRenderRotationParams failed, point distance must be in the -5.0f~5.0f.");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(
         rotation.surroundTime >= SPACE_RENDER_MIN_TIME && rotation.surroundTime <= SPACE_RENDER_MAX_TIME,
         ERR_INVALID_PARAM,
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()), EDIT_NODE_PARAMETERS_INVALID,
+            static_cast<int32_t>(getappuid()), EDIT_NODE_PARAMETERS_INVALID,
             "SetSpaceRenderRotationParams failed, time must be in the 2.0f~40.0f.", true),
         "SetSpaceRenderRotationParams failed, time must be in the 2.0f~40.0f.");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(
@@ -1305,7 +1305,7 @@ int32_t OHAudioSuiteEngine::SetSpaceRenderRotationParams(
         rotation.surroundDirection == OH_AudioSuite_SurroundDirection::SPACE_RENDER_CW,
         ERR_INVALID_PARAM,
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()), EDIT_NODE_PARAMETERS_INVALID,
+            static_cast<int32_t>(getappuid()), EDIT_NODE_PARAMETERS_INVALID,
             "SetSpaceRenderRotationParams failed, surround direction must be 0 or 1.", true),
         "SetSpaceRenderRotationParams failed, surround direction must be 0 or 1.");
     AudioSpaceRenderRotationParams rotationParams;
@@ -1354,13 +1354,13 @@ int32_t OHAudioSuiteEngine::SetSpaceRenderExtensionParams(
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(
         extension.extRadius >= SPACE_RENDER_MIN_EXPAND_RADIUS && extension.extRadius <= SPACE_RENDER_MAX_EXPAND_RADIUS,
         ERR_INVALID_PARAM, StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()), EDIT_NODE_PARAMETERS_INVALID,
+            static_cast<int32_t>(getappuid()), EDIT_NODE_PARAMETERS_INVALID,
             "SetSpaceRenderExtensionParams failed, Radius must be in the 1.0f~5.0f", true),
         "SetSpaceRenderExtensionParams failed, Radius must be in the 1.0f~5.0f");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(
         extension.extAngle > SPACE_RENDER_MIN_EXPAND_ANGLE && extension.extAngle < SPACE_RENDER_MAX_EXPAND_ANGLE,
         ERR_INVALID_PARAM, StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()), EDIT_NODE_PARAMETERS_INVALID,
+            static_cast<int32_t>(getappuid()), EDIT_NODE_PARAMETERS_INVALID,
             "SetSpaceRenderExtensionParams failed, Angle must be in the (0, 360)", true),
         "SetSpaceRenderExtensionParams failed, Angle must be in the (0, 360).");
     AudioSpaceRenderExtensionParams extensionParams;
@@ -1397,7 +1397,7 @@ int32_t OHAudioSuiteEngine::SetTempoAndPitch(OHAudioNode* node, float speed, flo
         (speed >= SPEED_RATE_MIN && speed <= SPEED_RATE_MAX) && (pitch >= PITCH_RATE_MIN && pitch <= PITCH_RATE_MAX),
         ERR_INVALID_PARAM,
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()), EDIT_NODE_PARAMETERS_INVALID,
+            static_cast<int32_t>(getappuid()), EDIT_NODE_PARAMETERS_INVALID,
             "SetTempoAndPitch failed, speed must be in the 0.5~10.0 and pitch must be in the 0.1~5.0.", true),
         "SetTempoAndPitch failed, speed must be in the 0.5~10.0 and pitch must be in the 0.1~5.0.");
     std::shared_ptr<AudioSuitePipeline> pipeline;
@@ -1445,7 +1445,7 @@ int32_t OHAudioSuiteEngine::SetPureVoiceChangeOption(
             option.pitch == AUDIO_VOICE_MORPHING_PITCH_DEFAULT,
         ERR_INVALID_PARAM,
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()), EDIT_NODE_PARAMETERS_INVALID,
+            static_cast<int32_t>(getappuid()), EDIT_NODE_PARAMETERS_INVALID,
             "SetPureVoiceChangeOption failed, pitch must be in the 0.3f~3.0f or 0.0f.", true),
         "SetPureVoiceChangeOption failed, pitch must be in the 0.3f~3.0f or 0.0f.");
     std::shared_ptr<AudioSuitePipeline> pipeline;

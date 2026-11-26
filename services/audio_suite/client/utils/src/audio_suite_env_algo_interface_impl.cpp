@@ -128,7 +128,7 @@ int32_t StringToEnvMode(const std::string &modStr, iMedia_Env_PARA &para)
             break;
         default:
             AUDIO_ERR_LOG("Unknown EnvMode %{public}d", modeInt);
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 EDIT_NODE_PARAMETERS_INVALID, "Environment node passed invalid enum value", true);
             return ERROR;
     }
