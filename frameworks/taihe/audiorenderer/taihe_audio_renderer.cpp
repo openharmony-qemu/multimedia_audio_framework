@@ -35,6 +35,9 @@
 #include "taihe_audio_renderer_write_data_callback.h"
 #include "audio_utils.h"
 #include "audio_errors.h"
+#ifdef API_METRICS_ENABLE
+#include "histogram_plugin_macros.h"
+#endif
 
 namespace ANI::Audio {
 std::mutex AudioRendererImpl::createMutex_;
@@ -1258,6 +1261,13 @@ AudioRendererOrNull CreateAudioRendererSync(AudioRendererOptions const &options)
         AUDIO_ERR_LOG("get rendererOptions failed");
         return AudioRendererOrNull::make_type_null();
     }
+
+#ifdef API_METRICS_ENABLE
+    if (options.keepActiveOnSilence.has_value()) {
+        HISTOGRAM_BOOLEAN("AudioKit.AudioRouter.KeepActiveOnSilence.ApiCall",
+            rendererOptions.rendererInfo.keepActiveOnSilence);
+    }
+#endif
 
 #ifndef MULTI_ALARM_LEVEL
     auto streamUsage = rendererOptions.rendererInfo.streamUsage;

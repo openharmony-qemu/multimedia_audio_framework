@@ -280,6 +280,7 @@ struct AudioRendererOptions {
   privacyType: Optional<AudioPrivacyType>;
   originalAppIdInfo: Optional<AppIdInfo>;
   offloadAllowed: Optional<bool>;
+  keepActiveOnSilence: Optional<bool>;
 }
 
 enum AudioPrivacyType: i32 {
