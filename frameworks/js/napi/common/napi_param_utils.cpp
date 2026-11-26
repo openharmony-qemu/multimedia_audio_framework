@@ -21,6 +21,9 @@
 #include "audio_effect.h"
 #include <unistd.h>
 #include "securec.h"
+#ifdef API_METRICS_ENABLE
+#include "histogram_plugin_macros.h"
+#endif
 
 namespace OHOS {
 namespace AudioStandard {
@@ -408,7 +411,14 @@ napi_status NapiParamUtils::GetRendererOptions(const napi_env &env, AudioRendere
         opts->privacyType = static_cast<AudioPrivacyType>(intValue);
     }
 
-    GetValueBoolean(env, "offloadAllowed", opts->rendererInfo.isOffloadAllowed, in);
+    bool hasProperty = false;
+    status = napi_has_named_property(env, in, "offloadAllowed", &hasProperty);
+    if (status == napi_ok && hasProperty) {
+        GetValueBoolean(env, "offloadAllowed", opts->rendererInfo.isOffloadAllowed, in);
+#ifdef API_METRICS_ENABLE
+        HISTOGRAM_BOOLEAN("AudioKit.AudioRouter.SetOffloadEnable.ApiCall", true);
+#endif
+    }
     bool hasKeepActiveOnSilence = false;
     napi_status hasStatus = napi_has_named_property(env, in, "keepActiveOnSilence", &hasKeepActiveOnSilence);
     if (hasStatus == napi_ok && hasKeepActiveOnSilence) {
