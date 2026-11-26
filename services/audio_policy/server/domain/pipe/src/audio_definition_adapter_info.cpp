@@ -300,7 +300,7 @@ void AudioPolicyConfigData::CreateNormalInputPipeAndDevice(
     deviceInfo.type_ = deviceType;
     deviceInfo.role_ = INPUT_DEVICE;
     deviceInfo.supportPipes_.push_back(pipeName);
-    deviceInfo.supportPipeMap_[AudioFlag::AUDIO_INPUT_FLAG_NORMAL] = pipeInfo;
+    deviceInfo.supportPipeMap_[AUDIO_INPUT_FLAG_NORMAL] = pipeInfo;
     PaPropInfo paProp = {};
     paProp.lib_ = "libmodule-hdi-source.z.so";
     paProp.role_ = "source";

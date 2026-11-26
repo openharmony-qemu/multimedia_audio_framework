@@ -136,10 +136,10 @@ const vector<StreamUsage> g_testStreamUsages = {
     STREAM_USAGE_MAX,
 };
 
-const vector<AudioFlag> g_testInputRouteFlags = {
+const vector<uint32_t> g_testInputRouteFlags = {
     AUDIO_INPUT_FLAG_NORMAL,
     AUDIO_INPUT_FLAG_FAST,
-    static_cast<AudioFlag>(AUDIO_INPUT_FLAG_FAST | AUDIO_INPUT_FLAG_VOIP),
+    (AUDIO_INPUT_FLAG_FAST | AUDIO_INPUT_FLAG_VOIP),
     AUDIO_INPUT_FLAG_AI,
     AUDIO_INPUT_FLAG_UNPROCESS,
     AUDIO_INPUT_FLAG_ULTRASONIC,

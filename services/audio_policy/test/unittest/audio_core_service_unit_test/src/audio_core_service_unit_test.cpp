@@ -1990,7 +1990,7 @@ HWTEST_F(AudioCoreServiceUnitTest, SetFlagForSpecialStream_001, TestSize.Level1)
     ASSERT_NE(nullptr, GetServerPtr());
     std::shared_ptr<AudioStreamDescriptor> streamDesc = nullptr;
     bool isCreateProcess = true;
-    AudioFlag result = GetServerPtr()->coreService_->SetFlagForSpecialStream(streamDesc, isCreateProcess);
+    uint32_t result = GetServerPtr()->coreService_->SetFlagForSpecialStream(streamDesc, isCreateProcess);
     EXPECT_EQ(result, AUDIO_OUTPUT_FLAG_NORMAL);
 }
 
@@ -8882,7 +8882,7 @@ HWTEST_F(AudioCoreServiceUnitTest, UltraFastRecordingSourceTypes_001, TestSize.L
     device->supportPipeMap_[AUDIO_INPUT_FLAG_ULTRA_FAST] = pipe;
     config.deviceInfoMap[{DEVICE_TYPE_USB_ARM_HEADSET, INPUT_DEVICE}] = {device};
     desc->deviceType_ = DEVICE_TYPE_USB_ARM_HEADSET;
-    const std::vector<std::pair<std::string, AudioFlag>> halCapabilityCases = {
+    const std::vector<std::pair<std::string, uint32_t>> halCapabilityCases = {
         {"source_rate:48000;source_fast:48000;source_ufast:48000", AUDIO_INPUT_FLAG_ULTRA_FAST},
         {"source_rate:48000;source_fast:48000", AUDIO_INPUT_FLAG_FAST},
         {"source_rate:48000", AUDIO_INPUT_FLAG_NORMAL},

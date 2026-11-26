@@ -167,7 +167,9 @@ std::shared_ptr<AudioPipeInfo> MakePipeInfo(FuzzedDataProvider &fdp, AudioPipeRo
     pipeInfo->paIndex_ = fdp.ConsumeIntegral<uint32_t>();
     pipeInfo->pipeRole_ = role;
     pipeInfo->name_ = fdp.ConsumeRandomLengthString(MAX_STRING_LEN);
-    pipeInfo->routeFlag_ = (role == PIPE_ROLE_OUTPUT) ? AUDIO_OUTPUT_FLAG_NORMAL : AUDIO_INPUT_FLAG_NORMAL;
+    pipeInfo->routeFlag_ = (role == PIPE_ROLE_OUTPUT) ?
+        static_cast<uint32_t>(AUDIO_OUTPUT_FLAG_NORMAL) :
+        static_cast<uint32_t>(AUDIO_INPUT_FLAG_NORMAL);
     pipeInfo->adapterName_ = fdp.ConsumeRandomLengthString(MAX_STRING_LEN);
     pipeInfo->moduleInfo_.name = fdp.ConsumeRandomLengthString(MAX_STRING_LEN);
     pipeInfo->moduleInfo_.adapterName = pipeInfo->adapterName_;

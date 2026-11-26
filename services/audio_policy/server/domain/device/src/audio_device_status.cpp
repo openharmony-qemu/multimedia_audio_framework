@@ -58,9 +58,9 @@ const std::string DEFAULT_BUFFER_SIZE_8000 = "320";
 const uint32_t BT_BUFFER_ADJUSTMENT_FACTOR = 50;
 const int32_t DEFAULT_UID = -1;
 
-const std::unordered_map<AudioFlag, std::string> SUPPORT_FLAG_DYNAMIC_PIPE_MAP = {
-    {AudioFlag::AUDIO_OUTPUT_FLAG_LOWPOWER, "offload_distributed_output"},
-    {AudioFlag::AUDIO_OUTPUT_FLAG_MULTICHANNEL, "multichannel_distributed_output"},
+const std::unordered_map<uint32_t, std::string> SUPPORT_FLAG_DYNAMIC_PIPE_MAP = {
+    {AUDIO_OUTPUT_FLAG_LOWPOWER, "offload_distributed_output"},
+    {AUDIO_OUTPUT_FLAG_MULTICHANNEL, "multichannel_distributed_output"},
 };
 
 static std::string GetEncryptAddr(const std::string &addr)

@@ -123,7 +123,8 @@ void AudioCoreConfigManager::CheckTrueUltraFastPipe()
     supportTrueUltraFast_ = false;
     for (auto &adapterIt : audioPolicyConfig_.adapterInfoMap) {
         for (auto &pipeInfo : adapterIt.second->pipeInfos) {
-            if (pipeInfo->supportFlags_ & AUDIO_OUTPUT_FLAG_ULTRA_FAST) {
+            if (pipeInfo->role_ == PIPE_ROLE_OUTPUT &&
+                (pipeInfo->supportFlags_ & AUDIO_OUTPUT_FLAG_ULTRA_FAST)) {
                 supportTrueUltraFast_ = true;
                 break;
             }
@@ -566,7 +567,9 @@ bool AudioCoreConfigManager::CheckDeviceSupportUltraFast(DeviceType deviceType, 
             continue;
         }
         for (auto &pipeInfo : adapterIt.second->pipeInfos) {
-            if (pipeInfo->role_ == role && (pipeInfo->supportFlags_ & AUDIO_OUTPUT_FLAG_ULTRA_FAST)) {
+            uint32_t ultraFastFlag = (role == PIPE_ROLE_OUTPUT) ? static_cast<uint32_t>(AUDIO_OUTPUT_FLAG_ULTRA_FAST)
+                                                                : static_cast<uint32_t>(AUDIO_INPUT_FLAG_ULTRA_FAST);
+            if (pipeInfo->role_ == role && (pipeInfo->supportFlags_ & ultraFastFlag)) {
                 return true;
             }
         }
@@ -631,7 +634,7 @@ bool AudioCoreConfigManager::IsFastStreamSupported(AudioStreamInfo &streamInfo,
     std::vector<std::shared_ptr<AudioDeviceDescriptor>> &desc)
 {
     bool isSupported = false;
-    AudioFlag audioFlag;
+    uint32_t audioFlag;
     std::shared_ptr<AdapterDeviceInfo> deviceInfo = nullptr;
 
     for (auto &audioDeviceDescriptor : desc) {
@@ -667,12 +670,16 @@ bool AudioCoreConfigManager::GetFastStreamSupport(AudioStreamInfo &streamInfo,
         return false;
     }
 
+    bool isOutput = (deviceInfo->role_ == OUTPUT_DEVICE);
+    uint32_t fastFlag = isOutput ?
+        static_cast<uint32_t>(AUDIO_OUTPUT_FLAG_FAST) :
+        static_cast<uint32_t>(AUDIO_INPUT_FLAG_FAST);
+
     for (auto &pipeIt : deviceInfo->supportPipeMap_) {
         if (pipeIt.second == nullptr) {
             continue;
         }
-        if ((pipeIt.second->supportFlags_ != AUDIO_INPUT_FLAG_FAST) &&
-            (pipeIt.second->supportFlags_ != AUDIO_OUTPUT_FLAG_FAST)) {
+        if (pipeIt.second->supportFlags_ != fastFlag) {
             continue;
         }
 
@@ -680,11 +687,10 @@ bool AudioCoreConfigManager::GetFastStreamSupport(AudioStreamInfo &streamInfo,
         AudioSampleFormat tempFormat = streamInfo.format;
         AudioChannelLayout tempLayout = streamInfo.channelLayout;
 
-        if (pipeIt.second->supportFlags_ == AUDIO_OUTPUT_FLAG_FAST) {
+        if (isOutput) {
             CHECK_AND_RETURN_RET(tempFormat == SAMPLE_S32LE || tempFormat == SAMPLE_F32LE ||
                 tempFormat == SAMPLE_S16LE, false);
-        }
-        if (pipeIt.second->supportFlags_ == AUDIO_INPUT_FLAG_FAST) {
+        } else {
             CHECK_AND_RETURN_RET(tempFormat == SAMPLE_S16LE, false);
         }
 
@@ -742,7 +748,7 @@ uint32_t AudioCoreConfigManager::GetRouteFlag(std::shared_ptr<AudioStreamDescrip
     }
     if (flag == AUDIO_FLAG_NONE) {
         flag = desc->audioMode_ == AUDIO_MODE_PLAYBACK ?
-            AUDIO_OUTPUT_FLAG_NORMAL : AUDIO_INPUT_FLAG_NORMAL;
+            static_cast<uint32_t>(AUDIO_OUTPUT_FLAG_NORMAL) : static_cast<uint32_t>(AUDIO_INPUT_FLAG_NORMAL);
     }
     AUDIO_INFO_LOG("SessionID: %{public}d, flag:0x%{public}x, target flag:0x%{public}x", desc->sessionId_,
         desc->audioFlag_, flag);
@@ -1053,7 +1059,7 @@ void AudioCoreConfigManager::GetStreamPropInfo(std::shared_ptr<AudioStreamDescri
     CHECK_AND_RETURN_LOG(pipeIt != deviceInfo->supportPipeMap_.end(), "Find no support pipe for stream %{public}u, "
         "route %{public}u", desc->GetSessionId(), desc->GetRoute());
 
-    if (desc->routeFlag_ & AUDIO_OUTPUT_FLAG_HWDECODING) {
+    if (desc->IsPlaybackHwDecoding()) {
         info = pipeIt->second->streamPropInfos_.front();
         return;
     }
@@ -1078,13 +1084,22 @@ void AudioCoreConfigManager::GetStreamPropInfo(std::shared_ptr<AudioStreamDescri
     bool matchState = MatchStreamPropInfo(info, pipeIt->second, temp, newDeviceDesc->networkId_);
     CHECK_AND_RETURN(!matchState);
 
-    if (SupportImplicitConversion(desc->routeFlag_)) {
+    if (SupportImplicitConversion(desc->routeFlag_, desc->IsPlayback())) {
         info = pipeIt->second->streamPropInfos_.front();
         return;
     }
 
-    desc->routeFlag_ = desc->audioMode_ == AUDIO_MODE_PLAYBACK ? AUDIO_OUTPUT_FLAG_NORMAL : AUDIO_INPUT_FLAG_NORMAL;
-    pipeIt = deviceInfo->supportPipeMap_.find(desc->routeFlag_);
+    GetStreamPropInfoWithFallback(desc, deviceInfo, info, newDeviceDesc);
+}
+
+void AudioCoreConfigManager::GetStreamPropInfoWithFallback(std::shared_ptr<AudioStreamDescriptor> &desc,
+    std::shared_ptr<AdapterDeviceInfo> &deviceInfo, std::shared_ptr<PipeStreamPropInfo> &info,
+    std::shared_ptr<AudioDeviceDescriptor> &newDeviceDesc)
+{
+    desc->routeFlag_ = desc->audioMode_ == AUDIO_MODE_PLAYBACK ?
+        static_cast<uint32_t>(AUDIO_OUTPUT_FLAG_NORMAL) :
+        static_cast<uint32_t>(AUDIO_INPUT_FLAG_NORMAL);
+    auto pipeIt = deviceInfo->supportPipeMap_.find(desc->routeFlag_);
     AudioStreamInfo streamInfo(desc->streamInfo_.samplingRate, ENCODING_PCM, desc->streamInfo_.format,
         desc->streamInfo_.channels);
     auto streamProp = GetStreamPropInfoFromPipe(pipeIt->second, streamInfo, newDeviceDesc->networkId_);
@@ -1100,7 +1115,6 @@ void AudioCoreConfigManager::GetStreamPropInfo(std::shared_ptr<AudioStreamDescri
         return;
     }
     AUDIO_ERR_LOG("Pipe:%{public}s Not Support StreamProp", pipeIt->second->name_.c_str());
-    return;
 }
 
 bool AudioCoreConfigManager::GetSupportMultSupMode()
@@ -1111,7 +1125,7 @@ bool AudioCoreConfigManager::GetSupportMultSupMode()
 void AudioCoreConfigManager::UpdateStreamSampleInfo(std::shared_ptr<AudioStreamDescriptor> desc,
     AudioStreamInfo &streamInfo)
 {
-    if (desc->routeFlag_ != (AUDIO_INPUT_FLAG_VOIP | AUDIO_INPUT_FLAG_FAST)) {
+    if (!desc->IsRecording() || desc->routeFlag_ != (AUDIO_INPUT_FLAG_VOIP | AUDIO_INPUT_FLAG_FAST)) {
         return;
     }
 
@@ -1131,12 +1145,13 @@ void AudioCoreConfigManager::UpdateBasicStreamInfo(std::shared_ptr<AudioStreamDe
         return;
     }
 
-    if ((desc->routeFlag_ == (AUDIO_INPUT_FLAG_VOIP | AUDIO_INPUT_FLAG_FAST)) ||
-        (desc->routeFlag_ == (AUDIO_OUTPUT_FLAG_VOIP | AUDIO_OUTPUT_FLAG_FAST))) {
+    if ((desc->IsRecording() && desc->routeFlag_ == (AUDIO_INPUT_FLAG_VOIP | AUDIO_INPUT_FLAG_FAST)) ||
+        (desc->IsPlayback() && desc->routeFlag_ == (AUDIO_OUTPUT_FLAG_VOIP | AUDIO_OUTPUT_FLAG_FAST))) {
         streamInfo.channels = desc->streamInfo_.channels == MONO ? STEREO : desc->streamInfo_.channels;
     }
 
-    if (desc->routeFlag_ == AUDIO_INPUT_FLAG_FAST || desc->routeFlag_ == AUDIO_INPUT_FLAG_ULTRA_FAST) {
+    if (desc->IsRecording() && (desc->routeFlag_ == AUDIO_INPUT_FLAG_FAST ||
+        desc->routeFlag_ == AUDIO_INPUT_FLAG_ULTRA_FAST)) {
         streamInfo.channels = desc->streamInfo_.channels == MONO ? STEREO : desc->streamInfo_.channels;
     }
 
@@ -1147,7 +1162,8 @@ void AudioCoreConfigManager::UpdateBasicStreamInfo(std::shared_ptr<AudioStreamDe
         return;
     }
 
-    if (desc->routeFlag_ == AUDIO_OUTPUT_FLAG_FAST || desc->routeFlag_ == AUDIO_OUTPUT_FLAG_ULTRA_FAST) {
+    if (desc->IsPlayback() && (desc->routeFlag_ == AUDIO_OUTPUT_FLAG_FAST ||
+        desc->routeFlag_ == AUDIO_OUTPUT_FLAG_ULTRA_FAST)) {
         std::shared_ptr<PipeStreamPropInfo> propInfo = pipeInfo->streamPropInfos_.front();
         if (propInfo == nullptr) {
             AUDIO_WARNING_LOG("propInfo is null!");
@@ -1336,16 +1352,21 @@ std::shared_ptr<PipeStreamPropInfo> AudioCoreConfigManager::GetStreamPropInfoFro
     return nullptr;
 }
 
-bool AudioCoreConfigManager::SupportImplicitConversion(uint32_t routeFlag)
+bool AudioCoreConfigManager::SupportImplicitConversion(uint32_t routeFlag, bool isOutput)
 {
-    if ((routeFlag & AUDIO_OUTPUT_FLAG_NORMAL) ||
-        ((routeFlag & AUDIO_OUTPUT_FLAG_DIRECT) && (routeFlag & AUDIO_OUTPUT_FLAG_HD)) ||
-        (routeFlag & AUDIO_OUTPUT_FLAG_MULTICHANNEL) ||
-        (routeFlag & AUDIO_OUTPUT_FLAG_LOWPOWER) ||
-        (routeFlag & AUDIO_INPUT_FLAG_NORMAL) ||
-        (routeFlag & AUDIO_OUTPUT_FLAG_VOICE_CALL_ASSISTANT) ||
-        (routeFlag & AUDIO_INPUT_FLAG_WAKEUP)) {
-        return true;
+    if (isOutput) {
+        if ((routeFlag & AUDIO_OUTPUT_FLAG_NORMAL) ||
+            ((routeFlag & AUDIO_OUTPUT_FLAG_DIRECT) && (routeFlag & AUDIO_OUTPUT_FLAG_HD)) ||
+            (routeFlag & AUDIO_OUTPUT_FLAG_MULTICHANNEL) ||
+            (routeFlag & AUDIO_OUTPUT_FLAG_LOWPOWER) ||
+            (routeFlag & AUDIO_OUTPUT_FLAG_VOICE_CALL_ASSISTANT)) {
+            return true;
+        }
+    } else {
+        if ((routeFlag & AUDIO_INPUT_FLAG_NORMAL) ||
+            (routeFlag & AUDIO_INPUT_FLAG_WAKEUP)) {
+            return true;
+        }
     }
     return false;
 }

@@ -230,7 +230,7 @@ const vector<AudioChannelLayout> ChannelLayoutVec = {
     CH_LAYOUT_5POINT1,
 };
 
-const vector<AudioFlag> AudioFlagVec = {
+const vector<uint32_t> AudioFlagVec = {
     AUDIO_FLAG_NONE,
     AUDIO_OUTPUT_FLAG_NORMAL,
     AUDIO_OUTPUT_FLAG_FAST,

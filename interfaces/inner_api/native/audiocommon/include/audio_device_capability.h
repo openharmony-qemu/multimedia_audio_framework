@@ -38,8 +38,8 @@ public:
     uint32_t deviceTokenId_ = 0;
     uint32_t supportDynamicPipes_ = AUDIO_FLAG_NONE;
 
-    void SetSupportDynamicPipes(const std::vector<AudioFlag> &flags);
-    bool IsSupportDynamicPipe(AudioFlag flag) const;
+    void SetSupportDynamicPipes(const std::vector<uint32_t> &flags);
+    bool IsSupportDynamicPipe(uint32_t flag) const;
 
     std::string GetJsonString() const;
     void FromJsonString(const std::string &jsonString);

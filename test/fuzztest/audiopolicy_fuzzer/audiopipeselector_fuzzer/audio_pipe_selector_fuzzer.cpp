@@ -78,7 +78,7 @@ const std::vector<AudioMode> g_audioModes = {
     AUDIO_MODE_RECORD,
 };
 
-const std::vector<AudioFlag> g_audioFlags = {
+const std::vector<uint32_t> g_audioFlags = {
     AUDIO_FLAG_NONE,
     AUDIO_OUTPUT_FLAG_NORMAL,
     AUDIO_OUTPUT_FLAG_FAST,
@@ -341,7 +341,7 @@ void JudgeStreamActionFuzzTest(FuzzedDataProvider& fdp)
     std::vector<std::string> testStrings = {"test_adapter", "new_adapter", "old_adapter"};
     std::string newAdapterName = PickValue(fdp, testStrings);
     newPipe->adapterName_ = newAdapterName;
-    AudioFlag newAudioFlag = PickValue(fdp, g_audioFlags);
+    uint32_t newAudioFlag = PickValue(fdp, g_audioFlags);
     newPipe->routeFlag_ = newAudioFlag;
     std::vector<std::string> className = {
         "remote_offload",
@@ -353,7 +353,7 @@ void JudgeStreamActionFuzzTest(FuzzedDataProvider& fdp)
     std::shared_ptr<AudioPipeInfo> oldPipe = MakeAudioPipeInfo(fdp, PIPE_ROLE_OUTPUT);
     std::string oldAdapterName = PickValue(fdp, testStrings);
     oldPipe->adapterName_ = oldAdapterName;
-    AudioFlag oldAudioFlag = PickValue(fdp, g_audioFlags);
+    uint32_t oldAudioFlag = PickValue(fdp, g_audioFlags);
     oldPipe->routeFlag_ = oldAudioFlag;
     idx = fdp.ConsumeIntegralInRange<size_t>(0, className.size() - 1);
     oldPipe->moduleInfo_.className = className[idx];

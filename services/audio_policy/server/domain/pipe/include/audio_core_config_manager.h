@@ -132,7 +132,7 @@ public:
     bool MatchStreamPropInfo(std::shared_ptr<PipeStreamPropInfo> &info,
         std::shared_ptr<AdapterPipeInfo> &adapterPipeInfo, const AudioStreamInfo &streamInfo,
         const std::string &networkId = LOCAL_NETWORK_ID);
-    bool SupportImplicitConversion(uint32_t routeFlag);
+    bool SupportImplicitConversion(uint32_t routeFlag, bool isOutput);
     void GetTargetSourceTypeAndMatchingFlag(SourceType source, bool &useMatchingPropInfo);
     DirectPlaybackMode GetDirectPlaybackSupport(std::shared_ptr<AudioDeviceDescriptor> desc,
         const AudioStreamInfo &streamInfo);
@@ -174,6 +174,9 @@ private:
     void GetStreamPropInfoForRecord(std::shared_ptr<AudioStreamDescriptor> desc,
         std::shared_ptr<AdapterPipeInfo> adapterPipeInfo, std::shared_ptr<PipeStreamPropInfo> &info,
         const AudioStreamInfo &streamInfo);
+    void GetStreamPropInfoWithFallback(std::shared_ptr<AudioStreamDescriptor> &desc,
+        std::shared_ptr<AdapterDeviceInfo> &deviceInfo, std::shared_ptr<PipeStreamPropInfo> &info,
+        std::shared_ptr<AudioDeviceDescriptor> &newDeviceDesc);
     std::shared_ptr<PipeStreamPropInfo> GetArmUsbUltraFastRecordProp(
         const std::shared_ptr<AudioDeviceDescriptor> &device, const std::shared_ptr<AdapterPipeInfo> &pipe);
     std::shared_ptr<AdapterPipeInfo> GetNormalRecordAdapterInfo(std::shared_ptr<AudioStreamDescriptor> desc);

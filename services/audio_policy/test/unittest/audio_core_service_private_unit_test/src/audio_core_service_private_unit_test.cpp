@@ -154,7 +154,7 @@ static void MakeDeviceInfoMap(AudioPolicyConfigData &configData, std::shared_ptr
         streamProps, "test_networkId");
 }
 
-static void MakeUidCheckDeviceInfoMap(AudioPolicyConfigData &configData, AudioFlag routerFlag, bool needUidCheck)
+static void MakeUidCheckDeviceInfoMap(AudioPolicyConfigData &configData, uint32_t routerFlag, bool needUidCheck)
 {
     AudioCoreConfigManager &manager = AudioCoreConfigManager::GetInstance();
     EXPECT_EQ(manager.Init(true), true);
@@ -2286,7 +2286,7 @@ HWTEST_F(AudioCoreServicePrivateTest, NeedUidCheckForOffloadPipe_001, TestSize.L
 {
     AudioPolicyConfigData &configData = AudioPolicyConfigData::GetInstance();
     MakeUidCheckDeviceInfoMap(configData,
-        static_cast<AudioFlag>(AUDIO_OUTPUT_FLAG_LOWPOWER | AUDIO_OUTPUT_FLAG_DIRECT), true);
+        (AUDIO_OUTPUT_FLAG_LOWPOWER | AUDIO_OUTPUT_FLAG_DIRECT), true);
 
     std::shared_ptr<AudioStreamDescriptor> streamDesc = std::make_shared<AudioStreamDescriptor>();
     ASSERT_NE(streamDesc, nullptr);
@@ -4651,7 +4651,7 @@ HWTEST_F(AudioCoreServicePrivateTest, DecidedAudioFlagForStreams_002, TestSize.L
     std::shared_ptr<AudioDeviceDescriptor> deviceDesc = std::make_shared<AudioDeviceDescriptor>();
     deviceDesc->deviceType_ = DEVICE_TYPE_SPEAKER;
     streamDesc->newDeviceDescs_.push_back(deviceDesc);
-    AudioFlag fastFlag = AUDIO_OUTPUT_FLAG_FAST;
+    uint32_t fastFlag = AUDIO_OUTPUT_FLAG_FAST;
     streamDesc->sessionId_ = 1001;
     streamDesc->SetAudioFlag(fastFlag);
     streamDescs.push_back(streamDesc);
@@ -4675,7 +4675,7 @@ HWTEST_F(AudioCoreServicePrivateTest, DecidedAudioFlagForStreams_003, TestSize.L
     std::shared_ptr<AudioDeviceDescriptor> deviceDesc = std::make_shared<AudioDeviceDescriptor>();
     deviceDesc->deviceType_ = DEVICE_TYPE_SPEAKER;
     streamDesc1->newDeviceDescs_.push_back(deviceDesc);
-    AudioFlag fastFlag = AUDIO_OUTPUT_FLAG_FAST;
+    uint32_t fastFlag = AUDIO_OUTPUT_FLAG_FAST;
     streamDesc1->sessionId_ = 1001;
     streamDesc1->SetAudioFlag(fastFlag);
     streamDesc1->SetFastStreamForcedNormalFlag(true);

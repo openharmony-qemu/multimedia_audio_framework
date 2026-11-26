@@ -264,7 +264,8 @@ void AudioInjectorPolicy::ReleaseCaptureInjector()
         // because the paindex of all low_latency pipe is 0, distinguishing between types of low-latency paths
         // requires checking Voip-specific scenarios to trigger the following processing
         bool isPortIdxUsed = (voipType_ != FAST_VOIP ||
-            ((*it)->routeFlag_ & (AUDIO_INPUT_FLAG_FAST | AUDIO_INPUT_FLAG_VOIP)));
+            ((*it)->pipeRole_ == PIPE_ROLE_INPUT &&
+            ((*it)->routeFlag_ & (AUDIO_INPUT_FLAG_FAST | AUDIO_INPUT_FLAG_VOIP))));
         CHECK_AND_CONTINUE(isPortIdxUsed);
         if ((*it)->paIndex_ == capturePortIdx_ && (*it)->pipeRole_ == PIPE_ROLE_INPUT) {
             streamVec = (*it)->streamDescriptors_;
@@ -320,10 +321,11 @@ void AudioInjectorPolicy::RebuildCaptureInjector(uint32_t streamId)
     }
     capturePortIdx_ = paIndex;
     CHECK_AND_RETURN(streamDesc != nullptr);
-    if ((streamDesc->routeFlag_ & AUDIO_INPUT_FLAG_NORMAL) &&
+    if (streamDesc->IsRecordingNormal() &&
             streamDesc->capturerInfo_.sourceType == SOURCE_TYPE_VOICE_COMMUNICATION) {
         voipType_ = NORMAL_VOIP;
-    } else if (streamDesc->routeFlag_ & (AUDIO_INPUT_FLAG_FAST | AUDIO_INPUT_FLAG_VOIP)) {
+    } else if (streamDesc->IsRecording() &&
+            (streamDesc->routeFlag_ & (AUDIO_INPUT_FLAG_FAST | AUDIO_INPUT_FLAG_VOIP))) {
         voipType_ = FAST_VOIP;
     }
     AddCaptureInjectorInner();
@@ -478,12 +480,13 @@ std::shared_ptr<AudioPipeInfo> AudioInjectorPolicy::FindCaptureVoipPipe(
             AudioStreamAction action = stream->streamAction_;
             bool actionFlag = (action == AUDIO_STREAM_ACTION_MOVE);
             CHECK_AND_CONTINUE_LOG(actionFlag, "Injector::streamAction is not right");
-            if ((stream->routeFlag_ & AUDIO_INPUT_FLAG_NORMAL) &&
+            if (stream->IsRecordingNormal() &&
                     stream->capturerInfo_.sourceType == SOURCE_TYPE_VOICE_COMMUNICATION) {
                 voipPipe = pipe;
                 streamId = stream->sessionId_;
                 break;
-            } else if (stream->routeFlag_ & (AUDIO_INPUT_FLAG_FAST | AUDIO_INPUT_FLAG_VOIP)) {
+            } else if (stream->IsRecording() &&
+                (stream->routeFlag_ & (AUDIO_INPUT_FLAG_FAST | AUDIO_INPUT_FLAG_VOIP))) {
                 voipPipe = pipe;
             }
         }
@@ -515,12 +518,13 @@ std::shared_ptr<AudioPipeInfo> AudioInjectorPolicy::FindCaptureVoipPipeByTarget(
                 AUDIO_ERR_LOG("Injector::target capturer is not running");
                 return nullptr;
             }
-            if (stream->routeFlag_ & AUDIO_INPUT_FLAG_NORMAL) {
+            if (stream->IsRecordingNormal()) {
                 type = NORMAL_VOIP;
                 ret = SUCCESS;
                 return pipe;
             }
-            if (stream->routeFlag_ & (AUDIO_INPUT_FLAG_FAST | AUDIO_INPUT_FLAG_VOIP)) {
+            if (stream->IsRecording() &&
+                (stream->routeFlag_ & (AUDIO_INPUT_FLAG_FAST | AUDIO_INPUT_FLAG_VOIP))) {
                 type = FAST_VOIP;
                 ret = SUCCESS;
                 return pipe;

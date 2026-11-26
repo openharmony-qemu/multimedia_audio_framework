@@ -567,8 +567,8 @@ std::vector<std::shared_ptr<AudioPipeInfo>> AudioPipeManager::GetUnusedPipeInter
     std::vector<std::shared_ptr<AudioPipeInfo>> newList;
     for (auto pipe : pipeInfos) {
         CHECK_AND_CONTINUE_LOG(pipe != nullptr, "pipe is nullptr");
-        if (pipe->streamDescriptors_.empty() && (IsSpecialPipe(pipe->routeFlag_) ||
-            (pipe->adapterName_ == ADAPTER_TYPE_VA &&
+        if (pipe->streamDescriptors_.empty() && (IsSpecialPipe(pipe->routeFlag_, pipe->pipeRole_) ||
+            (pipe->adapterName_ == ADAPTER_TYPE_VA && pipe->pipeRole_ == PIPE_ROLE_INPUT &&
             pipe->routeFlag_ == AUDIO_INPUT_FLAG_NORMAL) || pipe->moduleInfo_.className == PRIMARY_EXTRA_CLASS)) {
             newList.push_back(pipe);
             continue;
@@ -604,14 +604,35 @@ std::vector<std::shared_ptr<AudioPipeInfo>> AudioPipeManager::GetUnusedRecordPip
     return unusedPipeList;
 }
 
-bool AudioPipeManager::IsSpecialPipe(uint32_t routeFlag)
+bool AudioPipeManager::IsSpecialPipe(uint32_t routeFlag, AudioPipeRole pipeRole)
+{
+    if (pipeRole == PIPE_ROLE_OUTPUT) {
+        return IsSpecialOutputPipe(routeFlag);
+    } else if (pipeRole == PIPE_ROLE_INPUT) {
+        return IsSpecialInputPipe(routeFlag);
+    }
+    return false;
+}
+
+bool AudioPipeManager::IsSpecialOutputPipe(uint32_t routeFlag)
 {
     if ((routeFlag & AUDIO_OUTPUT_FLAG_FAST) ||
         (routeFlag & AUDIO_OUTPUT_FLAG_ULTRA_FAST) ||
         (routeFlag & AUDIO_OUTPUT_FLAG_HWDECODING) ||
-        (routeFlag & AUDIO_INPUT_FLAG_FAST) ||
-        (routeFlag & AUDIO_INPUT_FLAG_ULTRA_FAST) ||
         (routeFlag & AUDIO_OUTPUT_FLAG_COMPRESS_OFFLOAD) ||
+        (routeFlag & AUDIO_OUTPUT_FLAG_INTERPHONE) ||
+        (routeFlag & AUDIO_OUTPUT_FLAG_VOICE_CALL_ASSISTANT) ||
+        (routeFlag & AUDIO_OUTPUT_FLAG_DIRECT)) {
+        AUDIO_INFO_LOG("Flag %{public}d", routeFlag);
+        return true;
+    }
+    return false;
+}
+
+bool AudioPipeManager::IsSpecialInputPipe(uint32_t routeFlag)
+{
+    if ((routeFlag & AUDIO_INPUT_FLAG_FAST) ||
+        (routeFlag & AUDIO_INPUT_FLAG_ULTRA_FAST) ||
         (routeFlag & AUDIO_INPUT_FLAG_AI) ||
         (routeFlag & AUDIO_INPUT_FLAG_UNPROCESS) ||
         (routeFlag & AUDIO_INPUT_FLAG_LIVE) ||
@@ -619,11 +640,8 @@ bool AudioPipeManager::IsSpecialPipe(uint32_t routeFlag)
         (routeFlag & AUDIO_INPUT_FLAG_VOICE_RECOGNITION) ||
         (routeFlag & AUDIO_INPUT_FLAG_RAW_AI) ||
         (routeFlag & AUDIO_INPUT_FLAG_INTERPHONE) ||
-        (routeFlag & AUDIO_OUTPUT_FLAG_INTERPHONE) ||
-        (routeFlag & AUDIO_OUTPUT_FLAG_VOICE_CALL_ASSISTANT) ||
         (routeFlag & AUDIO_INPUT_FLAG_CAMCORDER) ||
-        (routeFlag & AUDIO_INPUT_FLAG_VOICE_MESSAGE) ||
-        (routeFlag & AUDIO_OUTPUT_FLAG_DIRECT)) {
+        (routeFlag & AUDIO_INPUT_FLAG_VOICE_MESSAGE)) {
         AUDIO_INFO_LOG("Flag %{public}d", routeFlag);
         return true;
     }
@@ -633,6 +651,9 @@ bool AudioPipeManager::IsSpecialPipe(uint32_t routeFlag)
 bool AudioPipeManager::IsNormalRecordPipe(std::shared_ptr<AudioPipeInfo> pipeInfo)
 {
     CHECK_AND_RETURN_RET_LOG(pipeInfo != nullptr, false, "Pipe info is null");
+    if (pipeInfo->pipeRole_ != PIPE_ROLE_INPUT) {
+        return false;
+    }
     if ((pipeInfo->adapterName_ == PRIMARY_CLASS && pipeInfo->routeFlag_ == AUDIO_INPUT_FLAG_NORMAL) ||
         (pipeInfo->adapterName_ == USB_CLASS && pipeInfo->routeFlag_ == AUDIO_INPUT_FLAG_NORMAL) ||
         (pipeInfo->adapterName_ == ADAPTER_TYPE_VA && pipeInfo->routeFlag_ == AUDIO_INPUT_FLAG_NORMAL)) {
@@ -658,7 +679,7 @@ std::shared_ptr<AudioPipeInfo> AudioPipeManager::FindDirectOutputPipe()
 {
     std::shared_lock<std::shared_mutex> pLock(pipeListLock_);
     for (const auto &pipe : curPipeList_) {
-        if (pipe != nullptr && pipe->IsDirectOutputPipe()) {
+        if (pipe != nullptr && pipe->IsRouteOutputMusicDirect()) {
             return pipe;
         }
     }
@@ -1127,7 +1148,7 @@ uint32_t AudioPipeManager::PcmOffloadSessionCount()
     std::shared_lock<std::shared_mutex> pLock(pipeListLock_);
     for (auto &pipeInfo : curPipeList_) {
         CHECK_AND_CONTINUE_LOG(pipeInfo != nullptr, "pipeInfo is nullptr");
-        if (pipeInfo->routeFlag_ & AUDIO_OUTPUT_FLAG_LOWPOWER) {
+        if (pipeInfo->IsRouteOutputOffload()) {
             return pipeInfo->streamDescriptors_.size();
         }
     }
@@ -1540,6 +1561,9 @@ int32_t AudioPipeManager::IsCaptureVoipCall()
             CHECK_AND_CONTINUE_LOG(stream != nullptr, "stream is null");
             bool isRunning = stream->IsRunning();
             CHECK_AND_CONTINUE_LOG(isRunning == true, "isRunning is false");
+            if (!stream->IsRecording()) {
+                continue;
+            }
             if ((stream->routeFlag_ & AUDIO_INPUT_FLAG_NORMAL) &&
                     stream->capturerInfo_.sourceType == SOURCE_TYPE_VOICE_COMMUNICATION) {
                 audioInjectorPolicy.SetVoipType(NORMAL_VOIP);
@@ -1631,7 +1655,7 @@ bool AudioPipeManager::HasFastOutputPipe()
     std::shared_lock<std::shared_mutex> pLock(pipeListLock_);
     for (auto &pipeInfo : curPipeList_) {
         CHECK_AND_CONTINUE_LOG(pipeInfo != nullptr, "pipeInfo is nullptr");
-        if ((pipeInfo->GetRoute() & AUDIO_OUTPUT_FLAG_FAST)) {
+        if (pipeInfo->IsRouteOutputFast()) {
             return true;
         }
     }
@@ -1885,7 +1909,7 @@ uint32_t AudioPipeManager::GetUltraFastStreamCount()
         CHECK_AND_CONTINUE_LOG(pipeInfo != nullptr, "pipeInfo is nullptr");
         for (auto &desc : pipeInfo->streamDescriptors_) {
             CHECK_AND_CONTINUE_LOG(desc != nullptr, "desc is nullptr");
-            if (desc->GetRoute() == AUDIO_OUTPUT_FLAG_ULTRA_FAST) {
+            if (desc->IsPlayback() && desc->GetRoute() == AUDIO_OUTPUT_FLAG_ULTRA_FAST) {
                 count++;
             }
         }
@@ -2146,7 +2170,7 @@ bool AudioPipeManager::HasPausedFastPipeInDelayedSwitch()
 
     for (auto &pipeInfo : curPipeList_) {
         CHECK_AND_CONTINUE_LOG(pipeInfo != nullptr, "pipeInfo is nullptr");
-        if (!pipeInfo->IsRouteFast()) {
+        if (!pipeInfo->IsRouteFastOrUltraFast()) {
             continue;
         }
 
@@ -2183,7 +2207,7 @@ std::string AudioPipeManager::GetPausedFastPipeModuleNameInDelayedSwitch()
 
     for (auto &pipeInfo : curPipeList_) {
         CHECK_AND_CONTINUE_LOG(pipeInfo != nullptr, "pipeInfo is nullptr");
-        if (!pipeInfo->IsRouteFast()) {
+        if (!pipeInfo->IsRouteFastOrUltraFast()) {
             continue;
         }
 

@@ -87,7 +87,7 @@ HpaeRendererStreamImpl::HpaeRendererStreamImpl(AudioProcessConfig processConfig,
     }
     if ((processConfig_.rendererInfo.audioFlag == AUDIO_OUTPUT_FLAG_FAST ||
         processConfig_.rendererInfo.audioFlag == AUDIO_OUTPUT_FLAG_ULTRA_FAST ||
-        processConfig_.rendererInfo.audioFlag == AUDIO_OUTPUT_FLAG_VOIP_FAST ||
+        processConfig_.rendererInfo.audioFlag == (AUDIO_OUTPUT_FLAG_VOIP | AUDIO_OUTPUT_FLAG_FAST) ||
         processConfig_.rendererInfo.ultraFastFlag != ULTRA_NONE) &&
         processConfig_.isInnerCapturer == false) {
         delayedWake_ = true;

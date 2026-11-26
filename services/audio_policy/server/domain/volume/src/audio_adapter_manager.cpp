@@ -1452,11 +1452,12 @@ bool AudioAdapterManager::IsPaRoute(uint32_t routeFlag)
     return true;
 }
 
-bool AudioAdapterManager::IsLowLatencyRoute(uint32_t routeFlag)
+bool AudioAdapterManager::IsLowLatencyRoute(uint32_t routeFlag, bool isOutput)
 {
-    return (routeFlag & AUDIO_OUTPUT_FLAG_FAST) || (routeFlag & AUDIO_OUTPUT_FLAG_VOIP_FAST) ||
-        (routeFlag & AUDIO_INPUT_FLAG_FAST) || (routeFlag & AUDIO_INPUT_FLAG_VOIP_FAST) ||
-        (routeFlag & AUDIO_INPUT_FLAG_ULTRA_FAST) || (routeFlag & AUDIO_OUTPUT_FLAG_ULTRA_FAST);
+    if (isOutput) {
+        return (routeFlag & AUDIO_OUTPUT_FLAG_FAST) || (routeFlag & AUDIO_OUTPUT_FLAG_ULTRA_FAST);
+    }
+    return (routeFlag & AUDIO_INPUT_FLAG_FAST) || (routeFlag & AUDIO_INPUT_FLAG_ULTRA_FAST);
 }
 
 void AudioAdapterManager::DepressVolume(float &volume, int32_t volumeLevel,
@@ -1674,10 +1675,9 @@ int32_t AudioAdapterManager::CreateHdiPort(std::shared_ptr<AudioPipeInfo> pipeIn
         pipeInfo->moduleInfo_.routeFlag = pipeInfo->routeFlag_;
         std::string idInfo = HDI_ID_INFO_DEFAULT;
         HdiIdType idType = HDI_ID_TYPE_PRIMARY;
-        if (IsLowLatencyRoute(pipeInfo->routeFlag_)) {
+        if (IsLowLatencyRoute(pipeInfo->routeFlag_, pipeInfo->IsOutput())) {
             GetSinkIdInfoAndIdType(pipeInfo, idInfo, idType);
-            if ((pipeInfo->routeFlag_ & AUDIO_OUTPUT_FLAG_VOIP) ||
-                (pipeInfo->routeFlag_ & AUDIO_OUTPUT_FLAG_VOIP_FAST)) {
+            if (pipeInfo->routeFlag_ & AUDIO_OUTPUT_FLAG_VOIP) {
                 AUDIO_INFO_LOG("Use voip mmap");
                 attr.audioStreamFlag = AUDIO_FLAG_VOIP_FAST;
             } else if (pipeInfo->routeFlag_ & AUDIO_OUTPUT_FLAG_ULTRA_FAST) {
@@ -1709,7 +1709,7 @@ int32_t AudioAdapterManager::CreateHdiPort(std::shared_ptr<AudioPipeInfo> pipeIn
         std::string idInfo = GetHdiSourceIdInfo(pipeInfo->moduleInfo_);
         pipeInfo->moduleInfo_.routeFlag = pipeInfo->routeFlag_;
         IAudioSourceAttr attr = GetAudioSourceAttr(pipeInfo->moduleInfo_);
-        if (IsLowLatencyRoute(pipeInfo->routeFlag_)) {
+        if (IsLowLatencyRoute(pipeInfo->routeFlag_, pipeInfo->IsOutput())) {
             if (pipeInfo->routeFlag_ & AUDIO_INPUT_FLAG_ULTRA_FAST) {
                 attr.audioStreamFlag = AUDIO_FLAG_ULTRA_FAST;
             } else if ((pipeInfo->routeFlag_ & AUDIO_INPUT_FLAG_VOIP)) {
@@ -1791,11 +1791,10 @@ AudioIOHandle AudioAdapterManager::OpenNotPaAudioPort(std::shared_ptr<AudioPipeI
         HdiIdType idType = HDI_ID_TYPE_PRIMARY;
         GetSourceIdInfoAndIdType(pipeInfo, idInfo, idType);
         IAudioSourceAttr attr = GetAudioSourceAttr(pipeInfo->moduleInfo_);
-        if (IsLowLatencyRoute(pipeInfo->routeFlag_)) {
+        if (IsLowLatencyRoute(pipeInfo->routeFlag_, pipeInfo->IsOutput())) {
             if (pipeInfo->routeFlag_ & AUDIO_INPUT_FLAG_ULTRA_FAST) {
                 attr.audioStreamFlag = AUDIO_FLAG_ULTRA_FAST;
-            } else if ((pipeInfo->routeFlag_ & AUDIO_INPUT_FLAG_VOIP) ||
-                (pipeInfo->routeFlag_ & AUDIO_INPUT_FLAG_VOIP_FAST)) {
+            } else if (pipeInfo->routeFlag_ & AUDIO_INPUT_FLAG_VOIP) {
                 AUDIO_INFO_LOG("Use voip mmap");
                 attr.audioStreamFlag = AUDIO_FLAG_VOIP_FAST;
             } else {
@@ -1924,7 +1923,7 @@ void AudioAdapterManager::GetSourceIdInfoAndIdType(
         idType = HDI_ID_TYPE_PRIMARY;
         idInfo = pipeInfo->moduleInfo_.name;
     } else if (pipeInfo->adapterName_ == "usb") {
-        if (pipeInfo->routeFlag_ & AUDIO_OUTPUT_FLAG_FAST) {
+        if (pipeInfo->routeFlag_ & AUDIO_INPUT_FLAG_FAST) {
             idType = HDI_ID_TYPE_FAST;
             idInfo = HDI_ID_INFO_USB;
         }

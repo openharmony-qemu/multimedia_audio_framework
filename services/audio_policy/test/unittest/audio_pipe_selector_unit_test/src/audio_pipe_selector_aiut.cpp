@@ -54,7 +54,7 @@ HWTEST_F(AudioPipeSelectorAiut, BuildRouteSelectInfo_Playback_001, TestSize.Leve
     AIUT_EXPECT_EQ_INFO_LOG(routeSelectInfo->sourceType, static_cast<int32_t>(SOURCE_TYPE_INVALID),
         "sourceType should be invalid");
     AIUT_EXPECT_EQ_INFO_LOG(routeSelectInfo->bundleName, "com.test.playback", "bundleName mismatch");
-    AIUT_EXPECT_EQ_INFO_LOG(routeSelectInfo->routeFlag, static_cast<AudioFlag>(streamDesc->routeFlag_),
+    AIUT_EXPECT_EQ_INFO_LOG(routeSelectInfo->routeFlag, streamDesc->routeFlag_,
         "routeFlag mismatch");
 }
 

@@ -523,7 +523,7 @@ HWTEST_F(HpaeFastSourceInputNodeTest, TimingAndVoipBranches, TestSize.Level1)
 {
     auto fastNode = CreateFastNode();
     EXPECT_EQ(fastNode->IsVoipFast(), false);
-    EXPECT_EQ(CreateFastNode(AUDIO_INPUT_FLAG_VOIP_FAST)->IsVoipFast(), true);
+    EXPECT_EQ(CreateFastNode(AUDIO_INPUT_FLAG_VOIP | AUDIO_INPUT_FLAG_FAST)->IsVoipFast(), true);
     EXPECT_EQ(CreateFastNode(AUDIO_INPUT_FLAG_FAST | AUDIO_INPUT_FLAG_VOIP)->IsVoipFast(), true);
     EXPECT_EQ(CreateFastNode(AUDIO_INPUT_FLAG_FAST)->IsVoipFast(), false);
     EXPECT_EQ(CreateFastNode(AUDIO_INPUT_FLAG_VOIP)->IsVoipFast(), false);
@@ -548,7 +548,7 @@ HWTEST_F(HpaeFastSourceInputNodeTest, TimingAndVoipBranches, TestSize.Level1)
     EXPECT_GE(wakeUpTime, beforePrepare);
     EXPECT_LT(wakeUpTime - beforePrepare, AUDIO_NS_PER_SECOND);
 
-    fastNode = CreateFastNode(AUDIO_INPUT_FLAG_VOIP_FAST);
+    fastNode = CreateFastNode(AUDIO_INPUT_FLAG_VOIP | AUDIO_INPUT_FLAG_FAST);
     fastNode->srcAudioBuffer_ =
         OHAudioBuffer::CreateFromLocal(FAST_TOTAL_FRAME, FAST_SPAN_FRAME, FAST_BYTE_PER_FRAME);
     ASSERT_NE(fastNode->srcAudioBuffer_, nullptr);

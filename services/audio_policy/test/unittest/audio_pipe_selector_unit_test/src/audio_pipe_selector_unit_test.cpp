@@ -1610,7 +1610,9 @@ HWTEST_F(AudioPipeSelectorUnitTest, HandleFastStreamLimitAndNearLinkState_003, T
     for (int i = 0; i <= MAX_FAST_STREAM_COUNT; ++i) {
         std::shared_ptr<AudioStreamDescriptor> streamDesc = std::make_shared<AudioStreamDescriptor>();
         audioPipeSelector->HandleFastStreamLimitAndNearLinkState(streamDescs);
-        streamDesc->routeFlag_ = (i % 2 == 0) ? AUDIO_OUTPUT_FLAG_FAST : AUDIO_INPUT_FLAG_FAST;
+        streamDesc->routeFlag_ = (i % 2 == 0) ?
+            static_cast<uint32_t>(AUDIO_OUTPUT_FLAG_FAST) :
+            static_cast<uint32_t>(AUDIO_INPUT_FLAG_FAST);
         streamDesc->sessionId_ = i;
         streamDescs.push_back(streamDesc);
     }
@@ -1639,7 +1641,9 @@ HWTEST_F(AudioPipeSelectorUnitTest, HandleFastStreamLimitAndNearLinkState_004, T
     for (int i = 0; i <= MAX_FAST_STREAM_COUNT; ++i) {
         std::shared_ptr<AudioStreamDescriptor> streamDesc = std::make_shared<AudioStreamDescriptor>();
         audioPipeSelector->HandleFastStreamLimitAndNearLinkState(streamDescs);
-        streamDesc->routeFlag_ = (i % 2 == 0) ? AUDIO_OUTPUT_FLAG_FAST : AUDIO_INPUT_FLAG_FAST;
+        streamDesc->routeFlag_ = (i % 2 == 0) ?
+            static_cast<uint32_t>(AUDIO_OUTPUT_FLAG_FAST) :
+            static_cast<uint32_t>(AUDIO_INPUT_FLAG_FAST);
         streamDesc->sessionId_ = i;
         streamDescs.push_back(streamDesc);
     }

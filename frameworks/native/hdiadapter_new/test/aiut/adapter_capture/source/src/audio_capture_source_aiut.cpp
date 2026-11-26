@@ -566,7 +566,7 @@ HWTEST_F(AudioCaptureSourceAiut, AudioCaptureSource_ConvertToAudioInputRouteFlag
     AIUT_INFO_LOG("entry");
     auto source = std::make_shared<AudioCaptureSource>(TEST_CAPTURE_ID);
     AIUT_ASSERT_NE_INFO_LOG(source, nullptr, "source is null");
-    AudioFlag result = source->ConvertToAudioInputRouteFlag(SOURCE_TYPE_INTERPHONE);
+    uint32_t result = source->ConvertToAudioInputRouteFlag(SOURCE_TYPE_INTERPHONE);
     AIUT_EXPECT_EQ_INFO_LOG(result, AUDIO_INPUT_FLAG_INTERPHONE,
         "expected INTERPHONE flag, got %d", static_cast<int32_t>(result));
 }

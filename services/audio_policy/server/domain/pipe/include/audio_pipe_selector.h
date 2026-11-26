@@ -161,6 +161,11 @@ private:
         const std::shared_ptr<AudioStreamDescriptor> &newStreamDesc);
     void HandleFastStreamLimitAndNearLinkState(
         std::vector<std::shared_ptr<AudioStreamDescriptor>> &streamDescs);
+    void HandleNearLinkState(std::shared_ptr<AudioStreamDescriptor> &streamDesc);
+    void HandlePlaybackFastStreamLimit(std::shared_ptr<AudioStreamDescriptor> &streamDesc,
+        int32_t &fastOutputNum, int32_t &ultraFastOutputNum);
+    void HandleRecordingFastStreamLimit(std::shared_ptr<AudioStreamDescriptor> &streamDesc,
+        int32_t &fastInputNum, int32_t &ultraFastInputNum);
     void HandleUltraFastStreamLimit(std::shared_ptr<AudioStreamDescriptor> &streamDesc,
         int32_t &fastOutputNum, int32_t &ultraFastOutputNum);
     void HandleSpecialStreamLimitOnMultiDevice(

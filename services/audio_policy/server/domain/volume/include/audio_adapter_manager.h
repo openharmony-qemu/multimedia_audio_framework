@@ -510,7 +510,7 @@ private:
     void SetVolumeCallbackAfterClone();
     void SetFirstBoot(bool isFirst);
     bool IsPaRoute(uint32_t routeFlag);
-    bool IsLowLatencyRoute(uint32_t routeFlag);
+    bool IsLowLatencyRoute(uint32_t routeFlag, bool isOutput);
     void DepressVolume(float &volume, int32_t volumeLevel,
         AudioStreamType streamType, std::shared_ptr<AudioDeviceDescriptor> &device);
     float DepressMediaVolumeForHeadSet(float mediaVolume, float volumeReduction, float volumeLimit);

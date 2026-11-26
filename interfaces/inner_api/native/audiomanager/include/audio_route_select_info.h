@@ -32,7 +32,7 @@ struct AudioRouteSelectInfo : public Parcelable {
     SourceType sourceType = SOURCE_TYPE_INVALID;
     AppInfo appInfo = {};
     std::string bundleName = "";
-    AudioFlag routeFlag = AUDIO_FLAG_NONE;
+    uint32_t routeFlag = AUDIO_FLAG_NONE;
 
     bool Marshalling(Parcel &parcel) const override
     {
@@ -46,7 +46,7 @@ struct AudioRouteSelectInfo : public Parcelable {
             && parcel.WriteUint64(appInfo.appFullTokenId)
             && parcel.WriteString(appInfo.deviceId)
             && parcel.WriteString(bundleName)
-            && parcel.WriteUint32(static_cast<uint32_t>(routeFlag));
+            && parcel.WriteUint32(routeFlag);
     }
 
     static AudioRouteSelectInfo *Unmarshalling(Parcel &parcel)
@@ -70,7 +70,7 @@ struct AudioRouteSelectInfo : public Parcelable {
         info->appInfo.appFullTokenId = parcel.ReadUint64();
         info->appInfo.deviceId = parcel.ReadString();
         info->bundleName = parcel.ReadString();
-        info->routeFlag = static_cast<AudioFlag>(parcel.ReadUint32());
+        info->routeFlag = parcel.ReadUint32();
         return info;
     }
 };

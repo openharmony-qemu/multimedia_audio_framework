@@ -48,7 +48,7 @@ const uint32_t NUM_2000 = 2000;
 const int32_t MEDIA_SERVICE_UID = 1013;
 typedef void (*TestFuncs)();
 
-vector<AudioFlag> AudioFlagVec = {
+vector<uint32_t> AudioFlagVec = {
     AUDIO_FLAG_NONE,
     AUDIO_OUTPUT_FLAG_NORMAL,
     AUDIO_OUTPUT_FLAG_DIRECT,
@@ -57,13 +57,11 @@ vector<AudioFlag> AudioFlagVec = {
     AUDIO_OUTPUT_FLAG_LOWPOWER,
     AUDIO_OUTPUT_FLAG_FAST,
     AUDIO_OUTPUT_FLAG_VOIP,
-    AUDIO_OUTPUT_FLAG_VOIP_FAST,
     AUDIO_OUTPUT_FLAG_HWDECODING,
     AUDIO_OUTPUT_FLAG_COMPRESS_OFFLOAD,
     AUDIO_INPUT_FLAG_NORMAL,
     AUDIO_INPUT_FLAG_FAST,
     AUDIO_INPUT_FLAG_VOIP,
-    AUDIO_INPUT_FLAG_VOIP_FAST,
     AUDIO_INPUT_FLAG_WAKEUP,
     AUDIO_INPUT_FLAG_AI,
     AUDIO_INPUT_FLAG_ULTRASONIC,
@@ -114,7 +112,7 @@ std::shared_ptr<AudioStreamDescriptor> ConsumeStreamDescriptor(FuzzedDataProvide
     desc->callerPid_ = fdp.ConsumeIntegral<int32_t>();
     desc->appInfo_.appUid = fdp.ConsumeIntegral<int32_t>();
     desc->audioMode_ = ConsumeEnum<AudioMode>(fdp);
-    desc->audioFlag_ = ConsumeEnum<AudioFlag>(fdp);
+    desc->audioFlag_ = ConsumeEnum<uint32_t>(fdp);
     desc->routeFlag_ = ConsumeRouteFlag(fdp);
     desc->streamStatus_ = ConsumeEnum<AudioStreamStatus>(fdp);
     desc->rendererInfo_.streamUsage = ConsumeEnum<StreamUsage>(fdp);
@@ -256,7 +254,8 @@ void IsSpecialPipeFuzzTest(FuzzedDataProvider& fdp)
         return;
     }
     uint32_t routeFlag = PickValue(fdp, AudioFlagVec);
-    audioPipeManager->IsSpecialPipe(routeFlag);
+    AudioPipeRole pipeRole = fdp.ConsumeBool() ? PIPE_ROLE_OUTPUT : PIPE_ROLE_INPUT;
+    audioPipeManager->IsSpecialPipe(routeFlag, pipeRole);
 }
 
 void IsNormalRecordPipeFuzzTest(FuzzedDataProvider& fdp)

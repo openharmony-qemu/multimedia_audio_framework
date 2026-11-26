@@ -196,7 +196,7 @@ const vector<AudioChannelLayout> g_testChannelLayouts = {
     CH_LAYOUT_5POINT1,
 };
 
-const vector<AudioFlag> g_testAudioFlags = {
+const vector<uint32_t> g_testAudioFlags = {
     AUDIO_FLAG_NONE,
     AUDIO_OUTPUT_FLAG_NORMAL,
     AUDIO_OUTPUT_FLAG_FAST,

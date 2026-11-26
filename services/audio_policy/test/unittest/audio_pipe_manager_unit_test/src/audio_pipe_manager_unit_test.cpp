@@ -875,7 +875,7 @@ HWTEST_F(AudioPipeManagerUnitTest, IsSpecialPipe_001, TestSize.Level1)
 {
     auto audioPipeManager = AudioPipeManager::GetPipeManager();
     uint32_t routeFlag = AUDIO_OUTPUT_FLAG_FAST;
-    bool result = audioPipeManager->IsSpecialPipe(routeFlag);
+    bool result = audioPipeManager->IsSpecialPipe(routeFlag, PIPE_ROLE_OUTPUT);
     EXPECT_TRUE(result);
 }
 
@@ -889,7 +889,7 @@ HWTEST_F(AudioPipeManagerUnitTest, IsSpecialPipe_002, TestSize.Level1)
 {
     auto audioPipeManager = AudioPipeManager::GetPipeManager();
     uint32_t routeFlag = AUDIO_INPUT_FLAG_FAST;
-    bool result = audioPipeManager->IsSpecialPipe(routeFlag);
+    bool result = audioPipeManager->IsSpecialPipe(routeFlag, PIPE_ROLE_INPUT);
     EXPECT_TRUE(result);
 }
 
@@ -903,7 +903,7 @@ HWTEST_F(AudioPipeManagerUnitTest, IsSpecialPipe_003, TestSize.Level1)
 {
     auto audioPipeManager = AudioPipeManager::GetPipeManager();
     uint32_t routeFlag = AUDIO_OUTPUT_FLAG_COMPRESS_OFFLOAD;
-    bool result = audioPipeManager->IsSpecialPipe(routeFlag);
+    bool result = audioPipeManager->IsSpecialPipe(routeFlag, PIPE_ROLE_OUTPUT);
     EXPECT_TRUE(result);
 }
 
@@ -917,7 +917,7 @@ HWTEST_F(AudioPipeManagerUnitTest, IsSpecialPipe_004, TestSize.Level1)
 {
     auto audioPipeManager = AudioPipeManager::GetPipeManager();
     uint32_t routeFlag = AUDIO_OUTPUT_FLAG_NORMAL;
-    bool result = audioPipeManager->IsSpecialPipe(routeFlag);
+    bool result = audioPipeManager->IsSpecialPipe(routeFlag, PIPE_ROLE_OUTPUT);
     EXPECT_FALSE(result);
 }
 
@@ -931,7 +931,7 @@ HWTEST_F(AudioPipeManagerUnitTest, IsSpecialPipe_005, TestSize.Level1)
 {
     auto audioPipeManager = AudioPipeManager::GetPipeManager();
     uint32_t routeFlag = AUDIO_INPUT_FLAG_AI;
-    bool result = audioPipeManager->IsSpecialPipe(routeFlag);
+    bool result = audioPipeManager->IsSpecialPipe(routeFlag, PIPE_ROLE_INPUT);
     EXPECT_TRUE(result);
 }
 
@@ -945,7 +945,7 @@ HWTEST_F(AudioPipeManagerUnitTest, IsSpecialPipe_006, TestSize.Level1)
 {
     auto audioPipeManager = AudioPipeManager::GetPipeManager();
     uint32_t routeFlag = AUDIO_INPUT_FLAG_UNPROCESS;
-    bool result = audioPipeManager->IsSpecialPipe(routeFlag);
+    bool result = audioPipeManager->IsSpecialPipe(routeFlag, PIPE_ROLE_INPUT);
     EXPECT_TRUE(result);
 }
 
@@ -959,7 +959,7 @@ HWTEST_F(AudioPipeManagerUnitTest, IsSpecialPipe_007, TestSize.Level1)
 {
     auto audioPipeManager = AudioPipeManager::GetPipeManager();
     uint32_t routeFlag = AUDIO_INPUT_FLAG_ULTRASONIC;
-    bool result = audioPipeManager->IsSpecialPipe(routeFlag);
+    bool result = audioPipeManager->IsSpecialPipe(routeFlag, PIPE_ROLE_INPUT);
     EXPECT_TRUE(result);
 }
 
@@ -973,7 +973,7 @@ HWTEST_F(AudioPipeManagerUnitTest, IsSpecialPipe_008, TestSize.Level1)
 {
     auto audioPipeManager = AudioPipeManager::GetPipeManager();
     uint32_t routeFlag = AUDIO_INPUT_FLAG_VOICE_RECOGNITION;
-    bool result = audioPipeManager->IsSpecialPipe(routeFlag);
+    bool result = audioPipeManager->IsSpecialPipe(routeFlag, PIPE_ROLE_INPUT);
     EXPECT_TRUE(result);
 }
 
@@ -987,7 +987,7 @@ HWTEST_F(AudioPipeManagerUnitTest, IsSpecialPipe_009, TestSize.Level1)
 {
     auto audioPipeManager = AudioPipeManager::GetPipeManager();
     uint32_t routeFlag = AUDIO_INPUT_FLAG_RAW_AI;
-    bool result = audioPipeManager->IsSpecialPipe(routeFlag);
+    bool result = audioPipeManager->IsSpecialPipe(routeFlag, PIPE_ROLE_INPUT);
     EXPECT_TRUE(result);
 }
 
@@ -1001,7 +1001,7 @@ HWTEST_F(AudioPipeManagerUnitTest, IsSpecialPipe_010, TestSize.Level1)
 {
     auto audioPipeManager = AudioPipeManager::GetPipeManager();
     uint32_t routeFlag = AUDIO_OUTPUT_FLAG_HWDECODING;
-    bool result = audioPipeManager->IsSpecialPipe(routeFlag);
+    bool result = audioPipeManager->IsSpecialPipe(routeFlag, PIPE_ROLE_OUTPUT);
     EXPECT_TRUE(result);
 }
 
@@ -1015,7 +1015,7 @@ HWTEST_F(AudioPipeManagerUnitTest, IsSpecialPipe_011, TestSize.Level1)
 {
     auto audioPipeManager = AudioPipeManager::GetPipeManager();
     uint32_t routeFlag = AUDIO_INPUT_FLAG_LIVE;
-    bool result = audioPipeManager->IsSpecialPipe(routeFlag);
+    bool result = audioPipeManager->IsSpecialPipe(routeFlag, PIPE_ROLE_INPUT);
     EXPECT_TRUE(result);
 }
 
@@ -1029,7 +1029,7 @@ HWTEST_F(AudioPipeManagerUnitTest, IsSpecialPipe_012, TestSize.Level1)
 {
     auto audioPipeManager = AudioPipeManager::GetPipeManager();
     uint32_t routeFlag = AUDIO_INPUT_FLAG_CAMCORDER;
-    bool result = audioPipeManager->IsSpecialPipe(routeFlag);
+    bool result = audioPipeManager->IsSpecialPipe(routeFlag, PIPE_ROLE_INPUT);
     EXPECT_TRUE(result);
 }
 
@@ -1042,7 +1042,7 @@ HWTEST_F(AudioPipeManagerUnitTest, IsSpecialPipe_013, TestSize.Level1)
 {
     auto audioPipeManager = AudioPipeManager::GetPipeManager();
     uint32_t routeFlag = AUDIO_OUTPUT_FLAG_VOICE_CALL_ASSISTANT;
-    bool result = audioPipeManager->IsSpecialPipe(routeFlag);
+    bool result = audioPipeManager->IsSpecialPipe(routeFlag, PIPE_ROLE_OUTPUT);
     EXPECT_TRUE(result);
 }
 
@@ -1055,7 +1055,7 @@ HWTEST_F(AudioPipeManagerUnitTest, IsSpecialPipe_014, TestSize.Level1)
 {
     auto audioPipeManager = AudioPipeManager::GetPipeManager();
     uint32_t routeFlag = AUDIO_INPUT_FLAG_VOICE_MESSAGE;
-    bool result = audioPipeManager->IsSpecialPipe(routeFlag);
+    bool result = audioPipeManager->IsSpecialPipe(routeFlag, PIPE_ROLE_INPUT);
     EXPECT_TRUE(result);
 }
 /**

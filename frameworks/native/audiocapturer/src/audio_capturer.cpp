@@ -72,14 +72,7 @@ std::map<AudioStreamType, SourceType> AudioCapturerPrivate::streamToSource_ = {
 static const std::map<uint32_t, IAudioStream::StreamClass> AUDIO_INPUT_FLAG_GROUP_MAP = {
     {AUDIO_INPUT_FLAG_NORMAL, IAudioStream::StreamClass::PA_STREAM},
     {AUDIO_INPUT_FLAG_FAST, IAudioStream::StreamClass::FAST_STREAM},
-    {AUDIO_INPUT_FLAG_VOIP_FAST, IAudioStream::StreamClass::VOIP_STREAM},
     {AUDIO_INPUT_FLAG_WAKEUP, IAudioStream::StreamClass::PA_STREAM},
-};
-
-static const std::map<AudioFlag, int32_t> INPUT_ROUTE_TO_STREAM_MAP = {
-    {AUDIO_OUTPUT_FLAG_NORMAL, AUDIO_FLAG_NORMAL},
-    {AUDIO_OUTPUT_FLAG_DIRECT, AUDIO_FLAG_DIRECT},
-    {AUDIO_OUTPUT_FLAG_FAST, AUDIO_FLAG_MMAP},
 };
 
 class AudioCapturerDebugCallbackImpl : public AudioCapturerDebugCallback {

@@ -1205,7 +1205,8 @@ HWTEST_F(AudioRenderSinkUnitTest, IdHandler_UsbArmFast_001, TestSize.Level1)
 HWTEST_F(AudioRenderSinkUnitTest, IdHandler_UsbArmUltraFast_001, TestSize.Level1)
 {
     IdHandler &idHandler = IdHandler::GetInstance();
-    uint32_t id = idHandler.GetRenderIdByDeviceClassSub("usb_arm_ultra_fast", "", AUDIO_OUTPUT_FLAG_VOIP_FAST);
+    uint32_t id = idHandler.GetRenderIdByDeviceClassSub("usb_arm_ultra_fast", "",
+        AUDIO_OUTPUT_FLAG_VOIP | AUDIO_OUTPUT_FLAG_FAST);
     EXPECT_NE(id, HDI_INVALID_ID);
     
     uint32_t type = idHandler.ParseType(id);
