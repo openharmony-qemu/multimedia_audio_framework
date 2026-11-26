@@ -81,9 +81,9 @@ void UnmarshallingFuzzTest()
     }
     Parcel parcel;
     audioSharedMemory->Marshalling(parcel);
-    audioSharedMemory->Unmarshalling(parcel);
+    std::shared_ptr<AudioSharedMemory> sharedMemory(AudioSharedMemory::Unmarshalling(parcel));
     ohAudioBufferBase->Marshalling(parcel);
-    ohAudioBufferBase->Unmarshalling(parcel);
+    std::shared_ptr<OHAudioBufferBase> buffer(OHAudioBufferBase::Unmarshalling(parcel));
 }
 
 void GetReadableDataFramesFuzzTest()

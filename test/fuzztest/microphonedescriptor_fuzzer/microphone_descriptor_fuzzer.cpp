@@ -13,89 +13,117 @@
 * limitations under the License.
 */
 
-#include <securec.h>
+#include <cstdint>
+#include <memory>
 
-#include "audio_log.h"
+#include <fuzzer/FuzzedDataProvider.h>
+
 #include "microphone_descriptor.h"
-#include "../fuzz_utils.h"
 
 namespace OHOS {
 namespace AudioStandard {
 using namespace std;
 
-FuzzUtils &g_fuzzUtils = FuzzUtils::GetInstance();
 const size_t FUZZ_INPUT_SIZE_THRESHOLD = 10;
 
-typedef void (*TestFuncs)();
+const DeviceType DeviceTypeVec[] = {
+    DEVICE_TYPE_NONE,
+    DEVICE_TYPE_INVALID,
+    DEVICE_TYPE_EARPIECE,
+    DEVICE_TYPE_SPEAKER,
+    DEVICE_TYPE_WIRED_HEADSET,
+    DEVICE_TYPE_WIRED_HEADPHONES,
+    DEVICE_TYPE_BLUETOOTH_SCO,
+    DEVICE_TYPE_BLUETOOTH_A2DP,
+    DEVICE_TYPE_BLUETOOTH_A2DP_IN,
+    DEVICE_TYPE_MIC,
+    DEVICE_TYPE_WAKEUP,
+    DEVICE_TYPE_USB_HEADSET,
+    DEVICE_TYPE_DP,
+    DEVICE_TYPE_REMOTE_CAST,
+    DEVICE_TYPE_USB_DEVICE,
+    DEVICE_TYPE_ACCESSORY,
+    DEVICE_TYPE_REMOTE_DAUDIO,
+    DEVICE_TYPE_HDMI,
+    DEVICE_TYPE_LINE_DIGITAL,
+    DEVICE_TYPE_NEARLINK,
+    DEVICE_TYPE_NEARLINK_IN,
+    DEVICE_TYPE_FILE_SINK,
+    DEVICE_TYPE_FILE_SOURCE,
+    DEVICE_TYPE_EXTERN_CABLE,
+    DEVICE_TYPE_DEFAULT,
+    DEVICE_TYPE_USB_ARM_HEADSET,
+    DEVICE_TYPE_MAX,
+};
 
-void MicrophoneDescriptor1FuzzTest()
+void MicrophoneDescriptor1FuzzTest(FuzzedDataProvider &fdp)
 {
-    int32_t id = g_fuzzUtils.GetData<int32_t>();
-    DeviceType deviceType = g_fuzzUtils.GetData<DeviceType>();
-    int32_t groupId = g_fuzzUtils.GetData<int32_t>();
-    int32_t sensitivity = g_fuzzUtils.GetData<int32_t>();
+    int32_t id = fdp.ConsumeIntegral<int32_t>();
+    DeviceType deviceType = fdp.PickValueInArray(DeviceTypeVec);
+    int32_t groupId = fdp.ConsumeIntegral<int32_t>();
+    int32_t sensitivity = fdp.ConsumeIntegral<int32_t>();
     MicrophoneDescriptor microphoneDescriptor(id, deviceType, groupId, sensitivity);
 }
 
-void MicrophoneDescriptor2FuzzTest()
+void MicrophoneDescriptor2FuzzTest(FuzzedDataProvider &fdp)
 {
     sptr<MicrophoneDescriptor> micDesc = new (std::nothrow) MicrophoneDescriptor();
     if (micDesc == nullptr) {
         return;
     }
-    micDesc->micId_ = g_fuzzUtils.GetData<int32_t>();
+    micDesc->micId_ = fdp.ConsumeIntegral<int32_t>();
     MicrophoneDescriptor microphoneDescriptor(micDesc);
 }
 
-void OperatorFuzzTest()
+void OperatorFuzzTest(FuzzedDataProvider &fdp)
 {
-    int32_t id = g_fuzzUtils.GetData<int32_t>();
-    DeviceType deviceType = g_fuzzUtils.GetData<DeviceType>();
-
-    int32_t groupId = g_fuzzUtils.GetData<int32_t>();
-    int32_t sensitivity = g_fuzzUtils.GetData<int32_t>();
+    int32_t id = fdp.ConsumeIntegral<int32_t>();
+    DeviceType deviceType = fdp.PickValueInArray(DeviceTypeVec);
+    int32_t groupId = fdp.ConsumeIntegral<int32_t>();
+    int32_t sensitivity = fdp.ConsumeIntegral<int32_t>();
     MicrophoneDescriptor microphoneDescriptor(id, deviceType, groupId, sensitivity);
     MicrophoneDescriptor microphoneDescriptor2(microphoneDescriptor);
 }
 
-void MarshallingFuzzTest()
+void MarshallingFuzzTest(FuzzedDataProvider &fdp)
 {
-    int32_t id = g_fuzzUtils.GetData<int32_t>();
-    DeviceType deviceType = g_fuzzUtils.GetData<DeviceType>();
-
-    int32_t groupId = g_fuzzUtils.GetData<int32_t>();
-    int32_t sensitivity = g_fuzzUtils.GetData<int32_t>();
+    int32_t id = fdp.ConsumeIntegral<int32_t>();
+    DeviceType deviceType = fdp.PickValueInArray(DeviceTypeVec);
+    int32_t groupId = fdp.ConsumeIntegral<int32_t>();
+    int32_t sensitivity = fdp.ConsumeIntegral<int32_t>();
     MicrophoneDescriptor microphoneDescriptor(id, deviceType, groupId, sensitivity);
     Parcel parcel;
     microphoneDescriptor.Marshalling(parcel);
 }
 
-void UnmarshallingFuzzTest()
+void UnmarshallingFuzzTest(FuzzedDataProvider &fdp)
 {
-    int32_t id = g_fuzzUtils.GetData<int32_t>();
-    DeviceType deviceType = g_fuzzUtils.GetData<DeviceType>();
-
-    int32_t groupId = g_fuzzUtils.GetData<int32_t>();
-    int32_t sensitivity = g_fuzzUtils.GetData<int32_t>();
+    int32_t id = fdp.ConsumeIntegral<int32_t>();
+    DeviceType deviceType = fdp.PickValueInArray(DeviceTypeVec);
+    int32_t groupId = fdp.ConsumeIntegral<int32_t>();
+    int32_t sensitivity = fdp.ConsumeIntegral<int32_t>();
     MicrophoneDescriptor microphoneDescriptor(id, deviceType, groupId, sensitivity);
     Parcel parcel;
     microphoneDescriptor.Marshalling(parcel);
-    if (MicrophoneDescriptor::Unmarshalling(parcel) == nullptr) {
+    auto micDescShared = std::shared_ptr<MicrophoneDescriptor>(MicrophoneDescriptor::Unmarshalling(parcel));
+    if (micDescShared == nullptr) {
         return;
     }
-    auto micDescShared = std::shared_ptr<MicrophoneDescriptor>(MicrophoneDescriptor::Unmarshalling(parcel));
 }
 
-vector<TestFuncs> g_testFuncs = {
-    MicrophoneDescriptor1FuzzTest,
-    MicrophoneDescriptor2FuzzTest,
-    OperatorFuzzTest,
-    MarshallingFuzzTest,
-    UnmarshallingFuzzTest,
-};
-
+void Test(FuzzedDataProvider &fdp)
+{
+    auto func = fdp.PickValueInArray({
+        MicrophoneDescriptor1FuzzTest,
+        MicrophoneDescriptor2FuzzTest,
+        OperatorFuzzTest,
+        MarshallingFuzzTest,
+        UnmarshallingFuzzTest,
+    });
+    func(fdp);
+}
 } // namespace AudioStandard
-} // namesapce OHOS
+} // namespace OHOS
 
 /* Fuzzer entry point */
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
@@ -103,7 +131,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     if (size < OHOS::AudioStandard::FUZZ_INPUT_SIZE_THRESHOLD) {
         return 0;
     }
-
-    OHOS::AudioStandard::g_fuzzUtils.fuzzTest(data, size, OHOS::AudioStandard::g_testFuncs);
+    FuzzedDataProvider fdp(data, size);
+    OHOS::AudioStandard::Test(fdp);
     return 0;
 }
