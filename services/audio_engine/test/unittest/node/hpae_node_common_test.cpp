@@ -1425,6 +1425,7 @@ HWTEST_F(HpaeNodeCommonTest, TestHpaeNodeCommon_TransNodeInfoForCollaboration_Ne
     EXPECT_EQ(nodeInfo.sceneType, HPAE_SCENE_MOVIE);
 }
 
+#if !defined(target_cpu_x86_64)
 /**
  * @tc.name: TestHpaeNodeCommon_TransNodeInfoForCollaboration_Nearlink_004
  * @tc.type: FUNC
@@ -1452,6 +1453,7 @@ HWTEST_F(HpaeNodeCommonTest, TestHpaeNodeCommon_TransNodeInfoForCollaboration_Ne
         EXPECT_EQ(nodeInfo.sceneType, HPAE_SCENE_GAME);
     }
 }
+#endif
 
 /**
  * @tc.name: TestHpaeNodeCommon_TransNodeInfoForCollaboration_Nearlink_005

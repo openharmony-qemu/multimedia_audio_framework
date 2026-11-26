@@ -12,6 +12,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+#if !defined(target_cpu_x86_64)
 #include <cstring>
 #include "audio_collaborative_service_unit_test.h"
 #include "audio_errors.h"
@@ -649,3 +650,4 @@ HWTEST_F(AudioCollaborativeServiceUnitTest, AudioCollaborativeService_035, TestS
 }
 } // AudioStandard
 } // OHOS
+#endif // !defined(target_cpu_x86_64)

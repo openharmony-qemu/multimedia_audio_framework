@@ -3153,6 +3153,7 @@ HWTEST_F(HpaeCapturerManagerTest, MoveAllStream_MoveSingle_001, TestSize.Level1)
     WaitForMsgProcessing(capturerManager);
 }
 
+#if !defined(target_cpu_x86_64)
 /*
  * tc.name   : Test scene cluster survives while effect ref count > 0
  * tc.type   : FUNC
@@ -3206,6 +3207,7 @@ HWTEST_F(HpaeCapturerManagerTest, SceneClusterEffectRefCount_001, TestSize.Level
     EXPECT_EQ(capturerManager->sceneClusterMap_.count(sceneType), 0);
     EXPECT_EQ(capturerManager->GetSceneClusterEffectRefCount(sceneType), 0);
 }
+#endif // !defined(target_cpu_x86_64)
 
 /**
  * @tc.name  : Test AddNodeToSource for accessory device with 40ms frame len

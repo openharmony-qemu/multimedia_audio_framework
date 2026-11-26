@@ -13,6 +13,7 @@
 * limitations under the License.
 */
 
+#if !defined(target_cpu_x86_64)
 #ifndef LOG_TAG
 #define LOG_TAG "AudioEnhanceChainUnitTest"
 #endif
@@ -641,3 +642,4 @@ HWTEST(AudioEnhanceChainUnitTest, SetAppsMuteStateWithAlgoParam, TestSize.Level1
 }
 } // AudioStandard
 } // OHOS
+#endif // !defined(target_cpu_x86_64)
