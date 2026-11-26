@@ -1601,6 +1601,43 @@ HWTEST_F(AudioCoreServiceUnitTest, IsStreamSupportMultiChannel_003, TestSize.Lev
 }
 
 /**
+ * @tc.name   : Test AudioCoreServiceUnit
+ * @tc.number : IsStreamSupportMultiChannel_004
+ * @tc.desc   : Test IsStreamSupportMultiChannel interface - the nearlink collaboration branch is disabled
+ *              when a voice modem communication stream is active.
+ */
+HWTEST_F(AudioCoreServiceUnitTest, IsStreamSupportMultiChannel_004, TestSize.Level1)
+{
+    ASSERT_NE(nullptr, GetServerPtr());
+    auto* coreService = GetServerPtr()->coreService_.get();
+    ASSERT_NE(nullptr, coreService);
+
+    // Prepare a nearlink stream whose collaborative playback is enabled.
+    const std::string macAddress = "00:11:22:33:44:55";
+    std::shared_ptr<AudioStreamDescriptor> streamDesc = std::make_shared<AudioStreamDescriptor>();
+    std::shared_ptr<AudioDeviceDescriptor> deviceDesc = std::make_shared<AudioDeviceDescriptor>();
+    deviceDesc->deviceType_ = DEVICE_TYPE_NEARLINK;
+    deviceDesc->macAddress_ = macAddress;
+    streamDesc->newDeviceDescs_.push_back(deviceDesc);
+    streamDesc->rendererInfo_.streamUsage = STREAM_USAGE_MUSIC;
+    streamDesc->streamInfo_.channels = STEREO;
+    AudioCollaborativeService::GetAudioCollaborativeService()
+        .addressToCollaborativeEnabledMap_[macAddress] = COLLABORATIVE_OPENED;
+    coreService->isRingDualToneOnPrimarySpeaker_ = false;
+
+    // An active modem communication stream must keep the nearlink collaboration branch disabled.
+    auto &sceneManager = AudioSceneManager::GetInstance();
+    sceneManager.audioScene_ = AUDIO_SCENE_PHONE_CALL;
+    EXPECT_FALSE(coreService->IsStreamSupportMultiChannel(streamDesc));
+    EXPECT_FALSE(streamDesc->isNearLinkCollaborationEnable_);
+
+    // cleanup the shared singleton state to avoid polluting other cases.
+    AudioCollaborativeService::GetAudioCollaborativeService()
+        .addressToCollaborativeEnabledMap_.erase(macAddress);
+    sceneManager.audioScene_ = AUDIO_SCENE_DEFAULT;
+}
+
+/**
  * @tc.name: IsForcedNormal_001
  * @tc.number: IsForcedNormal_001
  * @tc.desc: Test IsForcedNormal interface - conditions that should return true and set audioFlag to NORMAL.
