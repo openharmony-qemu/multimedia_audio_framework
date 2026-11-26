@@ -862,7 +862,7 @@ public:
 
     void CheckConnectedDevice();
     void SetDeviceConnectedFlagFalseAfterDuration();
-    int32_t ActivateAudioSessionAndAudioScene(const int32_t ownerPid, const int32_t appUid, const int32_t mode);
+    int32_t ActivateAudioSessionAndAudioScene(const int32_t appUid, const int32_t mode);
 
     int32_t UpdateDeviceInfo(const std::shared_ptr<AudioDeviceDescriptor> &deviceDesc, int32_t command) override;
     int32_t SetSleAudioOperationCallback(const sptr<IRemoteObject> &object) override;

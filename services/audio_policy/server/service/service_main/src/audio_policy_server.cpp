@@ -3366,7 +3366,7 @@ int32_t AudioPolicyServer::VerifyUidAndPid(const int32_t uid, const int32_t pid)
     if (PermissionUtil::VerifySystemPermission()) {
         return SUCCESS;
     }
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     CHECK_AND_RETURN_RET_LOG(uid == callerUid,
         ERR_UNKNOWN, "The callingUid is not equal to clientUid");
     auto callerPid = IPCSkeleton::GetCallingPid();
@@ -3485,7 +3485,7 @@ int32_t AudioPolicyServer::UpdateAudioSceneAfterActivateInterrupt(int32_t zoneId
     return result.retCode;
 }
 
-int32_t AudioPolicyServer::ActivateAudioSessionAndAudioScene(const int32_t ownerPid, const int32_t appUid,
+int32_t AudioPolicyServer::ActivateAudioSessionAndAudioScene(const int32_t appUid,
     const int32_t mode)
 {
     CHECK_AND_RETURN_RET_LOG(static_cast<AudioConcurrencyMode>(mode) == AudioConcurrencyMode::DEFAULT, SUCCESS,
@@ -3505,7 +3505,7 @@ int32_t AudioPolicyServer::SetAppConcurrencyMode(const int32_t appUid, const int
     if (interruptService_ != nullptr) {
         bool ret = PermissionUtil::VerifySystemPermission();
         CHECK_AND_RETURN_RET_LOG(ret, ERR_PERMISSION_DENIED, "SetAppConcurrencyMode: No system permission");
-        int32_t result = ActivateAudioSessionAndAudioScene(IPCSkeleton::GetCallingPid(), appUid, mode);
+        int32_t result = ActivateAudioSessionAndAudioScene(appUid, mode);
         CHECK_AND_RETURN_RET_LOG(result == SUCCESS, result, "ActivateAudioSessionAndAudioScene failed");
         return StandaloneModeManager::GetInstance().SetAppConcurrencyMode(IPCSkeleton::GetCallingPid(), appUid, mode);
     }
@@ -6004,21 +6004,21 @@ int32_t AudioPolicyServer::ActivateAudioSession(int32_t strategyIn, const bool s
     AudioConcurrencyMode mode = static_cast<AudioConcurrencyMode>(strategyIn);
     AudioSessionStrategy strategy{mode};
     if (interruptService_ == nullptr) {
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             SESSION_START_NULL_POINTER, "ActivateAudioSession interruptService_ is nullptr", false);
         AUDIO_ERR_LOG("interruptService_ is nullptr!");
         return ERR_UNKNOWN;
     }
 
     if (!CheckAudioSessionStrategy(strategy)) {
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             SESSION_START_INVALID_PARAM, "ActivateAudioSession audio session strategy is invalid", false);
         AUDIO_ERR_LOG("The audio session strategy is invalid!");
         return ERR_INVALID_PARAM;
     }
 
     int32_t callerPid = IPCSkeleton::GetCallingPid();
-    int32_t callerUid = IPCSkeleton::GetCallingUid();
+    int32_t callerUid = IPCSkeleton::GetCallingAppUid();
     bool isStandalone = StandaloneModeManager::GetInstance().CheckAndRecordStandaloneApp(
         callerUid, callerPid, true);
     return ProcessActivateAudioSession(callerPid, callerUid, strategy, isStandalone, stateChangeCallbackFlag);
@@ -6063,13 +6063,13 @@ int32_t AudioPolicyServer::UpdateAudioSceneAfterActivateSession(const int32_t zo
 int32_t AudioPolicyServer::DeactivateAudioSession()
 {
     if (interruptService_ == nullptr) {
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             SESSION_STOP_OPERATION_FAILED, "DeactivateAudioSession interruptService_ is nullptr", false);
         AUDIO_ERR_LOG("interruptService_ is nullptr!");
         return ERR_UNKNOWN;
     }
     int32_t callerPid = IPCSkeleton::GetCallingPid();
-    int32_t callerUid = IPCSkeleton::GetCallingUid();
+    int32_t callerUid = IPCSkeleton::GetCallingAppUid();
     StreamUsage streamUsage = interruptService_->GetAudioSessionStreamUsage(callerPid);
     int32_t zoneId = AudioZoneService::GetInstance().FindAudioZone(callerUid, streamUsage, OUTPUT_DEVICE);
     AUDIO_INFO_LOG("deactivate audio session for pid %{public}d, zoneId %{public}d, streamUsage:%{public}d",

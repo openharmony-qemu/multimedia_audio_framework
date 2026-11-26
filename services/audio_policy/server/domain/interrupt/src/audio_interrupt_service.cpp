@@ -278,7 +278,7 @@ void AudioInterruptService::HandleSessionTimeOutEvent(const int32_t pid)
 
 void AudioInterruptService::WriteCallSessionEvent(int32_t strategyValue)
 {
-    auto uid = IPCSkeleton::GetCallingUid();
+    auto uid = IPCSkeleton::GetCallingAppUid();
     std::shared_ptr<Media::MediaMonitor::EventBean> bean = std::make_shared<Media::MediaMonitor::EventBean>(
         Media::MediaMonitor::ModuleId::AUDIO, Media::MediaMonitor::EventId::HAP_CALL_AUDIO_SESSION,
         Media::MediaMonitor::EventType::FREQUENCY_AGGREGATION_EVENT);
@@ -295,7 +295,7 @@ void AudioInterruptService::ActivateAudioSessionErrorEvent(const int32_t zoneId,
     }
     auto itZone = zonesMap_.find(zoneId);
     CHECK_AND_CALL_FUNC_RETURN_LOG((itZone != zonesMap_.end()) && (itZone->second != nullptr),
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             SESSION_QUERY_NULL_POINTER, "can not find zone", false),
         "can not find zone");
     std::list<std::pair<AudioInterrupt, AudioFocuState>> audioFocusInfoList = itZone->second->audioFocusInfoList;
@@ -448,7 +448,7 @@ void AudioInterruptService::AddActiveInterruptToSession(const int32_t callerPid)
     if (!sessionService_.IsAudioSessionActivated(callerPid)) {
         HILOG_COMM_ERROR("[AddActiveInterruptToSession]The audio session for pid %{public}d "
             "is not active!", callerPid);
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             SESSION_QUERY_ILLEGAL_STATE, "The audio session is not active", false);
         return;
     }
@@ -514,7 +514,7 @@ int32_t AudioInterruptService::DeactivateAudioSession(const int32_t zoneId, cons
     int32_t result = sessionService_.DeactivateAudioSession(callerPid);
     if (result != SUCCESS) {
         AUDIO_INFO_LOG("Failed to deactivate audio session for pid %{public}d, result %{public}d", callerPid, result);
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             SESSION_STOP_OPERATION_FAILED, "Failed to deactivate audio session", false);
         return result;
     }
@@ -530,7 +530,7 @@ void AudioInterruptService::AudioSessionStateChangeCallbackEvent(const int32_t z
     AudioInterrupt audioInterrupt;
     int32_t ret = FindAudioInterruptByPid(zoneId, callerPid, audioInterrupt);
     CHECK_AND_CALL_FUNC_RETURN(ret == SUCCESS,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             SESSION_CALLBACK_NULL_POINTER, "FindAudioInterruptByPid failed", false));
     StreamUsage streamUsage = sessionService_.GetAudioSessionStreamUsage(callerPid);
     if (interruptDfx_ != nullptr) {
@@ -543,7 +543,7 @@ int32_t AudioInterruptService::FindAudioInterruptByPid(const int32_t zoneId, con
 {
     auto itZone = zonesMap_.find(zoneId);
     CHECK_AND_CALL_FUNC_RETURN_RET((itZone != zonesMap_.end()) && (itZone->second != nullptr), ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             SESSION_QUERY_NULL_POINTER, "can not find zone", false));
     std::list<std::pair<AudioInterrupt, AudioFocuState>> audioFocusInfoList {};
     audioFocusInfoList = itZone->second->audioFocusInfoList;
@@ -552,7 +552,7 @@ int32_t AudioInterruptService::FindAudioInterruptByPid(const int32_t zoneId, con
         audioInterrupt = iter->first;
         return SUCCESS;
     }
-    StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+    StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
         SESSION_QUERY_OPERATION_FAILED, "can not find interrupt by pid", false);
     return ERROR;
 }
@@ -566,7 +566,7 @@ void AudioInterruptService::DelayToDeactivateStreamsInAudioSession(
     auto deactivateTask = [audioInterruptService, zoneId, callerPid, streamsInSession, onFakeInterruptDeactivate,
         isMediaPrivacyDevice] {
         if (audioInterruptService == nullptr) {
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
                 SESSION_STOP_NULL_POINTER, "audioInterruptService is nullptr", false);
             return;
         }
@@ -575,7 +575,7 @@ void AudioInterruptService::DelayToDeactivateStreamsInAudioSession(
         if (ret != SUCCESS) {
             HILOG_COMM_ERROR("[DelayToDeactivateStreamsInAudioSession]Deactivate streams in audio session failed, "
                 "pid %{public}d", callerPid);
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
                 SESSION_STOP_OPERATION_FAILED, "Deactivate streams in audio session failed", false);
             return;
         }
@@ -601,7 +601,7 @@ int32_t AudioInterruptService::DeactivateStreamsInAudioSession(
     if (sessionService_.IsAudioSessionActivated(callerPid)) {
         HILOG_COMM_ERROR("[DeactivateStreamsInAudioSession]Session is reactivated, no need to deactivate "
             "interrupt, pid %{public}d", callerPid);
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             SESSION_STOP_ILLEGAL_STATE, "Session is reactivated, no need to deactivate interrupt", false);
         RemoveStreamByPid(callerPid);
         return ERROR;
@@ -617,7 +617,7 @@ int32_t AudioInterruptService::DeactivateStreamsInAudioSession(
         bool sessionIsMuted = false;
         auto itZone = zonesMap_.find(zoneId);
         CHECK_AND_CALL_FUNC_RETURN_RET_LOG((itZone != zonesMap_.end()) && (itZone->second != nullptr), ERROR,
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
                 SESSION_STOP_NULL_POINTER, "can not find zone", false),
             "can not find zone");
         std::list<std::pair<AudioInterrupt, AudioFocuState>> audioFocusInfoList = itZone->second->audioFocusInfoList;
@@ -679,7 +679,7 @@ void AudioInterruptService::DeactivateAudioSessionFakeInterruptInternal(
 {
     auto itZone = zonesMap_.find(zoneId);
     CHECK_AND_CALL_FUNC_RETURN_LOG((itZone != zonesMap_.end()) && (itZone->second != nullptr),
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             SESSION_STOP_NULL_POINTER, "can not find zone", false),
         "can not find zone");
     std::list<std::pair<AudioInterrupt, AudioFocuState>> audioFocusInfoList = itZone->second->audioFocusInfoList;
@@ -707,7 +707,7 @@ bool AudioInterruptService::HasAudioSessionFakeInterrupt(const int32_t zoneId, c
 {
     auto itZone = zonesMap_.find(zoneId);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG((itZone != zonesMap_.end()) && (itZone->second != nullptr), false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             SESSION_QUERY_NULL_POINTER, "can not find zone", false),
         "can not find zone");
     std::list<std::pair<AudioInterrupt, AudioFocuState>> audioFocusInfoList = itZone->second->audioFocusInfoList;
@@ -725,7 +725,7 @@ void AudioInterruptService::RemovePlaceholderInterruptForSession(const int32_t c
     if (sessionService_.IsAudioSessionActivated(callerPid)) {
         HILOG_COMM_ERROR("[RemovePlaceholderInterruptForSession]The audio session for pid %{public}d is still active!",
             callerPid);
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             SESSION_STOP_ILLEGAL_STATE, "The audio session is still active", false);
         return;
     }
@@ -1161,7 +1161,7 @@ int32_t AudioInterruptService::SetAudioInterruptCallback(const int32_t zoneId, c
             StreamDfxManager::GetInstance().SendAudioErrorEvent(uid,
                 INTERRUPT_CALLBACK_NULL_POINTER, "create client failed", false),
             "create client failed");
-        uint32_t callingUid = static_cast<uint32_t>(IPCSkeleton::GetCallingUid());
+        uint32_t callingUid = static_cast<uint32_t>(IPCSkeleton::GetCallingAppUid());
         if (callingUid == MEDIA_SA_UID) {
             callingUid = uid;
         }
@@ -1189,18 +1189,18 @@ int32_t AudioInterruptService::UnsetAudioInterruptCallback(const int32_t zoneId,
 {
     std::lock_guard<std::mutex> lock(mutex_);
 
-    uid_t callingUid = static_cast<uid_t>(IPCSkeleton::GetCallingUid());
+    uid_t callingUid = static_cast<uid_t>(IPCSkeleton::GetCallingAppUid());
     if (!PermissionUtil::VerifySystemPermission()) {
         auto it = interruptClients_.find(streamId);
         if (it == interruptClients_.end()) {
             AUDIO_ERR_LOG("session %{public}u not present", streamId);
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
                 INTERRUPT_CALLBACK_INVALID_PARAM, "session not present", false);
             return ERR_INVALID_PARAM;
         }
         if (callingUid != it->second->GetCallingUid()) {
             AUDIO_ERR_LOG("The callingUid is not equal to clientUid");
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
                 INTERRUPT_CALLBACK_INVALID_PARAM, "The callingUid is not equal to clientUid", false);
             return ERR_INVALID_PARAM;
         }
@@ -1208,7 +1208,7 @@ int32_t AudioInterruptService::UnsetAudioInterruptCallback(const int32_t zoneId,
 
     if (interruptClients_.erase(streamId) == 0) {
         AUDIO_ERR_LOG("streamId %{public}u not present", streamId);
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             INTERRUPT_CALLBACK_UNREGISTER_FAILED, "streamId not present", false);
         return ERR_INVALID_PARAM;
     }
@@ -2758,7 +2758,7 @@ int32_t AudioInterruptService::ProcessFocusEntryForAudioSession(
 {
     auto itZone = zonesMap_.find(zoneId);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG((itZone != zonesMap_.end()) && (itZone->second != nullptr), ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             SESSION_FOCUS_EVENT_NULL_POINTER, "can not find zone", false),
         "can not find zone");
     std::list<std::pair<AudioInterrupt, AudioFocuState>> audioFocusInfoList = itZone->second->audioFocusInfoList;
@@ -2787,7 +2787,7 @@ int32_t AudioInterruptService::ProcessFocusEntryForAudioSession(
     if (ret == SUCCESS) {
         ResumeAudioFocusList(zoneId, false);
     } else {
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             SESSION_FOCUS_EVENT_OPERATION_FAILED, "ActivateAudioInterruptCoreProcedure failed", false);
         return ret;
     }
@@ -2807,7 +2807,7 @@ int32_t AudioInterruptService::HandleExistStreamsForSession(
 
     auto itZone = zonesMap_.find(zoneId);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG((itZone != zonesMap_.end()) && (itZone->second != nullptr), ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             SESSION_FOCUS_EVENT_NULL_POINTER, "can not find zone", false),
         "can not find zone");
     std::list<std::pair<AudioInterrupt, AudioFocuState>> audioFocusInfoList = itZone->second->audioFocusInfoList;
@@ -2830,7 +2830,7 @@ int32_t AudioInterruptService::HandleExistStreamsForSession(
             if (ret != SUCCESS) {
                 HILOG_COMM_ERROR("[HandleExistStreamsForSession]ActivateAudioInterruptCoreProcedure failed for "
                     "pid = %{public}d", it.first.pid);
-                StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+                StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
                     INTERRUPT_START_OPERATION_FAILED, "ActivateAudioInterruptCoreProcedure failed", false);
             }
         }
@@ -4029,7 +4029,7 @@ void AudioInterruptService::RemoveClient(uint32_t streamId)
 
 void AudioInterruptService::WriteFocusMigrateEvent(const int32_t &toZoneId)
 {
-    auto uid = IPCSkeleton::GetCallingUid();
+    auto uid = IPCSkeleton::GetCallingAppUid();
     std::string deviceDesc = (toZoneId == 1) ? REMOTE_NETWORK_ID : LOCAL_NETWORK_ID;
     AUTO_CTRACE("SYSEVENT BEHAVIOR EVENT AUDIO_FOCUS_MIGRATE, CLIENT_UID: %d, MIGRATE_DIRECTION: %d, DEVICE_DESC: %s",
         static_cast<int32_t>(uid), toZoneId, deviceDesc.c_str());
