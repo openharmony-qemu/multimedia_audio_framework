@@ -72,6 +72,7 @@ private:
     AudioSuiteClientPolicy();
     ~AudioSuiteClientPolicy();
     bool ConnectService();
+    sptr<IAudioSuiteService> AcquireProxy();
 
     class AudioSuiteServerDeathRecipient : public IRemoteObject::DeathRecipient {
     public:
@@ -82,6 +83,7 @@ private:
     };
 
     std::mutex mutex_;
+    std::mutex callbackMutex_;
     std::atomic<bool> connected_ = false;
     sptr<IAudioSuiteService> proxy_ = nullptr;
     sptr<AudioSuiteStatusCallbackStubImpl> statusCallbackStub_ = nullptr;

@@ -42,8 +42,10 @@ public:
     int32_t UnregisterDownloadStatusCallback(int32_t &funcResult) override;
 
 private:
-    std::mutex downloadCallback;
-    std::weak_ptr<AudioSuiteRomDownloadCallback> downloadCallback_;
+    std::shared_ptr<AudioSuiteRomDownloadCallback> GetCallback();
+
+    std::mutex callbackMutex_;
+    std::shared_ptr<AudioSuiteRomDownloadCallback> downloadCallback_;
 };
 }  // namespace AudioSuite
 }  // namespace AudioStandard

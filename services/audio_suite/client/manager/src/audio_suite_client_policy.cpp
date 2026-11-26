@@ -51,7 +51,7 @@ AudioSuiteClientPolicy::~AudioSuiteClientPolicy()
     }
 
     DisconnectService();
-    std::lock_guard<std::mutex> lock(mutex_);
+    std::lock_guard<std::mutex> lock(callbackMutex_);
     if (statusCallbackStub_ != nullptr) {
         statusCallbackStub_->ClearCallback();
         statusCallbackStub_ = nullptr;
@@ -104,11 +104,19 @@ bool AudioSuiteClientPolicy::ConnectService()
     return true;
 }
 
+sptr<IAudioSuiteService> AudioSuiteClientPolicy::AcquireProxy()
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    CHECK_AND_RETURN_RET_LOG(ConnectService(), nullptr, "audio suite service not connected");
+    return proxy_;
+}
+
 int32_t AudioSuiteClientPolicy::RegisterDownloadStatusCallback(std::shared_ptr<DownloadStatusCallback> callback)
 {
     AUDIO_INFO_LOG("AudioSuiteClientPolicy::RegisterDownloadStatusCallback");
-    std::lock_guard<std::mutex> lock(mutex_);
-    CHECK_AND_RETURN_RET_LOG(ConnectService(), ERR_NOT_STARTED, "audio suite service not connected");
+    std::lock_guard<std::mutex> lock(callbackMutex_);
+    sptr<IAudioSuiteService> proxy = AcquireProxy();
+    CHECK_AND_RETURN_RET_LOG(proxy != nullptr, ERR_NOT_STARTED, "audio suite service not connected");
     CHECK_AND_RETURN_RET_LOG(callback != nullptr, ERR_INVALID_PARAM, "callback is nullptr");
 
     if (statusCallbackStub_ != nullptr) {
@@ -119,7 +127,7 @@ int32_t AudioSuiteClientPolicy::RegisterDownloadStatusCallback(std::shared_ptr<D
     CHECK_AND_RETURN_RET_LOG(statusCallbackStub_ != nullptr, ERROR, "statusCallbackStub_ is nullptr");
 
     int32_t result = SUCCESS;
-    ErrCode ret = proxy_->RegisterDownloadStatusCallback(statusCallbackStub_->AsObject(), result);
+    ErrCode ret = proxy->RegisterDownloadStatusCallback(statusCallbackStub_->AsObject(), result);
     if (ret != SUCCESS || result != SUCCESS) {
         statusCallbackStub_ = nullptr;
     }
@@ -143,12 +151,13 @@ int32_t AudioSuiteClientPolicy::RegisterDownloadStatusCallback(std::shared_ptr<D
 int32_t AudioSuiteClientPolicy::UnregisterDownloadStatusCallback()
 {
     AUDIO_INFO_LOG("AudioSuiteClientPolicy::UnregisterDownloadStatusCallback");
-    std::lock_guard<std::mutex> lock(mutex_);
-    CHECK_AND_RETURN_RET_LOG(ConnectService(), ERR_NOT_STARTED, "audio suite service not connected");
+    std::lock_guard<std::mutex> lock(callbackMutex_);
+    sptr<IAudioSuiteService> proxy = AcquireProxy();
+    CHECK_AND_RETURN_RET_LOG(proxy != nullptr, ERR_NOT_STARTED, "audio suite service not connected");
     CHECK_AND_RETURN_RET_LOG(statusCallbackStub_ != nullptr, SUCCESS, "not RegisterDownloadStatusCallback");
 
     int32_t result = SUCCESS;
-    ErrCode ret = proxy_->UnregisterDownloadStatusCallback(result);
+    ErrCode ret = proxy->UnregisterDownloadStatusCallback(result);
     CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, ret, "UnregisterDownloadStatusCallback IPC ret: %{public}d", ret);
     CHECK_AND_RETURN_RET_LOG(result == SUCCESS, result, "UnregisterDownloadStatusCallback result: %{public}d", result);
 
@@ -174,11 +183,11 @@ int32_t AudioSuiteClientPolicy::GetInstallStatus(
     AUDIO_INFO_LOG("AudioSuiteClientPolicy::GetInstallStatus, featureNames size=%{public}zu",
         featureNames.size());
 
-    std::lock_guard<std::mutex> lock(mutex_);
-    CHECK_AND_RETURN_RET_LOG(ConnectService(), ERR_NOT_STARTED, "audio suite service not connected");
+    sptr<IAudioSuiteService> proxy = AcquireProxy();
+    CHECK_AND_RETURN_RET_LOG(proxy != nullptr, ERR_NOT_STARTED, "audio suite service not connected");
 
     int32_t result = SUCCESS;
-    ErrCode ret = proxy_->GetInstallStatus(featureNames, installStatus, result);
+    ErrCode ret = proxy->GetInstallStatus(featureNames, installStatus, result);
     CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, ret, "GetInstallStatus IPC ret: %{public}d", ret);
     CHECK_AND_RETURN_RET_LOG(result == SUCCESS, result, "GetInstallStatus result: %{public}d", result);
     return SUCCESS;
@@ -189,11 +198,11 @@ int32_t AudioSuiteClientPolicy::StartDownload(const std::vector<std::string>& fe
     AUDIO_INFO_LOG("AudioSuiteClientPolicy::StartDownload, featureNames size=%{public}zu, "
         "allowedCellularNet=%{public}d", featureNames.size(), allowedCellularNet);
 
-    std::lock_guard<std::mutex> lock(mutex_);
-    CHECK_AND_RETURN_RET_LOG(ConnectService(), ERR_NOT_STARTED, "audio suite service not connected");
+    sptr<IAudioSuiteService> proxy = AcquireProxy();
+    CHECK_AND_RETURN_RET_LOG(proxy != nullptr, ERR_NOT_STARTED, "audio suite service not connected");
 
     int32_t result = SUCCESS;
-    ErrCode ret = proxy_->StartDownload(featureNames, allowedCellularNet, result);
+    ErrCode ret = proxy->StartDownload(featureNames, allowedCellularNet, result);
     CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, ret, "StartDownload IPC ret: %{public}d", ret);
     CHECK_AND_RETURN_RET_LOG(result == SUCCESS, result, "StartDownload result: %{public}d", result);
     return SUCCESS;
@@ -203,11 +212,11 @@ int32_t AudioSuiteClientPolicy::PauseDownload(const std::vector<std::string>& fe
 {
     AUDIO_INFO_LOG("AudioSuiteClientPolicy::PauseDownload, featureNames size=%{public}zu", featureNames.size());
 
-    std::lock_guard<std::mutex> lock(mutex_);
-    CHECK_AND_RETURN_RET_LOG(ConnectService(), ERR_NOT_STARTED, "audio suite service not connected");
+    sptr<IAudioSuiteService> proxy = AcquireProxy();
+    CHECK_AND_RETURN_RET_LOG(proxy != nullptr, ERR_NOT_STARTED, "audio suite service not connected");
 
     int32_t result = SUCCESS;
-    ErrCode ret = proxy_->PauseDownload(featureNames, result);
+    ErrCode ret = proxy->PauseDownload(featureNames, result);
     CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, ret, "PauseDownload IPC ret: %{public}d", ret);
     CHECK_AND_RETURN_RET_LOG(result == SUCCESS, result, "PauseDownload result: %{public}d", result);
     return SUCCESS;
@@ -217,11 +226,11 @@ int32_t AudioSuiteClientPolicy::CancelDownload(const std::vector<std::string>& f
 {
     AUDIO_INFO_LOG("AudioSuiteClientPolicy::CancelDownload, featureNames size=%{public}zu", featureNames.size());
 
-    std::lock_guard<std::mutex> lock(mutex_);
-    CHECK_AND_RETURN_RET_LOG(ConnectService(), ERR_NOT_STARTED, "audio suite service not connected");
+    sptr<IAudioSuiteService> proxy = AcquireProxy();
+    CHECK_AND_RETURN_RET_LOG(proxy != nullptr, ERR_NOT_STARTED, "audio suite service not connected");
 
     int32_t result = SUCCESS;
-    ErrCode ret = proxy_->CancelDownload(featureNames, result);
+    ErrCode ret = proxy->CancelDownload(featureNames, result);
     CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, ret, "CancelDownload IPC ret: %{public}d", ret);
     CHECK_AND_RETURN_RET_LOG(result == SUCCESS, result, "CancelDownload result: %{public}d", result);
     return SUCCESS;
@@ -232,11 +241,11 @@ int32_t AudioSuiteClientPolicy::StartBackgroundDownload(const std::vector<std::s
     AUDIO_INFO_LOG("AudioSuiteClientPolicy::StartBackgroundDownload, featureNames size=%{public}zu",
         featureNames.size());
 
-    std::lock_guard<std::mutex> lock(mutex_);
-    CHECK_AND_RETURN_RET_LOG(ConnectService(), ERR_NOT_STARTED, "audio suite service not connected");
+    sptr<IAudioSuiteService> proxy = AcquireProxy();
+    CHECK_AND_RETURN_RET_LOG(proxy != nullptr, ERR_NOT_STARTED, "audio suite service not connected");
 
     int32_t result = SUCCESS;
-    ErrCode ret = proxy_->StartBackgroundDownload(featureNames, result);
+    ErrCode ret = proxy->StartBackgroundDownload(featureNames, result);
     CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, ret, "StartBackgroundDownload IPC ret: %{public}d", ret);
     CHECK_AND_RETURN_RET_LOG(result == SUCCESS, result, "StartBackgroundDownload result: %{public}d", result);
     return SUCCESS;
@@ -247,11 +256,11 @@ int32_t AudioSuiteClientPolicy::GetDownloadStatus(
 {
     AUDIO_INFO_LOG("AudioSuiteClientPolicy::GetDownloadStatus, featureNames size=%{public}zu", featureNames.size());
 
-    std::lock_guard<std::mutex> lock(mutex_);
-    CHECK_AND_RETURN_RET_LOG(ConnectService(), ERR_NOT_STARTED, "audio suite service not connected");
+    sptr<IAudioSuiteService> proxy = AcquireProxy();
+    CHECK_AND_RETURN_RET_LOG(proxy != nullptr, ERR_NOT_STARTED, "audio suite service not connected");
 
     int32_t result = SUCCESS;
-    ErrCode ret = proxy_->GetDownloadStatus(featureNames, status, result);
+    ErrCode ret = proxy->GetDownloadStatus(featureNames, status, result);
     CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, ret, "GetDownloadStatus IPC ret: %{public}d", ret);
     CHECK_AND_RETURN_RET_LOG(result == SUCCESS, result, "GetDownloadStatus result: %{public}d", result);
     return SUCCESS;
@@ -262,11 +271,11 @@ int32_t AudioSuiteClientPolicy::GetFeatureStatus(
 {
     AUDIO_INFO_LOG("AudioSuiteClientPolicy::GetFeatureStatus, featureNames size=%{public}zu", featureNames.size());
 
-    std::lock_guard<std::mutex> lock(mutex_);
-    CHECK_AND_RETURN_RET_LOG(ConnectService(), ERR_NOT_STARTED, "audio suite service not connected");
+    sptr<IAudioSuiteService> proxy = AcquireProxy();
+    CHECK_AND_RETURN_RET_LOG(proxy != nullptr, ERR_NOT_STARTED, "audio suite service not connected");
 
     int32_t result = SUCCESS;
-    ErrCode ret = proxy_->GetFeatureStatus(featureNames, status, result);
+    ErrCode ret = proxy->GetFeatureStatus(featureNames, status, result);
     CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, ret, "GetFeatureStatus IPC ret: %{public}d", ret);
     CHECK_AND_RETURN_RET_LOG(result == SUCCESS, result, "GetFeatureStatus result: %{public}d", result);
     return SUCCESS;
@@ -277,11 +286,11 @@ int32_t AudioSuiteClientPolicy::GetFeatureNewVersion(
 {
     AUDIO_INFO_LOG("AudioSuiteClientPolicy::GetFeatureNewVersion, featureNames size=%{public}zu", featureNames.size());
 
-    std::lock_guard<std::mutex> lock(mutex_);
-    CHECK_AND_RETURN_RET_LOG(ConnectService(), ERR_NOT_STARTED, "audio suite service not connected");
+    sptr<IAudioSuiteService> proxy = AcquireProxy();
+    CHECK_AND_RETURN_RET_LOG(proxy != nullptr, ERR_NOT_STARTED, "audio suite service not connected");
 
     int32_t result = SUCCESS;
-    ErrCode ret = proxy_->GetFeatureNewVersion(featureNames, versionInfos, result);
+    ErrCode ret = proxy->GetFeatureNewVersion(featureNames, versionInfos, result);
     CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, ret, "GetFeatureNewVersion IPC ret: %{public}d", ret);
     CHECK_AND_RETURN_RET_LOG(result == SUCCESS, result, "GetFeatureNewVersion result: %{public}d", result);
     return SUCCESS;
@@ -291,11 +300,11 @@ int32_t AudioSuiteClientPolicy::UninstallCloudRom(const std::vector<std::string>
 {
     AUDIO_INFO_LOG("AudioSuiteClientPolicy::UninstallCloudRom, featureNames size=%{public}zu", featureNames.size());
 
-    std::lock_guard<std::mutex> lock(mutex_);
-    CHECK_AND_RETURN_RET_LOG(ConnectService(), ERR_NOT_STARTED, "audio suite service not connected");
+    sptr<IAudioSuiteService> proxy = AcquireProxy();
+    CHECK_AND_RETURN_RET_LOG(proxy != nullptr, ERR_NOT_STARTED, "audio suite service not connected");
 
     int32_t result = SUCCESS;
-    ErrCode ret = proxy_->UninstallCloudRom(featureNames, result);
+    ErrCode ret = proxy->UninstallCloudRom(featureNames, result);
     CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, ret, "UninstallCloudRom IPC ret: %{public}d", ret);
     CHECK_AND_RETURN_RET_LOG(result == SUCCESS, result, "UninstallCloudRom result: %{public}d", result);
     return SUCCESS;
@@ -308,8 +317,9 @@ int32_t AudioSuiteClientPolicy::RegisterDownloadInterfaceCallback(
 
     CHECK_AND_RETURN_RET_LOG(callback != nullptr, ERR_INVALID_PARAM, "callback is nullptr");
 
-    std::lock_guard<std::mutex> lock(mutex_);
-    CHECK_AND_RETURN_RET_LOG(ConnectService(), ERR_NOT_STARTED, "audio suite service not connected");
+    std::lock_guard<std::mutex> lock(callbackMutex_);
+    sptr<IAudioSuiteService> proxy = AcquireProxy();
+    CHECK_AND_RETURN_RET_LOG(proxy != nullptr, ERR_NOT_STARTED, "audio suite service not connected");
     if (downloadCallbackStub_ != nullptr) {
         downloadCallbackStub_->ClearCallback();
         downloadCallbackStub_ = nullptr;
@@ -320,7 +330,7 @@ int32_t AudioSuiteClientPolicy::RegisterDownloadInterfaceCallback(
 
     downloadCallbackStub_->SetAudioSuiteRomDownloadCallback(callback);
     int32_t result = SUCCESS;
-    ErrCode ret = proxy_->RegisterDownloadInterfaceCallback(downloadCallbackStub_->AsObject(), result);
+    ErrCode ret = proxy->RegisterDownloadInterfaceCallback(downloadCallbackStub_->AsObject(), result);
     if (ret != SUCCESS || result != SUCCESS) {
         downloadCallbackStub_ = nullptr;
     }
@@ -333,7 +343,7 @@ int32_t AudioSuiteClientPolicy::RegisterDownloadInterfaceCallback(
 int32_t AudioSuiteClientPolicy::UnregisterDownloadInterfaceCallback()
 {
     AUDIO_INFO_LOG("AudioSuiteClientPolicy::UnregisterDownloadInterfaceCallback");
-    std::lock_guard<std::mutex> lock(mutex_);
+    std::lock_guard<std::mutex> lock(callbackMutex_);
     if (downloadCallbackStub_ != nullptr) {
         downloadCallbackStub_->ClearCallback();
         downloadCallbackStub_ = nullptr;
@@ -343,10 +353,10 @@ int32_t AudioSuiteClientPolicy::UnregisterDownloadInterfaceCallback()
 
 void AudioSuiteClientPolicy::OnDownloadStatusChanged(const std::vector<AudioSuiteDownloadStatusInfo>& status)
 {
-    std::lock_guard<std::mutex> lock(mutex_);
-    CHECK_AND_RETURN_LOG(ConnectService(), "audio suite service not connected");
+    sptr<IAudioSuiteService> proxy = AcquireProxy();
+    CHECK_AND_RETURN_LOG(proxy != nullptr, "audio suite service not connected");
 
-    proxy_->OnDownloadStatusChanged(status);
+    proxy->OnDownloadStatusChanged(status);
 }
 
 void AudioSuiteClientPolicy::AudioSuiteServerDeathRecipient::OnRemoteDied(const wptr<IRemoteObject> &remote)
@@ -360,12 +370,13 @@ void AudioSuiteClientPolicy::AudioSuiteServerRecover(int32_t &systemAbilityId)
     CHECK_AND_RETURN_LOG(systemAbilityId == SA_ID, "Restart failed, invalid SA ID");
     AUDIO_INFO_LOG("OnAddSystemAbility, systemAbilityId=%{public}d", systemAbilityId);
 
-    std::lock_guard<std::mutex> lock(mutex_);
+    std::lock_guard<std::mutex> lock(callbackMutex_);
     CHECK_AND_RETURN_LOG(statusCallbackStub_ != nullptr, "OnAddSystemAbility: no callback to re-register");
-    CHECK_AND_RETURN_LOG(ConnectService(), "OnAddSystemAbility: ConnectService failed");
+    sptr<IAudioSuiteService> proxy = AcquireProxy();
+    CHECK_AND_RETURN_LOG(proxy != nullptr, "OnAddSystemAbility: ConnectService failed");
 
     int32_t result = SUCCESS;
-    ErrCode ret = proxy_->RegisterDownloadStatusCallback(statusCallbackStub_->AsObject(), result);
+    ErrCode ret = proxy->RegisterDownloadStatusCallback(statusCallbackStub_->AsObject(), result);
     CHECK_AND_RETURN_LOG(ret == SUCCESS && result == SUCCESS,
                          "OnAddSystemAbility: re-register status callback failed, ret=%{public}d result=%{public}d",
                          ret, result);

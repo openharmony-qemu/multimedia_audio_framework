@@ -62,9 +62,12 @@ public:
         auto& dm = Singleton<DownloadManager>::GetInstance();
         dm.SetUpdateEngineCallback(nullptr);
         dm.DeInitDownloadManager();
-        std::lock_guard<std::mutex> lock(dm.mutex_);
-        dm.backgroundDownload_ = nullptr;
-        BackgroundDownload::ClearPersistedData();
+        {
+            std::lock_guard<std::mutex> lock(dm.backgroundDownload_.mutex_);
+            dm.backgroundDownload_.downloadTaskMap_.clear();
+            dm.backgroundDownload_.UnsubscribeDownloadConditionEvent();
+        }
+        dm.backgroundDownload_.ClearDownloadRestoreMark();
     }
 };
 
@@ -77,9 +80,7 @@ HWTEST_F(DownloadManagerTest, InitDownloadManager_SysParaFail_001, TestSize.Leve
 {
     auto& dm = Singleton<DownloadManager>::GetInstance();
     dm.InitDownloadManager(true);
-    // InitDownloadManager with syspara=0 should not create backgroundDownload_
-    // Verify: QueuePendingFeatures should succeed (creates BackgroundDownload on demand)
-    EXPECT_EQ(dm.QueuePendingFeatures(std::vector<std::string>{"initFeat"}), SUCCESS);
+    dm.backgroundDownload_.AddDownloadTask("initFeat");
 }
 
 /**
@@ -348,7 +349,7 @@ HWTEST_F(DownloadManagerTest, IsFeatureReady_FalsePaths_001, TestSize.Level0)
         }));
     EXPECT_FALSE(dm.IsFeatureReady("feat1"));
 
-    // A: callback cleared → downloadCallback_ null → false
+    // A: callback cleared -> downloadProxy_ null -> false
     dm.SetUpdateEngineCallback(nullptr);
     EXPECT_FALSE(dm.IsFeatureReady("feat1"));
 }
@@ -382,20 +383,10 @@ HWTEST_F(DownloadManagerTest, InitDownloadManager_SysParaSet_BgExists_001, TestS
     SetSysPara("persist.multimedia.audiosuite.download", 1);
 
     auto& dm = Singleton<DownloadManager>::GetInstance();
-    // Pre-create backgroundDownload_ so InitDownloadManager skips creation
-    auto boundFunc = std::bind(&DownloadManager::StartBackgroundDownloadTask, &dm, std::placeholders::_1);
-    auto existingBg = std::make_shared<BackgroundDownload>(boundFunc);
-    {
-        std::lock_guard<std::mutex> lock(dm.mutex_);
-        dm.backgroundDownload_ = existingBg;
-    }
-
-    // InitDownloadManager should skip creation and reuse the existing instance
     dm.InitDownloadManager(true);
 
-    // Verify: backgroundDownload_ is the same instance (not recreated)
-    std::lock_guard<std::mutex> lock(dm.mutex_);
-    EXPECT_EQ(dm.backgroundDownload_.get(), existingBg.get());
+    // Value member always exists, just verify no crash
+    SUCCEED();
 }
 
 /**
@@ -407,26 +398,15 @@ HWTEST_F(DownloadManagerTest, InitDownloadManager_SysParaSet_BgExists_001, TestS
 HWTEST_F(DownloadManagerTest, InitDownloadManager_SysParaSet_NoPendingFile_001, TestSize.Level0)
 {
     // Ensure no pending file exists
-    BackgroundDownload::ClearPersistedData();
-    // Set syspara AFTER ClearPersistedData (ClearPersistedData resets syspara to 0)
-    SetSysPara("persist.multimedia.audiosuite.download", 1);
-
     auto& dm = Singleton<DownloadManager>::GetInstance();
-    {
-        std::lock_guard<std::mutex> lock(dm.mutex_);
-        dm.backgroundDownload_ = nullptr;
-    }
+    dm.backgroundDownload_.ClearDownloadRestoreMark();
+    // Set syspara AFTER ClearDownloadRestoreMark (ClearDownloadRestoreMark resets syspara to 0)
+    SetSysPara("persist.multimedia.audiosuite.download", 1);
 
     dm.InitDownloadManager(true);
 
-    // Verify: backgroundDownload_ created, no file written (empty map persisted → file deleted)
-    std::shared_ptr<BackgroundDownload> bg;
-    {
-        std::lock_guard<std::mutex> lock(dm.mutex_);
-        EXPECT_NE(dm.backgroundDownload_, nullptr);
-        bg = dm.backgroundDownload_;
-    }
-    EXPECT_TRUE(bg->ReadPendingTasksFromFile().empty());
+    // Verify: no file written (empty map persisted -> file deleted)
+    EXPECT_TRUE(dm.backgroundDownload_.ReadDownloadTasksFromFile().empty());
 }
 
 /**
