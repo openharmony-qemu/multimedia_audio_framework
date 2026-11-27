@@ -167,35 +167,32 @@ std::shared_ptr<AudioCapturerChangeInfo> MakeCapturerChangeInfo(FuzzedDataProvid
 
 void AllDeviceVolumeInfoDumpEmptyFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto dump = std::make_shared<AudioPolicyDump>();
-    CHECK_AND_RETURN(dump != nullptr);
-    dump->audioVolumeManager_.audioConnectedDevice_.connectedDevices_.clear();
+    AudioPolicyDump &dump = AudioPolicyDump::GetInstance();
+    dump.audioVolumeManager_.audioConnectedDevice_.connectedDevices_.clear();
     std::string dumpString;
-    dump->AllDeviceVolumeInfoDump(dumpString);
+    dump.AllDeviceVolumeInfoDump(dumpString);
 }
 
 void GetDumpDeviceInfoDistributedFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto dump = std::make_shared<AudioPolicyDump>();
-    CHECK_AND_RETURN(dump != nullptr);
-    dump->audioVolumeManager_.audioConnectedDevice_.connectedDevices_.clear();
+    AudioPolicyDump &dump = AudioPolicyDump::GetInstance();
+    dump.audioVolumeManager_.audioConnectedDevice_.connectedDevices_.clear();
     auto desc = MakeDeviceDescriptor(fdp, fdp.ConsumeBool() ? INPUT_DEVICE : OUTPUT_DEVICE);
     desc->audioStreamInfo_.clear();
     desc->audioStreamInfo_.push_back(MakeDeviceStreamInfo(fdp));
-    dump->audioVolumeManager_.audioConnectedDevice_.AddConnectedDevice(desc);
+    dump.audioVolumeManager_.audioConnectedDevice_.AddConnectedDevice(desc);
 
     std::string dumpString;
     DeviceFlag flag = fdp.ConsumeBool() ? DISTRIBUTED_INPUT_DEVICES_FLAG : DISTRIBUTED_OUTPUT_DEVICES_FLAG;
-    dump->GetDumpDeviceInfo(dumpString, flag);
+    dump.GetDumpDeviceInfo(dumpString, flag);
 }
 
 void GetDumpDevicesNoPermissionFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto dump = std::make_shared<AudioPolicyDump>();
-    CHECK_AND_RETURN(dump != nullptr);
-    dump->audioVolumeManager_.audioConnectedDevice_.connectedDevices_.clear();
+    AudioPolicyDump &dump = AudioPolicyDump::GetInstance();
+    dump.audioVolumeManager_.audioConnectedDevice_.connectedDevices_.clear();
     auto desc = MakeDeviceDescriptor(fdp, fdp.ConsumeBool() ? INPUT_DEVICE : OUTPUT_DEVICE);
-    dump->audioVolumeManager_.audioConnectedDevice_.AddConnectedDevice(desc);
+    dump.audioVolumeManager_.audioConnectedDevice_.AddConnectedDevice(desc);
 
     vector<DeviceFlag> permissionFlags = {
         NONE_DEVICES_FLAG,
@@ -204,68 +201,63 @@ void GetDumpDevicesNoPermissionFuzzTest(FuzzedDataProvider& fdp)
         ALL_DISTRIBUTED_DEVICES_FLAG,
         ALL_L_D_DEVICES_FLAG,
     };
-    dump->GetDumpDevices(PickValue(fdp, permissionFlags));
+    dump.GetDumpDevices(PickValue(fdp, permissionFlags));
 }
 
 void GetDumpDevicesClearNetworkIdFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto dump = std::make_shared<AudioPolicyDump>();
-    CHECK_AND_RETURN(dump != nullptr);
-    dump->audioVolumeManager_.audioConnectedDevice_.connectedDevices_.clear();
+    AudioPolicyDump &dump = AudioPolicyDump::GetInstance();
+    dump.audioVolumeManager_.audioConnectedDevice_.connectedDevices_.clear();
     auto desc = MakeDeviceDescriptor(fdp, fdp.ConsumeBool() ? INPUT_DEVICE : OUTPUT_DEVICE);
     desc->networkId_ = ConsumeString(fdp, LOCAL_NETWORK_ID);
-    dump->audioVolumeManager_.audioConnectedDevice_.AddConnectedDevice(desc);
+    dump.audioVolumeManager_.audioConnectedDevice_.AddConnectedDevice(desc);
 
     vector<DeviceFlag> localFlags = {INPUT_DEVICES_FLAG, OUTPUT_DEVICES_FLAG};
-    dump->GetDumpDevices(PickValue(fdp, localFlags));
+    dump.GetDumpDevices(PickValue(fdp, localFlags));
 }
 
 void GetRingerModeDumpFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto dump = std::make_shared<AudioPolicyDump>();
-    CHECK_AND_RETURN(dump != nullptr);
+    AudioPolicyDump &dump = AudioPolicyDump::GetInstance();
     AudioRingerMode mode = PickValue(fdp, g_ringerModes);
     if (fdp.ConsumeBool()) {
         mode = static_cast<AudioRingerMode>(fdp.ConsumeIntegralInRange<int32_t>(-1, MAX_VALUE_DATA));
     }
-    dump->audioPolicyManager_.SetRingerMode(mode);
+    dump.audioPolicyManager_.SetRingerMode(mode);
     std::string dumpString;
-    dump->GetRingerModeDump(dumpString);
+    dump.GetRingerModeDump(dumpString);
 }
 
 void GetRingerModeInfoDumpFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto dump = std::make_shared<AudioPolicyDump>();
-    CHECK_AND_RETURN(dump != nullptr);
+    AudioPolicyDump &dump = AudioPolicyDump::GetInstance();
     AudioRingerMode ringMode = PickValue(fdp, g_ringerModes);
     std::string callerName = ConsumeString(fdp, "TestCaller");
     std::string invocationTime = ConsumeString(fdp, "2025-01-01");
-    dump->audioPolicyManager_.SaveRingerModeInfo(ringMode, callerName, invocationTime);
+    dump.audioPolicyManager_.SaveRingerModeInfo(ringMode, callerName, invocationTime);
     std::string dumpString;
-    dump->GetRingerModeInfoDump(dumpString);
+    dump.GetRingerModeInfoDump(dumpString);
 }
 
 void StreamVolumesDumpFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto dump = std::make_shared<AudioPolicyDump>();
-    CHECK_AND_RETURN(dump != nullptr);
+    AudioPolicyDump &dump = AudioPolicyDump::GetInstance();
     if (fdp.ConsumeBool()) {
-        dump->audioVolumeManager_.volumeKeyRegistrations_->Clear();
+        dump.audioVolumeManager_.volumeKeyRegistrations_->Clear();
     } else {
-        dump->audioVolumeManager_.SaveVolumeKeyRegistrationInfo(
+        dump.audioVolumeManager_.SaveVolumeKeyRegistrationInfo(
             fdp.ConsumeBool() ? "VOLUME_UP" : "VOLUME_DOWN",
             ConsumeString(fdp, "2025-01-01"),
             fdp.ConsumeIntegralInRange<int32_t>(0, MAX_TEST_UID),
             fdp.ConsumeBool());
     }
     std::string dumpString;
-    dump->StreamVolumesDump(dumpString);
+    dump.StreamVolumesDump(dumpString);
 }
 
 void GetVolumeConfigDumpFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto dump = std::make_shared<AudioPolicyDump>();
-    CHECK_AND_RETURN(dump != nullptr);
+    AudioPolicyDump &dump = AudioPolicyDump::GetInstance();
     auto& mgrRef = AudioAdapterManager::GetInstance();
     auto *mgr = static_cast<AudioAdapterManager*>(&mgrRef);
     mgr->streamVolumeInfos_.clear();
@@ -277,28 +269,26 @@ void GetVolumeConfigDumpFuzzTest(FuzzedDataProvider& fdp)
     streamVolumeInfoPtr->defaultLevel = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_VALUE_DATA_15);
     mgr->streamVolumeInfos_.insert({streamVolumeInfoPtr->streamType, streamVolumeInfoPtr});
     std::string dumpString;
-    dump->GetVolumeConfigDump(dumpString);
+    dump.GetVolumeConfigDump(dumpString);
     mgr->streamVolumeInfos_.clear();
 }
 
 void GetAdjustVolumeDumpFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto dump = std::make_shared<AudioPolicyDump>();
-    CHECK_AND_RETURN(dump != nullptr);
-    dump->audioVolumeManager_.systemVolumeLevelInfo_->Clear();
+    AudioPolicyDump &dump = AudioPolicyDump::GetInstance();
+    dump.audioVolumeManager_.systemVolumeLevelInfo_->Clear();
     AudioStreamType streamType = ConsumeEnum<AudioStreamType>(fdp);
     int32_t volumeLevel = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_VALUE_DATA);
     int32_t appUid = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_TEST_UID);
     std::string invocationTime = ConsumeString(fdp, "2025-01-01");
-    dump->audioVolumeManager_.SaveSystemVolumeLevelInfo(streamType, volumeLevel, appUid, invocationTime);
+    dump.audioVolumeManager_.SaveSystemVolumeLevelInfo(streamType, volumeLevel, appUid, invocationTime);
     std::string dumpString;
-    dump->GetAdjustVolumeDump(dumpString);
+    dump.GetAdjustVolumeDump(dumpString);
 }
 
 void AdjustVolumeAppendFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto dump = std::make_shared<AudioPolicyDump>();
-    CHECK_AND_RETURN(dump != nullptr);
+    AudioPolicyDump &dump = AudioPolicyDump::GetInstance();
     vector<AdjustStreamVolumeInfo> adjustInfo;
     if (fdp.ConsumeBool()) {
         AdjustStreamVolumeInfo info;
@@ -308,78 +298,72 @@ void AdjustVolumeAppendFuzzTest(FuzzedDataProvider& fdp)
         adjustInfo.push_back(info);
     }
     std::string dumpString;
-    dump->AdjustVolumeAppend(adjustInfo, dumpString);
+    dump.AdjustVolumeAppend(adjustInfo, dumpString);
 }
 
 void AudioStreamDumpFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto dump = std::make_shared<AudioPolicyDump>();
-    CHECK_AND_RETURN(dump != nullptr);
-    dump->streamCollector_.audioRendererChangeInfos_.clear();
+    AudioPolicyDump &dump = AudioPolicyDump::GetInstance();
+    dump.streamCollector_.audioRendererChangeInfos_.clear();
     int32_t count = fdp.ConsumeIntegralInRange<int32_t>(1, 3);
     for (int32_t i = 0; i < count; i++) {
         auto info = MakeRendererChangeInfo(fdp);
         info->rendererInfo.rendererFlags = fdp.PickValueInArray({0, 1, 2});
-        dump->streamCollector_.audioRendererChangeInfos_.push_back(std::move(info));
+        dump.streamCollector_.audioRendererChangeInfos_.push_back(std::move(info));
     }
     std::string dumpString;
-    dump->AudioStreamDump(dumpString);
+    dump.AudioStreamDump(dumpString);
 }
 
 void GetCapturerStreamDumpFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto dump = std::make_shared<AudioPolicyDump>();
-    CHECK_AND_RETURN(dump != nullptr);
-    dump->streamCollector_.audioCapturerChangeInfos_.clear();
+    AudioPolicyDump &dump = AudioPolicyDump::GetInstance();
+    dump.streamCollector_.audioCapturerChangeInfos_.clear();
     int32_t count = fdp.ConsumeIntegralInRange<int32_t>(1, 3);
     for (int32_t i = 0; i < count; i++) {
         auto info = MakeCapturerChangeInfo(fdp);
         info->capturerInfo.capturerFlags = fdp.PickValueInArray({0, 1, 2});
-        dump->streamCollector_.audioCapturerChangeInfos_.push_back(std::move(info));
+        dump.streamCollector_.audioCapturerChangeInfos_.push_back(std::move(info));
     }
     std::string dumpString;
-    dump->GetCapturerStreamDump(dumpString);
+    dump.GetCapturerStreamDump(dumpString);
 }
 
 void GetRingerModeTypeFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto dump = std::make_shared<AudioPolicyDump>();
-    CHECK_AND_RETURN(dump != nullptr);
+    AudioPolicyDump &dump = AudioPolicyDump::GetInstance();
     AudioRingerMode mode = PickValue(fdp, g_ringerModes);
     if (fdp.ConsumeBool()) {
         mode = static_cast<AudioRingerMode>(fdp.ConsumeIntegralInRange<int32_t>(-1, MAX_VALUE_DATA));
     }
-    dump->GetRingerModeType(mode);
+    dump.GetRingerModeType(mode);
 }
 
 void RecordBootAnimationClientStateTimeFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto dump = std::make_shared<AudioPolicyDump>();
-    CHECK_AND_RETURN(dump != nullptr);
+    AudioPolicyDump &dump = AudioPolicyDump::GetInstance();
     BootAnimationInfo info(static_cast<size_t>(BootAnimationState::MAX), 0);
     for (size_t i = 0; i < static_cast<size_t>(BootAnimationState::MAX); i++) {
         info[i] = fdp.ConsumeIntegral<int64_t>();
     }
-    dump->RecordBootAnimationClientStateTime(info);
+    dump.RecordBootAnimationClientStateTime(info);
 }
 
 void RecordBootStateTimeBootAnimationFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto dump = std::make_shared<AudioPolicyDump>();
-    CHECK_AND_RETURN(dump != nullptr);
+    AudioPolicyDump &dump = AudioPolicyDump::GetInstance();
     int32_t stateStart = static_cast<int32_t>(BootAnimationState::CREATE_RENDERER_BEGIN);
     int32_t stateEnd = static_cast<int32_t>(BootAnimationState::MAX) - 1;
     BootAnimationState state =
         static_cast<BootAnimationState>(fdp.ConsumeIntegralInRange<int32_t>(stateStart, stateEnd));
     int32_t uid = fdp.ConsumeBool() ? BOOT_ANIMATION_UID : fdp.ConsumeIntegralInRange<int32_t>(0, MAX_TEST_UID);
     int64_t curTime = fdp.ConsumeIntegral<int64_t>();
-    dump->RecordBootStateTime(state, uid, curTime);
+    dump.RecordBootStateTime(state, uid, curTime);
 }
 
 void AudioPolicyBootDumpFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto dump = std::make_shared<AudioPolicyDump>();
-    CHECK_AND_RETURN(dump != nullptr);
+    AudioPolicyDump &dump = AudioPolicyDump::GetInstance();
     int32_t stateStart = static_cast<int32_t>(AudioPolicyServerBootState::BEGIN);
     int32_t stateEnd = static_cast<int32_t>(AudioPolicyServerBootState::MAX) - 1;
     int32_t recordCount = fdp.ConsumeIntegralInRange<int32_t>(1, 5);
@@ -387,44 +371,42 @@ void AudioPolicyBootDumpFuzzTest(FuzzedDataProvider& fdp)
         AudioPolicyServerBootState state =
             static_cast<AudioPolicyServerBootState>(fdp.ConsumeIntegralInRange<int32_t>(stateStart, stateEnd));
         int64_t curTime = fdp.ConsumeIntegral<int64_t>();
-        dump->RecordBootStateTime(state, curTime);
+        dump.RecordBootStateTime(state, curTime);
     }
     BootAnimationState baState =
         static_cast<BootAnimationState>(fdp.ConsumeIntegralInRange<int32_t>(
             static_cast<int32_t>(BootAnimationState::CREATE_RENDERER_BEGIN),
             static_cast<int32_t>(BootAnimationState::MAX) - 1));
-    dump->RecordBootStateTime(baState, BOOT_ANIMATION_UID, fdp.ConsumeIntegral<int64_t>());
+    dump.RecordBootStateTime(baState, BOOT_ANIMATION_UID, fdp.ConsumeIntegral<int64_t>());
     std::string dumpString;
-    dump->AudioPolicyBootDump(dumpString);
+    dump.AudioPolicyBootDump(dumpString);
 }
 
 void DevicesInfoDumpFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto dump = std::make_shared<AudioPolicyDump>();
-    CHECK_AND_RETURN(dump != nullptr);
-    dump->audioVolumeManager_.audioConnectedDevice_.connectedDevices_.clear();
+    AudioPolicyDump &dump = AudioPolicyDump::GetInstance();
+    dump.audioVolumeManager_.audioConnectedDevice_.connectedDevices_.clear();
     if (fdp.ConsumeBool()) {
         auto desc = MakeDeviceDescriptor(fdp, fdp.ConsumeBool() ? INPUT_DEVICE : OUTPUT_DEVICE);
         desc->audioStreamInfo_.clear();
         desc->audioStreamInfo_.push_back(MakeDeviceStreamInfo(fdp));
-        dump->audioVolumeManager_.audioConnectedDevice_.AddConnectedDevice(desc);
+        dump.audioVolumeManager_.audioConnectedDevice_.AddConnectedDevice(desc);
     }
     std::string dumpString;
-    dump->DevicesInfoDump(dumpString);
+    dump.DevicesInfoDump(dumpString);
 }
 
 void AudioModeDumpFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto dump = std::make_shared<AudioPolicyDump>();
-    CHECK_AND_RETURN(dump != nullptr);
+    AudioPolicyDump &dump = AudioPolicyDump::GetInstance();
     AudioRingerMode mode = PickValue(fdp, g_ringerModes);
-    dump->audioPolicyManager_.SetRingerMode(mode);
+    dump.audioPolicyManager_.SetRingerMode(mode);
     AudioRingerMode ringMode = PickValue(fdp, g_ringerModes);
     std::string callerName = ConsumeString(fdp, "TestCaller");
     std::string invocationTime = ConsumeString(fdp, "2025-01-01");
-    dump->audioPolicyManager_.SaveRingerModeInfo(ringMode, callerName, invocationTime);
+    dump.audioPolicyManager_.SaveRingerModeInfo(ringMode, callerName, invocationTime);
     std::string dumpString;
-    dump->AudioModeDump(dumpString);
+    dump.AudioModeDump(dumpString);
 }
 
 void Test(FuzzedDataProvider& fdp)

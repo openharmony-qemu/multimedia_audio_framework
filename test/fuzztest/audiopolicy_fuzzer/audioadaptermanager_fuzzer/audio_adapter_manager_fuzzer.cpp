@@ -28,8 +28,6 @@ namespace AudioStandard {
 
 const size_t THRESHOLD = 10;
 const int32_t NUM_2 = 2;
-typedef void (*TestPtr)();
-
 template<typename T>
 T ConsumeEnum(FuzzedDataProvider& fdp)
 {
@@ -175,16 +173,15 @@ const vector<string> g_testSourceModuleNames = {
 
 void AudioVolumeManagerSaveSpecifiedDeviceVolumeFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
     int32_t randIntValue = fdp.ConsumeIntegral<int32_t>();
-    audioAdapterManager->Init();
+    audioAdapterManager.Init();
     AudioStreamType streamType = PickValue(fdp, g_testAudioStreamTypes);
     int32_t volumeLevel = randIntValue;
     DeviceType deviceType = PickValue(fdp, g_testDeviceTypes);
-    audioAdapterManager->GetMinVolumeLevel(streamType, deviceType);
-    audioAdapterManager->GetMaxVolumeLevel(streamType, deviceType);
-    audioAdapterManager->SaveSpecifiedDeviceVolume(streamType, volumeLevel, deviceType);
+    audioAdapterManager.GetMinVolumeLevel(streamType, deviceType);
+    audioAdapterManager.GetMaxVolumeLevel(streamType, deviceType);
+    audioAdapterManager.SaveSpecifiedDeviceVolume(streamType, volumeLevel, deviceType);
 }
 
 void AudioVolumeManagerIsAppVolumeMuteFuzzTest(FuzzedDataProvider& fdp)
@@ -198,38 +195,35 @@ void AudioVolumeManagerIsAppVolumeMuteFuzzTest(FuzzedDataProvider& fdp)
 void AudioVolumeManagerKvDataFuzzTest(FuzzedDataProvider& fdp)
 {
     bool isFirstBoot = fdp.ConsumeBool();
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
-    audioAdapterManager->InitAudioPolicyKvStore(isFirstBoot);
-    audioAdapterManager->DeleteAudioPolicyKvStore();
-    audioAdapterManager->isNeedCopySystemUrlData_ = fdp.ConsumeBool();
-    audioAdapterManager->isNeedCopyVolumeData_ = fdp.ConsumeBool();
-    audioAdapterManager->isNeedCopyMuteData_ = fdp.ConsumeBool();
-    audioAdapterManager->isNeedCopyRingerModeData_ = fdp.ConsumeBool();
-    audioAdapterManager->HandleKvData(isFirstBoot);
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
+    audioAdapterManager.InitAudioPolicyKvStore(isFirstBoot);
+    audioAdapterManager.DeleteAudioPolicyKvStore();
+    audioAdapterManager.isNeedCopySystemUrlData_ = fdp.ConsumeBool();
+    audioAdapterManager.isNeedCopyVolumeData_ = fdp.ConsumeBool();
+    audioAdapterManager.isNeedCopyMuteData_ = fdp.ConsumeBool();
+    audioAdapterManager.isNeedCopyRingerModeData_ = fdp.ConsumeBool();
+    audioAdapterManager.HandleKvData(isFirstBoot);
     DeviceType deviceType = PickValue(fdp, g_testDeviceTypes);
     AudioStreamType streamType = PickValue(fdp, g_testAudioStreamTypes);
-    audioAdapterManager->GetMuteKeyForKvStore(deviceType, streamType);
-    audioAdapterManager->GetVolumeKeyForKvStore(deviceType, streamType);
+    audioAdapterManager.GetMuteKeyForKvStore(deviceType, streamType);
+    audioAdapterManager.GetVolumeKeyForKvStore(deviceType, streamType);
 }
 
 void AudioVolumeManagerUpdateSafeVolumeByS4FuzzTest(FuzzedDataProvider& fdp)
 {
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
-    audioAdapterManager->Init();
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
+    audioAdapterManager.Init();
     (void)fdp;
-    audioAdapterManager->UpdateSafeVolumeByS4();
+    audioAdapterManager.UpdateSafeVolumeByS4();
 }
 
 void AudioVolumeManagerSaveBootAnimationVolumeToLocalFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
     AudioVolumeType volumeType = PickValue(fdp, g_testAudioStreamTypes);
     auto desc = std::make_shared<AudioDeviceDescriptor>();
     CHECK_AND_RETURN(desc != nullptr);
-    audioAdapterManager->SaveBootAnimationVolumeToLocal(desc, volumeType);
+    audioAdapterManager.SaveBootAnimationVolumeToLocal(desc, volumeType);
 }
 
 void AudioVolumeManagerSaveRingerModeInfoFuzzTest(FuzzedDataProvider& fdp)
@@ -241,17 +235,15 @@ void AudioVolumeManagerSaveRingerModeInfoFuzzTest(FuzzedDataProvider& fdp)
     };
     AudioRingerMode ringMode = PickValue(fdp, testAudioRingerModers);
 
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
-    audioAdapterManager->SaveRingerModeInfo(ringMode, "test", "invocationTimeTest");
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
+    audioAdapterManager.SaveRingerModeInfo(ringMode, "test", "invocationTimeTest");
 }
 
 void AudioVolumeManagerNotifyAccountsChangedFuzzTest(FuzzedDataProvider& fdp)
 {
     int id = fdp.ConsumeIntegral<int>();
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
-    audioAdapterManager->NotifyAccountsChanged(id);
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
+    audioAdapterManager.NotifyAccountsChanged(id);
 }
 
 void AudioVolumeManagerOpenNotPaAudioPortFuzzTest(FuzzedDataProvider& fdp)
@@ -266,28 +258,25 @@ void AudioVolumeManagerOpenNotPaAudioPortFuzzTest(FuzzedDataProvider& fdp)
     pipeInfo->routeFlag_ = fdp.ConsumeIntegral<uint32_t>();
     uint32_t paIndex = 0;
 
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
-    audioAdapterManager->audioServerProxy_ = AudioServerProxy::GetInstance().GetAudioServerProxy();
-    audioAdapterManager->OpenNotPaAudioPort(pipeInfo, paIndex);
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
+    audioAdapterManager.audioServerProxy_ = AudioServerProxy::GetInstance().GetAudioServerProxy();
+    audioAdapterManager.OpenNotPaAudioPort(pipeInfo, paIndex);
 }
 
 void AudioVolumeManagerUpdateVolumeForLowLatencyFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
     auto desc = std::make_shared<AudioDeviceDescriptor>();
     CHECK_AND_RETURN(desc != nullptr);
-    audioAdapterManager->UpdateVolumeForLowLatency(desc, PickValue(fdp, g_testAudioStreamTypes));
+    audioAdapterManager.UpdateVolumeForLowLatency(desc, PickValue(fdp, g_testAudioStreamTypes));
 }
 
 void AudioVolumeManagerSafeVolumeDumpFuzzTest(FuzzedDataProvider& fdp)
 {
     std::string dumpString = "test";
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
-    audioAdapterManager->isSafeBoot_ = fdp.ConsumeBool();
-    audioAdapterManager->SafeVolumeDump(dumpString);
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
+    audioAdapterManager.isSafeBoot_ = fdp.ConsumeBool();
+    audioAdapterManager.SafeVolumeDump(dumpString);
 }
 
 void AudioVolumeManagerUpdateSinkArgsFuzzTest(FuzzedDataProvider& fdp)
@@ -303,15 +292,13 @@ void AudioVolumeManagerUpdateSinkArgsFuzzTest(FuzzedDataProvider& fdp)
     info.extra = "1:13:2";
     info.needEmptyChunk = fdp.ConsumeBool();
     std::string ret {};
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
-    audioAdapterManager->UpdateSinkArgs(info, ret);
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
+    audioAdapterManager.UpdateSinkArgs(info, ret);
 }
 
 void AudioVolumeManagerGetSourceIdInfoAndIdTypeFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
 
     std::shared_ptr<AudioPipeInfo> pipeInfo = std::make_shared<AudioPipeInfo>();
     CHECK_AND_RETURN(pipeInfo != nullptr);
@@ -321,50 +308,45 @@ void AudioVolumeManagerGetSourceIdInfoAndIdTypeFuzzTest(FuzzedDataProvider& fdp)
 
     std::string idInfo = fdp.ConsumeRandomLengthString(32);
     HdiIdType idType = PickValue(fdp, g_testHdiIdTypes);
-    audioAdapterManager->GetSourceIdInfoAndIdType(pipeInfo, idInfo, idType);
+    audioAdapterManager.GetSourceIdInfoAndIdType(pipeInfo, idInfo, idType);
 }
 
 void AudioVolumeManagerInitVolumeMapFuzzTest(FuzzedDataProvider& fdp)
 {
     bool isFirstBoot = fdp.ConsumeBool();
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
-    audioAdapterManager->InitVolumeMap(isFirstBoot);
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
+    audioAdapterManager.InitVolumeMap(isFirstBoot);
 }
 
 void AudioVolumeManagerInitRingerModeFuzzTest(FuzzedDataProvider& fdp)
 {
     bool isFirstBoot = fdp.ConsumeBool();
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
-    audioAdapterManager->isNeedCopyRingerModeData_ = !isFirstBoot;
-    audioAdapterManager->ReInitKVStore();
-    audioAdapterManager->InitRingerMode(isFirstBoot);
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
+    audioAdapterManager.isNeedCopyRingerModeData_ = !isFirstBoot;
+    audioAdapterManager.ReInitKVStore();
+    audioAdapterManager.InitRingerMode(isFirstBoot);
 }
 
 void AudioVolumeManagerUpdateSafeVolumeFuzzTest(FuzzedDataProvider& fdp)
 {
     (void)fdp;
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
-    audioAdapterManager->UpdateSafeVolume();
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
+    audioAdapterManager.UpdateSafeVolume();
 }
 
 void AudioVolumeManagerInitMuteStatusMapFuzzTest(FuzzedDataProvider& fdp)
 {
     bool isFirstBoot = fdp.ConsumeBool();
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
-    audioAdapterManager->InitMuteStatusMap(isFirstBoot);
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
+    audioAdapterManager.InitMuteStatusMap(isFirstBoot);
 }
 
 void AudioVolumeManagerCheckAndDealMuteStatusFuzzTest(FuzzedDataProvider& fdp)
 {
     DeviceType deviceType = PickValue(fdp, g_testDeviceTypes);
     AudioStreamType streamType = PickValue(fdp, g_testAudioStreamTypes);
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
-    audioAdapterManager->CheckAndDealMuteStatus(deviceType, streamType);
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
+    audioAdapterManager.CheckAndDealMuteStatus(deviceType, streamType);
 }
 
 void AudioVolumeManagerOpenPaAudioPortFuzzTest(FuzzedDataProvider& fdp)
@@ -378,32 +360,29 @@ void AudioVolumeManagerOpenPaAudioPortFuzzTest(FuzzedDataProvider& fdp)
     CHECK_AND_RETURN(pipeInfo != nullptr);
     pipeInfo->pipeRole_ = PickValue(fdp, testAudioPipeRoles);
     uint32_t paIndex = 0;
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
-    audioAdapterManager->OpenPaAudioPort(pipeInfo, paIndex, "test");
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
+    audioAdapterManager.OpenPaAudioPort(pipeInfo, paIndex, "test");
 }
 
 void AudioVolumeManagerCloneMuteStatusMapFuzzTest(FuzzedDataProvider& fdp)
 {
     (void)fdp;
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
-    audioAdapterManager->CloneMuteStatusMap();
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
+    audioAdapterManager.CloneMuteStatusMap();
 }
 
 void AudioVolumeManagerSafeTimeFuzzTest(FuzzedDataProvider& fdp)
 {
     bool isFirstBoot = fdp.ConsumeBool();
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
-    audioAdapterManager->InitSafeTime(isFirstBoot);
-    audioAdapterManager->safeActiveTime_ = fdp.ConsumeIntegral<int64_t>();
-    audioAdapterManager->safeActiveBtTime_ = fdp.ConsumeIntegral<int64_t>() / NUM_2;
-    audioAdapterManager->ConvertSafeTime();
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
+    audioAdapterManager.InitSafeTime(isFirstBoot);
+    audioAdapterManager.safeActiveTime_ = fdp.ConsumeIntegral<int64_t>();
+    audioAdapterManager.safeActiveBtTime_ = fdp.ConsumeIntegral<int64_t>() / NUM_2;
+    audioAdapterManager.ConvertSafeTime();
     int64_t time = fdp.ConsumeIntegral<int64_t>();
     DeviceType deviceType = PickValue(fdp, g_testDeviceTypes);
-    audioAdapterManager->SetDeviceSafeTime(deviceType, time);
-    audioAdapterManager->GetCurentDeviceSafeTime(deviceType);
+    audioAdapterManager.SetDeviceSafeTime(deviceType, time);
+    audioAdapterManager.GetCurentDeviceSafeTime(deviceType);
 }
 
 void AudioVolumeManagerSafeStatusFuzzTest(FuzzedDataProvider& fdp)
@@ -414,13 +393,12 @@ void AudioVolumeManagerSafeStatusFuzzTest(FuzzedDataProvider& fdp)
         SAFE_ACTIVE,
     };
     bool isFirstBoot = fdp.ConsumeBool();
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
-    audioAdapterManager->InitSafeStatus(isFirstBoot);
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
+    audioAdapterManager.InitSafeStatus(isFirstBoot);
     DeviceType deviceType = PickValue(fdp, g_testDeviceTypes);
     SafeStatus status = PickValue(fdp, testSafeStatus);
-    audioAdapterManager->SetDeviceSafeStatus(deviceType, status);
-    audioAdapterManager->GetCurrentDeviceSafeStatus(deviceType);
+    audioAdapterManager.SetDeviceSafeStatus(deviceType, status);
+    audioAdapterManager.GetCurrentDeviceSafeStatus(deviceType);
 }
 
 void AudioVolumeManagerHandleRingerModeFuzzTest(FuzzedDataProvider& fdp)
@@ -431,9 +409,8 @@ void AudioVolumeManagerHandleRingerModeFuzzTest(FuzzedDataProvider& fdp)
         RINGER_MODE_NORMAL,
     };
     AudioRingerMode ringMode = PickValue(fdp, testAudioRingerModers);
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
-    audioAdapterManager->SaveRingerMode(ringMode);
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
+    audioAdapterManager.SaveRingerMode(ringMode);
 }
 
 void AudioVolumeManagerUpdateVolumeMapIndexFuzzTest(FuzzedDataProvider& fdp)
@@ -462,190 +439,169 @@ void AudioVolumeManagerUpdateVolumeMapIndexFuzzTest(FuzzedDataProvider& fdp)
     streamVolumeInfoPtr->minLevel = static_cast<int>(fdp.ConsumeIntegral<uint32_t>());
     streamVolumeInfoPtr->defaultLevel = static_cast<int>(fdp.ConsumeIntegral<uint32_t>()) / NUM_2;
     streamVolumeInfoPtr->deviceVolumeInfos = deviceVolumeInfoMap;
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
-    audioAdapterManager->streamVolumeInfos_.insert({streamVolumeInfoPtr->streamType, streamVolumeInfoPtr});
-    audioAdapterManager->UpdateVolumeMapIndex();
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
+    audioAdapterManager.streamVolumeInfos_.insert({streamVolumeInfoPtr->streamType, streamVolumeInfoPtr});
+    audioAdapterManager.UpdateVolumeMapIndex();
 }
 
 void AudioVolumeManagerInitializeFuzzTest(FuzzedDataProvider& fdp)
 {
     (void)fdp;
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
-    audioAdapterManager->Init();
-    audioAdapterManager->ConnectServiceAdapter();
-    audioAdapterManager->InitKVStore();
-    audioAdapterManager->ReInitKVStore();
-    audioAdapterManager->DoRestoreData();
-    audioAdapterManager->GetSafeVolumeLevel();
-    audioAdapterManager->GetSafeVolumeTimeout();
-    audioAdapterManager->SetVolumeCallbackAfterClone();
-    audioAdapterManager->LoadMuteStatusMap();
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
+    audioAdapterManager.Init();
+    audioAdapterManager.ConnectServiceAdapter();
+    audioAdapterManager.InitKVStore();
+    audioAdapterManager.ReInitKVStore();
+    audioAdapterManager.DoRestoreData();
+    audioAdapterManager.GetSafeVolumeLevel();
+    audioAdapterManager.GetSafeVolumeTimeout();
+    audioAdapterManager.SetVolumeCallbackAfterClone();
+    audioAdapterManager.LoadMuteStatusMap();
 }
 
 void AudioVolumeManagerSetDataShareReadyFuzzTest(FuzzedDataProvider& fdp)
 {
-    static std::shared_ptr<AudioAdapterManager> staticAudioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(staticAudioAdapterManager != nullptr);
     std::atomic<bool> isDataShareReady = fdp.ConsumeBool();
-    staticAudioAdapterManager->SetDataShareReady(isDataShareReady.load());
+    AudioAdapterManager::GetInstance().SetDataShareReady(isDataShareReady.load());
 }
 
 void AudioVolumeManagerSendLoudVolumeModeToDspFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
     LoudVolumeHoldType funcHoldType = ConsumeEnum<LoudVolumeHoldType>(fdp);
     bool state = fdp.ConsumeBool();
-    audioAdapterManager->SendLoudVolumeModeToDsp(funcHoldType, state);
+    audioAdapterManager.SendLoudVolumeModeToDsp(funcHoldType, state);
 }
 
 void AudioVolumeManagerSetAppRingMutedFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
     int32_t appUid = fdp.ConsumeIntegral<int32_t>();
     bool muted = fdp.ConsumeBool();
-    audioAdapterManager->SetAppRingMuted(appUid, muted);
+    audioAdapterManager.SetAppRingMuted(appUid, muted);
 }
 
 void AudioVolumeManagerGetZoneVolumeDegreeFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
     int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
     AudioStreamType streamType = PickValue(fdp, g_testAudioStreamTypes);
-    audioAdapterManager->GetZoneVolumeDegree(zoneId, streamType);
+    audioAdapterManager.GetZoneVolumeDegree(zoneId, streamType);
 }
 
 void AudioVolumeManagerSetZoneVolumeDegreeToMapFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
     int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
     AudioStreamType streamType = PickValue(fdp, g_testAudioStreamTypes);
     int32_t volumeLevel = fdp.ConsumeIntegral<int32_t>();
     int32_t volumeDegree = fdp.ConsumeIntegral<int32_t>();
     auto desc = std::make_shared<AudioDeviceDescriptor>();
-    audioAdapterManager->SetZoneVolumeLevel(zoneId, streamType, {volumeLevel, volumeDegree}, desc);
+    audioAdapterManager.SetZoneVolumeLevel(zoneId, streamType, {volumeLevel, volumeDegree}, desc);
 }
 
 void AudioVolumeManagerSetDeviceNoMuteForRingerFuzzTest(FuzzedDataProvider& fdp)
 {
     (void)fdp;
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
     std::shared_ptr<AudioDeviceDescriptor> device = std::make_shared<AudioDeviceDescriptor>();
-    audioAdapterManager->SetDeviceNoMuteForRinger(device);
+    audioAdapterManager.SetDeviceNoMuteForRinger(device);
 }
 
 void AudioVolumeManagerUpdateOtherStreamVolumeFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
-    audioAdapterManager->Init();
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
+    audioAdapterManager.Init();
     AudioStreamType streamType = PickValue(fdp, g_testAudioStreamTypes);
-    audioAdapterManager->UpdateOtherStreamVolume(streamType);
+    audioAdapterManager.UpdateOtherStreamVolume(streamType);
 }
 
 void AudioVolumeManagerIsChannelLayoutSupportedForDspEffectFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
     AudioChannelLayout channelLayout = ConsumeEnum<AudioChannelLayout>(fdp);
-    audioAdapterManager->IsChannelLayoutSupportedForDspEffect(channelLayout);
+    audioAdapterManager.IsChannelLayoutSupportedForDspEffect(channelLayout);
 }
 
 void AudioVolumeManagerGetMinVolumeDegreeFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
     AudioVolumeType volumeType = PickValue(fdp, g_testAudioStreamTypes);
     DeviceType deviceType = PickValue(fdp, g_testDeviceTypes);
-    audioAdapterManager->GetMinVolumeDegree(volumeType, deviceType);
+    audioAdapterManager.GetMinVolumeDegree(volumeType, deviceType);
 }
 
 void AudioVolumeManagerHandleCastingConnectionFuzzTest(FuzzedDataProvider& fdp)
 {
     (void)fdp;
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
-    audioAdapterManager->HandleCastingConnection();
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
+    audioAdapterManager.HandleCastingConnection();
 }
 
 void AudioVolumeManagerHandleCastingDisconnectionFuzzTest(FuzzedDataProvider& fdp)
 {
     (void)fdp;
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
-    audioAdapterManager->HandleCastingDisconnection();
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
+    audioAdapterManager.HandleCastingDisconnection();
 }
 
 void AudioVolumeManagerIsDPCastingConnectFuzzTest(FuzzedDataProvider& fdp)
 {
     (void)fdp;
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
-    audioAdapterManager->IsDPCastingConnect();
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
+    audioAdapterManager.IsDPCastingConnect();
 }
 
 void AudioVolumeManagerSetMaxVolumeForDpBoardcastFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
-    audioAdapterManager->isCastingConnect_ = fdp.ConsumeBool();
-    audioAdapterManager->SetMaxVolumeForDpBoardcast();
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
+    audioAdapterManager.isCastingConnect_ = fdp.ConsumeBool();
+    audioAdapterManager.SetMaxVolumeForDpBoardcast();
 }
 
 void AudioVolumeManagerUpdateRingerMuteByRingerModeFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
     std::shared_ptr<AudioDeviceDescriptor> device = std::make_shared<AudioDeviceDescriptor>();
     device->deviceType_ = PickValue(fdp, g_testDeviceTypes);
     device->networkId_ = LOCAL_NETWORK_ID;
-    audioAdapterManager->ringerMode_ = ConsumeEnum<AudioRingerMode>(fdp);
-    audioAdapterManager->UpdateRingerMuteByRingerMode(device);
+    audioAdapterManager.ringerMode_ = ConsumeEnum<AudioRingerMode>(fdp);
+    audioAdapterManager.UpdateRingerMuteByRingerMode(device);
 }
 
 void AudioVolumeManagerSetDualStreamVolumeMuteFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
     int32_t sessionId = fdp.ConsumeIntegral<int32_t>();
     bool isDualMute = fdp.ConsumeBool();
-    audioAdapterManager->SetDualStreamVolumeMute(sessionId, isDualMute);
+    audioAdapterManager.SetDualStreamVolumeMute(sessionId, isDualMute);
 }
 
 void AudioVolumeManagerSetVolumeFromRemoteFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
     std::string networkId = LOCAL_NETWORK_ID;
     int32_t volumeDegree = fdp.ConsumeIntegral<int32_t>();
-    audioAdapterManager->SetVolumeFromRemote(networkId, volumeDegree);
+    audioAdapterManager.SetVolumeFromRemote(networkId, volumeDegree);
 }
 
 void AudioVolumeManagerSendVolumeKeyEventCbWithUpdateUiFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
     AudioVolumeType volumeType = PickValue(fdp, g_testAudioStreamTypes);
     std::shared_ptr<AudioDeviceDescriptor> device = std::make_shared<AudioDeviceDescriptor>();
     device->networkId_ = LOCAL_NETWORK_ID;
     device->deviceType_ = PickValue(fdp, g_testDeviceTypes);
-    audioAdapterManager->audioPolicyServerHandler_ = std::make_shared<AudioPolicyServerHandler>();
-    audioAdapterManager->SendVolumeKeyEventCbWithUpdateUi(volumeType, device);
+    audioAdapterManager.audioPolicyServerHandler_ = std::make_shared<AudioPolicyServerHandler>();
+    audioAdapterManager.SendVolumeKeyEventCbWithUpdateUi(volumeType, device);
 }
 
 void AudioVolumeManagerRegistAdapterManagerCallbackFuzzTest(FuzzedDataProvider& fdp)
 {
     (void)fdp;
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
     std::string networkId = LOCAL_NETWORK_ID;
-    audioAdapterManager->RegistAdapterManagerCallback(networkId);
+    audioAdapterManager.RegistAdapterManagerCallback(networkId);
 }
 
 void AudioVolumeManagerOnAudioParameterChangeFuzzTest(FuzzedDataProvider& fdp)
@@ -661,11 +617,10 @@ void AudioVolumeManagerOnAudioParameterChangeFuzzTest(FuzzedDataProvider& fdp)
 
 void AudioVolumeManagerUpdateVolumeWhenPassThroughDeviceConnectFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto audioAdapterManager = std::make_shared<AudioAdapterManager>();
-    CHECK_AND_RETURN(audioAdapterManager != nullptr);
+    AudioAdapterManager &audioAdapterManager = static_cast<AudioAdapterManager&>(AudioAdapterManager::GetInstance());
     std::shared_ptr<AudioDeviceDescriptor> device = std::make_shared<AudioDeviceDescriptor>();
     device->volumeBehavior_.controlMode = ConsumeEnum<VolumeControlMode>(fdp);
-    audioAdapterManager->UpdateVolumeWhenPassThroughDeviceConnect(device);
+    audioAdapterManager.UpdateVolumeWhenPassThroughDeviceConnect(device);
 }
 
 void Test(FuzzedDataProvider& fdp)
@@ -717,11 +672,8 @@ void Test(FuzzedDataProvider& fdp)
     });
     func(fdp);
 }
-void Init()
-{
-}
 } // namespace AudioStandard
-} // namesapce OHOS
+} // namespace OHOS
 
 /* Fuzzer entry point */
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
@@ -731,10 +683,5 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     }
     FuzzedDataProvider fdp(data, size);
     OHOS::AudioStandard::Test(fdp);
-    return 0;
-}
-extern "C" int LLVMFuzzerInitialize(const uint8_t* data, size_t size)
-{
-    OHOS::AudioStandard::Init();
     return 0;
 }
