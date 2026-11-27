@@ -356,7 +356,11 @@ int32_t HpaeRendererStreamImpl::GetSinkLatencyInner(uint32_t &sinkLatency)
         deviceName = deviceName_;
         busAddress = busAddress_;
         // Upper layer cannot estimate position at playback start, so query the underlying latency interface.
-        if (offloadEnable_ && hdiPos_.first != 0) {
+        // Remote offload is excluded from this first-frame fallback: the offload node stamps hdiPos_ with
+        // the first-write time, so the estimation is valid from the first write on, while the fallback value
+        // (cached + effect + warmup) diverges from it once the first HDI position arrives, which clients
+        // report as a progress jump right after casting starts.
+        if (offloadEnable_ && (deviceClass == DEVICE_CLASS_REMOTE_OFFLOAD || hdiPos_.first != 0)) {
             sinkLatency = GetOffloadLatency();
             return SUCCESS;
         }
