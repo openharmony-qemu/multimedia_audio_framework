@@ -18,7 +18,6 @@
 #include <cstdint>
 #include <atomic>
 #include <thread>
-#include "securec.h"
 #include "audio_policy_manager.h"
 #include "sle_audio_device_manager.h"
 #include <fuzzer/FuzzedDataProvider.h>
@@ -27,42 +26,7 @@ using namespace std;
 namespace OHOS {
 namespace AudioStandard {
 const int32_t LIMITSIZE = 4;
-bool g_hasPermission = false;
-bool g_hasServerInit = false;
-static const uint8_t *RAW_DATA = nullptr;
-static size_t g_dataSize = 0;
-static size_t g_pos;
 const size_t THRESHOLD = 10;
-
-/*
-* describe: get data from outside untrusted data(RAW_DATA) which size is according to sizeof(T)
-* tips: only support basic type
-*/
-template<class T>
-T GetData()
-{
-    T object {};
-    size_t objectSize = sizeof(object);
-    if (RAW_DATA == nullptr || objectSize > g_dataSize - g_pos) {
-        return object;
-    }
-    errno_t ret = memcpy_s(&object, objectSize, RAW_DATA + g_pos, objectSize);
-    if (ret != EOK) {
-        return {};
-    }
-    g_pos += objectSize;
-    return object;
-}
-
-template<class T>
-uint32_t GetArrLength(T& arr)
-{
-    if (arr == nullptr) {
-        AUDIO_INFO_LOG("%{public}s: The array length is equal to 0", __func__);
-        return 0;
-    }
-    return sizeof(arr) / sizeof(arr[0]);
-}
 
 class AudioManagerDeviceChangeCallbackFuzzTest : public AudioManagerDeviceChangeCallback {
 public:
@@ -131,25 +95,24 @@ public:
 
 void AudioPolicyManagerOneFuzzTest(FuzzedDataProvider& fdp)
 {
-    bool block = GetData<bool>();
+    bool block = fdp.ConsumeBool();
     sptr<IAudioPolicy> Ap_gsp = AudioPolicyManager::GetInstance().GetAudioPolicyManagerProxy();
-    CallbackChange callbackChange = GetData<CallbackChange>();
-    pid_t pid = GetData<pid_t>();
-    uid_t uid = GetData<uid_t>();
+    CallbackChange callbackChange = static_cast<CallbackChange>(fdp.ConsumeIntegral<int32_t>());
+    pid_t pid = fdp.ConsumeIntegral<pid_t>();
+    uid_t uid = fdp.ConsumeIntegral<uid_t>();
     AudioServerDiedCallBack func;
-    AudioVolumeType volumeType = GetData<AudioVolumeType>();
-    int32_t volumeLevel = GetData<int32_t>();
-    int32_t volumePercentage = GetData<int32_t>();
-    int32_t volumeFlag = GetData<int32_t>();
-    int32_t appUid = GetData<int32_t>();
-    bool muted = GetData<bool>();
-    bool isMute = GetData<bool>();
-    int32_t zoneId = GetData<int32_t>();
-    uid = GetData<int32_t>();
-    DeviceType deviceType = GetData<DeviceType>();
-    AudioRingerMode ringMode = GetData<AudioRingerMode>();
-    AudioScene scene = GetData<AudioScene>();
-    PolicyType policyType = GetData<PolicyType>();
+    AudioVolumeType volumeType = static_cast<AudioVolumeType>(fdp.ConsumeIntegral<int32_t>());
+    int32_t volumeLevel = fdp.ConsumeIntegral<int32_t>();
+    int32_t volumePercentage = fdp.ConsumeIntegral<int32_t>();
+    int32_t volumeFlag = fdp.ConsumeIntegral<int32_t>();
+    int32_t appUid = fdp.ConsumeIntegral<int32_t>();
+    bool muted = fdp.ConsumeBool();
+    bool isMute = fdp.ConsumeBool();
+    int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
+    uid = fdp.ConsumeIntegral<int32_t>();
+    DeviceType deviceType = static_cast<DeviceType>(fdp.ConsumeIntegral<int32_t>());
+    AudioRingerMode ringMode = static_cast<AudioRingerMode>(fdp.ConsumeIntegral<int32_t>());
+    AudioScene scene = static_cast<AudioScene>(fdp.ConsumeIntegral<int32_t>());
 
     AudioPolicyManager::GetInstance().GetAudioPolicyManagerProxy(block);
     AudioPolicyManager::GetInstance().RegisterPolicyCallbackClientFunc(Ap_gsp);
@@ -176,29 +139,28 @@ void AudioPolicyManagerOneFuzzTest(FuzzedDataProvider& fdp)
 
 void AudioPolicyManagerTwoFuzzTest(FuzzedDataProvider& fdp)
 {
-    int32_t volumeLevel = GetData<int32_t>();
-    int32_t volumePercentage = GetData<int32_t>();
-    int32_t appUid = GetData<int32_t>();
-    AudioVolumeType volumeType = GetData<AudioVolumeType>();
-    int32_t uid = GetData<int32_t>();
-    bool mute = GetData<bool>();
-    bool isLegacy = GetData<bool>();
-    DeviceType deviceType = GetData<DeviceType>();
-    int32_t streamId = GetData<int32_t>();
-    float volume = GetData<float>();
-    StreamUsage streamUsage = GetData<StreamUsage>();
+    int32_t volumeLevel = fdp.ConsumeIntegral<int32_t>();
+    int32_t volumePercentage = fdp.ConsumeIntegral<int32_t>();
+    int32_t appUid = fdp.ConsumeIntegral<int32_t>();
+    AudioVolumeType volumeType = static_cast<AudioVolumeType>(fdp.ConsumeIntegral<int32_t>());
+    int32_t uid = fdp.ConsumeIntegral<int32_t>();
+    bool mute = fdp.ConsumeBool();
+    bool isLegacy = fdp.ConsumeBool();
+    DeviceType deviceType = static_cast<DeviceType>(fdp.ConsumeIntegral<int32_t>());
+    int32_t streamId = fdp.ConsumeIntegral<int32_t>();
+    float volume = fdp.ConsumeFloatingPoint<float>();
+    StreamUsage streamUsage = static_cast<StreamUsage>(fdp.ConsumeIntegral<int32_t>());
     AudioStreamInfo streamInfo;
-    SourceType source = GetData<SourceType>();
+    SourceType source = static_cast<SourceType>(fdp.ConsumeIntegral<int32_t>());
     std::list<std::pair<AudioInterrupt, AudioFocuState>> focusInfoList;
-    int32_t zoneId = GetData<int32_t>();
-    CallbackChange callbackChange = GetData<CallbackChange>();
-    bool enable = GetData<bool>();
-    bool block = GetData<bool>();
+    int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
+    CallbackChange callbackChange = static_cast<CallbackChange>(fdp.ConsumeIntegral<int32_t>());
+    bool enable = fdp.ConsumeBool();
+    bool block = fdp.ConsumeBool();
     AudioRendererInfo rendererInfo;
     AudioCapturerInfo capturerInfo;
-    int32_t clientId = GetData<int32_t>();
+    int32_t clientId = fdp.ConsumeIntegral<int32_t>();
     std::shared_ptr<AudioFocusInfoChangeCallback> callback;
-    uint32_t sessionId = GetData<uint32_t>();
 
     AudioPolicyManager::GetInstance().GetSelfAppVolumeLevel(volumeLevel);
     AudioPolicyManager::GetInstance().GetSystemAppVolumePercentageForUid(appUid, volumePercentage);
@@ -222,25 +184,25 @@ void AudioPolicyManagerTwoFuzzTest(FuzzedDataProvider& fdp)
 
 void AudioPolicyManagerThreeFuzzTest(FuzzedDataProvider& fdp)
 {
-    int32_t appUid = GetData<int32_t>();
+    int32_t appUid = fdp.ConsumeIntegral<int32_t>();
     std::shared_ptr<AudioManagerActiveVolumeTypeChangeCallback> volumeTypeChangeCallback;
     std::shared_ptr<AudioManagerAppVolumeChangeCallback> appVolumeChangeCallback;
-    int32_t clientId = GetData<int32_t>();
+    int32_t clientId = fdp.ConsumeIntegral<int32_t>();
     std::shared_ptr<AudioRingerModeCallback> ringerModeCallback;
-    API_VERSION api_v = GetData<API_VERSION>();
+    API_VERSION api_v = static_cast<API_VERSION>(fdp.ConsumeIntegral<int32_t>());
     std::shared_ptr<AudioManagerMicrophoneBlockedCallback> microphoneBlockedCallback;
     std::shared_ptr<AudioManagerAudioSceneChangedCallback> audioSceneChangedCallback;
     std::shared_ptr<AudioManagerMicStateChangeCallback> micStateChangeCallback;
-    uint32_t sessionID = GetData<uint32_t>();
+    uint32_t sessionID = fdp.ConsumeIntegral<uint32_t>();
     std::shared_ptr<AudioInterruptCallback> interruptCallback;
-    uint32_t clientUid = GetData<int32_t>();
-    int32_t zoneId = GetData<int32_t>();
-    int32_t displayId = GetData<int32_t>();
-    int32_t mode = GetData<int32_t>();
+    uint32_t clientUid = fdp.ConsumeIntegral<int32_t>();
+    int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
+    int32_t displayId = fdp.ConsumeIntegral<int32_t>();
+    int32_t mode = fdp.ConsumeIntegral<int32_t>();
     std::shared_ptr<AudioQueryClientTypeCallback> audioQueryClientTypeCallback;
     std::shared_ptr<AudioQueryBundleNameListCallback> audioQueryBundleNameListCallback;
     AudioInterrupt audioInterrupt;
-    bool isUpdatedAudioStrategy = GetData<bool>();
+    bool isUpdatedAudioStrategy = fdp.ConsumeBool();
 
     AudioPolicyManager::GetInstance().SetActiveVolumeTypeCallback(volumeTypeChangeCallback);
     AudioPolicyManager::GetInstance().UnsetActiveVolumeTypeCallback(volumeTypeChangeCallback);
@@ -272,14 +234,14 @@ void AudioPolicyManagerThreeFuzzTest(FuzzedDataProvider& fdp)
 
 void AudioPolicyManagerFourFuzzTest(FuzzedDataProvider& fdp)
 {
-    int32_t clientId = GetData<int32_t>();
+    int32_t clientId = fdp.ConsumeIntegral<int32_t>();
     AudioInterrupt audioInterrupt;
-    int32_t zoneId = GetData<int32_t>();
-    int32_t clientPid = GetData<int32_t>();
-    int32_t uid = GetData<int32_t>();
+    int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
+    int32_t clientPid = fdp.ConsumeIntegral<int32_t>();
+    int32_t uid = fdp.ConsumeIntegral<int32_t>();
     std::shared_ptr<VolumeKeyEventCallback> volumeKeyEventCallback;
     std::shared_ptr<VolumeKeyEventCallback> volumeDegreeEventCallback;
-    API_VERSION api_v = GetData<API_VERSION>();
+    API_VERSION api_v = static_cast<API_VERSION>(fdp.ConsumeIntegral<int32_t>());
     std::shared_ptr<SystemVolumeChangeCallback> systemVolumeChangeCallback;
     std::shared_ptr<AudioRendererStateChangeCallback> audioRendererStateChangeCallback;
     std::vector<std::shared_ptr<AudioRendererStateChangeCallback>> audioRendererStateChangeCallbacks;
@@ -290,10 +252,10 @@ void AudioPolicyManagerFourFuzzTest(FuzzedDataProvider& fdp)
     AudioRendererInfo rendererInfo;
     AudioCapturerInfo capturerInfo;
     std::shared_ptr<AudioStreamDescriptor> streamDesc;
-    uint32_t flag = GetData<uint32_t>();
+    uint32_t flag = fdp.ConsumeIntegral<uint32_t>();
     StreamFlagInfo flagInfo;
     flagInfo.audioFlag = flag;
-    uint32_t sessionId = GetData<uint32_t>();
+    uint32_t sessionId = fdp.ConsumeIntegral<uint32_t>();
     std::string networkId = "netWorkId";
 
     AudioPolicyManager::GetInstance().RequestAudioFocus(clientId, audioInterrupt);
@@ -320,24 +282,24 @@ void AudioPolicyManagerFourFuzzTest(FuzzedDataProvider& fdp)
 
 void AudioPolicyManagerFiveFuzzTest(FuzzedDataProvider& fdp)
 {
-    int32_t clientUid = GetData<int32_t>();
-    StreamSetState streamSetState = GetData<StreamSetState>();
-    StreamUsage streamUsage = GetData<StreamUsage>();
+    int32_t clientUid = fdp.ConsumeIntegral<int32_t>();
+    StreamSetState streamSetState = static_cast<StreamSetState>(fdp.ConsumeIntegral<int32_t>());
+    StreamUsage streamUsage = static_cast<StreamUsage>(fdp.ConsumeIntegral<int32_t>());
     std::string networkId = "networkId";
     std::vector<sptr<VolumeGroupInfo>> infos;
-    int32_t groupId = GetData<int32_t>();
+    int32_t groupId = fdp.ConsumeIntegral<int32_t>();
     std::string key = "key";
     std::string uri = "uri";
-    int32_t clientPid = GetData<int32_t>();
+    int32_t clientPid = fdp.ConsumeIntegral<int32_t>();
     std::shared_ptr<AudioRendererPolicyServiceDiedCallback> audioRendererPolicyServiceDiedCallback;
     std::shared_ptr<AudioCapturerPolicyServiceDiedCallback> audioCapturerPolicyServiceDiedCallback;
-    VolumeAdjustType adjustType = GetData<VolumeAdjustType>();
-    AudioVolumeType volumeType = GetData<AudioVolumeType>();
-    int32_t volumeLevel = GetData<int32_t>();
-    DeviceType deviceType = GetData<DeviceType>();
+    VolumeAdjustType adjustType = static_cast<VolumeAdjustType>(fdp.ConsumeIntegral<int32_t>());
+    AudioVolumeType volumeType = static_cast<AudioVolumeType>(fdp.ConsumeIntegral<int32_t>());
+    int32_t volumeLevel = fdp.ConsumeIntegral<int32_t>();
+    DeviceType deviceType = static_cast<DeviceType>(fdp.ConsumeIntegral<int32_t>());
     SupportedEffectConfig supportedEffectConfig;
     std::shared_ptr<AudioDeviceDescriptor> desc;
-    int32_t sessionId = GetData<int32_t>();
+    int32_t sessionId = fdp.ConsumeIntegral<int32_t>();
 
     AudioPolicyManager::GetInstance().UpdateStreamState(clientUid, streamSetState, streamUsage);
     AudioPolicyManager::GetInstance().GetVolumeGroupInfos(networkId, infos);
@@ -365,15 +327,15 @@ void AudioPolicyManagerFiveFuzzTest(FuzzedDataProvider& fdp)
 void AudioPolicyManagerSixFuzzTest(FuzzedDataProvider& fdp)
 {
     std::string macAddress = "macAddress";
-    bool support = GetData<bool>();
-    int32_t volume = GetData<int32_t>();
-    bool updateUi = GetData<bool>();
-    AudioVolumeType volumeType = GetData<AudioVolumeType>();
+    bool support = fdp.ConsumeBool();
+    int32_t volume = fdp.ConsumeIntegral<int32_t>();
+    bool updateUi = fdp.ConsumeBool();
+    AudioVolumeType volumeType = static_cast<AudioVolumeType>(fdp.ConsumeIntegral<int32_t>());
     std::shared_ptr<AudioDeviceDescriptor> descriptor;
-    CastType castType = GetData<CastType>();
+    CastType castType = static_cast<CastType>(fdp.ConsumeIntegral<int32_t>());
     std::shared_ptr<AudioDistributedRoutingRoleCallback> audioDistributedRoutingRoleCallback;
     std::string address = "address";
-    bool enable = GetData<bool>();
+    bool enable = fdp.ConsumeBool();
     std::shared_ptr<AudioDeviceDescriptor> selectedAudioDevice;
     std::shared_ptr<AudioSpatializationEnabledChangeCallback> audioSpatializationEnabledChangeCallback;
     std::shared_ptr<AudioSpatializationEnabledChangeForCurrentDeviceCallback> currentDeviceCallback;
@@ -410,18 +372,17 @@ void AudioPolicyManagerSevenFuzzTest(FuzzedDataProvider& fdp)
 {
     std::string address = "address";
     AudioSpatialDeviceState audioSpatialDeviceState;
-    uint32_t sessionId = GetData<uint32_t>();
+    uint32_t sessionId = fdp.ConsumeIntegral<uint32_t>();
     std::set<int32_t> pids;
-    int32_t pid = GetData<int32_t>();
+    int32_t pid = fdp.ConsumeIntegral<int32_t>();
     pids.insert(pid);
-    int32_t zoneId = GetData<int32_t>();
-    bool highResExist = GetData<bool>();
+    bool highResExist = fdp.ConsumeBool();
     AudioSessionStrategy strategy;
-    DeviceType deviceType = GetData<DeviceType>();
-    SourceType sourceType = GetData<SourceType>();
-    bool isRunning = GetData<bool>();
+    DeviceType deviceType = static_cast<DeviceType>(fdp.ConsumeIntegral<int32_t>());
+    SourceType sourceType = static_cast<SourceType>(fdp.ConsumeIntegral<int32_t>());
+    bool isRunning = fdp.ConsumeBool();
     std::shared_ptr<AudioSessionCallback> audioSessionCallback;
-    AudioSessionScene audioSessionScene = GetData<AudioSessionScene>();
+    AudioSessionScene audioSessionScene = static_cast<AudioSessionScene>(fdp.ConsumeIntegral<int32_t>());
     std::shared_ptr<AudioSessionStateChangedCallback> stateChangedCallback;
 
     AudioPolicyManager::GetInstance().IsHeadTrackingSupported();
@@ -445,18 +406,19 @@ void AudioPolicyManagerSevenFuzzTest(FuzzedDataProvider& fdp)
 
 void AudioPolicyManagerEightFuzzTest(FuzzedDataProvider& fdp)
 {
-    DeviceType deviceType = GetData<DeviceType>();
+    DeviceType deviceType = static_cast<DeviceType>(fdp.ConsumeIntegral<int32_t>());
     std::shared_ptr<AudioSessionCurrentDeviceChangedCallback> deviceChangedCallback;
-    AudioSpatializationSceneType spatializationSceneType = GetData<AudioSpatializationSceneType>();
-    int32_t deviceId = GetData<int32_t>();
+    AudioSpatializationSceneType spatializationSceneType =
+        static_cast<AudioSpatializationSceneType>(fdp.ConsumeIntegral<int32_t>());
+    int32_t deviceId = fdp.ConsumeIntegral<int32_t>();
     std::string macAddress = "macAddress";
     std::shared_ptr<HeadTrackingDataRequestedChangeCallback> HTDRcallback;
     std::shared_ptr<AudioDeviceRefiner> audioDeviceRefiner;
     std::shared_ptr<AudioClientInfoMgrCallback> audioClientInfoMgrCallback;
     AudioStreamChangeInfo streamChangeInfo;
-    int32_t sessionId = GetData<int32_t>();
-    bool isMuted = GetData<bool>();
-    int32_t appUid = GetData<int32_t>();
+    int32_t sessionId = fdp.ConsumeIntegral<int32_t>();
+    bool isMuted = fdp.ConsumeBool();
+    int32_t appUid = fdp.ConsumeIntegral<int32_t>();
 
     AudioPolicyManager::GetInstance().GetDefaultOutputDevice(deviceType);
     AudioPolicyManager::GetInstance().SetDefaultOutputDevice(deviceType);
@@ -481,19 +443,19 @@ void AudioPolicyManagerEightFuzzTest(FuzzedDataProvider& fdp)
 
 void AudioPolicyManagerNiNeFuzzTest(FuzzedDataProvider& fdp)
 {
-    bool isMute = GetData<bool>();
-    int32_t clientUid = GetData<int32_t>();
-    PolicyType type = GetData<PolicyType>();
+    bool isMute = fdp.ConsumeBool();
+    int32_t clientUid = fdp.ConsumeIntegral<int32_t>();
+    PolicyType type = static_cast<PolicyType>(fdp.ConsumeIntegral<int32_t>());
     std::string countryCode = "countryCode";
-    int32_t ltonetype = GetData<int32_t>();
+    int32_t ltonetype = fdp.ConsumeIntegral<int32_t>();
     vector<shared_ptr<AudioRendererChangeInfo>> audioRendererChangeInfos;
     vector<shared_ptr<AudioCapturerChangeInfo>> audioCapturerChangeInfos;
-    StreamUsage streamUsage = GetData<StreamUsage>();
+    StreamUsage streamUsage = static_cast<StreamUsage>(fdp.ConsumeIntegral<int32_t>());
     std::string address = "address";
-    int32_t volumeDegree = GetData<int32_t>();
-    AudioVolumeType volumeType = GetData<AudioVolumeType>();
-    int32_t volumeFlag = GetData<int32_t>();
-    uid_t uid = GetData<uid_t>();
+    int32_t volumeDegree = fdp.ConsumeIntegral<int32_t>();
+    AudioVolumeType volumeType = static_cast<AudioVolumeType>(fdp.ConsumeIntegral<int32_t>());
+    int32_t volumeFlag = fdp.ConsumeIntegral<int32_t>();
+    uid_t uid = fdp.ConsumeIntegral<uid_t>();
 
     AudioPolicyManager::GetInstance().SetMicrophoneMutePersistent(isMute, type);
     AudioPolicyManager::GetInstance().GetPersistentMicMuteState();
@@ -516,17 +478,15 @@ void AudioPolicyManagerDeviceOneFuzzTest(FuzzedDataProvider& fdp)
 {
     sptr<AudioRendererFilter> audioRendererFilter;
     std::vector<std::shared_ptr<AudioDeviceDescriptor>> audioDeviceDescriptors;
-    int32_t uid = GetData<int32_t>();
-    int32_t pid = GetData<int32_t>();
-    AudioStreamType streamType = GetData<AudioStreamType>();
+    int32_t uid = fdp.ConsumeIntegral<int32_t>();
     sptr<AudioCapturerFilter> audioCapturerFilter;
-    AudioDeviceUsage audioDevUsage = GetData<AudioDeviceUsage>();
-    DeviceFlag deviceFlag = GetData<DeviceFlag>();
+    AudioDeviceUsage audioDevUsage = static_cast<AudioDeviceUsage>(fdp.ConsumeIntegral<int32_t>());
+    DeviceFlag deviceFlag = static_cast<DeviceFlag>(fdp.ConsumeIntegral<int32_t>());
     AudioRendererInfo rendererInfo;
-    bool forceNoBTPermission = GetData<bool>();
+    bool forceNoBTPermission = fdp.ConsumeBool();
     AudioCapturerInfo capturerInfo;
-    bool active = GetData<bool>();
-    int32_t clientId = GetData<int32_t>();
+    bool active = fdp.ConsumeBool();
+    int32_t clientId = fdp.ConsumeIntegral<int32_t>();
     std::shared_ptr<AudioManagerDeviceChangeCallback> audioManagerDeviceChangeCallback;
     std::shared_ptr<AudioPreferredOutputDeviceChangeCallback> outputDeviceChangeCallback;
     std::shared_ptr<AudioPreferredInputDeviceChangeCallback> inputDeviceChangeCallback;
@@ -556,22 +516,21 @@ void AudioPolicyManagerDeviceOneFuzzTest(FuzzedDataProvider& fdp)
 
 void AudioPolicyManagerDeviceTwoFuzzTest(FuzzedDataProvider& fdp)
 {
-    uint32_t sessionId = GetData<uint32_t>();
+    uint32_t sessionId = fdp.ConsumeIntegral<uint32_t>();
     std::weak_ptr<DeviceChangeWithInfoCallback> deviceChangeWithInfoCallback;
-    AudioDeviceUsage audioDevUsage = GetData<AudioDeviceUsage>();
-    int32_t clientId = GetData<int32_t>();
+    AudioDeviceUsage audioDevUsage = static_cast<AudioDeviceUsage>(fdp.ConsumeIntegral<int32_t>());
+    int32_t clientId = fdp.ConsumeIntegral<int32_t>();
     std::shared_ptr<AudioManagerAvailableDeviceChangeCallback> AMADCCallback;
-    bool active = GetData<bool>();
+    bool active = fdp.ConsumeBool();
     std::string address = "address";
-    int32_t uid = GetData<int32_t>();
+    int32_t uid = fdp.ConsumeIntegral<int32_t>();
     AudioStreamChangeInfo streamChangeInfo;
     AudioStreamDeviceChangeReasonExt reason;
-    PreferredType preferredType = GetData<PreferredType>();
+    PreferredType preferredType = static_cast<PreferredType>(fdp.ConsumeIntegral<int32_t>());
     std::shared_ptr<AudioDeviceDescriptor> desc;
     std::shared_ptr<AudioDeviceAnahs> audioDeviceAnahs;
-    AudioPipeType pipeType = GetData<AudioPipeType>();
-    bool isConnected = GetData<bool>();
-    DeviceInfoUpdateCommand command = GetData<DeviceInfoUpdateCommand>();
+    bool isConnected = fdp.ConsumeBool();
+    DeviceInfoUpdateCommand command = static_cast<DeviceInfoUpdateCommand>(fdp.ConsumeIntegral<int32_t>());
     std::shared_ptr<SleAudioOperationCallback> sleAudioOperationCallback;
     std::shared_ptr<PreferredDeviceSetCallback> preferredDeviceSetCallback;
 
@@ -596,15 +555,15 @@ void AudioPolicyManagerDeviceTwoFuzzTest(FuzzedDataProvider& fdp)
 void AudioPolicyManagerIsDeviceActiveFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioPolicyManager audioPolicyManager;
-    InternalDeviceType deviceType = GetData<InternalDeviceType>();
+    InternalDeviceType deviceType = static_cast<InternalDeviceType>(fdp.ConsumeIntegral<int32_t>());
     audioPolicyManager.IsDeviceActive(deviceType);
 }
 
 void AudioPolicyManagerUnsetDeviceChangeCallbackFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioPolicyManager audioPolicyManager;
-    int32_t clientId = GetData<int32_t>();
-    DeviceFlag flag = GetData<DeviceFlag>();
+    int32_t clientId = fdp.ConsumeIntegral<int32_t>();
+    DeviceFlag flag = static_cast<DeviceFlag>(fdp.ConsumeIntegral<int32_t>());
     std::shared_ptr<AudioManagerDeviceChangeCallback> cb = std::make_shared<AudioManagerDeviceChangeCallbackFuzzTest>();
     audioPolicyManager.audioPolicyClientStubCB_ = new(std::nothrow) AudioPolicyClientStubImpl();
 
@@ -619,7 +578,7 @@ void AudioPolicyManagerSetPreferredInputDeviceChangeCallbackFuzzTest(FuzzedDataP
         std::make_shared<AudioPreferredInputDeviceChangeCallbackFuzzTest>();
     audioPolicyManager.audioPolicyClientStubCB_ = new(std::nothrow) AudioPolicyClientStubImpl();
     AudioCapturerInfo capturerInfo;
-    audioPolicyManager.isAudioPolicyClientRegisted_ = GetData<bool>();
+    audioPolicyManager.isAudioPolicyClientRegisted_ = fdp.ConsumeBool();
     audioPolicyManager.SetPreferredInputDeviceChangeCallback(capturerInfo, callback);
 }
 
@@ -648,8 +607,8 @@ void AudioPolicyManagerRegisterDeviceChangeWithInfoCallbackFuzzTest(FuzzedDataPr
     std::shared_ptr<DeviceChangeWithInfoCallback> callbackByshared =
         std::make_shared<DeviceChangeWithInfoCallbackFuzzTest>();
     std::weak_ptr<DeviceChangeWithInfoCallback> callback = callbackByshared;
-    uint32_t sessionID = GetData<uint32_t>();
-    audioPolicyManager.isAudioPolicyClientRegisted_ = GetData<bool>();
+    uint32_t sessionID = fdp.ConsumeIntegral<uint32_t>();
+    audioPolicyManager.isAudioPolicyClientRegisted_ = fdp.ConsumeBool();
     audioPolicyManager.RegisterDeviceChangeWithInfoCallback(sessionID, callback);
 }
 
@@ -657,15 +616,15 @@ void AudioPolicyManagerUnregisterDeviceChangeWithInfoCallbackFuzzTest(FuzzedData
 {
     AudioPolicyManager audioPolicyManager;
     audioPolicyManager.audioPolicyClientStubCB_ = new(std::nothrow) AudioPolicyClientStubImpl();
-    uint32_t sessionID = GetData<uint32_t>();
+    uint32_t sessionID = fdp.ConsumeIntegral<uint32_t>();
     audioPolicyManager.UnregisterDeviceChangeWithInfoCallback(sessionID);
 }
 
 void AudioPolicyManagerSetAvailableDeviceChangeCallbackFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioPolicyManager audioPolicyManager;
-    int32_t clientId = GetData<int32_t>();
-    AudioDeviceUsage usage = GetData<AudioDeviceUsage>();
+    int32_t clientId = fdp.ConsumeIntegral<int32_t>();
+    AudioDeviceUsage usage = static_cast<AudioDeviceUsage>(fdp.ConsumeIntegral<int32_t>());
     std::shared_ptr<AudioManagerAvailableDeviceChangeCallback> callback =
         make_shared<AudioManagerAvailableDeviceChangeCallbackFuzzTest>();
 
@@ -676,7 +635,7 @@ void AudioPolicyManagerSetAudioDeviceAnahsCallbackFuzzTest(FuzzedDataProvider& f
 {
     AudioPolicyManager audioPolicyManager;
     audioPolicyManager.audioPolicyClientStubCB_ = new(std::nothrow) AudioPolicyClientStubImpl();
-    bool isNullptr = GetData<bool>();
+    bool isNullptr = fdp.ConsumeBool();
     if (isNullptr) {
         audioPolicyManager.audioPolicyClientStubCB_ = nullptr;
     }
@@ -688,7 +647,8 @@ void AudioPolicyManagerSetAudioDeviceAnahsCallbackFuzzTest(FuzzedDataProvider& f
 void AudioPolicyManagerSetSleAudioOperationCallbackFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioPolicyManager audioPolicyManager;
-    std::shared_ptr<SleAudioOperationCallback> callback = make_shared<SleAudioDeviceManager>();
+    std::shared_ptr<SleAudioOperationCallback> callback(&SleAudioDeviceManager::GetInstance(),
+        [](SleAudioOperationCallback *) {});
 
     audioPolicyManager.SetSleAudioOperationCallback(callback);
 }
@@ -696,35 +656,35 @@ void AudioPolicyManagerSetSleAudioOperationCallbackFuzzTest(FuzzedDataProvider& 
 void AudioPolicyManagerAddUidUsagesToAudioZoneFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioPolicyManager audioPolicyManager;
-    int32_t zoneId = GetData<int32_t>();
-    const auto count = GetData<uint8_t>();
+    int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
+    const auto count = fdp.ConsumeIntegral<uint8_t>();
     std::set<StreamUsage> usages;
     for (uint8_t i = 0; i < count; ++i) {
-        StreamUsage usage = GetData<StreamUsage>();
+        StreamUsage usage = static_cast<StreamUsage>(fdp.ConsumeIntegral<int32_t>());
         usages.insert(usage);
     }
 
-    audioPolicyManager.AddUidUsagesToAudioZone(zoneId, GetData<int32_t>(), usages);
+    audioPolicyManager.AddUidUsagesToAudioZone(zoneId, fdp.ConsumeIntegral<int32_t>(), usages);
 }
 
 void AudioPolicyManagerRemoveUidUsagesFromAudioZoneFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioPolicyManager audioPolicyManager;
-    int32_t zoneId = GetData<int32_t>();
-    const auto count = GetData<uint8_t>();
+    int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
+    const auto count = fdp.ConsumeIntegral<uint8_t>();
     std::set<StreamUsage> usages;
     for (uint8_t i = 0; i < count; ++i) {
-        StreamUsage usage = GetData<StreamUsage>();
+        StreamUsage usage = static_cast<StreamUsage>(fdp.ConsumeIntegral<int32_t>());
         usages.insert(usage);
     }
 
-    audioPolicyManager.RemoveUidUsagesFromAudioZone(zoneId, GetData<int32_t>(), usages);
+    audioPolicyManager.RemoveUidUsagesFromAudioZone(zoneId, fdp.ConsumeIntegral<int32_t>(), usages);
 }
 
 void AudioPolicyManagerRestoreOutputDeviceFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioPolicyManager audioPolicyManager;
-    DeviceType devType = GetData<DeviceType>();
+    DeviceType devType = static_cast<DeviceType>(fdp.ConsumeIntegral<int32_t>());
     std::string macAddress = "test";
     sptr<AudioRendererFilter> filter;
     audioPolicyManager.SelectPrivateDevice(devType, macAddress);
@@ -743,7 +703,7 @@ void AudioPolicyManagerSelectInputDeviceFuzzTest(FuzzedDataProvider& fdp)
 void AudioPolicyManagerSetDeviceInfoUpdateCallbackFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioPolicyManager audioPolicyManager;
-    int32_t clientId = GetData<int32_t>();
+    int32_t clientId = fdp.ConsumeIntegral<int32_t>();
     audioPolicyManager.audioPolicyClientStubCB_ = new(std::nothrow) AudioPolicyClientStubImpl();
     audioPolicyManager.isAudioPolicyClientRegisted_.store(true);
     const std::shared_ptr<AudioManagerDeviceInfoUpdateCallback> callback =
@@ -754,7 +714,7 @@ void AudioPolicyManagerSetDeviceInfoUpdateCallbackFuzzTest(FuzzedDataProvider& f
 void AudioPolicyManagerUnsetDeviceInfoUpdateCallbackFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioPolicyManager audioPolicyManager;
-    int32_t clientId = GetData<int32_t>();
+    int32_t clientId = fdp.ConsumeIntegral<int32_t>();
     std::shared_ptr<AudioManagerDeviceInfoUpdateCallback> cb =
         std::make_shared<AudioManagerDeviceInfoUpdateCallbackFuzzTest>();
     audioPolicyManager.audioPolicyClientStubCB_ = new(std::nothrow) AudioPolicyClientStubImpl();
@@ -771,7 +731,8 @@ void AudioPolicyManagerGetSelectedInputDeviceFuzzTest(FuzzedDataProvider& fdp)
 void AudioPolicyManagerPreferBluetoothAndNearlinkRecordFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioPolicyManager audioPolicyManager;
-    BluetoothAndNearlinkPreferredRecordCategory category = GetData<BluetoothAndNearlinkPreferredRecordCategory>();
+    BluetoothAndNearlinkPreferredRecordCategory category =
+        static_cast<BluetoothAndNearlinkPreferredRecordCategory>(fdp.ConsumeIntegral<int32_t>());
     audioPolicyManager.PreferBluetoothAndNearlinkRecord(category);
     audioPolicyManager.GetPreferBluetoothAndNearlinkRecord();
 }
@@ -780,7 +741,7 @@ void AudioPolicyManagerSetDeviceVolumeBehaviorFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioPolicyManager audioPolicyManager;
     std::string networkId = "networkId";
-    DeviceType deviceType = GetData<DeviceType>();
+    DeviceType deviceType = static_cast<DeviceType>(fdp.ConsumeIntegral<int32_t>());
     VolumeBehavior volumeBehavior;
     audioPolicyManager.SetDeviceVolumeBehavior(networkId, deviceType, volumeBehavior);
 }
@@ -795,11 +756,11 @@ void AudioPolicyManagerSetQueryDeviceVolumeBehaviorCallbackFuzzTest(FuzzedDataPr
 
 void AudioPolicyManagerPersonalizedFuzzTest(FuzzedDataProvider& fdp)
 {
-    bool enable = GetData<bool>();
+    bool enable = fdp.ConsumeBool();
     std::shared_ptr<AudioDeviceDescriptor> selectedAudioDevice;
     std::string address = "test_address";
-    int32_t fd = GetData<int32_t>();
-    int64_t length = GetData<int64_t>();
+    int32_t fd = fdp.ConsumeIntegral<int32_t>();
+    int64_t length = fdp.ConsumeIntegral<int64_t>();
     std::shared_ptr<AudioPersonalizedSpatializationEnabledChangeCallback> callback;
 
     AudioPolicyManager::GetInstance().SetPersonalizedSpatializationEnabled(selectedAudioDevice, enable);
@@ -813,13 +774,13 @@ void AudioPolicyManagerPersonalizedFuzzTest(FuzzedDataProvider& fdp)
 void AudioPolicyManagerSetSystemVolumeChangeByFilterCallbackFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioPolicyManager audioPolicyManager;
-    int32_t clientPid = GetData<int32_t>();
+    int32_t clientPid = fdp.ConsumeIntegral<int32_t>();
     SystemVolumeFilter filter;
-    filter.uid = GetData<int32_t>();
+    filter.uid = fdp.ConsumeIntegral<int32_t>();
     std::shared_ptr<SystemVolumeChangeByFilterCallback> callback =
         std::make_shared<SystemVolumeChangeByFilterCallbackFuzzTest>();
     audioPolicyManager.audioPolicyClientStubCB_ = new(std::nothrow) AudioPolicyClientStubImpl();
-    audioPolicyManager.isAudioPolicyClientRegisted_ = GetData<bool>();
+    audioPolicyManager.isAudioPolicyClientRegisted_ = fdp.ConsumeBool();
     audioPolicyManager.SetSystemVolumeChangeByFilterCallback(clientPid, filter, callback);
 }
 
@@ -827,7 +788,7 @@ void AudioPolicyManagerUnsetSystemVolumeChangeByFilterCallbackFuzzTest(FuzzedDat
 {
     AudioPolicyManager audioPolicyManager;
     audioPolicyManager.audioPolicyClientStubCB_ = new(std::nothrow) AudioPolicyClientStubImpl();
-    bool isNullptr = GetData<bool>();
+    bool isNullptr = fdp.ConsumeBool();
     std::shared_ptr<SystemVolumeChangeByFilterCallback> callback;
     if (!isNullptr) {
         callback = std::make_shared<SystemVolumeChangeByFilterCallbackFuzzTest>();
@@ -875,20 +836,8 @@ void Test(FuzzedDataProvider& fdp)
     });
     func(fdp);
 }
-void Init(const uint8_t* data, size_t size)
-{
-    if (data == nullptr) {
-        return;
-    }
-    RAW_DATA = data;
-    g_dataSize = size;
-    g_pos = 0;
-}
-void Init()
-{
-}
 } // namespace AudioStandard
-} // namesapce OHOS
+} // namespace OHOS
 
 /* Fuzzer entry point */
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
@@ -896,13 +845,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     if (size < OHOS::AudioStandard::THRESHOLD) {
         return 0;
     }
-    OHOS::AudioStandard::Init(data, size);
     FuzzedDataProvider fdp(data, size);
     OHOS::AudioStandard::Test(fdp);
-    return 0;
-}
-extern "C" int LLVMFuzzerInitialize(const uint8_t* data, size_t size)
-{
-    OHOS::AudioStandard::Init();
     return 0;
 }
