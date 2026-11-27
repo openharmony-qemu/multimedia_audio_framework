@@ -856,6 +856,8 @@ void DataTransferStateChangeCallbackInnerImpl::NotifyStreamStandbyState(
     const AudioRendererDataTransferStateChangeInfo &info, bool isStandby)
 {
     CHECK_AND_RETURN_LOG(info.audioMode == AUDIO_MODE_PLAYBACK, "not playback mode");
+    CHECK_AND_RETURN_LOG(info.clientUID != AUDIO_ID,
+        "anco stream, skip standby notify, sessionId %{public}d", info.sessionId);
     uint32_t sessionId = static_cast<uint32_t>(info.sessionId);
     if (isStandby) {
         int64_t startTime = ClockTime::GetCurNano();

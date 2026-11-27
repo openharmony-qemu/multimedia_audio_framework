@@ -6490,6 +6490,84 @@ HWTEST_F(AudioInterruptUnitTest, CleanInvalidPendingStandby_001, TestSize.Level1
 }
 
 /**
+* @tc.name  : Test UpdateStreamFocusStateToStandby with non whitelist fake focus
+* @tc.number: UpdateStreamFocusStateToStandby_FakeFocus_001
+* @tc.desc  : Test UpdateStreamFocusStateToStandby: non whitelist fake focus is not set to STANDBY
+*/
+HWTEST_F(AudioInterruptUnitTest, UpdateStreamFocusStateToStandby_FakeFocus_001, TestSize.Level1)
+{
+    auto interruptServiceTest = GetTnterruptServiceTest();
+    interruptServiceTest->Init(GetPolicyServerTest());
+    interruptServiceTest->zonesMap_.clear();
+    interruptServiceTest->zonesMap_[0] = std::make_shared<AudioInterruptZone>();
+
+    int32_t pid = 1001;
+    AudioSessionStrategy strategy;
+    strategy.concurrencyMode = AudioConcurrencyMode::DEFAULT;
+    interruptServiceTest->sessionService_.ActivateAudioSession(pid, strategy);
+
+    AudioInterrupt sessionStream;
+    sessionStream.pid = pid;
+    sessionStream.streamId = 300;
+    sessionStream.audioFocusType.streamType = STREAM_RING;
+    sessionStream.audioFocusType.isPlay = true;
+    interruptServiceTest->sessionService_.sessionMap_[pid]->AddStreamInfo({sessionStream, STANDBY});
+
+    AudioInterrupt fakeInterrupt;
+    fakeInterrupt.streamId = 999;
+    fakeInterrupt.pid = pid;
+    fakeInterrupt.isAudioSessionInterrupt = true;
+    fakeInterrupt.audioFocusType.streamType = STREAM_MUSIC;
+    fakeInterrupt.audioFocusType.isPlay = true;
+    interruptServiceTest->zonesMap_[0]->audioFocusInfoList.emplace_back(fakeInterrupt, ACTIVE);
+
+    int32_t ret = interruptServiceTest->UpdateStreamFocusStateToStandby(pid, 300);
+    EXPECT_EQ(ret, SUCCESS);
+    EXPECT_EQ(interruptServiceTest->zonesMap_[0]->audioFocusInfoList.front().second, ACTIVE);
+
+    interruptServiceTest->sessionService_.DeactivateAudioSession(pid);
+}
+
+/**
+* @tc.name  : Test UpdateStreamFocusStateToStandby with whitelist fake focus
+* @tc.number: UpdateStreamFocusStateToStandby_FakeFocus_002
+* @tc.desc  : Test UpdateStreamFocusStateToStandby: whitelist fake focus is set to STANDBY
+*/
+HWTEST_F(AudioInterruptUnitTest, UpdateStreamFocusStateToStandby_FakeFocus_002, TestSize.Level1)
+{
+    auto interruptServiceTest = GetTnterruptServiceTest();
+    interruptServiceTest->Init(GetPolicyServerTest());
+    interruptServiceTest->zonesMap_.clear();
+    interruptServiceTest->zonesMap_[0] = std::make_shared<AudioInterruptZone>();
+
+    int32_t pid = 1001;
+    AudioSessionStrategy strategy;
+    strategy.concurrencyMode = AudioConcurrencyMode::DEFAULT;
+    interruptServiceTest->sessionService_.ActivateAudioSession(pid, strategy);
+
+    AudioInterrupt sessionStream;
+    sessionStream.pid = pid;
+    sessionStream.streamId = 300;
+    sessionStream.audioFocusType.streamType = STREAM_RING;
+    sessionStream.audioFocusType.isPlay = true;
+    interruptServiceTest->sessionService_.sessionMap_[pid]->AddStreamInfo({sessionStream, STANDBY});
+
+    AudioInterrupt fakeInterrupt;
+    fakeInterrupt.streamId = 999;
+    fakeInterrupt.pid = pid;
+    fakeInterrupt.isAudioSessionInterrupt = true;
+    fakeInterrupt.audioFocusType.streamType = STREAM_VOICE_COMMUNICATION;
+    fakeInterrupt.audioFocusType.isPlay = true;
+    interruptServiceTest->zonesMap_[0]->audioFocusInfoList.emplace_back(fakeInterrupt, ACTIVE);
+
+    int32_t ret = interruptServiceTest->UpdateStreamFocusStateToStandby(pid, 300);
+    EXPECT_EQ(ret, SUCCESS);
+    EXPECT_EQ(interruptServiceTest->zonesMap_[0]->audioFocusInfoList.front().second, STANDBY);
+
+    interruptServiceTest->sessionService_.DeactivateAudioSession(pid);
+}
+
+/**
 * @tc.name  : Test IsStandbyStreamType
 * @tc.number: IsStandbyStreamType_001
 * @tc.desc  : Test IsStandbyStreamType with whitelist and non-whitelist types
