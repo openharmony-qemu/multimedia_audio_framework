@@ -444,6 +444,9 @@ int32_t HpaeSinkOutputNode::RenderSinkPause(void)
     CHECK_AND_RETURN_RET(audioRendererSink_ != nullptr, ERROR);
     audioRendererSink_->Pause();
     SetSinkState(STREAM_MANAGER_SUSPENDED);
+    if (auto statusCallback = GetNodeStatusCallback().lock()) {
+        statusCallback->OnSinkStreamStateChanged();
+    }
     return SUCCESS;
 }
 
@@ -459,6 +462,9 @@ int32_t HpaeSinkOutputNode::RenderSinkResume(void)
     int32_t ret = audioRendererSink_->Resume();
     CHECK_AND_RETURN_RET(ret == SUCCESS, ret);
     SetSinkState(STREAM_MANAGER_RUNNING);
+    if (auto statusCallback = GetNodeStatusCallback().lock()) {
+        statusCallback->OnSinkStreamStateChanged();
+    }
     return SUCCESS;
 }
 
@@ -483,6 +489,9 @@ int32_t HpaeSinkOutputNode::RenderSinkStart(void)
         interval);
 #endif
     SetSinkState(STREAM_MANAGER_RUNNING);
+    if (auto statusCallback = GetNodeStatusCallback().lock()) {
+        statusCallback->OnSinkStreamStateChanged();
+    }
     if (IsRemoteDeviceClass(GetDeviceClass())) {
         remoteTimePoint_ = std::chrono::high_resolution_clock::now();
     }
@@ -502,6 +511,9 @@ int32_t HpaeSinkOutputNode::RenderSinkStop(void)
 {
     CHECK_AND_RETURN_RET(audioRendererSink_ != nullptr, ERROR);
     SetSinkState(STREAM_MANAGER_SUSPENDED);
+    if (auto statusCallback = GetNodeStatusCallback().lock()) {
+        statusCallback->OnSinkStreamStateChanged();
+    }
     int32_t ret;
 #ifdef ENABLE_HOOK_PCM
     HighResolutionTimer timer;

@@ -1205,8 +1205,9 @@ int32_t AudioEffectChainManager::SetHdiParam(const AudioEffectScene &sceneType)
 AudioEffectChainManager::SensorAction AudioEffectChainManager::UpdateSensorStateLocked()
 {
     effectHdiInput_[0] = HDI_HEAD_MODE;
-    effectHdiInput_[1] = headTrackingEnabled_ == true ? 1 : 0;
-    AUDIO_INFO_LOG("set hdi head mode: %{public}d", effectHdiInput_[1]);
+    effectHdiInput_[1] = (headTrackingEnabled_ && pathActiveForHeadTracking_) ? 1 : 0;
+    AUDIO_INFO_LOG("set hdi head mode:%{public}d, headTrackingEnabled:%{public}d, pathActive:%{public}d",
+        effectHdiInput_[1], headTrackingEnabled_, pathActiveForHeadTracking_);
     CHECK_AND_RETURN_RET_LOG(audioEffectHdiParam_ != nullptr, SensorAction::SENSOR_ACTION_NONE,
         "audioEffectHdiParam_ is nullptr");
     int32_t ret = audioEffectHdiParam_->UpdateHdiState(effectHdiInput_, DEVICE_TYPE_BLUETOOTH_A2DP);
@@ -1214,13 +1215,18 @@ AudioEffectChainManager::SensorAction AudioEffectChainManager::UpdateSensorState
         AUDIO_WARNING_LOG("set hdi head mode failed");
     }
 
-    if (headTrackingEnabled_) {
-        return SensorAction::SENSOR_ACTION_ACTIVATE;
+    SensorAction action = SensorAction::SENSOR_ACTION_DEACTIVATE;
+    if (headTrackingEnabled_ && pathActiveForHeadTracking_) {
+        action = SensorAction::SENSOR_ACTION_ACTIVATE;
+    } else if (!pathActiveForHeadTracking_) {
+        action = SensorAction::SENSOR_ACTION_DEACTIVATE;
+    } else if (btOffloadEnabled_) {
+        action = SensorAction::SENSOR_ACTION_NONE;
     }
-    if (btOffloadEnabled_) {
-        return SensorAction::SENSOR_ACTION_NONE;
-    }
-    return SensorAction::SENSOR_ACTION_DEACTIVATE;
+    AUDIO_INFO_LOG("sensor action:%{public}d, pathActive:%{public}d, headTrackingEnable:%{public}d, "
+        "btOffloadEnabled:%{public}d", static_cast<int32_t>(action), pathActiveForHeadTracking_,
+        headTrackingEnabled_, btOffloadEnabled_);
+    return action;
 }
 
 void AudioEffectChainManager::ApplySensorActionLocked(SensorAction action, bool useDspEngine)
@@ -1279,6 +1285,25 @@ void AudioEffectChainManager::DisableHeadTrackingOnChainsLocked()
 #endif
 }
 // LCOV_EXCL_STOP
+
+void AudioEffectChainManager::NotifyAudioPathActiveChanged(bool active)
+{
+    Trace trace("AudioEffectChainManager::NotifyAudioPathActiveChanged: " + std::to_string(active));
+    SensorAction sensorAction = SensorAction::SENSOR_ACTION_NONE;
+    bool useDspEngine = false;
+    std::lock_guard<std::mutex> sensorLock(sensorMutex_);
+    {
+        std::lock_guard<std::mutex> lock(dynamicMutex_);
+        if (pathActiveForHeadTracking_ == active) {
+            return;
+        }
+        pathActiveForHeadTracking_ = active;
+        AUDIO_INFO_LOG("head tracking path active change to %{public}d", active);
+        sensorAction = UpdateSensorStateLocked();
+        useDspEngine = btOffloadEnabled_;
+    }
+    ApplySensorActionLocked(sensorAction, useDspEngine);
+}
 
 void AudioEffectChainManager::DeleteAllChains()
 {

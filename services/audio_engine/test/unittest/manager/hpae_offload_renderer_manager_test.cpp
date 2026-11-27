@@ -1900,6 +1900,43 @@ HWTEST_F(HpaeOffloadRendererManagerWhiteBoxTest, OnNodeStatusUpdate_NullCurNode_
     manager_->OnNodeStatusUpdate(TEST_SESSION_ID, OPERATION_PAUSED);
 }
 
+class OffloadSinkStreamStateRecorder final : public ISendMsgCallback {
+public:
+    void Invoke(HpaeMsgCode cmdID, const std::any &args) override
+    {
+        (void)args;
+        if (cmdID == SINK_STREAM_STATE_CHANGED) {
+            sinkStreamStateChangedCount_++;
+        }
+    }
+
+    void InvokeSync(HpaeMsgCode cmdID, const std::any &args) override
+    {
+        (void)args;
+        if (cmdID == SINK_STREAM_STATE_CHANGED) {
+            sinkStreamStateChangedCount_++;
+        }
+    }
+
+    size_t CountSinkStreamStateChanged() const
+    {
+        return sinkStreamStateChangedCount_;
+    }
+private:
+    size_t sinkStreamStateChangedCount_ = 0;
+};
+
+HWTEST_F(HpaeOffloadRendererManagerWhiteBoxTest, OnSinkStreamStateChanged_ForwardsToManager_001, TestSize.Level1)
+{
+    auto recorder = std::make_shared<OffloadSinkStreamStateRecorder>();
+    manager_->RegisterSendMsgCallback(recorder);
+
+    manager_->OnSinkStreamStateChanged();
+    EXPECT_EQ(recorder->CountSinkStreamStateChanged(), 1u);
+
+    manager_->OnSinkStreamStateChanged();
+    EXPECT_EQ(recorder->CountSinkStreamStateChanged(), 2u);
+}
 } // namespace HPAE
 } // namespace AudioStandard
 } // namespace OHOS

@@ -1167,6 +1167,12 @@ void HpaeOffloadRendererManager::OnNotifyQueue()
     hpaeSignalProcessThread_->Notify();
 }
 
+void HpaeOffloadRendererManager::OnSinkStreamStateChanged()
+{
+    AUDIO_INFO_LOG("offload render manager forward sink stream state changed");
+    TriggerCallback(SINK_STREAM_STATE_CHANGED);
+}
+
 std::string HpaeOffloadRendererManager::GetThreadName()
 {
     return sinkInfo_.deviceName;

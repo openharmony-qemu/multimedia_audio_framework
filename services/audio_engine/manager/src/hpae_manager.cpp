@@ -53,6 +53,13 @@ AudioEffectConfig MakeAissAudioConfig()
     config.outputCfg = config.inputCfg;
     return config;
 }
+
+bool IsSpatialCapableSinkDeviceType(int32_t deviceType)
+{
+    return deviceType == DEVICE_TYPE_BLUETOOTH_A2DP ||
+        deviceType == DEVICE_TYPE_BLUETOOTH_SCO ||
+        deviceType == DEVICE_TYPE_NEARLINK;
+}
 }  // namespace
 static constexpr int32_t SINK_INVALID_ID = -1;
 static const std::string BT_SINK_NAME = "Bt_Speaker";
@@ -146,6 +153,7 @@ HpaeManager::HpaeManager() : hpaeNoLockQueue_(CURRENT_REQUEST_COUNT)  // todo Me
     RegisterHandler(CONNECT_CO_BUFFER_NODE, &HpaeManager::HandleConnectCoBufferNode);
     RegisterHandler(DISCONNECT_CO_BUFFER_NODE, &HpaeManager::HandleDisConnectCoBufferNode);
     RegisterHandler(INIT_SOURCE_RESULT, &HpaeManager::HandleInitSourceResult);
+    RegisterHandler(SINK_STREAM_STATE_CHANGED, &HpaeManager::HandleSinkStreamStateChanged);
 }
 
 HpaeManager::~HpaeManager()
@@ -2531,6 +2539,7 @@ int32_t HpaeManager::UpdateDeviceSpatialEnabled(const std::string &address,
         AUDIO_INFO_LOG("UpdateDeviceSpatialEnabled address: %{public}s, spatializationEnabled: %{public}d",
             GetEncryptStr(address).c_str(), state.spatializationEnabled);
         NotifySpatializationStateIfPortOpen(address, state);
+        RefreshHeadTrackingPathActive();
     };
     SendRequest(request, __func__);
     return SUCCESS;
@@ -2587,12 +2596,53 @@ void HpaeManager::NotifySpatializationStateIfPortOpen(const std::string &encrypt
     }
 }
 
+bool HpaeManager::IsSpatialCapableRendererManager(const std::shared_ptr<IHpaeRendererManager> &rendererManager)
+{
+    if (!Util::IsEnhancedRoutingSupported()) {
+        return false;
+    }
+    CHECK_AND_RETURN_RET_LOG(rendererManager != nullptr, false, "rendererManager is nullptr");
+    std::string macAddress = rendererManager->GetSinkInfo().macAddress;
+    if (macAddress.empty()) {
+        AUDIO_WARNING_LOG("spatial check: sink mac is empty");
+        return false;
+    }
+    std::string encryptedAddress = EncryptMacAddress(macAddress);
+    auto it = deviceSpatialEnabledMap_.find(encryptedAddress);
+    bool found = it != deviceSpatialEnabledMap_.end();
+    bool headTrackingPath = found && it->second.spatializationEnabled && it->second.headTrackingEnabled;
+    return headTrackingPath;
+}
+
+void HpaeManager::RefreshHeadTrackingPathActive()
+{
+    bool canQualifySpatial = Util::IsEnhancedRoutingSupported();
+    bool active = false;
+    for (const auto &[sinkName, rendererManager] : rendererManagerMap_) {
+        bool running = rendererManager != nullptr && rendererManager->IsRunning();
+        bool spatial = rendererManager != nullptr &&
+            (canQualifySpatial ? IsSpatialCapableRendererManager(rendererManager) :
+                IsSpatialCapableSinkDeviceType(rendererManager->GetSinkInfo().deviceType));
+        if (spatial && running) {
+            active = true;
+        }
+    }
+    AUDIO_INFO_LOG("head tracking path active:%{public}d", active);
+    HpaePolicyManager::GetInstance().NotifyAudioPathActiveChanged(active);
+}
+
+void HpaeManager::HandleSinkStreamStateChanged()
+{
+    RefreshHeadTrackingPathActive();
+}
+
 int32_t HpaeManager::RemoveDeviceSpatialEnabled(const std::string &address)
 {
     auto request = [this, address]() {
         CHECK_AND_RETURN_LOG(!address.empty(), "address is empty");
         deviceSpatialEnabledMap_.erase(address);
         AUDIO_INFO_LOG("RemoveDeviceSpatialEnabled address: %{public}s", GetEncryptStr(address).c_str());
+        RefreshHeadTrackingPathActive();
     };
     SendRequest(request, __func__);
     return SUCCESS;
@@ -2603,6 +2653,7 @@ int32_t HpaeManager::ClearDeviceSpatialEnabled()
     auto request = [this]() {
         deviceSpatialEnabledMap_.clear();
         AUDIO_INFO_LOG("ClearDeviceSpatialEnabled done");
+        RefreshHeadTrackingPathActive();
     };
     SendRequest(request, __func__);
     return SUCCESS;

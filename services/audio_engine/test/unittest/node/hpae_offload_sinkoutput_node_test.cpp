@@ -528,6 +528,51 @@ HWTEST_F(HpaeOffloadSinkOutputNodeTest, FaultCode_UpdateAppsUid_SinkNotInited, T
     int32_t result = node->UpdateAppsUid(appsUid);
     EXPECT_EQ(result, ERR_ILLEGAL_STATE);
 }
+
+class OffloadSinkStreamStateNodeRecorder final : public INodeCallback {
+public:
+    void OnSinkStreamStateChanged() override
+    {
+        sinkStreamStateChangedCount_++;
+    }
+
+    int32_t Count() const
+    {
+        return sinkStreamStateChangedCount_;
+    }
+private:
+    int32_t sinkStreamStateChangedCount_ = 0;
+};
+
+HWTEST_F(HpaeOffloadSinkOutputNodeTest, RenderSinkStart_ReportStreamStateChanged_001, TestSize.Level1)
+{
+    auto recorder = std::make_shared<OffloadSinkStreamStateNodeRecorder>();
+    offloadNode_ ->nodeInfo_.statusCallback = recorder;
+    EXPECT_CALL(*mockSink_, Start()).WillOnce(Return(SUCCESS));
+
+    EXPECT_EQ(offloadNode_->RenderSinkStart(), SUCCESS);
+    EXPECT_EQ(recorder->Count(), 1);
+    EXPECT_EQ(offloadNode_->GetSinkState(), STREAM_MANAGER_RUNNING);
+}
+
+HWTEST_F(HpaeOffloadSinkOutputNodeTest, RenderSinkStart_NullStatusCallback_002, TestSize.Level1)
+{
+    EXPECT_CALL(*mockSink_, Start()).WillOnce(Return(SUCCESS));
+
+    EXPECT_EQ(offloadNode_->RenderSinkStart(), SUCCESS);
+    EXPECT_EQ(offloadNode_->GetSinkState(), STREAM_MANAGER_RUNNING);
+}
+
+HWTEST_F(HpaeOffloadSinkOutputNodeTest, RenderSinkStop_ReportStreamStateChanged_003, TestSize.Level1)
+{
+    auto recorder = std::make_shared<OffloadSinkStreamStateNodeRecorder>();
+    offloadNode_ ->nodeInfo_.statusCallback = recorder;
+    EXPECT_CALL(*mockSink_, Stop()).WillOnce(Return(SUCCESS));
+
+    EXPECT_EQ(offloadNode_->RenderSinkStop(), SUCCESS);
+    EXPECT_EQ(recorder->Count(), 1);
+    EXPECT_EQ(offloadNode_->GetSinkState(), STREAM_MANAGER_SUSPENDED);
+}
 } // namespace HPAE
 } // namespace AudioStandard
 } // namespace OHOS

@@ -41,6 +41,7 @@ enum HpaeMsgCode {
     CONNECT_CO_BUFFER_NODE,
     DISCONNECT_CO_BUFFER_NODE,
     INIT_SOURCE_RESULT,
+    SINK_STREAM_STATE_CHANGED,
 };
 
 enum NodeOperation { UNDERFLOW, FADED, DRAINED };
@@ -190,6 +191,7 @@ public:
     virtual void SetCollDelayCount(){};
     virtual void OnCollborationFadeDone(uint32_t sessionId){};
     virtual void OnDisConnectCoBufferWaitFadeOutDone(){};
+    virtual void OnSinkStreamStateChanged(){};
 };
 
 class IOffloadCallback {

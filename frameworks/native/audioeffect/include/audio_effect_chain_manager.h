@@ -184,6 +184,7 @@ public:
     bool IsChannelLayoutSupportedForDspEffect(AudioChannelLayout channelLayout, DeviceType deviceType);
     void UpdateEarphoneProduct(int32_t earphoneProduct);
     void SetBypassSpatializationForStereo(bool bypass);
+    void NotifyAudioPathActiveChanged(bool active);
     bool IsSpatializationEnabledForChains();
     void SetInitEffectBufferFlag(const bool isNeedInitEffectBuffer);
     int32_t UpdatePersonalizedSpatializationEnabledToChains();
@@ -368,6 +369,7 @@ private:
     std::mutex sensorMutex_;
     std::atomic<bool> spatializationEnabled_ = false;
     bool headTrackingEnabled_ = false;
+    bool pathActiveForHeadTracking_ = false;
     bool btOffloadEnabled_ = false;
     bool spkOffloadEnabled_ = false;
     bool initializedLogFlag_ = true;

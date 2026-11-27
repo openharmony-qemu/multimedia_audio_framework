@@ -6830,4 +6830,41 @@ HWTEST_F(HpaeRendererManagerTest, SetStreamSilentMode_NotifySink_003, TestSize.L
     EXPECT_FALSE(sinkInputNode_->GetStreamSilentMode());
 }
 
+class SinkStreamStateRecorder final : public ISendMsgCallback {
+public:
+    void Invoke(HpaeMsgCode cmdID, const std::any &args) override
+    {
+        (void)args;
+        if (cmdID == SINK_STREAM_STATE_CHANGED) {
+            sinkStreamStateChangedCount_++;
+        }
+    }
+
+    void InvokeSync(HpaeMsgCode cmdID, const std::any &args) override
+    {
+        (void)args;
+        if (cmdID == SINK_STREAM_STATE_CHANGED) {
+            sinkStreamStateChangedCount_++;
+        }
+    }
+
+    size_t CountSinkStreamStateChanged() const
+    {
+        return sinkStreamStateChangedCount_;
+    }
+private:
+    size_t sinkStreamStateChangedCount_ = 0;
+};
+
+HWTEST_F(HpaeRendererManagerTest, OnSinkStreamStateChanged_ForwardsToManager_001, TestSize.Level1)
+{
+    auto recorder = std::make_shared<SinkStreamStateRecorder>();
+    hpaeRendererManager_->RegisterSendMsgCallback(recorder);
+
+    hpaeRendererManager_->OnSinkStreamStateChanged();
+    EXPECT_EQ(recorder->CountSinkStreamStateChanged(), 1u);
+
+    hpaeRendererManager_->OnSinkStreamStateChanged();
+    EXPECT_EQ(recorder->CountSinkStreamStateChanged(), 2u);
+}
 }  // namespace
