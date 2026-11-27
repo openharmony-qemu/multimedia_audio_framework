@@ -112,6 +112,11 @@ ohos_shared_library("ohaudio") {
     "samgr:samgr_proxy",
   ]
 
+  if (audio_framework_feature_api_metrics) {
+    external_deps += [ "api_metrics:histogrammanager" ]
+    defines = [ "API_METRICS_ENABLE" ]
+  }
+
   innerapi_tags = [ "ndk" ]
 
   output_name = "ohaudio"

@@ -186,6 +186,11 @@ taihe_shared_library("audio_taihe") {
   if (audio_framework_feature_multi_zone_volume) {
     defines += [ "FEATURE_AUDIO_ZONE_VOLUME" ]
   }
+
+  if (audio_framework_feature_api_metrics) {
+    defines += [ "API_METRICS_ENABLE" ]
+    external_deps += [ "api_metrics:histogrammanager" ]
+  }
 }
 
 generate_static_abc("audio_framework_taihe_abc") {

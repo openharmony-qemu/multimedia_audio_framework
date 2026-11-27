@@ -22,6 +22,9 @@
 #include "OHAudioCapturer.h"
 #include "audio_utils.h"
 #include "ipc_skeleton.h"
+#ifdef API_METRICS_ENABLE
+#include "histogram_plugin_macros.h"
+#endif
 
 #undef LOG_DOMAIN
 #define LOG_DOMAIN 0xD002B82
@@ -856,6 +859,9 @@ OH_AudioStream_Result OHAudioStreamBuilder::SetKeepActiveOnSilence(bool keepActi
     CHECK_AND_RETURN_RET_LOG(streamType_ == RENDERER_TYPE, AUDIOSTREAM_ERROR_INVALID_PARAM,
         "Parameter verification failed. keepActive parameter value is invalid.");
     keepActiveOnSilence_ = keepActive;
+#ifdef API_METRICS_ENABLE
+    HISTOGRAM_BOOLEAN("AudioKit.AudioRouter.KeepActiveOnSilence.ApiCall", keepActive);
+#endif
     return AUDIOSTREAM_SUCCESS;
 }
 

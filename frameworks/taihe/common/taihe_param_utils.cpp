@@ -414,6 +414,10 @@ int32_t TaiheParamUtils::GetRendererOptions(OHOS::AudioStandard::AudioRendererOp
     if (options.offloadAllowed.has_value()) {
         opts->rendererInfo.isOffloadAllowed = options.offloadAllowed.value();
     }
+
+    if (options.keepActiveOnSilence.has_value()) {
+        opts->rendererInfo.keepActiveOnSilence = options.keepActiveOnSilence.value();
+    }
     return AUDIO_OK;
 }
 
