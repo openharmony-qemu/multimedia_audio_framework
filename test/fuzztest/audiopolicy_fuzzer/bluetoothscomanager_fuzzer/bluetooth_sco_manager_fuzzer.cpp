@@ -31,8 +31,7 @@ const size_t THRESHOLD = 10;
 const size_t MAX_STRING_LEN = 64;
 const int32_t TRANSPORT = 2;
 const std::string DEFAULT_MAC_ADDRESS = "00:11:22:33:44:55";
-typedef void (*TestPtr)(FuzzedDataProvider&);
- 
+
 template<typename T>
 T ConsumeEnum(FuzzedDataProvider& fdp)
 {
@@ -79,7 +78,7 @@ void OnStop()
 
 void UpdateScoStateWhenDisconnectedFuzzTest(FuzzedDataProvider& fdp)
 {
-    BluetoothScoManager scoManager;
+    BluetoothScoManager &scoManager = BluetoothScoManager::GetInstance();
     HfpScoConnectState scoState = PickValue(fdp, g_testHfpScoConnectStates);
     std::string macAddress = ConsumeString(fdp, DEFAULT_MAC_ADDRESS);
     BluetoothRemoteDevice device(macAddress, TRANSPORT);
@@ -90,7 +89,7 @@ void UpdateScoStateWhenDisconnectedFuzzTest(FuzzedDataProvider& fdp)
  
 void UpdateScoStateWhenConnectedFuzzTest(FuzzedDataProvider& fdp)
 {
-    BluetoothScoManager scoManager;
+    BluetoothScoManager &scoManager = BluetoothScoManager::GetInstance();
     HfpScoConnectState scoState = PickValue(fdp, g_testHfpScoConnectStates);
     std::string macAddress = ConsumeString(fdp, DEFAULT_MAC_ADDRESS);
     BluetoothRemoteDevice device(macAddress, TRANSPORT);
@@ -103,7 +102,7 @@ void UpdateScoStateWhenConnectedFuzzTest(FuzzedDataProvider& fdp)
  
 void UpdateScoStateWhenConnectingFuzzTest(FuzzedDataProvider& fdp)
 {
-    BluetoothScoManager scoManager;
+    BluetoothScoManager &scoManager = BluetoothScoManager::GetInstance();
     HfpScoConnectState scoState = PickValue(fdp, g_testHfpScoConnectStates);
     std::string macAddress = ConsumeString(fdp, DEFAULT_MAC_ADDRESS);
     BluetoothRemoteDevice device(macAddress, TRANSPORT);
@@ -114,7 +113,7 @@ void UpdateScoStateWhenConnectingFuzzTest(FuzzedDataProvider& fdp)
  
 void UpdateScoStateWhenDisconnectingFuzzTest(FuzzedDataProvider& fdp)
 {
-    BluetoothScoManager scoManager;
+    BluetoothScoManager &scoManager = BluetoothScoManager::GetInstance();
     HfpScoConnectState scoState = PickValue(fdp, g_testHfpScoConnectStates);
     std::string macAddress = ConsumeString(fdp, DEFAULT_MAC_ADDRESS);
     BluetoothRemoteDevice device(macAddress, TRANSPORT);
@@ -125,7 +124,7 @@ void UpdateScoStateWhenDisconnectingFuzzTest(FuzzedDataProvider& fdp)
  
 void WriteScoStateFaultEventFuzzTest(FuzzedDataProvider& fdp)
 {
-    BluetoothScoManager scoManager;
+    BluetoothScoManager &scoManager = BluetoothScoManager::GetInstance();
     HfpScoConnectState scoState = PickValue(fdp, g_testHfpScoConnectStates);
     std::string macAddress = ConsumeString(fdp, DEFAULT_MAC_ADDRESS);
     BluetoothRemoteDevice device(macAddress, TRANSPORT);
@@ -136,7 +135,7 @@ void WriteScoStateFaultEventFuzzTest(FuzzedDataProvider& fdp)
  
 void ForceUpdateScoCategoryFuzzTest(FuzzedDataProvider& fdp)
 {
-    BluetoothScoManager scoManager;
+    BluetoothScoManager &scoManager = BluetoothScoManager::GetInstance();
     scoManager.currentScoCategory_ = PickValue(fdp, g_testScoCategories);
     scoManager.ForceUpdateScoCategory();
     OnStop();
@@ -144,7 +143,7 @@ void ForceUpdateScoCategoryFuzzTest(FuzzedDataProvider& fdp)
  
 void ProcCacheRequestFuzzTest(FuzzedDataProvider& fdp)
 {
-    BluetoothScoManager scoManager;
+    BluetoothScoManager &scoManager = BluetoothScoManager::GetInstance();
     scoManager.currentScoCategory_ = PickValue(fdp, g_testScoCategories);
     scoManager.ProcCacheRequest();
     OnStop();
@@ -152,7 +151,7 @@ void ProcCacheRequestFuzzTest(FuzzedDataProvider& fdp)
  
 void HandleScoConnectFuzzTest(FuzzedDataProvider& fdp)
 {
-    BluetoothScoManager scoManager;
+    BluetoothScoManager &scoManager = BluetoothScoManager::GetInstance();
     std::string macAddress = ConsumeString(fdp, DEFAULT_MAC_ADDRESS);
     BluetoothRemoteDevice device(macAddress, TRANSPORT);
     ScoCategory category = PickValue(fdp, g_testScoCategories);
@@ -162,7 +161,7 @@ void HandleScoConnectFuzzTest(FuzzedDataProvider& fdp)
 
 void HandleScoDisconnectFuzzTest(FuzzedDataProvider& fdp)
 {
-    BluetoothScoManager scoManager;
+    BluetoothScoManager &scoManager = BluetoothScoManager::GetInstance();
     std::string macAddress = ConsumeString(fdp, DEFAULT_MAC_ADDRESS);
     BluetoothRemoteDevice device(macAddress, TRANSPORT);
     scoManager.currentScoState_ = PickValue(fdp, g_testScoStates);
@@ -172,7 +171,7 @@ void HandleScoDisconnectFuzzTest(FuzzedDataProvider& fdp)
 
 void HandleScoConnectNoLockFuzzTest(FuzzedDataProvider& fdp)
 {
-    BluetoothScoManager scoManager;
+    BluetoothScoManager &scoManager = BluetoothScoManager::GetInstance();
     std::string macAddress = ConsumeString(fdp, DEFAULT_MAC_ADDRESS);
     BluetoothRemoteDevice device(macAddress, TRANSPORT);
     ScoCategory category = PickValue(fdp, g_testScoCategories);
@@ -185,7 +184,7 @@ void HandleScoConnectNoLockFuzzTest(FuzzedDataProvider& fdp)
  
 void ProcConnectReqWhenDisconnectedFuzzTest(FuzzedDataProvider& fdp)
 {
-    BluetoothScoManager scoManager;
+    BluetoothScoManager &scoManager = BluetoothScoManager::GetInstance();
     std::string macAddress = ConsumeString(fdp, DEFAULT_MAC_ADDRESS);
     BluetoothRemoteDevice device(macAddress, TRANSPORT);
     ScoCategory category = PickValue(fdp, g_testScoCategories);
@@ -195,7 +194,7 @@ void ProcConnectReqWhenDisconnectedFuzzTest(FuzzedDataProvider& fdp)
  
 void ProcConnectReqWhenConnectedFuzzTest(FuzzedDataProvider& fdp)
 {
-    BluetoothScoManager scoManager;
+    BluetoothScoManager &scoManager = BluetoothScoManager::GetInstance();
     std::string macAddress = ConsumeString(fdp, DEFAULT_MAC_ADDRESS);
     BluetoothRemoteDevice device(macAddress, TRANSPORT);
     ScoCategory category = PickValue(fdp, g_testScoCategories);
@@ -205,7 +204,7 @@ void ProcConnectReqWhenConnectedFuzzTest(FuzzedDataProvider& fdp)
  
 void ProcConnectReqWhenConnectingFuzzTest(FuzzedDataProvider& fdp)
 {
-    BluetoothScoManager scoManager;
+    BluetoothScoManager &scoManager = BluetoothScoManager::GetInstance();
     std::string macAddress = ConsumeString(fdp, DEFAULT_MAC_ADDRESS);
     BluetoothRemoteDevice device(macAddress, TRANSPORT);
     ScoCategory category = PickValue(fdp, g_testScoCategories);
@@ -215,7 +214,7 @@ void ProcConnectReqWhenConnectingFuzzTest(FuzzedDataProvider& fdp)
  
 void IsNeedSwitchScoCategoryFuzzTest(FuzzedDataProvider& fdp)
 {
-    BluetoothScoManager scoManager;
+    BluetoothScoManager &scoManager = BluetoothScoManager::GetInstance();
     ScoCategory category = PickValue(fdp, g_testScoCategories);
     scoManager.IsNeedSwitchScoCategory(category);
     ScoCategory currentCategory = PickValue(fdp, g_testScoCategories);
@@ -226,7 +225,7 @@ void IsNeedSwitchScoCategoryFuzzTest(FuzzedDataProvider& fdp)
  
 void ProcDisconnectReqWhenConnectedFuzzTest(FuzzedDataProvider& fdp)
 {
-    BluetoothScoManager scoManager;
+    BluetoothScoManager &scoManager = BluetoothScoManager::GetInstance();
     std::string macAddress = ConsumeString(fdp, DEFAULT_MAC_ADDRESS);
     BluetoothRemoteDevice device(macAddress, TRANSPORT);
     scoManager.ProcDisconnectReqWhenConnected(device);
@@ -235,7 +234,7 @@ void ProcDisconnectReqWhenConnectedFuzzTest(FuzzedDataProvider& fdp)
  
 void ProcDisconnectReqWhenConnectingFuzzTest(FuzzedDataProvider& fdp)
 {
-    BluetoothScoManager scoManager;
+    BluetoothScoManager &scoManager = BluetoothScoManager::GetInstance();
     std::string macAddress = ConsumeString(fdp, DEFAULT_MAC_ADDRESS);
     BluetoothRemoteDevice device(macAddress, TRANSPORT);
     scoManager.ProcDisconnectReqWhenConnecting(device);
@@ -244,7 +243,7 @@ void ProcDisconnectReqWhenConnectingFuzzTest(FuzzedDataProvider& fdp)
  
 void IsSameHfpDeviceFuzzTest(FuzzedDataProvider& fdp)
 {
-    BluetoothScoManager scoManager;
+    BluetoothScoManager &scoManager = BluetoothScoManager::GetInstance();
     std::string macAddress1 = ConsumeString(fdp, DEFAULT_MAC_ADDRESS);
     std::string macAddress2 = ConsumeString(fdp, DEFAULT_MAC_ADDRESS);
     BluetoothRemoteDevice device1(macAddress1, TRANSPORT);
@@ -255,7 +254,7 @@ void IsSameHfpDeviceFuzzTest(FuzzedDataProvider& fdp)
  
 void ConnectAndDisconnectScoFuzzTest(FuzzedDataProvider& fdp)
 {
-    BluetoothScoManager scoManager;
+    BluetoothScoManager &scoManager = BluetoothScoManager::GetInstance();
     ScoCategory category = PickValue(fdp, g_testScoCategories);
     std::string macAddress = ConsumeString(fdp, DEFAULT_MAC_ADDRESS);
     BluetoothRemoteDevice device(macAddress, TRANSPORT);
@@ -270,7 +269,7 @@ void ConnectAndDisconnectScoFuzzTest(FuzzedDataProvider& fdp)
  
 void TryRestoreHfpDeviceFuzzTest(FuzzedDataProvider& fdp)
 {
-    BluetoothScoManager scoManager;
+    BluetoothScoManager &scoManager = BluetoothScoManager::GetInstance();
     ScoCategory category = PickValue(fdp, g_testScoCategories);
     std::string macAddress = ConsumeString(fdp, DEFAULT_MAC_ADDRESS);
     BluetoothRemoteDevice device(macAddress, TRANSPORT);
@@ -280,7 +279,7 @@ void TryRestoreHfpDeviceFuzzTest(FuzzedDataProvider& fdp)
  
 void DisconnectScoReliableFuzzTest(FuzzedDataProvider& fdp)
 {
-    BluetoothScoManager scoManager;
+    BluetoothScoManager &scoManager = BluetoothScoManager::GetInstance();
     ScoCategory category = PickValue(fdp, g_testScoCategories);
     std::string macAddress = ConsumeString(fdp, DEFAULT_MAC_ADDRESS);
     BluetoothRemoteDevice device(macAddress, TRANSPORT);
@@ -290,7 +289,7 @@ void DisconnectScoReliableFuzzTest(FuzzedDataProvider& fdp)
  
 void GetAudioScoStateFuzzTest(FuzzedDataProvider& fdp)
 {
-    BluetoothScoManager scoManager;
+    BluetoothScoManager &scoManager = BluetoothScoManager::GetInstance();
     scoManager.currentScoState_ = PickValue(fdp, g_testScoStates);
     scoManager.GetAudioScoState();
     OnStop();
@@ -298,7 +297,7 @@ void GetAudioScoStateFuzzTest(FuzzedDataProvider& fdp)
  
 void GetAudioScoCategoryFuzzTest(FuzzedDataProvider& fdp)
 {
-    BluetoothScoManager scoManager;
+    BluetoothScoManager &scoManager = BluetoothScoManager::GetInstance();
     scoManager.currentScoCategory_ = PickValue(fdp, g_testScoCategories);
     scoManager.GetAudioScoCategory();
     OnStop();
@@ -306,7 +305,7 @@ void GetAudioScoCategoryFuzzTest(FuzzedDataProvider& fdp)
  
 void ResetScoStateFuzzTest(FuzzedDataProvider& fdp)
 {
-    BluetoothScoManager scoManager;
+    BluetoothScoManager &scoManager = BluetoothScoManager::GetInstance();
     std::string macAddress = ConsumeString(fdp, DEFAULT_MAC_ADDRESS);
     BluetoothRemoteDevice device(macAddress, TRANSPORT);
     scoManager.ResetScoState(device);
@@ -315,7 +314,7 @@ void ResetScoStateFuzzTest(FuzzedDataProvider& fdp)
  
 void SetAudioScoStateFuzzTest(FuzzedDataProvider& fdp)
 {
-    BluetoothScoManager scoManager;
+    BluetoothScoManager &scoManager = BluetoothScoManager::GetInstance();
     AudioScoState state = PickValue(fdp, g_testScoStates);
     scoManager.SetAudioScoState(state);
     OnStop();
@@ -323,7 +322,7 @@ void SetAudioScoStateFuzzTest(FuzzedDataProvider& fdp)
  
 void OnScoStateTimeOutFuzzTest(FuzzedDataProvider& fdp)
 {
-    BluetoothScoManager scoManager;
+    BluetoothScoManager &scoManager = BluetoothScoManager::GetInstance();
     scoManager.currentScoState_ = PickValue(fdp, g_testScoStates);
     scoManager.OnScoStateTimeOut();
     OnStop();
@@ -331,7 +330,7 @@ void OnScoStateTimeOutFuzzTest(FuzzedDataProvider& fdp)
  
 void GetAudioScoDeviceFuzzTest(FuzzedDataProvider& fdp)
 {
-    BluetoothScoManager scoManager;
+    BluetoothScoManager &scoManager = BluetoothScoManager::GetInstance();
     std::string macAddress = ConsumeString(fdp, DEFAULT_MAC_ADDRESS);
     BluetoothRemoteDevice device(macAddress, TRANSPORT);
     scoManager.currentScoDevice_ = device;
@@ -341,7 +340,7 @@ void GetAudioScoDeviceFuzzTest(FuzzedDataProvider& fdp)
 
 void UpdateScoStateFuzzTest(FuzzedDataProvider& fdp)
 {
-    BluetoothScoManager scoManager;
+    BluetoothScoManager &scoManager = BluetoothScoManager::GetInstance();
     HfpScoConnectState scoState = PickValue(fdp, g_testHfpScoConnectStates);
     std::string macAddress = ConsumeString(fdp, DEFAULT_MAC_ADDRESS);
     BluetoothRemoteDevice device(macAddress, TRANSPORT);
@@ -389,7 +388,7 @@ void Init()
 {
 }
 } // namespace AudioStandard
-} // namesapce OHOS
+} // namespace OHOS
  
 /* Fuzzer entry point */
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)

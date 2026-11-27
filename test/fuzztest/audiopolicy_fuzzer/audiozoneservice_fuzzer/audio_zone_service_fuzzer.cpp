@@ -19,18 +19,12 @@
 #include "audio_zone_interrupt_reporter.h"
 #include "audio_zone_service.h"
 #include <fuzzer/FuzzedDataProvider.h>
-#include "securec.h"
 using namespace std;
 
 namespace OHOS {
 namespace AudioStandard {
 
-static const uint8_t* RAW_DATA = nullptr;
-static size_t g_dataSize = 0;
-static size_t g_pos;
 const size_t THRESHOLD = 10;
-typedef void (*TestPtr)();
-
 class IStandardAudioZoneClientFuzzTest : public IStandardAudioZoneClient {
 public:
     sptr<IRemoteObject> AsObject() override
@@ -195,43 +189,15 @@ const vector<SourceType> g_testSourceTypes = {
     SOURCE_TYPE_MAX,
 };
 
-template<class T>
-uint32_t GetArrLength(T& arr)
-{
-    if (arr == nullptr) {
-        AUDIO_INFO_LOG("%{public}s: The array length is equal to 0", __func__);
-        return 0;
-    }
-    return sizeof(arr) / sizeof(arr[0]);
-}
-
-template<class T>
-T GetData()
-{
-    T object {};
-    size_t objectSize = sizeof(object);
-    if (g_dataSize < g_pos) {
-        return object;
-    }
-    if (RAW_DATA == nullptr || objectSize > g_dataSize - g_pos) {
-        return object;
-    }
-    errno_t ret = memcpy_s(&object, objectSize, RAW_DATA + g_pos, objectSize);
-    if (ret != EOK) {
-        return {};
-    }
-    g_pos += objectSize;
-    return object;
-}
-
 void AudioZoneServiceCreateAudioZoneFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioZoneService &audioZoneService = AudioZoneService::GetInstance();
 
     std::string name = "testZone";
     AudioZoneContext context;
-    std::shared_ptr<AudioZoneClientManager> manager = std::make_shared<AudioZoneClientManager>(nullptr);
-    int32_t zoneId = GetData<int32_t>();
+    std::shared_ptr<AudioZoneClientManager> manager(&AudioZoneClientManager::GetInstance(),
+        [](AudioZoneClientManager *) {});
+    int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
     std::shared_ptr<AudioZone> zone = std::make_shared<AudioZone>(manager, name, context);
     audioZoneService.zoneMaps_.insert(make_pair(zoneId, zone));
     audioZoneService.CreateAudioZone(name, context, 0);
@@ -246,8 +212,9 @@ void AudioZoneServiceReleaseAudioZoneFuzzTest(FuzzedDataProvider& fdp)
         std::make_shared<AudioInterruptService>());
     std::string name = "testZone";
     AudioZoneContext context;
-    std::shared_ptr<AudioZoneClientManager> manager = std::make_shared<AudioZoneClientManager>(nullptr);
-    int32_t zoneId = GetData<int32_t>();
+    std::shared_ptr<AudioZoneClientManager> manager(&AudioZoneClientManager::GetInstance(),
+        [](AudioZoneClientManager *) {});
+    int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
     std::shared_ptr<AudioZone> zone = std::make_shared<AudioZone>(manager, name, context);
     audioZoneService.zoneMaps_.insert(make_pair(zoneId, zone));
     audioZoneService.ReleaseAudioZone(zoneId);
@@ -262,8 +229,9 @@ void AudioZoneServiceGetAllAudioZoneFuzzTest(FuzzedDataProvider& fdp)
         std::make_shared<AudioInterruptService>());
     std::string name = "testZone";
     AudioZoneContext context;
-    std::shared_ptr<AudioZoneClientManager> manager = std::make_shared<AudioZoneClientManager>(nullptr);
-    int32_t zoneId = GetData<int32_t>();
+    std::shared_ptr<AudioZoneClientManager> manager(&AudioZoneClientManager::GetInstance(),
+        [](AudioZoneClientManager *) {});
+    int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
     std::shared_ptr<AudioZone> zone = std::make_shared<AudioZone>(manager, name, context);
     audioZoneService.zoneMaps_.insert(make_pair(zoneId, zone));
     audioZoneService.GetAllAudioZone();
@@ -278,8 +246,9 @@ void AudioZoneServiceBindDeviceToAudioZoneFuzzTest(FuzzedDataProvider& fdp)
         std::make_shared<AudioInterruptService>());
     AudioZoneContext context;
     std::string name = "testZone";
-    std::shared_ptr<AudioZoneClientManager> manager = std::make_shared<AudioZoneClientManager>(nullptr);
-    int32_t zoneId = GetData<int32_t>();
+    std::shared_ptr<AudioZoneClientManager> manager(&AudioZoneClientManager::GetInstance(),
+        [](AudioZoneClientManager *) {});
+    int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
     std::shared_ptr<AudioZone> zone = std::make_shared<AudioZone>(manager, name, context);
     audioZoneService.zoneMaps_.insert(make_pair(zoneId, zone));
     std::shared_ptr<AudioDeviceDescriptor> audioDeviceDescriptor = make_shared<AudioDeviceDescriptor>();
@@ -308,8 +277,9 @@ void AudioZoneServiceUnBindDeviceToAudioZoneFuzzTest(FuzzedDataProvider& fdp)
         std::make_shared<AudioInterruptService>());
     AudioZoneContext context;
     std::string name = "testZone";
-    std::shared_ptr<AudioZoneClientManager> manager = std::make_shared<AudioZoneClientManager>(nullptr);
-    int32_t zoneId = GetData<int32_t>();
+    std::shared_ptr<AudioZoneClientManager> manager(&AudioZoneClientManager::GetInstance(),
+        [](AudioZoneClientManager *) {});
+    int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
     std::shared_ptr<AudioZone> zone = std::make_shared<AudioZone>(manager, name, context);
     audioZoneService.zoneMaps_.insert(make_pair(zoneId, zone));
     std::shared_ptr<AudioDeviceDescriptor> audioDeviceDescriptor = make_shared<AudioDeviceDescriptor>();
@@ -325,7 +295,7 @@ void AudioZoneServiceRegisterAudioZoneClientFuzzTest(FuzzedDataProvider& fdp)
     audioZoneService.DeInit();
     audioZoneService.Init(DelayedSingleton<AudioPolicyServerHandler>::GetInstance(),
         std::make_shared<AudioInterruptService>());
-    int32_t clientPid = GetData<int32_t>();
+    int32_t clientPid = fdp.ConsumeIntegral<int32_t>();
     sptr<IStandardAudioZoneClient> client = new IStandardAudioZoneClientFuzzTest();
     audioZoneService.RegisterAudioZoneClient(clientPid, client);
 }
@@ -339,11 +309,12 @@ void AudioZoneServiceUnRegisterAudioZoneClientFuzzTest(FuzzedDataProvider& fdp)
         std::make_shared<AudioInterruptService>());
     AudioZoneContext context;
     std::string name = "testZone";
-    std::shared_ptr<AudioZoneClientManager> manager = std::make_shared<AudioZoneClientManager>(nullptr);
-    int32_t zoneId = GetData<int32_t>();
+    std::shared_ptr<AudioZoneClientManager> manager(&AudioZoneClientManager::GetInstance(),
+        [](AudioZoneClientManager *) {});
+    int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
     std::shared_ptr<AudioZone> zone = std::make_shared<AudioZone>(manager, name, context);
     audioZoneService.zoneMaps_.insert(make_pair(zoneId, zone));
-    int32_t clientPid = GetData<int32_t>();
+    int32_t clientPid = fdp.ConsumeIntegral<int32_t>();
     audioZoneService.UnRegisterAudioZoneClient(clientPid);
 }
 
@@ -356,8 +327,9 @@ void AudioZoneServiceInjectInterruptToAudioZoneFuzzTest(FuzzedDataProvider& fdp)
         std::make_shared<AudioInterruptService>());
     AudioZoneContext context;
     std::string name = "testZone";
-    std::shared_ptr<AudioZoneClientManager> manager = std::make_shared<AudioZoneClientManager>(nullptr);
-    int32_t zoneId = GetData<int32_t>();
+    std::shared_ptr<AudioZoneClientManager> manager(&AudioZoneClientManager::GetInstance(),
+        [](AudioZoneClientManager *) {});
+    int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
     std::shared_ptr<AudioZone> zone = std::make_shared<AudioZone>(manager, name, context);
     audioZoneService.zoneMaps_.insert(make_pair(zoneId, zone));
     AudioZoneFocusList interrupts = audioZoneService.GetAudioInterruptForZone(zoneId);
@@ -373,16 +345,17 @@ void AudioZoneServiceFetchOutputDevicesFuzzTest(FuzzedDataProvider& fdp)
         std::make_shared<AudioInterruptService>());
     AudioZoneContext context;
     std::string name = "testZone";
-    std::shared_ptr<AudioZoneClientManager> manager = std::make_shared<AudioZoneClientManager>(nullptr);
-    int32_t zoneId = GetData<int32_t>();
+    std::shared_ptr<AudioZoneClientManager> manager(&AudioZoneClientManager::GetInstance(),
+        [](AudioZoneClientManager *) {});
+    int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
     std::shared_ptr<AudioZone> zone = std::make_shared<AudioZone>(manager, name, context);
     audioZoneService.zoneMaps_.insert(make_pair(zoneId, zone));
     if (g_testStreamUsages.size() == 0 || g_testRouterTypes.size() == 0) {
         return;
     }
-    StreamUsage streamUsage = g_testStreamUsages[GetData<uint32_t>() % g_testStreamUsages.size()];
-    int32_t clientUid = GetData<int32_t>();
-    RouterType bypassType = g_testRouterTypes[GetData<uint32_t>() % g_testRouterTypes.size()];
+    StreamUsage streamUsage = g_testStreamUsages[fdp.ConsumeIntegral<uint32_t>() % g_testStreamUsages.size()];
+    int32_t clientUid = fdp.ConsumeIntegral<int32_t>();
+    RouterType bypassType = g_testRouterTypes[fdp.ConsumeIntegral<uint32_t>() % g_testRouterTypes.size()];
     audioZoneService.FetchOutputDevices(zoneId, streamUsage, clientUid, bypassType);
 }
 
@@ -395,15 +368,16 @@ void AudioZoneServiceFetchInputDeviceFuzzTest(FuzzedDataProvider& fdp)
         std::make_shared<AudioInterruptService>());
     AudioZoneContext context;
     std::string name = "testZone";
-    std::shared_ptr<AudioZoneClientManager> manager = std::make_shared<AudioZoneClientManager>(nullptr);
-    int32_t zoneId = GetData<int32_t>();
+    std::shared_ptr<AudioZoneClientManager> manager(&AudioZoneClientManager::GetInstance(),
+        [](AudioZoneClientManager *) {});
+    int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
     std::shared_ptr<AudioZone> zone = std::make_shared<AudioZone>(manager, name, context);
     audioZoneService.zoneMaps_.insert(make_pair(zoneId, zone));
     if (g_testSourceTypes.size() == 0) {
         return;
     }
-    SourceType sourceType = g_testSourceTypes[GetData<uint32_t>() % g_testSourceTypes.size()];
-    int32_t clientUid = GetData<int32_t>();
+    SourceType sourceType = g_testSourceTypes[fdp.ConsumeIntegral<uint32_t>() % g_testSourceTypes.size()];
+    int32_t clientUid = fdp.ConsumeIntegral<int32_t>();
     audioZoneService.FetchInputDevice(zoneId, sourceType, clientUid);
 }
 
@@ -416,8 +390,9 @@ void AudioZoneServiceGetZoneStringDescriptorFuzzTest(FuzzedDataProvider& fdp)
         std::make_shared<AudioInterruptService>());
     AudioZoneContext context;
     std::string name = "testZone";
-    std::shared_ptr<AudioZoneClientManager> manager = std::make_shared<AudioZoneClientManager>(nullptr);
-    int32_t zoneId = GetData<int32_t>();
+    std::shared_ptr<AudioZoneClientManager> manager(&AudioZoneClientManager::GetInstance(),
+        [](AudioZoneClientManager *) {});
+    int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
     std::shared_ptr<AudioZone> zone = std::make_shared<AudioZone>(manager, name, context);
     audioZoneService.zoneMaps_.insert(make_pair(zoneId, zone));
     audioZoneService.GetZoneStringDescriptor(zoneId);
@@ -432,8 +407,9 @@ void AudioZoneServiceUpdateDeviceFromGlobalForAllZoneFuzzTest(FuzzedDataProvider
         std::make_shared<AudioInterruptService>());
     AudioZoneContext context;
     std::string name = "testZone";
-    std::shared_ptr<AudioZoneClientManager> manager = std::make_shared<AudioZoneClientManager>(nullptr);
-    int32_t zoneId = GetData<int32_t>();
+    std::shared_ptr<AudioZoneClientManager> manager(&AudioZoneClientManager::GetInstance(),
+        [](AudioZoneClientManager *) {});
+    int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
     std::shared_ptr<AudioZone> zone = std::make_shared<AudioZone>(manager, name, context);
     audioZoneService.zoneMaps_.insert(make_pair(zoneId, zone));
     std::shared_ptr<AudioDeviceDescriptor> device = make_shared<AudioDeviceDescriptor>();
@@ -447,22 +423,22 @@ void AudioZoneServiceClearAudioFocusBySessionIDFuzzTest(FuzzedDataProvider& fdp)
     audioZoneService.DeInit();
     audioZoneService.Init(DelayedSingleton<AudioPolicyServerHandler>::GetInstance(),
         std::make_shared<AudioInterruptService>());
-    int32_t sessionID = GetData<int32_t>();
+    int32_t sessionID = fdp.ConsumeIntegral<int32_t>();
     audioZoneService.ClearAudioFocusBySessionID(sessionID);
 }
 
 void AudioZoneInterruptReporterEnableInterruptReportFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioZoneInterruptReporter audioZoneInterruptReporter;
-    pid_t clientPid = GetData<pid_t>();
-    int32_t zoneId = GetData<int32_t>();
-    bool enable = GetData<bool>();
+    pid_t clientPid = fdp.ConsumeIntegral<pid_t>();
+    int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
+    bool enable = fdp.ConsumeBool();
     std::string deviceTag = "testDeviceTag";
     AudioZoneInterruptReporter::ReportItemList reportItemList;
     AudioZoneInterruptReporter::ReportItem item = make_pair(zoneId, deviceTag);
     reportItemList.push_back(item);
     audioZoneInterruptReporter.interruptEnableMaps_.insert(make_pair(clientPid, reportItemList));
-    bool isNull = GetData<bool>();
+    bool isNull = fdp.ConsumeBool();
     if (isNull) {
         audioZoneInterruptReporter.interruptEnableMaps_.clear();
     }
@@ -472,8 +448,8 @@ void AudioZoneInterruptReporterEnableInterruptReportFuzzTest(FuzzedDataProvider&
 void AudioZoneInterruptReporterDisableInterruptReportFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioZoneInterruptReporter audioZoneInterruptReporter;
-    pid_t clientPid = GetData<pid_t>();
-    int32_t zoneId = GetData<int32_t>();
+    pid_t clientPid = fdp.ConsumeIntegral<pid_t>();
+    int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
     std::string deviceTag = "testDeviceTag";
     AudioZoneInterruptReporter::ReportItemList reportItemList;
     AudioZoneInterruptReporter::ReportItem item = make_pair(zoneId, deviceTag);
@@ -487,10 +463,11 @@ void AudioZoneInterruptReporterCreateReporterFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioZoneInterruptReporter audioZoneInterruptReporter;
     std::shared_ptr<AudioInterruptService> interruptService = std::make_shared<AudioInterruptService>();
-    std::shared_ptr<AudioZoneClientManager> zoneClientManager = std::make_shared<AudioZoneClientManager>(nullptr);
+    std::shared_ptr<AudioZoneClientManager> zoneClientManager(&AudioZoneClientManager::GetInstance(),
+        [](AudioZoneClientManager *) {});
     AudioZoneInterruptReason reason = AudioZoneInterruptReason::UNBIND_APP_FROM_ZONE;
-    pid_t clientPid = GetData<pid_t>();
-    int32_t zoneId = GetData<int32_t>();
+    pid_t clientPid = fdp.ConsumeIntegral<pid_t>();
+    int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
     std::string deviceTag = "testDeviceTag";
     AudioZoneInterruptReporter::ReportItemList reportItemList;
     AudioZoneInterruptReporter::ReportItem item = make_pair(zoneId, deviceTag);
@@ -504,7 +481,7 @@ void AudioZoneInterruptReporterGetFocusListFuzzTest(FuzzedDataProvider& fdp)
     AudioZoneInterruptReporter audioZoneInterruptReporter;
     audioZoneInterruptReporter.interruptService_ = std::make_shared<AudioInterruptService>();
     audioZoneInterruptReporter.deviceTag_ = "testDeviceTag";
-    bool isClear = GetData<bool>();
+    bool isClear = fdp.ConsumeBool();
     if (isClear) {
         audioZoneInterruptReporter.deviceTag_.clear();
     }
@@ -515,7 +492,8 @@ void AudioZoneInterruptReporterReportInterruptFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioZoneInterruptReporter audioZoneInterruptReporter;
     audioZoneInterruptReporter.interruptService_ = std::make_shared<AudioInterruptService>();
-    audioZoneInterruptReporter.zoneClientManager_ = std::make_shared<AudioZoneClientManager>(nullptr);
+    audioZoneInterruptReporter.zoneClientManager_ = std::shared_ptr<AudioZoneClientManager>(
+        &AudioZoneClientManager::GetInstance(), [](AudioZoneClientManager *) {});
     AudioInterrupt audioInterrupt;
     AudioFocuState focusState = ACTIVE;
     audioZoneInterruptReporter.oldFocusList_.push_back(make_pair(audioInterrupt, focusState));
@@ -547,20 +525,8 @@ void Test(FuzzedDataProvider& fdp)
     });
     func(fdp);
 }
-void Init(const uint8_t* data, size_t size)
-{
-    if (data == nullptr) {
-        return;
-    }
-    RAW_DATA = data;
-    g_dataSize = size;
-    g_pos = 0;
-}
-void Init()
-{
-}
 } // namespace AudioStandard
-} // namesapce OHOS
+} // namespace OHOS
 
 /* Fuzzer entry point */
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
@@ -568,13 +534,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     if (size < OHOS::AudioStandard::THRESHOLD) {
         return 0;
     }
-    OHOS::AudioStandard::Init(data, size);
     FuzzedDataProvider fdp(data, size);
     OHOS::AudioStandard::Test(fdp);
-    return 0;
-}
-extern "C" int LLVMFuzzerInitialize(const uint8_t* data, size_t size)
-{
-    OHOS::AudioStandard::Init();
     return 0;
 }
