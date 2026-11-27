@@ -52,7 +52,7 @@ AudioStaticBufferProcessor::AudioStaticBufferProcessor(AudioStreamInfo streamInf
 {
     sharedBuffer_ = sharedBuffer;
     streamInfo_ = streamInfo;
-    audioSpeed_ = std::make_unique<AudioSpeed>(streamInfo.samplingRate, streamInfo.format,
+    audioSpeed_ = std::make_unique<AudioSpeed>(streamInfo.GetEffectiveSampleRate(), streamInfo.format,
         streamInfo.channels, static_cast<int32_t>(sharedBuffer->GetDataSize()));
 }
 
