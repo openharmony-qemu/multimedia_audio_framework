@@ -19,6 +19,7 @@ import audioNapi from 'libentry.so';
 import { cryptoFramework } from '@kit.CryptoArchitectureKit';
 import { initAllInputNode } from '../utils/autoTest/AsyncTask'
 import { getDateStringWithTimeStamp } from '../utils/Util'
+import { hidebug } from '@kit.PerformanceAnalysisKit';
 import { DirInitHelper, rootPath } from '../utils/DirInit'
 
 // the path to store all output audio files
@@ -29,6 +30,8 @@ const inputDir = `${rootPath}/input_files`;
 const TAG: string = 'AudioEditTestApp_AudioEdit';
 const SUCCESS: number = 0;
 const FAILED: number = 1;
+// Number of offline cases between two batch checkpoints (memory logging + yielding to the event loop).
+const OFFLINE_BATCH_SIZE: number = 50;
 const csvReportHeaderText = `执行管线,开始执行时间,结束执行时间,总耗时,输入文件,输入音频时长,输出文件,执行结果\n`;
 
 const jsonSummaryToJsonFileInfoMap: Map<string, JsonFileInfo> = new Map();
@@ -815,6 +818,7 @@ export struct AutoTest {
 
       // Execute offline cases
       Logger.info(TAG, `executeAllFile: === Starting offline cases execution ===`);
+      let offlineBatchIndex = 0;
       for (const jsonFile of offlineCases) {
         this.currentFileIndex++;
         Logger.info(TAG,
@@ -837,6 +841,19 @@ export struct AutoTest {
           if (!this.failedCases.includes(jsonFile.summary)) {
             this.failedCases.push(jsonFile.summary);
           }
+        }
+
+        // Batch checkpoint: record process memory and yield one macrotask every BATCH_SIZE cases,
+        // so the accumulated large ArrayBuffers have a chance to be reclaimed before OOM.
+        offlineBatchIndex++;
+        if (offlineBatchIndex % OFFLINE_BATCH_SIZE === 0) {
+          const nativeMemInfo = hidebug.getAppNativeMemInfo();
+          Logger.info(TAG, `executeAllFile: offline batch checkpoint, processed ${offlineBatchIndex}, ` +
+            `rss=${nativeMemInfo.rss.toString()}KB, pss=${nativeMemInfo.pss.toString()}KB, ` +
+            `vss=${nativeMemInfo.vss.toString()}KB, privateDirty=${nativeMemInfo.privateDirty.toString()}KB`);
+          await new Promise<void>((resolve) => {
+            setTimeout(() => resolve(), 0);
+          });
         }
       }
 
@@ -1026,7 +1043,7 @@ export struct AutoTest {
         const pcmBuffer = new ArrayBuffer(tempStat.size);
         fs.readSync(tempFile.fd, pcmBuffer);
 
-        const wavBuffer = writeWavFileHeader(
+        const wavHeader = writeWavFileHeader(
           pcmBuffer,
           fcScene.outputFile.samplingRate,
           fcScene.outputFile.channels,
@@ -1036,7 +1053,8 @@ export struct AutoTest {
 
         const outputFilePath = `${outputPath}/${dynamicName}.wav`;
         const outputFile = fs.openSync(outputFilePath, fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE);
-        fs.writeSync(outputFile.fd, wavBuffer);
+        fs.writeSync(outputFile.fd, wavHeader);
+        fs.writeSync(outputFile.fd, pcmBuffer);
         fs.closeSync(outputFile.fd);
 
         report.result = true;
@@ -1638,9 +1656,10 @@ export struct AutoTest {
         Logger.info(TAG, `SaveBuffer filePath : ${path}`);
         if (audioFormate === '.wav') {
           // Processing WAV
-          let wavBuffer =
+          let wavHeader =
             writeWavFileHeader(pcmBuffer[index], outputInfo.sampleRate, outputInfo.channels, outputInfo.bitDepth);
-          let writeLen = fs.writeSync(file.fd, wavBuffer);
+          fs.writeSync(file.fd, wavHeader);
+          let writeLen = fs.writeSync(file.fd, pcmBuffer[index]);
           Logger.info(TAG, `SaveWavBuffer writeLen : ${writeLen}`);
           fs.closeSync(file);
         } else {
