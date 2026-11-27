@@ -1824,26 +1824,30 @@ void AudioCoreService::NotifyStandbyStatus(uint32_t sessionId, bool standbyStatu
 
 int32_t AudioCoreService::NotifyStreamStandby(int32_t pid, uint32_t streamId)
 {
-    CHECK_AND_RETURN_RET_LOG(pipeManager_ != nullptr, ERROR, "pipeManager_ is nullptr");
-    pipeManager_->AddFocusStandby(streamId);
-    AUDIO_INFO_LOG("NotifyStreamStandby pid:%{public}d streamId:%{public}u", pid, streamId);
-    FetchOutputDeviceAndRoute("NotifyStreamStandby");
-    FetchInputDeviceAndRoute("NotifyStreamStandby");
-
     CHECK_AND_RETURN_RET_LOG(interruptService_ != nullptr, ERROR, "interruptService_ is nullptr");
     return interruptService_->NotifyStreamStandby(pid, streamId);
 }
 
 int32_t AudioCoreService::NotifyStreamStandbyResume(int32_t pid, uint32_t streamId)
 {
-    CHECK_AND_RETURN_RET_LOG(pipeManager_ != nullptr, ERROR, "pipeManager_ is nullptr");
-    pipeManager_->RemoveFocusStandby(streamId);
-    AUDIO_INFO_LOG("NotifyStreamStandbyResume pid:%{public}d streamId:%{public}u", pid, streamId);
-    FetchOutputDeviceAndRoute("NotifyStreamStandbyResume");
-    FetchInputDeviceAndRoute("NotifyStreamStandbyResume");
-
     CHECK_AND_RETURN_RET_LOG(interruptService_ != nullptr, ERROR, "interruptService_ is nullptr");
     return interruptService_->NotifyStreamStandbyResume(pid, streamId);
+}
+
+void AudioCoreService::UpdateFocusStandby(uint32_t streamId, bool isStandby)
+{
+    CHECK_AND_RETURN_LOG(pipeManager_ != nullptr, "pipeManager_ is nullptr");
+    if (isStandby) {
+        pipeManager_->AddFocusStandby(streamId);
+        AUDIO_INFO_LOG("UpdateFocusStandby streamId:%{public}u", streamId);
+        FetchOutputDeviceAndRoute("NotifyStreamStandby");
+        FetchInputDeviceAndRoute("NotifyStreamStandby");
+    } else {
+        pipeManager_->RemoveFocusStandby(streamId);
+        AUDIO_INFO_LOG("UpdateFocusStandbyResume streamId:%{public}u", streamId);
+        FetchOutputDeviceAndRoute("NotifyStreamStandbyResume");
+        FetchInputDeviceAndRoute("NotifyStreamStandbyResume");
+    }
 }
 
 // Notify silent state change, update stream silent flag and all wireless devices silent state

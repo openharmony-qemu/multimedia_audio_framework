@@ -4915,6 +4915,8 @@ void AudioPolicyServer::RegisterAppStateListener()
         return;
     }
 
+    appStateListener_->SetInterruptService(interruptService_);
+
     if (appManager_.RegisterAppStateCallback(appStateListener_) != AppExecFwk::AppMgrResultCode::RESULT_OK) {
         AUDIO_ERR_LOG("register app state callback failed");
     }

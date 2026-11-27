@@ -1982,12 +1982,138 @@ int32_t AudioInterruptService::FindAndUpdateFocusState(uint32_t streamId, AudioF
 
 int32_t AudioInterruptService::NotifyStreamStandby(int32_t pid, uint32_t streamId)
 {
-    return UpdateStreamFocusStateToStandby(pid, streamId);
+    CHECK_AND_RETURN_RET_LOG(IsAllowedStandbyNotify(pid, streamId), SUCCESS,
+        "pid %{public}d has no fake focus and streamId %{public}u is not standby stream type", pid, streamId);
+    // For System Ability, GetAppState returns CREATE state, notify standby directly.
+    bool isForeground = (static_cast<AppExecFwk::AppProcessState>(AudioInterruptUtils::GetAppState(pid)) ==
+        AppExecFwk::AppProcessState::APP_STATE_FOREGROUND);
+    if (isForeground) {
+        CleanInvalidPendingStandby(pid);
+        std::lock_guard<std::mutex> lock(pendingStandbyMutex_);
+        pendingStandbyMap_[pid].insert(streamId);
+        AUDIO_INFO_LOG("pending standby pid=%{public}d streamId=%{public}u setSize=%{public}zu mapSize=%{public}zu",
+            pid, streamId, pendingStandbyMap_[pid].size(), pendingStandbyMap_.size());
+        return SUCCESS;
+    }
+    int32_t ret = UpdateStreamFocusStateToStandby(pid, streamId);
+    CHECK_AND_RETURN_RET(ret == SUCCESS, ret);
+    NotifyCoreServiceStandby(streamId, true);
+    return ret;
 }
 
 int32_t AudioInterruptService::NotifyStreamStandbyResume(int32_t pid, uint32_t streamId)
 {
-    return UpdateStreamFocusStateToActive(pid, streamId);
+    CHECK_AND_RETURN_RET_LOG(IsAllowedStandbyNotify(pid, streamId), SUCCESS,
+        "pid %{public}d has no fake focus and streamId %{public}u is not standby stream type", pid, streamId);
+    CHECK_AND_RETURN_RET_LOG(!ClearPendingStandby(pid, streamId), SUCCESS,
+        "pid %{public}d streamId %{public}u standby was deferred, skip resume", pid, streamId);
+    int32_t ret = UpdateStreamFocusStateToActive(pid, streamId);
+    CHECK_AND_RETURN_RET(ret == SUCCESS, ret);
+    NotifyCoreServiceStandby(streamId, false);
+    return ret;
+}
+
+bool AudioInterruptService::ClearPendingStandby(int32_t pid, uint32_t streamId)
+{
+    std::lock_guard<std::mutex> lock(pendingStandbyMutex_);
+    auto it = pendingStandbyMap_.find(pid);
+    CHECK_AND_RETURN_RET(it != pendingStandbyMap_.end(), false);
+    it->second.erase(streamId);
+    if (it->second.empty()) {
+        pendingStandbyMap_.erase(it);
+    }
+    return true;
+}
+
+bool AudioInterruptService::IsAllowedStandbyNotify(int32_t pid, uint32_t streamId)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    bool hasFakeInterrupt = false;
+    for (auto &zonePair : zonesMap_) {
+        CHECK_AND_CONTINUE(zonePair.second != nullptr);
+        for (auto &item : zonePair.second->audioFocusInfoList) {
+            if (item.first.streamId == streamId) {
+                return IsStandbyStreamType(item.first.audioFocusType.streamType);
+            }
+            if (item.first.pid == pid && item.first.isAudioSessionInterrupt) {
+                hasFakeInterrupt = true;
+            }
+        }
+    }
+    return hasFakeInterrupt;
+}
+
+std::unordered_set<uint32_t> AudioInterruptService::GetActiveStreamsByPid(int32_t pid)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    std::unordered_set<uint32_t> streamIds;
+    for (auto &zonePair : zonesMap_) {
+        CHECK_AND_CONTINUE(zonePair.second != nullptr);
+        for (auto &item : zonePair.second->audioFocusInfoList) {
+            if (item.first.pid == pid) {
+                streamIds.insert(item.first.streamId);
+            }
+        }
+    }
+    return streamIds;
+}
+
+bool AudioInterruptService::IsStandbyStreamType(AudioStreamType streamType)
+{
+    return streamType == STREAM_VOICE_COMMUNICATION ||
+        streamType == STREAM_INTERPHONE ||
+        streamType == STREAM_RING ||
+        streamType == STREAM_VOICE_RING ||
+        streamType == STREAM_NOTIFICATION;
+}
+
+void AudioInterruptService::CleanInvalidPendingStandby(int32_t pid)
+{
+    auto activeStreamIds = GetActiveStreamsByPid(pid);
+    std::unordered_set<uint32_t> sessionStreamIds;
+    for (const auto &[stream, state] : sessionService_.GetStreams(pid)) {
+        sessionStreamIds.insert(stream.streamId);
+    }
+    std::lock_guard<std::mutex> lock(pendingStandbyMutex_);
+    auto mapIt = pendingStandbyMap_.find(pid);
+    CHECK_AND_RETURN(mapIt != pendingStandbyMap_.end());
+    for (auto setIt = mapIt->second.begin(); setIt != mapIt->second.end();) {
+        if (activeStreamIds.find(*setIt) == activeStreamIds.end() &&
+            sessionStreamIds.find(*setIt) == sessionStreamIds.end()) {
+            setIt = mapIt->second.erase(setIt);
+        } else {
+            ++setIt;
+        }
+    }
+    if (mapIt->second.empty()) {
+        pendingStandbyMap_.erase(mapIt);
+    }
+}
+
+void AudioInterruptService::OnAppStateChanged(int32_t pid, int32_t appState)
+{
+    CHECK_AND_RETURN(appState != static_cast<int32_t>(AppExecFwk::ApplicationState::APP_STATE_FOREGROUND));
+    std::unordered_set<uint32_t> deferredStreams;
+    {
+        std::lock_guard<std::mutex> lock(pendingStandbyMutex_);
+        auto it = pendingStandbyMap_.find(pid);
+        CHECK_AND_RETURN(it != pendingStandbyMap_.end() && !it->second.empty());
+        deferredStreams = std::move(it->second);
+        pendingStandbyMap_.erase(it);
+    }
+    for (uint32_t streamId : deferredStreams) {
+        AUDIO_INFO_LOG("trigger deferred standby, pid %{public}d streamId %{public}u", pid, streamId);
+        int32_t ret = UpdateStreamFocusStateToStandby(pid, streamId);
+        CHECK_AND_CONTINUE(ret == SUCCESS);
+        NotifyCoreServiceStandby(streamId, true);
+    }
+}
+
+void AudioInterruptService::NotifyCoreServiceStandby(uint32_t streamId, bool isStandby)
+{
+    CHECK_AND_RETURN(policyServer_ != nullptr);
+    CHECK_AND_RETURN(policyServer_->coreService_ != nullptr);
+    policyServer_->coreService_->UpdateFocusStandby(streamId, isStandby);
 }
 
 int32_t AudioInterruptService::UpdateStreamFocusStateToStandby(int32_t pid, uint32_t streamId)
@@ -2014,7 +2140,8 @@ int32_t AudioInterruptService::UpdateStreamFocusStateToStandby(int32_t pid, uint
             if (iter.first.pid != pid || !iter.first.isAudioSessionInterrupt) {
                 continue;
             }
-            if (!sessionService_.IsAllStreamsInState(pid, AudioFocuState::STANDBY)) {
+            if (!IsStandbyStreamType(iter.first.audioFocusType.streamType) ||
+                !sessionService_.IsAllStreamsInState(pid, AudioFocuState::STANDBY)) {
                 SendActiveVolumeTypeChangeEvent(zonePair.first);
                 AudioScene targetAudioScene = GetHighestPriorityAudioScene(zonePair.first);
                 UpdateAudioSceneFromInterrupt(targetAudioScene, ACTIVATE_AUDIO_INTERRUPT, zonePair.first);

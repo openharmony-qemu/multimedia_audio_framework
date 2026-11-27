@@ -21,6 +21,7 @@
 #include <set>
 #include <functional>
 #include <unordered_map>
+#include <unordered_set>
 #include <atomic>
 #include <future>
 #include "iremote_object.h"
@@ -157,6 +158,7 @@ public:
     int32_t GetSessionInfoInFocus(AudioInterrupt &audioInterrupt, const int32_t zoneId);
     int32_t NotifyStreamStandby(int32_t pid, uint32_t streamId);
     int32_t NotifyStreamStandbyResume(int32_t pid, uint32_t streamId);
+    void OnAppStateChanged(int32_t pid, int32_t appState);
     int32_t UpdateStreamFocusStateToStandby(int32_t pid, uint32_t streamId);
     int32_t UpdateStreamFocusStateToActive(int32_t pid, uint32_t streamId);
     bool IsStreamActive(uint32_t streamId);
@@ -214,6 +216,12 @@ public:
     void NotifyBtDeviceAvailable();
 
 private:
+    bool ClearPendingStandby(int32_t pid, uint32_t streamId);
+    void CleanInvalidPendingStandby(int32_t pid);
+    std::unordered_set<uint32_t> GetActiveStreamsByPid(int32_t pid);
+    bool IsStandbyStreamType(AudioStreamType streamType);
+    void NotifyCoreServiceStandby(uint32_t streamId, bool isStandby);
+    bool IsAllowedStandbyNotify(int32_t pid, uint32_t streamId);
     static constexpr int32_t ZONEID_DEFAULT = 0;
     static constexpr int32_t ZONEID_INVALID = -1;
     static constexpr float DUCK_FACTOR = 0.2f;
@@ -560,6 +568,8 @@ private:
     int32_t clientOnFocus_ = 0;
 
     std::mutex mutex_;
+    std::mutex pendingStandbyMutex_;
+    std::unordered_map<int32_t, std::unordered_set<uint32_t>> pendingStandbyMap_;
     mutable std::atomic<int32_t> formerUid_ = -1;
     mutable int32_t ownerPid_ = 0;
     mutable int32_t ownerUid_ = 0;

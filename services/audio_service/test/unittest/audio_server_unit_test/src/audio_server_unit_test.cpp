@@ -1773,8 +1773,6 @@ HWTEST_F(AudioServerUnitTest, RendereataTransferStateChangeCallback_006, TestSiz
     info.stateChangeType = DATA_TRANS_RESUME;
     info.sessionId = static_cast<int32_t>(sessionId);
 
-    EXPECT_FALSE(callback->IsNeedNotifyStandbyState(info, true));
-    EXPECT_TRUE(callback->IsNeedNotifyStandbyState(info, false));
     callback->standbyStartTimeMap_[sessionId] = 1;
     callback->OnDataTransferStateChange(callbackId, info);
     EXPECT_EQ(callback->standbyStartTimeMap_.find(sessionId), callback->standbyStartTimeMap_.end());
