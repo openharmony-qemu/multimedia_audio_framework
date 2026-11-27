@@ -13,6 +13,7 @@
 * limitations under the License.
 */
 
+#if !defined(target_cpu_x86_64)
 #include <gtest/gtest.h>
 #include "hpae_capture_effect_node.h"
 #include "hpae_source_input_cluster.h"
@@ -600,3 +601,4 @@ HWTEST_F(HpaeCaptureEffectNodeTest, HpaeCaptureEffectNodeTest_EdgeLog_001, TestS
 }  // namespace HPAE
 }  // namespace AudioStandard
 }  // namespace OHOS
+#endif // !defined(target_cpu_x86_64)

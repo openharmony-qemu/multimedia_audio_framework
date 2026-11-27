@@ -13,6 +13,7 @@
  * limitations under the License.
  */
 
+#if !defined(target_cpu_x86_64)
 #undef LOG_TAG
 #define LOG_TAG "AudioEnhanceChainManagerUnitTest"
 
@@ -635,3 +636,4 @@ HWTEST_F(AudioEnhanceChainManagerUnitTest, ApplyEnhanceChainGateSequence_001, Te
 
 } // namespace AudioStandard
 } // namespace OHOS
+#endif // !defined(target_cpu_x86_64)

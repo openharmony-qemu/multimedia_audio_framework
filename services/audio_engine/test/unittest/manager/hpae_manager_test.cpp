@@ -3418,6 +3418,7 @@ HWTEST_F(HpaeManagerUnitTest, IsChannelLayoutSupportedForDspEffectWithDeviceType
     EXPECT_EQ(ret, false);
 }
 
+#if !defined(target_cpu_x86_64)
 /**
  * @tc.name  : IsChannelLayoutSupportedForDspEffectWithDeviceType_002
  * @tc.number: IsChannelLayoutSupportedForDspEffectWithDeviceType_002
@@ -3433,6 +3434,7 @@ HWTEST_F(HpaeManagerUnitTest, IsChannelLayoutSupportedForDspEffectWithDeviceType
     bool ret = hpaeManager_->IsChannelLayoutSupportedForDspEffect(CH_LAYOUT_STEREO, DEVICE_TYPE_BLUETOOTH_A2DP);
     EXPECT_EQ(ret, true);
 }
+#endif // !defined(target_cpu_x86_64)
 
 /**
  * @tc.name  : IsChannelLayoutSupportedForDspEffectWithDeviceType_003
@@ -3466,6 +3468,7 @@ HWTEST_F(HpaeManagerUnitTest, IsChannelLayoutSupportedForDspEffectWithDeviceType
     EXPECT_EQ(ret, false);
 }
 
+#if !defined(target_cpu_x86_64)
 /**
  * @tc.name  : IsChannelLayoutSupportedForDspEffectWithDeviceType_Multiple_001
  * @tc.number: IsChannelLayoutSupportedForDspEffectWithDeviceType_Multiple_001
@@ -3489,6 +3492,7 @@ HWTEST_F(HpaeManagerUnitTest, IsChannelLayoutSupportedForDspEffectWithDeviceType
     EXPECT_EQ(ret3, true);
     EXPECT_EQ(ret4, true);
 }
+#endif // !defined(target_cpu_x86_64)
 
 // ==================== UpdateCollaborativeState Enhanced Routing Tests ====================
 

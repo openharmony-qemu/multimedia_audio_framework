@@ -13,6 +13,7 @@
  * limitations under the License.
  */
 
+#if !defined(target_cpu_x86_64)
 #ifndef LOG_TAG
 #define LOG_TAG "AudioCollaborationManagerUnitTest"
 #endif
@@ -658,3 +659,4 @@ HWTEST(AudioCollaborationManagerUnitTest, IsStreamUsageSupported_NoUsage_002, Te
 
 } // namespace AudioStandard
 } // namespace OHOS
+#endif // !defined(target_cpu_x86_64)

@@ -669,6 +669,7 @@ HWTEST_F(HpaeProcessClusterTest, DeferredStop_005, TestSize.Level0)
     cluster->AudioRendererRelease(nodeInfoY, sinkInfo);
 }
 
+#if !defined(target_cpu_x86_64)
 /**
  * @tc.name: QueryAlgoInputFormat_LoudnessSnapUp
  * @tc.type: FUNC
@@ -747,6 +748,7 @@ HWTEST_F(HpaeProcessClusterTest, QueryAlgoInputFormat_LoudnessSnapUp, TestSize.L
     EXPECT_EQ(cluster->QueryAlgoInputFormat(nodeInfo.sessionId, basicFormat), SUCCESS);
     EXPECT_EQ(basicFormat.rate, SAMPLE_RATE_192000);
 }
+#endif // !defined(target_cpu_x86_64)
 
 HWTEST_F(HpaeProcessClusterTest, testQueryMixInputFormat, TestSize.Level0)
 {

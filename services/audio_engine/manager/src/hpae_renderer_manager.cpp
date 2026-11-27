@@ -687,7 +687,6 @@ int32_t HpaeRendererManager::UpdateClusterStreamInfo(HpaeProcessorType sceneType
         return SUCCESS;
     }
     CHECK_AND_RETURN_RET_LOG(outputCluster_ != nullptr, ERR_NULL_POINTER, "outputCluster_ is nullptr");
-    AUDIO_INFO_LOG("update the stream info");
     outputCluster_->UpdateStreamInfo(updateNode);
     return SUCCESS;
 }
