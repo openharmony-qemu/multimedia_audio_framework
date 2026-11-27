@@ -67,11 +67,15 @@ public:
     void DisConnectMixerNode();
     void InitEffectBuffer(const uint32_t sessionId);
     uint64_t GetLatency(uint32_t sessionId);
+    // Effect-chain latency of the deferred-stop session; 0 when no stop is pending
+    uint64_t GetLatency();
     int32_t CreateNodes(const std::shared_ptr<OutputNode<HpaePcmBuffer *>> &preNode);
     int32_t DestroyNodes(uint32_t sessionId,
         SessionEffectCleanupMode mode = SessionEffectCleanupMode::DROP_AND_DISABLE);
     int32_t CheckNodes(uint32_t sessionId);
     void Flush(uint32_t sessionId);
+    // Reset the effect chain for the deferred-stop session (before ExecuteDeferredStop consumes it)
+    void Flush();
 
     // Session Effect management
     int32_t CreateSessionEffectNode(uint32_t sessionId, const std::string &effectName,

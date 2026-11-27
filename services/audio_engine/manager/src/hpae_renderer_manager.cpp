@@ -48,6 +48,7 @@ constexpr int64_t AUDIO_NS_PER_US = 1000;
 constexpr int64_t BUFFER_DURATION_US = 10 * 1000; // 10ms
 constexpr int64_t UNDERRUN_BYPASS_DURATION_NS = 60 * 1000 * 1000; // 60ms
 constexpr int64_t UNDERRUN_BYPASS_DURATION_OFFLOAD_NS = 40 * 1000 * 1000; // 40ms
+constexpr uint64_t HIGH_EFFECT_CHAIN_LATENCY_US = 100 * 1000; // 100ms, reset chain on disconnect
 const std::string BT_SINK_NAME = "a2dp";
 const std::string USB_SINK_NAME = "usb";
 constexpr int64_t STABLE_RUNNING_TIME_IN_NS = 500 * 1000 * 1000; // 500ms
@@ -990,6 +991,11 @@ void HpaeRendererManager::OnDisConnectProcessCluster(HpaeProcessorType sceneType
     auto request = [this, sceneType]() {
         AUDIO_INFO_LOG("mixerNode trigger callback, sceneType %{public}d", sceneType);
         if (SafeGetMap(sceneClusterMap_, sceneType) && sceneClusterMap_[sceneType]->GetPreOutNum() == 0) {
+            uint64_t effectLatency = sceneClusterMap_[sceneType]->GetLatency();
+            AUDIO_INFO_LOG("OnDisConnectProcessCluster latency: %{public}" PRIu64, effectLatency);
+            if (effectLatency >= HIGH_EFFECT_CHAIN_LATENCY_US) {
+                sceneClusterMap_[sceneType]->Flush();
+            }
             if (sceneClusterMap_[sceneType]->GetRenderEffectNode() != nullptr) {
                 AudioEffectChainManager::GetInstance()->SetInitEffectBufferFlag(false);
             }

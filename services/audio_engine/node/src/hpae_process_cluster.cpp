@@ -356,6 +356,15 @@ void HpaeProcessCluster::Flush(uint32_t sessionId)
     }
 }
 
+void HpaeProcessCluster::Flush()
+{
+    // Reset the effect chain for the deferred-stop session before ExecuteDeferredStop consumes it
+    CHECK_AND_RETURN_LOG(renderEffectNode_ != nullptr, "renderEffectNode is nullptr");
+    CHECK_AND_RETURN_LOG(HasDeferredStop(), "no pending stop session, skip flush");
+    renderEffectNode_->InitEffectBuffer(pendingStopSessionId_);
+    AUDIO_INFO_LOG("flush deferred stop sessionId: %{public}u", pendingStopSessionId_);
+}
+
 void HpaeProcessCluster::InitEffectBuffer(const uint32_t sessionId)
 {
     CHECK_AND_RETURN_LOG(renderEffectNode_ != nullptr, "renderEffectNode is nullptr");
@@ -584,6 +593,12 @@ uint64_t HpaeProcessCluster::GetLatency(uint32_t sessionId)
     latency += renderEffectNode_ ? renderEffectNode_->GetLatency() : 0;
 
     return latency;
+}
+
+uint64_t HpaeProcessCluster::GetLatency()
+{
+    // Effect-chain latency of the deferred-stop session; 0 when no stop is pending
+    return (renderEffectNode_ != nullptr && hasPendingStop_) ? renderEffectNode_->GetLatency(pendingStopSessionId_) : 0;
 }
 
 int32_t HpaeProcessCluster::CreateSessionEffectNode(uint32_t sessionId, const std::string &effectName,
