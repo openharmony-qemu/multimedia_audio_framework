@@ -3730,6 +3730,7 @@ void AudioCoreService::UpdateStreamDevicesForStart(
 {
     CHECK_AND_RETURN_LOG(streamDesc != nullptr, "Invalid stream desc");
     pipeManager_->UpdateOldDeviceDesc(streamDesc, streamDesc->GetNewDeviceDescs());
+    streamDesc->SetOldRoute(streamDesc->routeFlag_);
 
     std::vector<std::shared_ptr<AudioDeviceDescriptor>> devices;
     if (VolumeUtils::IsPCVolumeEnable() && !isFirstScreenOn_.load()) {
