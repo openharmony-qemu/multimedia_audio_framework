@@ -220,7 +220,7 @@ HpaePcmBuffer *HpaeRenderEffectNode::SignalProcess(const std::vector<HpaePcmBuff
         case ERROR:
             if (effectFailGate_.ShouldLog()) {
                 AUDIO_ERR_LOG("apply audio effect chain fail, ret: %{public}d", ret);
-                StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+                StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                     BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY,
                     BusinessScenario::SEND_DATA, ERR_OPERATION_FAILED), "apply audio effect chain fail", false);
             }
@@ -240,7 +240,7 @@ HpaePcmBuffer *HpaeRenderEffectNode::SignalProcess(const std::vector<HpaePcmBuff
 int32_t HpaeRenderEffectNode::SplitCollaborativeData()
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(effectOutput_.GetChannelCount() == static_cast<uint32_t>(CHANNEL_4), ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY,
                 BusinessScenario::SEND_DATA, ERR_INVALID_PARAM),
             "collaborative channel count is invalid", false),
@@ -371,7 +371,7 @@ int32_t HpaeRenderEffectNode::CreateAudioEffectChain(HpaeNodeInfo &nodeInfo, boo
     // todo: if boot music, do not create audio effect
     AudioEffectChainManager *audioEffectChainManager = AudioEffectChainManager::GetInstance();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioEffectChainManager != nullptr, ERR_INVALID_HANDLE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY,
                 BusinessScenario::CREATE, ERR_NULL_POINTER),
             "null audioEffectChainManager", false),
@@ -398,7 +398,7 @@ int32_t HpaeRenderEffectNode::CreateAudioEffectChain(HpaeNodeInfo &nodeInfo, boo
         ret = audioEffectChainManager->CreateAudioEffectChainDynamic(sceneType);
     }
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == SUCCESS, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY,
                 BusinessScenario::CREATE, ERR_OPERATION_FAILED),
             "create effect chain fail", false),
@@ -413,7 +413,7 @@ int32_t HpaeRenderEffectNode::ReleaseAudioEffectChain(HpaeNodeInfo &nodeInfo, bo
     // todo: if boot music, do not release audio effect
     AudioEffectChainManager *audioEffectChainManager = AudioEffectChainManager::GetInstance();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioEffectChainManager != nullptr, ERR_INVALID_HANDLE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::PLAY,
                 BusinessScenario::RELEASE, ERR_NULL_POINTER),
             "null audioEffectChainManager", false),
@@ -440,7 +440,7 @@ int32_t HpaeRenderEffectNode::ReleaseAudioEffectChain(HpaeNodeInfo &nodeInfo, bo
         ret = audioEffectChainManager->ReleaseAudioEffectChainDynamic(sceneType);
     }
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == SUCCESS, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::PLAY,
                 BusinessScenario::RELEASE, ERR_OPERATION_FAILED),
             "release effect chain fail", false),
@@ -619,7 +619,7 @@ uint64_t HpaeRenderEffectNode::GetLatency(uint32_t sessionId)
 {
     AudioEffectChainManager *audioEffectChainManager = AudioEffectChainManager::GetInstance();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioEffectChainManager != nullptr, 0,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::PLAY,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "null audioEffectChainManager", false),

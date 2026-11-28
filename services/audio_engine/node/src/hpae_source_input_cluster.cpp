@@ -86,7 +86,7 @@ std::shared_ptr<HpaeNode> HpaeSourceInputCluster::GetSharedInstance()
 std::shared_ptr<HpaeNode> HpaeSourceInputCluster::GetSharedInstance(HpaeNodeInfo &nodeInfo)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(sourceInputNode_, nullptr,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::RECORD,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "sourceInputNode_ is nullptr", false),
@@ -117,7 +117,7 @@ OutputPort<HpaePcmBuffer *> *HpaeSourceInputCluster::GetOutputPort()
 OutputPort<HpaePcmBuffer *> *HpaeSourceInputCluster::GetOutputPort(HpaeNodeInfo &nodeInfo, bool isDisConnect)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(sourceInputNode_, nullptr,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::RECORD,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "sourceInputNode_ is nullptr", false),
@@ -132,7 +132,7 @@ OutputPort<HpaePcmBuffer *> *HpaeSourceInputCluster::GetOutputPort(HpaeNodeInfo 
     }
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(SafeGetMap(fmtConverterNodeMap_, preNodeKey),
         sourceInputNode_->GetOutputPort(nodeInfo),
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "not find the preNodeKey = " + preNodeKey, false),
@@ -151,7 +151,7 @@ int32_t HpaeSourceInputCluster::GetCapturerSourceInstance(const std::string &dev
     const std::string &busAddress)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(sourceInputNode_, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::RECORD,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "sourceInputNode_ is nullptr", false),
@@ -162,7 +162,7 @@ int32_t HpaeSourceInputCluster::GetCapturerSourceInstance(const std::string &dev
 int32_t HpaeSourceInputCluster::CapturerSourceInit(IAudioSourceAttr &attr)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(sourceInputNode_, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::RECORD,
                 BusinessScenario::CREATE, ERR_NULL_POINTER),
             "sourceInputNode_ is nullptr", false),
@@ -173,7 +173,7 @@ int32_t HpaeSourceInputCluster::CapturerSourceInit(IAudioSourceAttr &attr)
 int32_t HpaeSourceInputCluster::CapturerSourceDeInit()
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(sourceInputNode_, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::RELEASE, ERR_NULL_POINTER),
             "sourceInputNode_ is nullptr", false),
@@ -184,7 +184,7 @@ int32_t HpaeSourceInputCluster::CapturerSourceDeInit()
 int32_t HpaeSourceInputCluster::CapturerSourceFlush(void)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(sourceInputNode_, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::FLUSH, ERR_NULL_POINTER),
             "sourceInputNode_ is nullptr", false),
@@ -195,7 +195,7 @@ int32_t HpaeSourceInputCluster::CapturerSourceFlush(void)
 int32_t HpaeSourceInputCluster::CapturerSourcePause(void)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(sourceInputNode_, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::PAUSE, ERR_NULL_POINTER),
             "sourceInputNode_ is nullptr", false),
@@ -206,7 +206,7 @@ int32_t HpaeSourceInputCluster::CapturerSourcePause(void)
 int32_t HpaeSourceInputCluster::CapturerSourceReset(void)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(sourceInputNode_, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::STOP, ERR_NULL_POINTER),
             "sourceInputNode_ is nullptr", false),
@@ -217,7 +217,7 @@ int32_t HpaeSourceInputCluster::CapturerSourceReset(void)
 int32_t HpaeSourceInputCluster::CapturerSourceResume(void)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(sourceInputNode_, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::RECORD,
                 BusinessScenario::START, ERR_NULL_POINTER),
             "sourceInputNode_ is nullptr", false),
@@ -228,7 +228,7 @@ int32_t HpaeSourceInputCluster::CapturerSourceResume(void)
 int32_t HpaeSourceInputCluster::CapturerSourceStart(void)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(sourceInputNode_, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::RECORD,
                 BusinessScenario::START, ERR_NULL_POINTER),
             "sourceInputNode_ is nullptr", false),
@@ -239,7 +239,7 @@ int32_t HpaeSourceInputCluster::CapturerSourceStart(void)
 int32_t HpaeSourceInputCluster::CapturerSourceStop(void)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(sourceInputNode_, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::STOP, ERR_NULL_POINTER),
             "sourceInputNode_ is nullptr", false),
@@ -250,7 +250,7 @@ int32_t HpaeSourceInputCluster::CapturerSourceStop(void)
 StreamManagerState HpaeSourceInputCluster::GetSourceState(void)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(sourceInputNode_, STREAM_MANAGER_INVALID,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "sourceInputNode_ is nullptr", false),
@@ -261,7 +261,7 @@ StreamManagerState HpaeSourceInputCluster::GetSourceState(void)
 size_t HpaeSourceInputCluster::GetOutputPortNum()
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(sourceInputNode_, 0,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "sourceInputNode_ is nullptr", false),
@@ -272,7 +272,7 @@ size_t HpaeSourceInputCluster::GetOutputPortNum()
 size_t HpaeSourceInputCluster::GetOutputPortNum(HpaeNodeInfo &nodeInfo)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(sourceInputNode_, 0,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "sourceInputNode_ is nullptr", false),
@@ -283,7 +283,7 @@ size_t HpaeSourceInputCluster::GetOutputPortNum(HpaeNodeInfo &nodeInfo)
 HpaeSourceInputNodeType HpaeSourceInputCluster::GetSourceInputNodeType()
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(sourceInputNode_, HPAE_SOURCE_DEFAULT,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "sourceInputNode_ is nullptr", false),

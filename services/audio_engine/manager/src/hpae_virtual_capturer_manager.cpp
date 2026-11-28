@@ -67,7 +67,7 @@ int32_t HpaeVirtualCapturerManager::Start(uint32_t sessionId)
     Trace trace("[" + std::to_string(sessionId) + "]HpaeVirtualCapturerManager::Start");
     std::lock_guard<std::mutex> lock(captureMutex_);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(captureStream_.find(sessionId) != captureStream_.end(), SUCCESS,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::RECORD,
                 BusinessScenario::START, ERR_NULL_POINTER),
             "sessionId is not exist", false),
@@ -81,7 +81,7 @@ int32_t HpaeVirtualCapturerManager::Pause(uint32_t sessionId, bool isStandby)
     Trace trace("[" + std::to_string(sessionId) + "]HpaeVirtualCapturerManager::Pause");
     std::lock_guard<std::mutex> lock(captureMutex_);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(captureStream_.find(sessionId) != captureStream_.end(), SUCCESS,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::PAUSE, ERR_NULL_POINTER),
             "sessionId is not exist", false),
@@ -104,7 +104,7 @@ int32_t HpaeVirtualCapturerManager::Drain(uint32_t sessionId)
     Trace trace("[" + std::to_string(sessionId) + "]HpaeVirtualCapturerManager::Drain");
     std::lock_guard<std::mutex> lock(captureMutex_);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(captureStream_.find(sessionId) != captureStream_.end(), SUCCESS,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "sessionId is not exist", false),
@@ -120,7 +120,7 @@ int32_t HpaeVirtualCapturerManager::Stop(uint32_t sessionId)
     Trace trace("[" + std::to_string(sessionId) + "]HpaeVirtualCapturerManager::Stop");
     std::lock_guard<std::mutex> lock(captureMutex_);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(captureStream_.find(sessionId) != captureStream_.end(), SUCCESS,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::STOP, ERR_NULL_POINTER),
             "sessionId is not exist", false),
@@ -141,7 +141,7 @@ int32_t HpaeVirtualCapturerManager::MoveStream(uint32_t sessionId, const std::st
 {
     std::lock_guard<std::mutex> lock(captureMutex_);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(captureStream_.find(sessionId) != captureStream_.end(), SUCCESS,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "sessionId is not exist", false),
@@ -182,14 +182,14 @@ int32_t HpaeVirtualCapturerManager::SetStreamMute(uint32_t sessionId, bool isMut
 {
     std::lock_guard<std::mutex> lock(captureMutex_);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(captureStream_.find(sessionId) != captureStream_.end(), SUCCESS,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "sessionId is not exist", false),
         "sessionId %{public}u is not exist", sessionId);
     auto captureInfo = captureStream_[sessionId];
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(captureInfo.sourceOutputNode, SUCCESS,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "captureInfo.sourceOutputNode is nullptr", false),
@@ -257,14 +257,14 @@ int32_t HpaeVirtualCapturerManager::GetSourceOutputInfo(uint32_t sessionId, Hpae
 {
     std::lock_guard<std::mutex> lock(captureMutex_);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(captureStream_.find(sessionId) != captureStream_.end(), SUCCESS,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "sessionId is not exist", false),
         "sessionId %{public}u is not exist", sessionId);
     auto captureInfo = captureStream_[sessionId];
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(captureInfo.sourceOutputNode, SUCCESS,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "captureInfo.sourceOutputNode is nullptr", false),

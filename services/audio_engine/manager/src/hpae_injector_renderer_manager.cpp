@@ -160,7 +160,7 @@ int32_t HpaeInjectorRendererManager::Release(uint32_t sessionId)
     Trace trace("[" + std::to_string(sessionId) + "]HpaeInjectorRendererManager::Release");
     AUDIO_INFO_LOG("Release sessionId %{public}u, deviceName %{public}s", sessionId, sinkInfo_.deviceName.c_str());
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(SafeGetMap(sinkInputNodeMap_, sessionId), ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::PLAY,
                 BusinessScenario::RELEASE, ERR_NULL_POINTER),
             "Release not find sessionId", false),
@@ -630,14 +630,14 @@ int32_t HpaeInjectorRendererManager::ConnectInputSession(const uint32_t &session
     Trace trace("[" + std::to_string(sessionId) + "]HpaeInjectorRendererManager::ConnectInputSession");
     AUDIO_INFO_LOG("connect input session:%{public}d", sessionId);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(SafeGetMap(sinkInputNodeMap_, sessionId), ERR_INVALID_PARAM,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY,
                 BusinessScenario::START, ERR_NULL_POINTER),
             "connect fail, session not found", false),
         "connect fail, session %{public}u not found", sessionId);
     CHECK_AND_RETURN_RET(sinkInputNodeMap_[sessionId]->GetState() == HPAE_SESSION_RUNNING, SUCCESS);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(sinkOutputNode_ != nullptr && sceneCluster_ != nullptr, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY,
                 BusinessScenario::START, ERR_NULL_POINTER),
             "manager maybe not init", false),
@@ -655,7 +655,7 @@ int32_t HpaeInjectorRendererManager::DisConnectInputSession(const uint32_t &sess
     Trace trace("[" + std::to_string(sessionId) + "]HpaeInjectorRendererManager::DisConnectInputSession");
     AUDIO_INFO_LOG("disconnect input session:%{public}d", sessionId);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(SafeGetMap(sinkInputNodeMap_, sessionId), ERR_INVALID_PARAM,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::PLAY,
                 BusinessScenario::STOP, ERR_NULL_POINTER),
             "disconnect fail, session not found", false),
@@ -729,7 +729,7 @@ void HpaeInjectorRendererManager::MoveAllStreamToNewSink(const std::string &sink
 bool HpaeInjectorRendererManager::SetSessionFade(uint32_t sessionId, IOperation operation)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(SafeGetMap(sinkInputNodeMap_, sessionId), false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY,
                 BusinessScenario::SEND_DATA, ERR_NULL_POINTER),
             "SetSessionFade not find session", false),

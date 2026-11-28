@@ -232,7 +232,7 @@ void HpaeAudioFormatConverterNode::ReportConverterFault(const char *reason)
     if (!converterFaultReported_) {
         converterFaultReported_ = true;
         AUDIO_ERR_LOG("NodeId %{public}d %{public}s", GetNodeId(), reason);
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::GENERAL,
                 BusinessScenario::QUERY, ERR_NULL_POINTER), reason, false);
     }
@@ -335,7 +335,7 @@ bool HpaeAudioFormatConverterNode::UpdateOutChannelInfo(uint32_t numChannels, Au
     HILOG_COMM_INFO("[CheckUpdateOutInfo]NodeId %{public}d, update out channels and channelLayout: "
         "channels %{public}d -> %{public}d", GetNodeId(), curOutChannelInfo.numChannels, numChannels);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(channelConverter_.SetOutChannelInfo(newOutChannelInfo) == MIX_ERR_SUCCESS, false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::GENERAL, BusinessScenario::SEND_DATA,
                 ERR_ILLEGAL_STATE), "Fail to set output channel info", false),
         "NodeId: %{public}d, Fail to set output channel info from effectNode!", GetNodeId());

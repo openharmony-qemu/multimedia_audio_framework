@@ -106,7 +106,7 @@ HpaePcmBuffer *HpaeLoudnessGainNode::SignalProcess(const std::vector<HpaePcmBuff
     Trace trace("HpaeLoudnessGainNode::SignalProcess");
 
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG((!inputs.empty()) && inputs[0], &silenceData_,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY,
                 BusinessScenario::SEND_DATA, ERR_NULL_POINTER),
             "input is empty", false),
@@ -137,7 +137,7 @@ HpaePcmBuffer *HpaeLoudnessGainNode::SignalProcess(const std::vector<HpaePcmBuff
         CHECK_AND_RETURN_RET(handle_, inputs[0]);
         int32_t ret = (*handle_)->process(handle_, &inBuffer, &outBuffer);
         CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == 0, inputs[0],
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY,
                 BusinessScenario::SEND_DATA, ERR_OPERATION_FAILED),
             "loudness algo lib process failed", false),
@@ -183,14 +183,14 @@ int32_t HpaeLoudnessGainNode::ReleaseHandle(float loudnessGain)
 {
     AUDIO_INFO_LOG("Releasing...");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(handle_, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY,
                 BusinessScenario::CREATE, ERR_NULL_POINTER),
             "no handle.", false),
         "no handle.");
     int32_t ret = audioEffectLibHandle_->releaseEffect(handle_);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == 0, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::PLAY,
                 BusinessScenario::RELEASE, ERR_OPERATION_FAILED),
             "handle releasing failed.", false),
@@ -224,7 +224,7 @@ int32_t HpaeLoudnessGainNode::SetLoudnessGain(float loudnessGain)
         AUDIO_INFO_LOG("Creating handle...");
         int32_t ret = audioEffectLibHandle_->createEffect(LOUDNESS_DESCRIPTOR, &handle_);
         CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == 0, ERROR,
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY, BusinessScenario::CREATE,
                     ERR_OPERATION_FAILED), "loudness lib handle create failed", false),
             "loudness lib handle create failed, ret: %{public}d", ret);
@@ -235,19 +235,19 @@ int32_t HpaeLoudnessGainNode::SetLoudnessGain(float loudnessGain)
         ioBufferConfig.outputCfg = ioBufferConfig.inputCfg;
         ret = (*handle_)->command(handle_, EFFECT_CMD_INIT, &cmdInfo, &replyInfo);
         CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == 0, ERROR,
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY, BusinessScenario::START,
                     ERR_OPERATION_FAILED), "Loudness algo lib EFFECT_CMD_INIT failed", false),
             "Loudness algo lib EFFECT_CMD_INIT failed, ret: %{public}d", ret);
         ret = (*handle_)->command(handle_, EFFECT_CMD_ENABLE, &cmdInfo, &replyInfo);
         CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == 0, ERROR,
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY, BusinessScenario::START,
                     ERR_OPERATION_FAILED), "Loudness algo lib EFFECT_CMD_ENABLE failed", false),
             "Loudness algo lib EFFECT_CMD_ENABLE failed, ret: %{public}d", ret);
         ret = (*handle_)->command(handle_, EFFECT_CMD_SET_CONFIG, &cmdInfo, &replyInfo);
         CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == 0, ERROR,
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY, BusinessScenario::CREATE,
                     ERR_INVALID_PARAM), "Loudness algo lib EFFECT_CMD_SET_CONFIG failed", false),
             "Loudness algo lib EFFECT_CMD_SET_CONFIG failed, ret: %{public}d", ret);
@@ -261,7 +261,7 @@ int32_t HpaeLoudnessGainNode::SetLoudnessGain(float loudnessGain)
     data[COMMAND_CODE_INDEX] = EFFECT_SET_PARAM;
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(
         memcpy_s(&data[LOUDNESS_GAIN_INDEX], sizeof(float), &loudnessGain, sizeof(float)) == 0, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY,
                 BusinessScenario::SEND_DATA, ERR_INVALID_PARAM), "memcpy failed", false),
         "memcpy failed");
@@ -269,7 +269,7 @@ int32_t HpaeLoudnessGainNode::SetLoudnessGain(float loudnessGain)
     AudioEffectTransInfo cmdInfo = {sizeof(AudioEffectParam) + sizeof(int32_t) * MAX_PARAM_INDEX, effectParam};
     int32_t ret = (*handle_)->command(handle_, EFFECT_CMD_SET_PARAM, &cmdInfo, &replyInfo);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == SUCCESS, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY, BusinessScenario::SEND_DATA,
                 ERR_OPERATION_FAILED), "Loudness algo lib EFFECT_CMD_SET_PARAM failed", false),
         "Loudness algo lib EFFECT_CMD_SET_PARAM failed, ret: %{public}d", ret);

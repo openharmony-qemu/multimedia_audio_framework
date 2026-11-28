@@ -404,7 +404,7 @@ OutputPort<HpaePcmBuffer *> *HpaeSourceInputNode::GetOutputPort()
         it = outputStreamMap_.find(HPAE_SOURCE_BUFFER_TYPE_MIC);
     }
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(it != outputStreamMap_.end(), nullptr,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "outStreamMap_ is empty", false),
@@ -416,7 +416,7 @@ OutputPort<HpaePcmBuffer *> *HpaeSourceInputNode::GetOutputPort(HpaeNodeInfo &no
 {
     auto it = outputStreamMap_.find(nodeInfo.sourceBufferType);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(it != outputStreamMap_.end(), nullptr,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "can't find nodeKey in outStreamMap_", false),
@@ -428,7 +428,7 @@ HpaeSourceBufferType HpaeSourceInputNode::GetOutputPortBufferType(HpaeNodeInfo &
 {
     auto it = outputStreamMap_.find(nodeInfo.sourceBufferType);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(it != outputStreamMap_.end(), HPAE_SOURCE_BUFFER_TYPE_DEFAULT,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "can't find nodeKey in outStreamMap_", false),
@@ -488,7 +488,7 @@ int32_t HpaeSourceInputNode::GetCapturerSourceInstance(const std::string &device
 int32_t HpaeSourceInputNode::CapturerSourceInit(IAudioSourceAttr &attr)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioCapturerSource_ != nullptr && captureId_ != HDI_INVALID_ID, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::RECORD,
                 BusinessScenario::CREATE, ERR_NULL_POINTER),
             "invalid audioCapturerSource", false),
@@ -510,7 +510,7 @@ int32_t HpaeSourceInputNode::CapturerSourceInit(IAudioSourceAttr &attr)
     int32_t ret = audioCapturerSource_->Init(attr);
     if (ret != SUCCESS) {
         AUDIO_ERR_LOG("Source init fail");
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::RECORD,
                 BusinessScenario::CREATE, ERR_OPERATION_FAILED),
             "Source init fail", false);
@@ -535,7 +535,7 @@ int32_t HpaeSourceInputNode::CapturerSourceInit(IAudioSourceAttr &attr)
 int32_t HpaeSourceInputNode::CapturerSourceDeInit()
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioCapturerSource_ != nullptr && captureId_ != HDI_INVALID_ID, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::RELEASE, ERR_NULL_POINTER),
             "invalid audioCapturerSource", false),
@@ -552,13 +552,13 @@ int32_t HpaeSourceInputNode::CapturerSourceDeInit()
 int32_t HpaeSourceInputNode::CapturerSourceFlush(void)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioCapturerSource_ != nullptr && captureId_ != HDI_INVALID_ID, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::FLUSH, ERR_NULL_POINTER),
             "invalid audioCapturerSource", false),
         "invalid audioCapturerSource");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioCapturerSource_->IsInited(), ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::FLUSH, ERR_ILLEGAL_STATE),
             "invalid source state", false),
@@ -569,19 +569,19 @@ int32_t HpaeSourceInputNode::CapturerSourceFlush(void)
 int32_t HpaeSourceInputNode::CapturerSourcePause(void)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioCapturerSource_ != nullptr && captureId_ != HDI_INVALID_ID, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::PAUSE, ERR_NULL_POINTER),
             "invalid audioCapturerSource", false),
         "invalid audioCapturerSource");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioCapturerSource_->IsInited(), ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::PAUSE, ERR_ILLEGAL_STATE),
             "invalid source state", false),
         "invalid source state");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioCapturerSource_->Pause() == SUCCESS, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::PAUSE, ERR_OPERATION_FAILED),
             "Source pause fail", false),
@@ -593,7 +593,7 @@ int32_t HpaeSourceInputNode::CapturerSourcePause(void)
 int32_t HpaeSourceInputNode::CapturerSourceReset(void)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioCapturerSource_ != nullptr && captureId_ != HDI_INVALID_ID, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::STOP, ERR_NULL_POINTER),
             "invalid audioCapturerSource", false),
@@ -604,13 +604,13 @@ int32_t HpaeSourceInputNode::CapturerSourceReset(void)
 int32_t HpaeSourceInputNode::CapturerSourceResume(void)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioCapturerSource_ != nullptr && captureId_ != HDI_INVALID_ID, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::RECORD,
                 BusinessScenario::START, ERR_NULL_POINTER),
             "invalid audioCapturerSource", false),
         "invalid audioCapturerSource");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioCapturerSource_->Resume() == SUCCESS, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::RECORD,
                 BusinessScenario::START, ERR_OPERATION_FAILED),
             "Source resume fail", false),
@@ -623,19 +623,19 @@ int32_t HpaeSourceInputNode::CapturerSourceStart(void)
 {
     Trace trace("HpaeSourceInputNode::CapturerSourceStart");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioCapturerSource_ != nullptr && captureId_ != HDI_INVALID_ID, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::RECORD,
                 BusinessScenario::START, ERR_NULL_POINTER),
             "invalid audioCapturerSource", false),
         "invalid audioCapturerSource");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioCapturerSource_->IsInited(), ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::RECORD,
                 BusinessScenario::START, ERR_ILLEGAL_STATE),
             "invalid source state", false),
         "invalid source state");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioCapturerSource_->Start() == SUCCESS, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::RECORD,
                 BusinessScenario::START, ERR_OPERATION_FAILED),
             "Source start fail", false),
@@ -649,13 +649,13 @@ int32_t HpaeSourceInputNode::CapturerSourceStop(void)
     Trace trace("HpaeSourceInputNode::CapturerSourceStop");
     SetSourceState(STREAM_MANAGER_SUSPENDED);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioCapturerSource_ != nullptr && captureId_ != HDI_INVALID_ID, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::STOP, ERR_NULL_POINTER),
             "invalid audioCapturerSource", false),
         "invalid audioCapturerSource");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioCapturerSource_->IsInited(), ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::STOP, ERR_ILLEGAL_STATE),
             "invalid source state", false),
@@ -689,7 +689,7 @@ size_t HpaeSourceInputNode::GetOutputPortNum()
         it = outputStreamMap_.find(HPAE_SOURCE_BUFFER_TYPE_MIC);
     }
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(it != outputStreamMap_.end(), 0,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "outStreamMap_ is empty", false),
@@ -701,7 +701,7 @@ size_t HpaeSourceInputNode::GetOutputPortNum(HpaeNodeInfo &nodeInfo)
 {
     auto it = outputStreamMap_.find(nodeInfo.sourceBufferType);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(it != outputStreamMap_.end(), 0,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "can't find nodeKey in outStreamMap_", false),
@@ -723,7 +723,7 @@ HpaeNodeInfo &HpaeSourceInputNode::GetNodeInfoWithInfo(HpaeSourceBufferType &typ
 {
     auto it = nodeInfoMap_.find(type);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(it != nodeInfoMap_.end(), nodeInfoMap_.begin()->second,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "can't find nodeKey in nodeInfoMap_", false),

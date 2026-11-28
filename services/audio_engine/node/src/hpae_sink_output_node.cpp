@@ -285,14 +285,14 @@ int32_t HpaeSinkOutputNode::GetAuxiliarySink(const std::string &sinkName)
     AUDIO_INFO_LOG("sinkName:%{public}s auxSinkEnable_:%{public}s", sinkName.c_str(),
         auxSinkEnable_ ? "true" : "false");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(AUXILIARY_SPEAKER_LIST.count(sinkName) > 0, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY,
                 BusinessScenario::CREATE, ERR_INVALID_PARAM),
             "invalid sink name", false),
         "sinkName:%{public}s invalid", sinkName.c_str());
     auxiliarySink_ = HdiAdapterManager::GetInstance().GetAuxiliarySink();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(auxiliarySink_ != nullptr, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY,
                 BusinessScenario::CREATE, ERR_NULL_POINTER),
             "get auxiliary sink fail", false),
@@ -303,7 +303,7 @@ int32_t HpaeSinkOutputNode::GetAuxiliarySink(const std::string &sinkName)
 int32_t HpaeSinkOutputNode::RenderSinkInit(IAudioSinkAttr &attr)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioRendererSink_ != nullptr, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY,
                 BusinessScenario::CREATE, ERR_NULL_POINTER),
             "audioRendererSink_ is nullptr", false),
@@ -328,7 +328,7 @@ int32_t HpaeSinkOutputNode::RenderSinkInit(IAudioSinkAttr &attr)
     int32_t ret = audioRendererSink_->Init(attr);
     if (ret != SUCCESS) {
         AUDIO_ERR_LOG("audioRendererSink_ init failed, errCode is %{public}d", ret);
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY,
                 BusinessScenario::CREATE, ERR_OPERATION_FAILED),
             "audioRendererSink_ init failed", false);
@@ -361,7 +361,7 @@ int32_t HpaeSinkOutputNode::AuxiliarySinkInit()
         "isEnabled:" + std::to_string(auxSinkEnable_));
     CHECK_AND_RETURN_RET(AUXILIARY_SPEAKER_LIST.count(sinkOutAttr_.sinkName) > 0 && auxSinkEnable_, ERROR);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(auxiliarySink_ != nullptr, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY,
                 BusinessScenario::CREATE, ERR_NULL_POINTER),
             "auxiliarySink is null", false),
@@ -373,7 +373,7 @@ int32_t HpaeSinkOutputNode::AuxiliarySinkInit()
 
     auto ret = auxiliarySink_->Init(sinkOutAttr_);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == SUCCESS, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY,
                 BusinessScenario::CREATE, ERR_OPERATION_FAILED),
             "auxiliarySink_ init fail", false),
@@ -412,7 +412,7 @@ int32_t HpaeSinkOutputNode::AuxiliarySinkDeInit(void)
         std::to_string(auxSinkEnable_));
     CHECK_AND_RETURN_RET(AUXILIARY_SPEAKER_LIST.count(sinkOutAttr_.sinkName) > 0, ERROR);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(auxiliarySink_ != nullptr, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::PLAY,
                 BusinessScenario::RELEASE, ERR_NULL_POINTER),
             "auxiliarySink is null", false),
@@ -425,7 +425,7 @@ int32_t HpaeSinkOutputNode::AuxiliarySinkDeInit(void)
 
     auxiliarySink_->DeInit();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(!auxiliarySink_->IsInited(), ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::PLAY,
                 BusinessScenario::RELEASE, ERR_OPERATION_FAILED),
             "auxiliarySink_ deinit fail", false),
@@ -554,13 +554,13 @@ size_t HpaeSinkOutputNode::GetPreOutNum()
 int32_t HpaeSinkOutputNode::UpdateAppsUid(const std::vector<int32_t> &appsUid)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioRendererSink_ != nullptr, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY,
                 BusinessScenario::SEND_DATA, ERR_NULL_POINTER),
             "audioRendererSink_ is nullptr", false),
         "audioRendererSink_ is nullptr sessionId: %{public}u", GetSessionId());
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioRendererSink_->IsInited(), ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY,
                 BusinessScenario::START, ERR_ILLEGAL_STATE),
             "audioRendererSink_ not init", false),
@@ -699,7 +699,7 @@ void HpaeSinkOutputNode::ApplyKeepActiveParamToHal()
 int32_t HpaeSinkOutputNode::RenderSinkSetPriPaPower()
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioRendererSink_ != nullptr, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY,
                 BusinessScenario::SEND_DATA, ERR_NULL_POINTER),
             "audioRendererSink_ is nullptr", false),
@@ -745,7 +745,7 @@ bool HpaeSinkOutputNode::ReadDataAndConvertFormat()
         CHECK_AND_RETURN_RET(!outputVec.empty(), false);
         HpaePcmBuffer *outputData = outputVec.front();
         if (outputData == nullptr) {
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY,
                     BusinessScenario::SEND_DATA, ERR_NULL_POINTER),
                 "outputData is nullptr", false);

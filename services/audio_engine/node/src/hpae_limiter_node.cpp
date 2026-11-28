@@ -89,7 +89,7 @@ HpaePcmBuffer *HpaeLimiterNode::SignalProcess(const std::vector<HpaePcmBuffer *>
     limiterOutput_.Reset();
     if (inputs.empty() || !inputs[0]) {
         if (inputsEmptyGate_.ShouldLog()) {
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::PLAY,
                     BusinessScenario::QUERY, ERR_NULL_POINTER),
                 "limiter input is empty", false);

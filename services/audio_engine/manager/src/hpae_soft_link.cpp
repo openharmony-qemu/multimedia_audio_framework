@@ -41,13 +41,13 @@ std::shared_ptr<IHpaeSoftLink> IHpaeSoftLink::CreateSoftLink(uint32_t sinkIdx, u
 {
     std::shared_ptr<HpaeSoftLink> softLink = std::make_shared<HpaeSoftLink>(sinkIdx, sourceIdx, mode);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(softLink != nullptr, nullptr,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::GENERAL,
                 BusinessScenario::CREATE, ERR_NULL_POINTER),
             "new HpaeSoftLink failed", false),
         "new HpaeSoftLink failed");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(softLink->Init() == SUCCESS, nullptr,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::GENERAL,
                 BusinessScenario::CREATE, ERR_OPERATION_FAILED),
             "HpaeSoftLink init failed", false),
@@ -85,19 +85,19 @@ int32_t HpaeSoftLink::Init()
     Trace trace("HpaeSoftLink::Init");
     AUDIO_INFO_LOG("init in");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(state_.load() != HpaeSoftLinkState::PREPARED, SUCCESS,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::GENERAL,
                 BusinessScenario::CREATE, ERR_OPERATION_FAILED),
             "softlink already inited", false),
         "softlink already inited");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(state_.load() == HpaeSoftLinkState::NEW, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::GENERAL,
                 BusinessScenario::CREATE, ERR_OPERATION_FAILED),
             "init error state", false),
         "init error state");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(sinkIdx_ != HDI_INVALID_ID && sourceIdx_ != HDI_INVALID_ID, ERR_INVALID_PARAM,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::GENERAL,
                 BusinessScenario::CREATE, ERR_INVALID_PARAM),
             "invalid sinkIdx or capturerIdx", false),
@@ -111,7 +111,7 @@ int32_t HpaeSoftLink::Init()
     size_t size = DEFAULT_RING_BUFFER_NUM * frameBytes;
     bufferQueue_ = AudioRingCache::Create(size);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(bufferQueue_ != nullptr, ERR_OPERATION_FAILED,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::GENERAL,
                 BusinessScenario::CREATE, ERR_NULL_POINTER),
             "bufferQueue create error", false),
@@ -153,19 +153,19 @@ int32_t HpaeSoftLink::GetDeviceInfo()
             (isDeviceOperationFinish_ & SOFTLINK_SOURCE_OPERATION);
     });
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(stopWaiting, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::GENERAL,
                 BusinessScenario::CREATE, ERR_OPERATION_FAILED),
             "get device info timeout", false),
         "get device info timeout");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(retGetSink, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::GENERAL,
                 BusinessScenario::QUERY, ERR_OPERATION_FAILED),
             "get sink info failed", false),
         "get sink info failed");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(retGetSource, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::GENERAL,
                 BusinessScenario::QUERY, ERR_OPERATION_FAILED),
             "get source info failed", false),
@@ -242,13 +242,13 @@ int32_t HpaeSoftLink::SetVolume(float volume)
 {
     std::lock_guard<std::mutex> stateLock(stateMutex_);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(state_.load() != HpaeSoftLinkState::NEW, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::CONTROL,
                 BusinessScenario::SEND_DATA, ERR_ILLEGAL_STATE),
             "softlink not prepared", false),
         "softlink not prepared");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(state_.load() != HpaeSoftLinkState::RELEASED, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::CONTROL,
                 BusinessScenario::SEND_DATA, ERR_ILLEGAL_STATE),
             "softlink already release", false),
@@ -261,13 +261,13 @@ int32_t HpaeSoftLink::SetVolumeDuckFactor(float duckFactor)
 {
     std::lock_guard<std::mutex> stateLock(stateMutex_);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(state_ != HpaeSoftLinkState::NEW, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::CONTROL,
                 BusinessScenario::SEND_DATA, ERR_ILLEGAL_STATE),
             "softlink not prepared", false),
         "softlink not prepared");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(state_ != HpaeSoftLinkState::RELEASED, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::CONTROL,
                 BusinessScenario::SEND_DATA, ERR_ILLEGAL_STATE),
             "softlink already release", false),
@@ -280,13 +280,13 @@ int32_t HpaeSoftLink::SetVolumeMute(bool isMute)
 {
     std::lock_guard<std::mutex> stateLock(stateMutex_);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(state_ != HpaeSoftLinkState::NEW, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::CONTROL,
                 BusinessScenario::SEND_DATA, ERR_ILLEGAL_STATE),
             "softlink not prepared", false),
         "softlink not prepared");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(state_ != HpaeSoftLinkState::RELEASED, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::CONTROL,
                 BusinessScenario::SEND_DATA, ERR_ILLEGAL_STATE),
             "softlink already release", false),
@@ -299,13 +299,13 @@ int32_t HpaeSoftLink::SetVolumeLowPowerFactor(float lowPowerFactor)
 {
     std::lock_guard<std::mutex> stateLock(stateMutex_);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(state_ != HpaeSoftLinkState::NEW, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::CONTROL,
                 BusinessScenario::SEND_DATA, ERR_ILLEGAL_STATE),
             "softlink not prepared", false),
         "softlink not prepared");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(state_ != HpaeSoftLinkState::RELEASED, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::CONTROL,
                 BusinessScenario::SEND_DATA, ERR_ILLEGAL_STATE),
             "softlink already release", false),
@@ -320,14 +320,14 @@ int32_t HpaeSoftLink::Start()
     AUDIO_INFO_LOG("Start in");
     std::lock_guard<std::mutex> stateLock(stateMutex_);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(state_.load() != HpaeSoftLinkState::RUNNING, SUCCESS,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::GENERAL,
                 BusinessScenario::START, ERR_ILLEGAL_STATE),
             "softlink already start", false),
         "softlink already start");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(
         state_.load() == HpaeSoftLinkState::PREPARED || state_.load() == HpaeSoftLinkState::STOPPED, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::GENERAL,
                 BusinessScenario::START, ERR_ILLEGAL_STATE),
             "softlink not init", false),
@@ -342,7 +342,7 @@ int32_t HpaeSoftLink::Start()
     });
 
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(stopWaiting, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::GENERAL,
                 BusinessScenario::START, ERR_OPERATION_FAILED),
             "start timeout", false),
@@ -371,13 +371,13 @@ int32_t HpaeSoftLink::Stop()
     AUDIO_INFO_LOG("Stop in");
     std::lock_guard<std::mutex> stateLock(stateMutex_);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(state_.load() != HpaeSoftLinkState::STOPPED, SUCCESS,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::GENERAL,
                 BusinessScenario::RELEASE, ERR_ILLEGAL_STATE),
             "softlink already stop", false),
         "softlink already stop");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(state_.load() == HpaeSoftLinkState::RUNNING, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::GENERAL,
                 BusinessScenario::RELEASE, ERR_ILLEGAL_STATE),
             "softlink not init", false),
@@ -399,7 +399,7 @@ int32_t HpaeSoftLink::Release()
     AUDIO_INFO_LOG("Release in");
     std::lock_guard<std::mutex> stateLock(stateMutex_);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(state_.load() != HpaeSoftLinkState::RELEASED, SUCCESS,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::GENERAL,
                 BusinessScenario::RELEASE, ERR_ILLEGAL_STATE),
             "softlink already release", false),
@@ -461,7 +461,7 @@ int32_t HpaeSoftLink::OnStreamData(AudioCallBackStreamInfo& callbackStreamInfo)
     size_t requestDataLen = callbackStreamInfo.requestDataLen;
     OptResult result = bufferQueue_->GetReadableSize();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(result.ret == OPERATION_SUCCESS, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY,
                 BusinessScenario::SEND_DATA, ERR_OPERATION_FAILED),
             "ringBuffer get readable invalid size", false),
@@ -481,7 +481,7 @@ int32_t HpaeSoftLink::OnStreamData(AudioCallBackStreamInfo& callbackStreamInfo)
     AUDIO_DEBUG_LOG("readable size: %{public}zu, requestDataLen: %{public}zu", result.size, requestDataLen);
     result = bufferQueue_->Dequeue({reinterpret_cast<uint8_t *>(inputData), requestDataLen});
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(result.ret == OPERATION_SUCCESS, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY,
                 BusinessScenario::SEND_DATA, ERR_OPERATION_FAILED),
             "ringBuffer dequeue failed", false),
@@ -520,7 +520,7 @@ int32_t HpaeSoftLink::OnStreamData(AudioCallBackCapturerStreamInfo& callbackStre
     }
     OptResult result = bufferQueue_->GetWritableSize();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(result.ret == OPERATION_SUCCESS, ERR_READ_FAILED,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::RECORD,
                 BusinessScenario::SEND_DATA, ERR_OPERATION_FAILED),
             "ringBuffer get writeable invalid size", false),
@@ -541,7 +541,7 @@ int32_t HpaeSoftLink::OnStreamData(AudioCallBackCapturerStreamInfo& callbackStre
     AUDIO_DEBUG_LOG("writable size: %{public}zu, requestDataLen: %{public}zu", result.size, requestDataLen);
     result = bufferQueue_->Enqueue({reinterpret_cast<uint8_t *>(outputData), requestDataLen});
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(result.ret == OPERATION_SUCCESS, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::RECORD,
                 BusinessScenario::SEND_DATA, ERR_OPERATION_FAILED),
             "ringBuffer enqueue failed", false),
@@ -556,7 +556,7 @@ HpaeSoftLinkState HpaeSoftLink::GetStreamStateById(uint32_t sessionId)
     std::lock_guard<std::mutex> lock(callbackMutex_);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(
         streamStateMap_.find(sessionId) != streamStateMap_.end(), HpaeSoftLinkState::INVALID,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::GENERAL,
                 BusinessScenario::QUERY, ERR_INVALID_PARAM),
             "invalid param", false),
@@ -569,7 +569,7 @@ int32_t HpaeSoftLink::SetLoudnessGain(float loudnessGain)
     std::lock_guard<std::mutex> stateLock(stateMutex_);
     int32_t ret = IHpaeManager::GetHpaeManager().SetLoudnessGain(rendererStreamInfo_.sessionId, loudnessGain);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == OPERATION_SUCCESS, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::CONTROL,
                 BusinessScenario::SEND_DATA, ERR_OPERATION_FAILED),
             "SetLoudnessGain is error", false),

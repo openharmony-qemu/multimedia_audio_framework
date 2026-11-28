@@ -32,7 +32,7 @@ HpaeManagerImpl::HpaeManagerImpl()
 int32_t HpaeManagerImpl::Init()
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::GENERAL,
                 BusinessScenario::CREATE, ERR_NULL_POINTER),
             "manager is nullptr", false),
@@ -43,7 +43,7 @@ int32_t HpaeManagerImpl::Init()
 int32_t HpaeManagerImpl::DeInit()
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::GENERAL,
                 BusinessScenario::RELEASE, ERR_NULL_POINTER),
             "manager is nullptr", false),
@@ -54,7 +54,7 @@ int32_t HpaeManagerImpl::DeInit()
 int32_t HpaeManagerImpl::RegisterSerivceCallback(const std::weak_ptr<AudioServiceHpaeCallback> &callback)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CALLBACK, ERR_NULL_POINTER),
             "manager is nullptr", false),
@@ -102,7 +102,7 @@ void HpaeManagerImpl::DumpSourceOutputsInfo()
 uint32_t HpaeManagerImpl::OpenAudioPort(const AudioModuleInfo &audioModuleInfo)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, 0,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::GENERAL,
                 BusinessScenario::CREATE, ERR_NULL_POINTER),
             "manager is nullptr", false),
@@ -113,7 +113,7 @@ uint32_t HpaeManagerImpl::OpenAudioPort(const AudioModuleInfo &audioModuleInfo)
 uint32_t HpaeManagerImpl::ReloadAudioPort(const AudioModuleInfo &audioModuleInfo)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, static_cast<uint32_t>(-1),
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::GENERAL,
                 BusinessScenario::CREATE, ERR_NULL_POINTER),
             "manager is nullptr", false),
@@ -124,7 +124,7 @@ uint32_t HpaeManagerImpl::ReloadAudioPort(const AudioModuleInfo &audioModuleInfo
 int32_t HpaeManagerImpl::CloseAudioPort(int32_t audioHandleIndex)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::GENERAL,
                 BusinessScenario::STOP, ERR_NULL_POINTER),
             "manager is nullptr", false),
@@ -136,7 +136,7 @@ int32_t HpaeManagerImpl::GetSinkInfoByIdx(const int32_t &sinkIdx,
     std::function<void(const HpaeSinkInfo &sinkInfo, int32_t result)> callback)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::PLAY,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "manager is nullptr", false),
@@ -148,7 +148,7 @@ int32_t HpaeManagerImpl::GetSourceInfoByIdx(const int32_t &sourceIdx,
     std::function<void(const HpaeSourceInfo &sourceInfo, int32_t result)> callback)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "manager is nullptr", false),
@@ -159,7 +159,7 @@ int32_t HpaeManagerImpl::GetSourceInfoByIdx(const int32_t &sourceIdx,
 int32_t HpaeManagerImpl::GetAllSinkInputs()
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::PLAY,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "manager is nullptr", false),
@@ -170,7 +170,7 @@ int32_t HpaeManagerImpl::GetAllSinkInputs()
 int32_t HpaeManagerImpl::GetAllSourceOutputs()
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "manager is nullptr", false),
@@ -182,7 +182,7 @@ int32_t HpaeManagerImpl::MoveSourceOutputByIndexOrName(
     uint32_t sourceOutputId, uint32_t sourceIndex, std::string sourceName)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::RECORD,
                 BusinessScenario::START, ERR_NULL_POINTER),
             "manager is nullptr", false),
@@ -194,7 +194,7 @@ int32_t HpaeManagerImpl::MoveSourceOutputByIndexOrName(
 int32_t HpaeManagerImpl::MoveSinkInputByIndexOrName(uint32_t sinkInputId, uint32_t sinkIndex, std::string sinkName)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY,
                 BusinessScenario::START, ERR_NULL_POINTER),
             "manager is nullptr", false),
@@ -212,7 +212,7 @@ void HpaeManagerImpl::HandleMsg()
 bool HpaeManagerImpl::IsInit()
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::GENERAL,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "manager is nullptr", false),
@@ -223,7 +223,7 @@ bool HpaeManagerImpl::IsInit()
 bool HpaeManagerImpl::IsRunning()
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::GENERAL,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "manager is nullptr", false),
@@ -234,7 +234,7 @@ bool HpaeManagerImpl::IsRunning()
 bool HpaeManagerImpl::IsMsgProcessing()
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::GENERAL,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "manager is nullptr", false),
@@ -246,7 +246,7 @@ bool HpaeManagerImpl::IsMsgProcessing()
 int32_t HpaeManagerImpl::SetDefaultSource(std::string name)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -257,7 +257,7 @@ int32_t HpaeManagerImpl::SetDefaultSource(std::string name)
 int32_t HpaeManagerImpl::SuspendAudioDevice(std::string &audioPortName, bool isSuspend)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::GENERAL,
                 BusinessScenario::STOP, ERR_NULL_POINTER),
             "manager is nullptr", false),
@@ -268,7 +268,7 @@ int32_t HpaeManagerImpl::SuspendAudioDevice(std::string &audioPortName, bool isS
 int32_t HpaeManagerImpl::StopAudioPort(const std::string &audioPortName)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::GENERAL,
                 BusinessScenario::STOP, ERR_NULL_POINTER),
             "manager is nullptr", false),
@@ -279,7 +279,7 @@ int32_t HpaeManagerImpl::StopAudioPort(const std::string &audioPortName)
 bool HpaeManagerImpl::SetSinkMute(const std::string &sinkName, bool isMute, bool isSync)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -290,7 +290,7 @@ bool HpaeManagerImpl::SetSinkMute(const std::string &sinkName, bool isMute, bool
 int32_t HpaeManagerImpl::SetSourceOutputMute(int32_t uid, bool setMute)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -301,7 +301,7 @@ int32_t HpaeManagerImpl::SetSourceOutputMute(int32_t uid, bool setMute)
 int32_t HpaeManagerImpl::SetSourceOutputMuteByStreamId(int32_t sessionId, bool setMute)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -312,7 +312,7 @@ int32_t HpaeManagerImpl::SetSourceOutputMuteByStreamId(int32_t sessionId, bool s
 int32_t HpaeManagerImpl::GetAllSinks()
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::PLAY,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "manager is nullptr", false),
@@ -324,7 +324,7 @@ int32_t HpaeManagerImpl::GetAllSinks()
 int32_t HpaeManagerImpl::CreateStream(const HpaeStreamInfo &streamInfo)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::GENERAL,
                 BusinessScenario::CREATE, ERR_NULL_POINTER),
             "manager is nullptr", false),
@@ -335,7 +335,7 @@ int32_t HpaeManagerImpl::CreateStream(const HpaeStreamInfo &streamInfo)
 int32_t HpaeManagerImpl::DestroyStream(HpaeStreamClassType streamClassType, uint32_t sessionId)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::GENERAL,
                 BusinessScenario::RELEASE, ERR_NULL_POINTER),
             "manager is nullptr", false),
@@ -346,7 +346,7 @@ int32_t HpaeManagerImpl::DestroyStream(HpaeStreamClassType streamClassType, uint
 int32_t HpaeManagerImpl::Start(HpaeStreamClassType streamClassType, uint32_t sessionId)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::GENERAL,
                 BusinessScenario::START, ERR_NULL_POINTER),
             "manager is nullptr", false),
@@ -357,7 +357,7 @@ int32_t HpaeManagerImpl::Start(HpaeStreamClassType streamClassType, uint32_t ses
 int32_t HpaeManagerImpl::StartWithSyncId(HpaeStreamClassType streamClassType, uint32_t sessionId, int32_t syncId)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::GENERAL,
                 BusinessScenario::START, ERR_NULL_POINTER),
             "manager is nullptr", false),
@@ -368,7 +368,7 @@ int32_t HpaeManagerImpl::StartWithSyncId(HpaeStreamClassType streamClassType, ui
 int32_t HpaeManagerImpl::Pause(HpaeStreamClassType streamClassType, uint32_t sessionId, bool isStandby)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::GENERAL,
                 BusinessScenario::PAUSE, ERR_NULL_POINTER),
             "manager is nullptr", false),
@@ -379,7 +379,7 @@ int32_t HpaeManagerImpl::Pause(HpaeStreamClassType streamClassType, uint32_t ses
 int32_t HpaeManagerImpl::Flush(HpaeStreamClassType streamClassType, uint32_t sessionId)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::GENERAL,
                 BusinessScenario::FLUSH, ERR_NULL_POINTER),
             "manager is nullptr", false),
@@ -390,7 +390,7 @@ int32_t HpaeManagerImpl::Flush(HpaeStreamClassType streamClassType, uint32_t ses
 int32_t HpaeManagerImpl::Drain(HpaeStreamClassType streamClassType, uint32_t sessionId)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::GENERAL,
                 BusinessScenario::STOP, ERR_NULL_POINTER),
             "manager is nullptr", false),
@@ -401,7 +401,7 @@ int32_t HpaeManagerImpl::Drain(HpaeStreamClassType streamClassType, uint32_t ses
 int32_t HpaeManagerImpl::Stop(HpaeStreamClassType streamClassType, uint32_t sessionId)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::GENERAL,
                 BusinessScenario::STOP, ERR_NULL_POINTER),
             "manager is nullptr", false),
@@ -412,7 +412,7 @@ int32_t HpaeManagerImpl::Stop(HpaeStreamClassType streamClassType, uint32_t sess
 int32_t HpaeManagerImpl::Release(HpaeStreamClassType streamClassType, uint32_t sessionId)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::GENERAL,
                 BusinessScenario::RELEASE, ERR_NULL_POINTER),
             "manager is nullptr", false),
@@ -424,7 +424,7 @@ int32_t HpaeManagerImpl::RegisterStatusCallback(HpaeStreamClassType streamClassT
     const std::weak_ptr<IStreamStatusCallback> &callback)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CALLBACK, ERR_NULL_POINTER),
             "manager is nullptr", false),
@@ -457,7 +457,7 @@ int32_t HpaeManagerImpl::RegisterReadCallback(uint32_t sessionId,
     const std::weak_ptr<ICapturerStreamCallback> &callback)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CALLBACK, ERR_NULL_POINTER),
             "manager is nullptr", false),
@@ -468,7 +468,7 @@ int32_t HpaeManagerImpl::RegisterReadCallback(uint32_t sessionId,
 int32_t HpaeManagerImpl::GetSourceOutputInfo(uint32_t sessionId, HpaeStreamInfo &streamInfo)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "manager is nullptr", false),
@@ -480,7 +480,7 @@ int32_t HpaeManagerImpl::GetSourceOutputInfo(uint32_t sessionId, HpaeStreamInfo 
 int32_t HpaeManagerImpl::SetClientVolume(uint32_t sessionId, float volume)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -491,7 +491,7 @@ int32_t HpaeManagerImpl::SetClientVolume(uint32_t sessionId, float volume)
 int32_t HpaeManagerImpl::SetLoudnessGain(uint32_t sessionId, float loudnessGain)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -502,7 +502,7 @@ int32_t HpaeManagerImpl::SetLoudnessGain(uint32_t sessionId, float loudnessGain)
 int32_t HpaeManagerImpl::SetRate(uint32_t sessionId, int32_t rate)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -513,7 +513,7 @@ int32_t HpaeManagerImpl::SetRate(uint32_t sessionId, int32_t rate)
 int32_t HpaeManagerImpl::SetAudioEffectMode(uint32_t sessionId, int32_t effectMode)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -524,7 +524,7 @@ int32_t HpaeManagerImpl::SetAudioEffectMode(uint32_t sessionId, int32_t effectMo
 int32_t HpaeManagerImpl::GetAudioEffectMode(uint32_t sessionId, int32_t &effectMode)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -535,7 +535,7 @@ int32_t HpaeManagerImpl::GetAudioEffectMode(uint32_t sessionId, int32_t &effectM
 int32_t HpaeManagerImpl::SetPrivacyType(uint32_t sessionId, int32_t privacyType)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -546,7 +546,7 @@ int32_t HpaeManagerImpl::SetPrivacyType(uint32_t sessionId, int32_t privacyType)
 int32_t HpaeManagerImpl::GetPrivacyType(uint32_t sessionId, int32_t &privacyType)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -557,7 +557,7 @@ int32_t HpaeManagerImpl::GetPrivacyType(uint32_t sessionId, int32_t &privacyType
 int32_t HpaeManagerImpl::RegisterWriteCallback(uint32_t sessionId, const std::weak_ptr<IStreamCallback> &callback)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CALLBACK, ERR_NULL_POINTER),
             "manager is nullptr", false),
@@ -568,7 +568,7 @@ int32_t HpaeManagerImpl::RegisterWriteCallback(uint32_t sessionId, const std::we
 int32_t HpaeManagerImpl::SetOffloadPolicy(uint32_t sessionId, int32_t state)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -579,7 +579,7 @@ int32_t HpaeManagerImpl::SetOffloadPolicy(uint32_t sessionId, int32_t state)
 size_t HpaeManagerImpl::GetWritableSize(uint32_t sessionId)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, static_cast<size_t>(0),
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::PLAY,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "manager is nullptr", false),
@@ -590,7 +590,7 @@ int32_t HpaeManagerImpl::UpdateSpatializationState(
     uint32_t sessionId, bool spatializationEnabled, bool headTrackingEnabled)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -601,7 +601,7 @@ int32_t HpaeManagerImpl::UpdateSpatializationState(
 int32_t HpaeManagerImpl::UpdateMaxLength(uint32_t sessionId, uint32_t maxLength)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -612,7 +612,7 @@ int32_t HpaeManagerImpl::UpdateMaxLength(uint32_t sessionId, uint32_t maxLength)
 int32_t HpaeManagerImpl::SetOffloadRenderCallbackType(uint32_t sessionId, int32_t type)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -644,7 +644,7 @@ void HpaeManagerImpl::SetOutputDeviceSink(int32_t device, const std::string &sin
 int32_t HpaeManagerImpl::UpdateSpatializationState(AudioSpatializationState spatializationState)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -656,7 +656,7 @@ int32_t HpaeManagerImpl::UpdateDeviceSpatialEnabled(const std::string &address,
     const AudioSpatializationState &state)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -667,7 +667,7 @@ int32_t HpaeManagerImpl::UpdateDeviceSpatialEnabled(const std::string &address,
 int32_t HpaeManagerImpl::RemoveDeviceSpatialEnabled(const std::string &address)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -678,7 +678,7 @@ int32_t HpaeManagerImpl::RemoveDeviceSpatialEnabled(const std::string &address)
 int32_t HpaeManagerImpl::ClearDeviceSpatialEnabled()
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -689,7 +689,7 @@ int32_t HpaeManagerImpl::ClearDeviceSpatialEnabled()
 int32_t HpaeManagerImpl::UpdateSpatialDeviceType(AudioSpatialDeviceType spatialDeviceType)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -700,7 +700,7 @@ int32_t HpaeManagerImpl::UpdateSpatialDeviceType(AudioSpatialDeviceType spatialD
 int32_t HpaeManagerImpl::SetSpatializationSceneType(AudioSpatializationSceneType spatializationSceneType)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -711,7 +711,7 @@ int32_t HpaeManagerImpl::SetSpatializationSceneType(AudioSpatializationSceneType
 int32_t HpaeManagerImpl::EffectRotationUpdate(const uint32_t rotationState)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -722,7 +722,7 @@ int32_t HpaeManagerImpl::EffectRotationUpdate(const uint32_t rotationState)
 int32_t HpaeManagerImpl::SetEffectSystemVolume(const int32_t systemVolumeType, const float systemVolume)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -734,7 +734,7 @@ int32_t HpaeManagerImpl::SetEffectSystemVolumeWithDeviceType(const int32_t syste
     const float systemVolume, DeviceType deviceType)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -745,7 +745,7 @@ int32_t HpaeManagerImpl::SetEffectSystemVolumeWithDeviceType(const int32_t syste
 int32_t HpaeManagerImpl::SetAbsVolumeStateToEffect(const bool absVolumeState)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -755,7 +755,7 @@ int32_t HpaeManagerImpl::SetAbsVolumeStateToEffect(const bool absVolumeState)
 int32_t HpaeManagerImpl::SetAudioEffectProperty(const AudioEffectPropertyArray &propertyArray)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -766,7 +766,7 @@ int32_t HpaeManagerImpl::SetAudioEffectProperty(const AudioEffectPropertyArray &
 int32_t HpaeManagerImpl::GetAudioEffectProperty(AudioEffectPropertyArray &propertyArray)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -816,7 +816,7 @@ void HpaeManagerImpl::InitAudioEnhanceChainManager(const std::vector<EffectChain
 int32_t HpaeManagerImpl::SetOutputDevice(const uint32_t &renderId, const DeviceType &outputDevice)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -827,7 +827,7 @@ int32_t HpaeManagerImpl::SetOutputDevice(const uint32_t &renderId, const DeviceT
 int32_t HpaeManagerImpl::SetVolumeInfo(const AudioVolumeType &volumeType, const float &systemVol)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -838,7 +838,7 @@ int32_t HpaeManagerImpl::SetVolumeInfo(const AudioVolumeType &volumeType, const 
 int32_t HpaeManagerImpl::SetMicrophoneMuteInfo(const bool &isMute)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -849,7 +849,7 @@ int32_t HpaeManagerImpl::SetMicrophoneMuteInfo(const bool &isMute)
 int32_t HpaeManagerImpl::SetStreamVolumeInfo(const uint32_t &sessionId, const float &streamVol)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -861,7 +861,7 @@ int32_t HpaeManagerImpl::SetAudioEnhanceProperty(
     const AudioEffectPropertyArray &propertyArray, DeviceType deviceType)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -873,7 +873,7 @@ int32_t HpaeManagerImpl::GetAudioEnhanceProperty(
     AudioEffectPropertyArray &propertyArray, DeviceType deviceType)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -903,7 +903,7 @@ void HpaeManagerImpl::NotifyAccountsChanged()
 bool HpaeManagerImpl::IsAcousticEchoCancelerSupported(SourceType sourceType)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "manager is nullptr", false),
@@ -914,7 +914,7 @@ bool HpaeManagerImpl::IsAcousticEchoCancelerSupported(SourceType sourceType)
 bool HpaeManagerImpl::SetEffectLiveParameter(const std::vector<std::pair<std::string, std::string>> &params)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -926,7 +926,7 @@ bool HpaeManagerImpl::GetEffectLiveParameter(const std::vector<std::string> &sub
     std::vector<std::pair<std::string, std::string>> &result)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -937,7 +937,7 @@ bool HpaeManagerImpl::GetEffectLiveParameter(const std::vector<std::string> &sub
 int32_t HpaeManagerImpl::UpdateCollaborativeState(CollaborationState isCollaborationEnabled)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -948,7 +948,7 @@ int32_t HpaeManagerImpl::UpdateCollaborativeState(CollaborationState isCollabora
 bool HpaeManagerImpl::IsCollaborationSupportedForStreamUsage(DeviceType deviceType, StreamUsage streamUsage)
 {
     CHECK_AND_RETURN_RET(manager_,
-        (StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        (StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
             BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
         "manager is nullptr", false), false));
@@ -970,7 +970,7 @@ void HpaeManagerImpl::DeleteStreamVolumeToEffect(const std::string stringSession
 bool HpaeManagerImpl::IsChannelLayoutSupportedForDspEffect(AudioChannelLayout channelLayout)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "manager is nullptr", false),
@@ -981,7 +981,7 @@ bool HpaeManagerImpl::IsChannelLayoutSupportedForDspEffect(AudioChannelLayout ch
 bool HpaeManagerImpl::IsChannelLayoutSupportedForDspEffect(AudioChannelLayout channelLayout, DeviceType deviceType)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "manager is nullptr", false),
@@ -1039,7 +1039,7 @@ void HpaeManagerImpl::UpdatePersonalizedSpatializationState(const bool personali
 int32_t HpaeManagerImpl::UpdateCollaborativeProductId(const std::string &productId)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -1050,7 +1050,7 @@ int32_t HpaeManagerImpl::UpdateCollaborativeProductId(const std::string &product
 int32_t HpaeManagerImpl::UpdatePersonalizedHRTFBin(const int32_t &fd, const long &length)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -1091,7 +1091,7 @@ int32_t HpaeManagerImpl::DisableAissByUidWhenStreamInactiveSync(int32_t uid)
 int32_t HpaeManagerImpl::SetAuxiliarySinkEnable(bool isEnabled)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),
@@ -1127,7 +1127,7 @@ void HpaeManagerImpl::SetSinkMuteForSwitchDevice(const std::string &deviceClass,
 int32_t HpaeManagerImpl::SetAppsEnhanceMuteState(const uint32_t &sessionId, bool isMute)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
                 BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
             "manager is nullptr", false),

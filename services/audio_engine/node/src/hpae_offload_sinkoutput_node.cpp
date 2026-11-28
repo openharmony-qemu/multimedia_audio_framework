@@ -199,7 +199,7 @@ void HpaeOffloadSinkOutputNode::OffloadReset()
 int32_t HpaeOffloadSinkOutputNode::RenderSinkInit(IAudioSinkAttr &attr)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioRendererSink_, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY,
                 BusinessScenario::CREATE, ERR_NULL_POINTER),
             "audioRendererSink_ is nullptr", false),
@@ -218,7 +218,7 @@ int32_t HpaeOffloadSinkOutputNode::RenderSinkInit(IAudioSinkAttr &attr)
     int32_t ret = audioRendererSink_->Init(attr);
     if (ret != SUCCESS) {
         AUDIO_ERR_LOG("audioRendererSink_ init failed, errCode is %{public}d", ret);
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY,
                 BusinessScenario::CREATE, ERR_OPERATION_FAILED),
             "audioRendererSink_ init failed", false);
@@ -241,7 +241,7 @@ int32_t HpaeOffloadSinkOutputNode::RenderSinkInit(IAudioSinkAttr &attr)
 int32_t HpaeOffloadSinkOutputNode::RenderSinkDeInit(void)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioRendererSink_, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::PLAY,
                 BusinessScenario::RELEASE, ERR_NULL_POINTER),
             "audioRendererSink_ is nullptr", false),
@@ -267,7 +267,7 @@ int32_t HpaeOffloadSinkOutputNode::RenderSinkDeInit(void)
 int32_t HpaeOffloadSinkOutputNode::RenderSinkFlush(void)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioRendererSink_, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::PLAY,
                 BusinessScenario::FLUSH, ERR_NULL_POINTER),
             "audioRendererSink_ is nullptr", false),
@@ -279,7 +279,7 @@ int32_t HpaeOffloadSinkOutputNode::RenderSinkFlush(void)
 #endif
     ret = audioRendererSink_->Flush();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == SUCCESS, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::PLAY,
                 BusinessScenario::FLUSH, ERR_OPERATION_FAILED),
             "audioRendererSink_ flush failed", false),
@@ -298,7 +298,7 @@ int32_t HpaeOffloadSinkOutputNode::RenderSinkFlush(void)
 int32_t HpaeOffloadSinkOutputNode::RenderSinkStart(void)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioRendererSink_, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY,
                 BusinessScenario::START, ERR_NULL_POINTER),
             "audioRendererSink_ is nullptr", false),
@@ -311,7 +311,7 @@ int32_t HpaeOffloadSinkOutputNode::RenderSinkStart(void)
 #endif
     ret = audioRendererSink_->Start();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == SUCCESS, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY,
                 BusinessScenario::START, ERR_OPERATION_FAILED),
             "audioRendererSink_ start failed", false),
@@ -337,7 +337,7 @@ int32_t HpaeOffloadSinkOutputNode::RenderSinkStart(void)
 int32_t HpaeOffloadSinkOutputNode::RenderSinkStop(void)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioRendererSink_, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::PLAY,
                 BusinessScenario::STOP, ERR_NULL_POINTER),
             "audioRendererSink_ is nullptr", false),
@@ -355,7 +355,7 @@ int32_t HpaeOffloadSinkOutputNode::RenderSinkStop(void)
     OffloadReset();
     RunningLock(false);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == SUCCESS, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::PLAY,
                 BusinessScenario::STOP, ERR_OPERATION_FAILED),
             "audioRendererSink_ stop failed", false),
@@ -598,7 +598,7 @@ int32_t HpaeOffloadSinkOutputNode::WriteFrameToHdi()
 int32_t HpaeOffloadSinkOutputNode::UpdatePresentationPosition()
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioRendererSink_, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::PLAY,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "audioRendererSink_ is nullptr", false),
@@ -608,7 +608,7 @@ int32_t HpaeOffloadSinkOutputNode::UpdatePresentationPosition()
     int64_t timeNanoSec;
     int ret = audioRendererSink_->ForceRefreshPresentationPosition(frames, hdiRealPos_, timeSec, timeNanoSec);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == SUCCESS, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::PLAY,
                 BusinessScenario::QUERY, ERR_OPERATION_FAILED),
             "ForceRefreshPresentationPosition failed", false),
@@ -691,13 +691,13 @@ void HpaeOffloadSinkOutputNode::RegOffloadCallback()
 int32_t HpaeOffloadSinkOutputNode::UpdateAppsUid(const std::vector<int32_t> &appsUid)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioRendererSink_ != nullptr, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY,
                 BusinessScenario::SEND_DATA, ERR_NULL_POINTER),
             "audioRendererSink_ is nullptr", false),
         "audioRendererSink_ is nullptr");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioRendererSink_->IsInited(), ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY,
                 BusinessScenario::SEND_DATA, ERR_ILLEGAL_STATE),
             "audioRendererSink_ not init", false),
