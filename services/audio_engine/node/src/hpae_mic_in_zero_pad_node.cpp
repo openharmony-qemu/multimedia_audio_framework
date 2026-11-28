@@ -78,7 +78,7 @@ HpaePcmBuffer *HpaeMicInZeroPadNode::SignalProcess(const std::vector<HpaePcmBuff
 // report a hard format error via the shared capture-path DFX idiom (no rate limiting)
 void HpaeMicInZeroPadNode::ReportInvalidParamEvent(const std::string &reason)
 {
-    StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+    StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
         BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
             BusinessScenario::QUERY, ERR_INVALID_PARAM), reason, false);
 }

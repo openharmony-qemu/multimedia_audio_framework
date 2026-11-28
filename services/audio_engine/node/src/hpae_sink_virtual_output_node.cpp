@@ -191,7 +191,7 @@ StreamManagerState HpaeSinkVirtualOutputNode::GetState()
 int32_t HpaeSinkVirtualOutputNode::RenderSinkInit()
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ringCache_ != nullptr, ERR_INVALID_OPERATION,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY,
                 BusinessScenario::CREATE, ERR_NULL_POINTER),
             "init fail, ringcache is null", false),
@@ -259,7 +259,7 @@ bool HpaeSinkVirtualOutputNode::GetIsReadFinished()
 {
     OptResult result = ringCache_->GetWritableSize();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(result.ret == OPERATION_SUCCESS, false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY,
                 BusinessScenario::SEND_DATA, ERR_OPERATION_FAILED),
             "ringCache get writable invalid size", false),

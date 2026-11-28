@@ -73,7 +73,7 @@ int32_t HpaeCapturerManager::CaptureEffectCreate(const HpaeProcessorType &proces
         GetEnhanceSupportedSceneType();
     auto item = audioEnhanceSupportedSceneTypes.find(sceneType);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(item != audioEnhanceSupportedSceneTypes.end(), ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::RECORD,
                 BusinessScenario::CREATE, ERR_INVALID_PARAM),
             "sceneType not supported", false),
@@ -92,7 +92,7 @@ int32_t HpaeCapturerManager::CaptureEffectCreate(const HpaeProcessorType &proces
     
     int32_t ret = sceneClusterMap_[processorType]->CaptureEffectCreate(sceneKeyCode, attr);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == SUCCESS, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::RECORD,
                 BusinessScenario::CREATE, ERR_OPERATION_FAILED),
             "sceneType create failed", false),
@@ -199,7 +199,7 @@ int32_t HpaeCapturerManager::CaptureEffectRelease(const HpaeProcessorType &scene
     sceneKeyCode = (sceneCode << SCENE_TYPE_OFFSET) + (captureId_ << CAPTURER_ID_OFFSET) + renderId_;
     int32_t ret = sceneClusterMap_[sceneType]->CaptureEffectRelease(sceneKeyCode);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == SUCCESS, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::RELEASE, ERR_OPERATION_FAILED),
             "sceneType release failed", false),
@@ -354,20 +354,20 @@ bool HpaeCapturerManager::CheckEcCondition(const HpaeProcessorType &sceneType, H
     HpaeSourceInputNodeType &ecNodeType)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(sourceInfo_.ecType != HPAE_EC_TYPE_NONE, false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::QUERY, ERR_INVALID_PARAM),
             "source not need ec", false),
         "source not need ec");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(CheckSceneTypeNeedEc(sceneType), false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::QUERY, ERR_INVALID_PARAM),
             "scene not need ec", false),
         "scene not need ec");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(SafeGetMap(sceneClusterMap_, sceneType) &&
         sceneClusterMap_[sceneType]->GetCapturerEffectConfig(ecNodeInfo, HPAE_SOURCE_BUFFER_TYPE_EC), false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "capture effect node has no ec config", false),
@@ -375,7 +375,7 @@ bool HpaeCapturerManager::CheckEcCondition(const HpaeProcessorType &sceneType, H
     ecNodeType = sourceInfo_.ecType == HPAE_EC_TYPE_SAME_ADAPTER ? mainMicType_ : HPAE_SOURCE_EC;
     AUDIO_INFO_LOG("resolve connect or disconnect for ecNode type[%{public}u]", ecNodeType);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(SafeGetMap(sourceInputClusterMap_, ecNodeType), false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "ec node is null", false),
@@ -386,26 +386,26 @@ bool HpaeCapturerManager::CheckEcCondition(const HpaeProcessorType &sceneType, H
 bool HpaeCapturerManager::CheckMicRefCondition(const HpaeProcessorType &sceneType, HpaeNodeInfo &micRefNodeInfo)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(sourceInfo_.micRef == HPAE_REF_ON, false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::QUERY, ERR_INVALID_PARAM),
             "source not need micref", false),
         "source not need micref");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(CheckSceneTypeNeedMicRef(sceneType), false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::QUERY, ERR_INVALID_PARAM),
             "scene not need micref", false),
         "scene not need micref");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(SafeGetMap(sceneClusterMap_, sceneType) &&
         sceneClusterMap_[sceneType]->GetCapturerEffectConfig(micRefNodeInfo, HPAE_SOURCE_BUFFER_TYPE_MICREF), false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "capture effect node has no micref config", false),
         "capture effect node has no micref config");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(SafeGetMap(sourceInputClusterMap_, HPAE_SOURCE_MICREF), false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "micref node is null", false),
@@ -432,7 +432,7 @@ int32_t HpaeCapturerManager::ConnectOutputSession(uint32_t sessionId)
 {
     auto sourceOutputNode = SafeGetMap(sourceOutputNodeMap_, sessionId);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(sourceOutputNode, ERR_INVALID_PARAM,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::RECORD,
                 BusinessScenario::CREATE, ERR_INVALID_PARAM),
             "ConnectOutputSession error, sessionId can not find in sourceOutputNodeMap",
@@ -465,7 +465,7 @@ int32_t HpaeCapturerManager::ConnectOutputSession(uint32_t sessionId)
 int32_t HpaeCapturerManager::CapturerSourceStart()
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(sourceInputClusterMap_[mainMicType_], ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::RECORD, BusinessScenario::START,
                 ERR_NULL_POINTER), "sourceInputClusterMap_ is nullptr", false),
         "sourceInputClusterMap_[%{public}d] is nullptr", mainMicType_);
@@ -474,32 +474,32 @@ int32_t HpaeCapturerManager::CapturerSourceStart()
     UpdateAppsUidAndSessionId();
     int32_t ret = sourceInputClusterMap_[mainMicType_]->CapturerSourceStart();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == SUCCESS, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::RECORD, BusinessScenario::START,
                 ERR_OPERATION_FAILED), "capturer source start error", false),
         "capturer source start error, ret = %{public}d.", ret);
     if (sourceInfo_.ecType == HPAE_EC_TYPE_DIFF_ADAPTER) {
         CHECK_AND_CALL_FUNC_RETURN_RET_LOG(sourceInputClusterMap_[HPAE_SOURCE_EC], ERR_ILLEGAL_STATE,
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::RECORD, BusinessScenario::START,
                     ERR_NULL_POINTER), "sourceInputClusterMap_ EC is nullptr", false),
             "sourceInputClusterMap_[%{public}d] is nullptr", HPAE_SOURCE_EC);
         ret = sourceInputClusterMap_[HPAE_SOURCE_EC]->CapturerSourceStart();
         CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == SUCCESS, ret,
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::RECORD, BusinessScenario::START,
                     ERR_OPERATION_FAILED), "ec capturer source start error", false),
             "ec capturer source start error, ret = %{public}d.", ret);
     }
     if (sourceInfo_.micRef == HPAE_REF_ON) {
         CHECK_AND_CALL_FUNC_RETURN_RET_LOG(sourceInputClusterMap_[HPAE_SOURCE_MICREF], ERR_ILLEGAL_STATE,
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::RECORD, BusinessScenario::START,
                     ERR_NULL_POINTER), "sourceInputClusterMap_ MICREF is nullptr", false),
             "sourceInputClusterMap_[%{public}d] is nullptr", HPAE_SOURCE_MICREF);
         ret = sourceInputClusterMap_[HPAE_SOURCE_MICREF]->CapturerSourceStart();
         CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == SUCCESS, ret,
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::RECORD, BusinessScenario::START,
                     ERR_OPERATION_FAILED), "micref capturer source start error", false),
             "micref capturer source start error, ret = %{public}d.", ret);
@@ -619,7 +619,7 @@ void HpaeCapturerManager::CapturerSourceStopForRemote()
 int32_t HpaeCapturerManager::CapturerSourceStop()
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(SafeGetMap(sourceInputClusterMap_, mainMicType_), ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::STOP, ERR_NULL_POINTER),
             "sourceInputClusterMap_ is nullptr", false),
@@ -830,7 +830,7 @@ int32_t HpaeCapturerManager::InitCapturer()
     
     int32_t ret = sourceInputClusterMap_[mainMicType_]->CapturerSourceInit(attr);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == SUCCESS, ERR_INVALID_OPERATION,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::RECORD,
                 BusinessScenario::CREATE, ERR_OPERATION_FAILED),
             "init mic source input node err", false),
@@ -991,7 +991,7 @@ int32_t HpaeCapturerManager::InitCapturerManager()
         sourceInfo_.sourceName, sourceInfo_.busAddress);
     captureId_ = sourceInputClusterMap_[mainMicType_]->GetCaptureId();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == SUCCESS, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::RECORD, BusinessScenario::CREATE,
                 ERR_OPERATION_FAILED), "get mic capturer source instance error", false),
         "get mic capturer soruce instance error, ret = %{public}d.\n", ret);
@@ -999,7 +999,7 @@ int32_t HpaeCapturerManager::InitCapturerManager()
     PrepareCapturerMicRef(micRefNodeInfo);
     ret = InitCapturer();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == SUCCESS, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::RECORD, BusinessScenario::CREATE,
                 ERR_OPERATION_FAILED), "init main capturer error", false),
         "init main capturer error, ret %{public}d", ret);
@@ -1038,7 +1038,7 @@ int32_t HpaeCapturerManager::DeInit(bool isMoveDefault)
         outputNode.second->ResetAll();
     }
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(SafeGetMap(sourceInputClusterMap_, mainMicType_), ERR_INVALID_OPERATION,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::RELEASE, ERR_NULL_POINTER),
             "sourceInputClusterMap_ is nullptr", false),

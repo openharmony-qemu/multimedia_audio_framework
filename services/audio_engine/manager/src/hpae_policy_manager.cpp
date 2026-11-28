@@ -196,7 +196,7 @@ std::string HpaePolicyManager::GetAudioParameter(const std::string &adapterName,
     HdiAdapterManager &manager = HdiAdapterManager::GetInstance();
     std::shared_ptr<IDeviceManager> deviceManager = manager.GetDeviceManager(HDI_DEVICE_MANAGER_TYPE_LOCAL);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(deviceManager != nullptr, "false",
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
         BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
         BusinessScenario::QUERY, ERR_SERVICE_UNAVAILABLE),
             "local device manager is nullptr", false),
@@ -238,7 +238,7 @@ bool HpaePolicyManager::IsChannelLayoutSupportedForDspEffect(AudioChannelLayout 
 {
     AudioEffectChainManager *audioEffectChainManager = AudioEffectChainManager::GetInstance();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioEffectChainManager != nullptr, false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
         BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
         BusinessScenario::QUERY, ERR_NULL_POINTER),
             "null audioEffectChainManager", false),
@@ -251,7 +251,7 @@ bool HpaePolicyManager::IsChannelLayoutSupportedForDspEffect(AudioChannelLayout 
 {
     AudioEffectChainManager *audioEffectChainManager = AudioEffectChainManager::GetInstance();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioEffectChainManager != nullptr, false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
         BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
         BusinessScenario::QUERY, ERR_NULL_POINTER),
             "null audioEffectChainManager", false),
@@ -263,7 +263,7 @@ int32_t HpaePolicyManager::UpdatePersonalizedHRTFBin(const int32_t &fd, const lo
 {
     AudioEffectChainManager *audioEffectChainManager = AudioEffectChainManager::GetInstance();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioEffectChainManager != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
         BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
         BusinessScenario::QUERY, ERR_SERVICE_UNAVAILABLE),
             "null audioEffectChainManager", false),
@@ -275,7 +275,7 @@ int32_t HpaePolicyManager::UpdateCollaborativeProductId(const std::string &produ
 {
     AudioCollaborationManager *audioCollaborationManager = AudioCollaborationManager::GetInstance();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioCollaborationManager != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
         BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
         BusinessScenario::QUERY, ERR_SERVICE_UNAVAILABLE),
             "null audioCollaborationManager", false),
@@ -287,7 +287,7 @@ int32_t HpaePolicyManager::UpdatePersonalizedSpatializationState(const bool pers
 {
     AudioEffectChainManager *audioEffectChainManager = AudioEffectChainManager::GetInstance();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioEffectChainManager != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
         BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
         BusinessScenario::QUERY, ERR_SERVICE_UNAVAILABLE),
             "null audioEffectChainManager", false),

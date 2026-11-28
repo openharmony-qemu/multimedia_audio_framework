@@ -116,7 +116,7 @@ OutputPort<HpaePcmBuffer *> *HpaeSourceProcessCluster::GetOutputPort(HpaeNodeInf
     }
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(SafeGetMap(fmtConverterNodeMap_, sourceOutputNodeKey),
         mixerNode_->GetOutputPort(),
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "not find the sourceOutputNodeKey", false),
@@ -222,7 +222,7 @@ size_t HpaeSourceProcessCluster::GetOutputPortNum()
 int32_t HpaeSourceProcessCluster::CaptureEffectCreate(uint64_t sceneKeyCode, CaptureEffectAttr attr)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(captureEffectNode_, ERROR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::RECORD,
                 BusinessScenario::CREATE, ERR_NULL_POINTER),
             "captureEffectNode_ is nullptr", false),
@@ -241,7 +241,7 @@ int32_t HpaeSourceProcessCluster::CaptureEffectCreate(uint64_t sceneKeyCode, Cap
 int32_t HpaeSourceProcessCluster::CaptureEffectRelease(uint64_t sceneKeyCode)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(captureEffectNode_, ERROR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::RELEASE, ERR_NULL_POINTER),
             "captureEffectNode_ is nullptr", false),
@@ -290,7 +290,7 @@ uint32_t HpaeSourceProcessCluster::GetConverterNodeCount()
 size_t HpaeSourceProcessCluster::GetPreOutNum()
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(captureEffectNode_, 0,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "captureEffectNode_ is nullptr", false),
@@ -301,7 +301,7 @@ size_t HpaeSourceProcessCluster::GetPreOutNum()
 int32_t HpaeSourceProcessCluster::SetAppsEnhanceMuteState(bool isMute)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(captureEffectNode_, ERROR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::RECORD,
                 BusinessScenario::CREATE, ERR_NULL_POINTER),
             "captureEffectNode_ is nullptr", false),

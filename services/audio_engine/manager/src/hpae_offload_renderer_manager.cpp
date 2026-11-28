@@ -268,7 +268,7 @@ int32_t HpaeOffloadRendererManager::DestroyStream(uint32_t sessionId)
 int32_t HpaeOffloadRendererManager::CreateOffloadNodes()
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(curNode_ != nullptr, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY,
                 BusinessScenario::CREATE, ERR_NULL_POINTER),
             "curNode_ not exist, fail to create offload nodes", false),
@@ -305,7 +305,7 @@ int32_t HpaeOffloadRendererManager::DestroyOffloadNodes()
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(curNode_ != nullptr && converterForLoudness_ != nullptr &&
         loudnessGainNode_ != nullptr && converterForOutput_ != nullptr, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::PLAY,
                 BusinessScenario::RELEASE, ERR_NULL_POINTER),
             "offload nodes not exist, fail to destroy offload nodes", false),
@@ -1052,7 +1052,7 @@ int32_t HpaeOffloadRendererManager::GetSinkInputInfo(uint32_t sessionId, HpaeSin
 {
     auto node = SafeGetMap(sinkInputNodeMap_, sessionId);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(node, ERR_INVALID_OPERATION,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::PLAY,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "GetSinkInputInfo not find sessionId", false),
@@ -1216,13 +1216,13 @@ int32_t HpaeOffloadRendererManager::SetLoudnessGain(uint32_t sessionId, float lo
 int32_t HpaeOffloadRendererManager::GetNodeInputFormatInfo(uint32_t sessionId, AudioBasicFormat &basicFormat)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(loudnessGainNode_, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::PLAY,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "gainNode does not exist", false),
         "sessionId %{public}d, gainNode does not exist", sessionId);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(loudnessGainNode_->GetSessionId() == sessionId, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::PLAY,
                 BusinessScenario::QUERY, ERR_INVALID_PARAM),
             "loudness node sessionId does not match", false),

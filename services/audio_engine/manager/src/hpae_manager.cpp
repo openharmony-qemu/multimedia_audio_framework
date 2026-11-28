@@ -167,7 +167,7 @@ int32_t HpaeManager::Init()
 {
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(!IsInit(), SUCCESS,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::GENERAL,
                 BusinessScenario::CREATE, ERR_ILLEGAL_STATE),
             "already inited", false),
@@ -299,7 +299,7 @@ int32_t HpaeManager::DeInit()
 {
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(IsInit(), SUCCESS,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::GENERAL,
                 BusinessScenario::RELEASE, ERR_ILLEGAL_STATE),
             "isn't inited", false),
@@ -859,7 +859,7 @@ int32_t HpaeManager::GetSourceInfoByIdx(const int32_t &sourceIdx,
 int32_t HpaeManager::SetDefaultSource(std::string name)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(!name.empty(), ERROR_INVALID_PARAM,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::RECORD,
                 BusinessScenario::CREATE, ERR_INVALID_PARAM),
             "invalid source name", false),
@@ -1435,7 +1435,7 @@ bool HpaeManager::IsValidUpdateStatus(IOperation operation, HpaeSessionState cur
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(!(operation == OPERATION_STOPPED && currentState != HPAE_SESSION_STOPPING) &&
         !(operation == OPERATION_PAUSED && currentState != HPAE_SESSION_PAUSING), false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::GENERAL,
                 BusinessScenario::STOP, ERR_ILLEGAL_STATE),
             "stopped or paused, currentState:" + std::to_string(currentState), false),
@@ -1820,7 +1820,7 @@ bool HpaeManager::ShouldNotSkipProcess(const HpaeStreamClassType &streamType, co
     if (streamType == HPAE_STREAM_CLASS_TYPE_PLAY) {
         CHECK_AND_CALL_FUNC_RETURN_RET_LOG(rendererIdStreamInfoMap_.find(sessionId) != rendererIdStreamInfoMap_.end() &&
             rendererIdStreamInfoMap_[sessionId].state != HPAE_SESSION_RELEASED, false,
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::PLAY,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "renderer session: " + std::to_string(sessionId) + " already released", false),
@@ -1828,7 +1828,7 @@ bool HpaeManager::ShouldNotSkipProcess(const HpaeStreamClassType &streamType, co
     } else if (streamType == HPAE_STREAM_CLASS_TYPE_RECORD) {
         CHECK_AND_CALL_FUNC_RETURN_RET_LOG(capturerIdStreamInfoMap_.find(sessionId) != capturerIdStreamInfoMap_.end() &&
             capturerIdStreamInfoMap_[sessionId].state != HPAE_SESSION_RELEASED, false,
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::RECORD,
                 BusinessScenario::QUERY, ERR_NULL_POINTER),
             "capturer session: " + std::to_string(sessionId) + " already released", false),
@@ -2772,13 +2772,13 @@ bool HpaeManager::HandleRendererManager(const std::string &sinkName, const HpaeS
 {
     auto rendererManager = SafeGetMap(rendererManagerMap_, sinkName);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(rendererManager, false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY,
                 BusinessScenario::CREATE, ERR_NULL_POINTER),
             "can not find sink in rendererManagerMap_", false),
         "can not find sink[%{public}s] in rendererManagerMap_", GetEncryptStr(sinkName).c_str());
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(rendererManager->IsInit(), false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::PLAY,
                 BusinessScenario::CREATE, ERR_NULL_POINTER),
             "sink is not init", false),
@@ -2955,7 +2955,7 @@ void HpaeManager::LoadEffectLive()
 bool HpaeManager::SetEffectLiveParameter(const std::vector<std::pair<std::string, std::string>> &params)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(!params.empty(), false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_NO_SOUND, OperationType::CONTROL,
                 BusinessScenario::SEND_DATA, ERR_INVALID_PARAM),
             "params is empty", false),
