@@ -94,6 +94,7 @@ public:
     void OnRewindBuffer(uint32_t sessionId, uint64_t rewindTimeUs) override;
     void OnSessionEffectPreheatStateChanged(uint32_t sessionId, bool active) override;
     void OnNotifyQueue() override;
+    void OnSinkStreamStateChanged() override;
     std::string GetThreadName() override;
     int32_t DumpSinkInfo() override;
     int32_t ReloadRenderManager(const HpaeSinkInfo &sinkInfo, bool isReload = false) override;

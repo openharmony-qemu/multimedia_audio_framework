@@ -328,6 +328,9 @@ int32_t HpaeOffloadSinkOutputNode::RenderSinkStart(void)
         sinkOutAttr_.adapterName.c_str(), interval);
 #endif
     SetSinkState(STREAM_MANAGER_RUNNING);
+    if (auto statusCallback = GetNodeStatusCallback().lock()) {
+        statusCallback->OnSinkStreamStateChanged();
+    }
     return SUCCESS;
 }
 
@@ -340,6 +343,9 @@ int32_t HpaeOffloadSinkOutputNode::RenderSinkStop(void)
             "audioRendererSink_ is nullptr", false),
         "audioRendererSink_ is nullptr sessionId: %{public}u", GetSessionId());
     SetSinkState(STREAM_MANAGER_SUSPENDED);
+    if (auto statusCallback = GetNodeStatusCallback().lock()) {
+        statusCallback->OnSinkStreamStateChanged();
+    }
     int32_t ret;
 #ifdef ENABLE_HOOK_PCM
     HighResolutionTimer timer;

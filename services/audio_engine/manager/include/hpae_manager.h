@@ -287,6 +287,7 @@ private:
     void HandleConnectCoBufferNode(std::shared_ptr<HpaeCoBufferNode> hpaeCobufferNode);
     void HandleDisConnectCoBufferNode(std::shared_ptr<HpaeCoBufferNode> hpaeCobufferNode);
     void HandleInitSourceResult(SourceType sourceType);
+    void HandleSinkStreamStateChanged();
 
     void SendRequest(Request &&request, std::string funcName);
 
@@ -432,6 +433,8 @@ private:
     // already open. Iterates rendererManagerMap_ to find a matching sink by macAddress.
     void NotifySpatializationStateIfPortOpen(const std::string &encryptedAddress,
         const AudioSpatializationState &state);
+    bool IsSpatialCapableRendererManager(const std::shared_ptr<IHpaeRendererManager> &rendererManager);
+    void RefreshHeadTrackingPathActive();
 
     std::unique_ptr<SessionEffectManager> sessionEffectManager_;
     HpaeDelayedTaskQueue delayedTaskQueue_;

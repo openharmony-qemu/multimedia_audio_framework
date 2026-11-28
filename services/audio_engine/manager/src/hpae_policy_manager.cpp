@@ -65,6 +65,11 @@ int32_t HpaePolicyManager::UpdateSpatializationState(AudioSpatializationState sp
     return AudioEffectChainManager::GetInstance()->UpdateSpatializationState(spatializationState);
 }
 
+void HpaePolicyManager::NotifyAudioPathActiveChanged(bool active)
+{
+    AudioEffectChainManager::GetInstance()->NotifyAudioPathActiveChanged(active);
+}
+
 int32_t HpaePolicyManager::UpdateSpatialDeviceType(AudioSpatialDeviceType spatialDeviceType)
 {
     return AudioEffectChainManager::GetInstance()->UpdateSpatialDeviceType(spatialDeviceType);

@@ -3401,6 +3401,108 @@ HWTEST_F(HpaeSinkOutputNodeTest, UpdateSilentState_KeepActiveOnSilence_DisabledK
     fastSinkNode->UpdateSilentState(validData, sizeof(validData));
     EXPECT_EQ(fastSinkNode->startMuteTime_, 0);
 }
+
+class SinkStreamStateNodeRecorder final : public INodeCallback {
+public:
+    void OnSinkStreamStateChanged() override
+    {
+        sinkStreamStateChangedCount_++;
+    }
+
+    int32_t Count() const
+    {
+        return sinkStreamStateChangedCount_;
+    }
+private:
+    int32_t sinkStreamStateChangedCount_ = 0;
+};
+
+HWTEST_F(HpaeSinkOutputNodeTest, RenderSinkStart_ReportStreamStateChanged_001, TestSize.Level1)
+{
+    HpaeNodeInfo nodeInfo;
+    PrepareNodeInfo(nodeInfo);
+    nodeInfo.deviceClass = "a2dp";
+    auto hpaeSinkOutputNode = std::make_shared<HpaeSinkOutputNode>(nodeInfo);
+    auto recorder = std::make_shared<SinkStreamStateNodeRecorder>();
+    hpaeSinkOutputNode->nodeInfo_.statusCallback = recorder;
+
+    auto mockSink = std::make_shared<MockAudioRenderSink>();
+    hpaeSinkOutputNode->audioRendererSink_ = mockSink;
+    EXPECT_CALL(*mockSink, IsInited()).WillOnce(Return(true));
+    EXPECT_CALL(*mockSink, Start()).WillOnce(Return(SUCCESS));
+
+    EXPECT_EQ(hpaeSinkOutputNode->RenderSinkStart(), SUCCESS);
+    EXPECT_EQ(recorder->Count(), 1);
+    EXPECT_EQ(hpaeSinkOutputNode->GetSinkState(), STREAM_MANAGER_RUNNING);
+}
+
+HWTEST_F(HpaeSinkOutputNodeTest, RenderSinkStart_ReportStreamStateChanged_002, TestSize.Level1)
+{
+    HpaeNodeInfo nodeInfo;
+    PrepareNodeInfo(nodeInfo);
+    nodeInfo.deviceClass = "a2dp";
+    auto hpaeSinkOutputNode = std::make_shared<HpaeSinkOutputNode>(nodeInfo);
+
+    auto mockSink = std::make_shared<MockAudioRenderSink>();
+    hpaeSinkOutputNode->audioRendererSink_ = mockSink;
+    EXPECT_CALL(*mockSink, IsInited()).WillOnce(Return(true));
+    EXPECT_CALL(*mockSink, Start()).WillOnce(Return(SUCCESS));
+
+    EXPECT_EQ(hpaeSinkOutputNode->RenderSinkStart(), SUCCESS);
+    EXPECT_EQ(hpaeSinkOutputNode->GetSinkState(), STREAM_MANAGER_RUNNING);
+}
+
+HWTEST_F(HpaeSinkOutputNodeTest, RenderSinkStop_ReportStreamStateChanged_001, TestSize.Level1)
+{
+    HpaeNodeInfo nodeInfo;
+    PrepareNodeInfo(nodeInfo);
+    auto hpaeSinkOutputNode = std::make_shared<HpaeSinkOutputNode>(nodeInfo);
+    auto recorder = std::make_shared<SinkStreamStateNodeRecorder>();
+    hpaeSinkOutputNode->nodeInfo_.statusCallback = recorder;
+
+    auto mockSink = std::make_shared<MockAudioRenderSink>();
+    hpaeSinkOutputNode->audioRendererSink_ = mockSink;
+    EXPECT_CALL(*mockSink, Stop()).WillOnce(Return(SUCCESS));
+
+    EXPECT_EQ(hpaeSinkOutputNode->RenderSinkStop(), SUCCESS);
+    EXPECT_EQ(recorder->Count(), 1);
+    EXPECT_EQ(hpaeSinkOutputNode->GetSinkState(), STREAM_MANAGER_SUSPENDED);
+}
+
+HWTEST_F(HpaeSinkOutputNodeTest, RenderSinkPause_ReportStreamStateChanged_001, TestSize.Level1)
+{
+    HpaeNodeInfo nodeInfo;
+    PrepareNodeInfo(nodeInfo);
+    auto hpaeSinkOutputNode = std::make_shared<HpaeSinkOutputNode>(nodeInfo);
+    auto recorder = std::make_shared<SinkStreamStateNodeRecorder>();
+    hpaeSinkOutputNode->nodeInfo_.statusCallback = recorder;
+
+    auto mockSink = std::make_shared<MockAudioRenderSink>();
+    hpaeSinkOutputNode->audioRendererSink_ = mockSink;
+    EXPECT_CALL(*mockSink, Pause()).WillOnce(Return(SUCCESS));
+
+    EXPECT_EQ(hpaeSinkOutputNode->RenderSinkPause(), SUCCESS);
+    EXPECT_EQ(recorder->Count(), 1);
+    EXPECT_EQ(hpaeSinkOutputNode->GetSinkState(), STREAM_MANAGER_SUSPENDED);
+}
+
+HWTEST_F(HpaeSinkOutputNodeTest, RenderSinkResume_ReportStreamStateChanged_001, TestSize.Level1)
+{
+    HpaeNodeInfo nodeInfo;
+    PrepareNodeInfo(nodeInfo);
+    auto hpaeSinkOutputNode = std::make_shared<HpaeSinkOutputNode>(nodeInfo);
+    auto recorder = std::make_shared<SinkStreamStateNodeRecorder>();
+    hpaeSinkOutputNode->nodeInfo_.statusCallback = recorder;
+
+    auto mockSink = std::make_shared<MockAudioRenderSink>();
+    hpaeSinkOutputNode->audioRendererSink_ = mockSink;
+    hpaeSinkOutputNode->SetSinkState(STREAM_MANAGER_SUSPENDED);
+    EXPECT_CALL(*mockSink, Resume()).WillOnce(Return(SUCCESS));
+
+    EXPECT_EQ(hpaeSinkOutputNode->RenderSinkResume(), SUCCESS);
+    EXPECT_EQ(recorder->Count(), 1);
+    EXPECT_EQ(hpaeSinkOutputNode->GetSinkState(), STREAM_MANAGER_RUNNING);
+}
 } // namespace HPAE
 } // namespace AudioStandard
 } // namespace OHOS

@@ -1855,6 +1855,13 @@ void HpaeRendererManager::OnNotifyQueue()
     hpaeSignalProcessThread_->Notify();
 }
 
+void HpaeRendererManager::OnSinkStreamStateChanged()
+{
+    AUDIO_INFO_LOG("render manager forward sink stream state changed, sink:%{public}s",
+        GetEncryptStr(sinkInfo_.deviceName).c_str());
+    TriggerCallback(SINK_STREAM_STATE_CHANGED);
+}
+
 void HpaeRendererManager::OnRewindBuffer(uint32_t sessionId, uint64_t rewindTimeUs)
 {
     auto sinkInputNode = SafeGetMap(sinkInputNodeMap_, sessionId);

@@ -28,6 +28,10 @@
 #include "hpae_fast_renderer_manager.h"
 #include "hpae_fast_capturer_manager.h"
 #include "hpae_offload_renderer_manager.h"
+#include "hpae_renderer_manager.h"
+#include "hpae_node_common.h"
+#include "audio_effect_chain_manager.h"
+#include "audio_utils.h"
 
 using namespace OHOS;
 using namespace AudioStandard;
@@ -3761,4 +3765,91 @@ HWTEST_F(HpaeManagerUnitTest, CloseOutAudioPortOnVirtualSinkIsSkipped, TestSize.
     hpaeManager_->DeInit();
 }
 
+HWTEST_F(HpaeManagerUnitTest, RefreshHeadTrackingPathActive_EmptyMap_001, TestSize.Level1)
+{
+    auto effectManager = AudioEffectChainManager::GetInstance();
+    effectManager->pathActiveForHeadTracking_ = true;
+    hpaeManager_->RefreshHeadTrackingPathActive();
+    EXPECT_FALSE(effectManager->pathActiveForHeadTracking_);
+}
+
+HWTEST_F(HpaeManagerUnitTest, IsSpatialCapableRendererManager_ReturnsFalse_001, TestSize.Level1)
+{
+    EXPECT_FALSE(hpaeManager_->IsSpatialCapableRendererManager(nullptr));
+    HpaeSinkInfo sinkInfo = GetSinkInfo();
+    auto rendererManager = std::make_shared<HpaeRendererManager>(sinkInfo);
+    EXPECT_FALSE(hpaeManager_->IsSpatialCapableRendererManager(rendererManager));
+}
+
+HWTEST_F(HpaeManagerUnitTest, IsSpatialCapableRendererManager_MapValue_001, TestSize.Level1)
+{
+    if (!Util::IsEnhancedRoutingSupported()) {
+        GTEST_SKIP() << "EnhanceRouting cached off; map-value branch unreachable";
+        return;
+    }
+    hpaeManager_->Init();
+    HpaeSinkInfo sinkInfo = GetSinkInfo();
+    sinkInfo.macAddress = "11:22:33:44:55:66";
+    auto rm = std::make_shared<HpaeRendererManager>(sinkInfo);
+    AudioSpatializationState state;
+    state.spatializationEnabled = true;
+    state.headTrackingEnabled = true;
+    hpaeManager_->UpdateDeviceSpatialEnabled(EncryptMacAddress(sinkInfo.macAddress), state);
+    WaitForMsgProcessing(hpaeManager_);
+    EXPECT_TRUE(hpaeManager_->IsSpatialCapableRendererManager(rm));
+}
+
+HWTEST_F(HpaeManagerUnitTest, IsSpatialCapableRendererManager_MapValue_002, TestSize.Level1)
+{
+    if (!Util::IsEnhancedRoutingSupported()) {
+        GTEST_SKIP() << "EnhanceRouting cached off; map-value branch unreachable";
+        return;
+    }
+    hpaeManager_->Init();
+    HpaeSinkInfo sinkInfo = GetSinkInfo();
+    sinkInfo.macAddress = "11:22:33:44:55:66";
+    auto rm = std::make_shared<HpaeRendererManager>(sinkInfo);
+    AudioSpatializationState state;
+    state.spatializationEnabled = false;
+    state.headTrackingEnabled = true;
+    hpaeManager_->UpdateDeviceSpatialEnabled(EncryptMacAddress(sinkInfo.macAddress), state);
+    WaitForMsgProcessing(hpaeManager_);
+    EXPECT_FALSE(hpaeManager_->IsSpatialCapableRendererManager(rm));
+}
+
+HWTEST_F(HpaeManagerUnitTest, IsSpatialCapableRendererManager_MapValue_003, TestSize.Level1)
+{
+    if (!Util::IsEnhancedRoutingSupported()) {
+        GTEST_SKIP() << "EnhanceRouting cached off; map-value branch unreachable";
+        return;
+    }
+    hpaeManager_->Init();
+    HpaeSinkInfo sinkInfo = GetSinkInfo();
+    sinkInfo.macAddress = "11:22:33:44:55:66";
+    auto rm = std::make_shared<HpaeRendererManager>(sinkInfo);
+    AudioSpatializationState state;
+    state.spatializationEnabled = true;
+    state.headTrackingEnabled = false;
+    hpaeManager_->UpdateDeviceSpatialEnabled(EncryptMacAddress(sinkInfo.macAddress), state);
+    WaitForMsgProcessing(hpaeManager_);
+    EXPECT_FALSE(hpaeManager_->IsSpatialCapableRendererManager(rm));
+}
+
+HWTEST_F(HpaeManagerUnitTest, IsSpatialCapableRendererManager_MapValue_004, TestSize.Level1)
+{
+    if (!Util::IsEnhancedRoutingSupported()) {
+        GTEST_SKIP() << "EnhanceRouting cached off; map-value branch unreachable";
+        return;
+    }
+    hpaeManager_->Init();
+    HpaeSinkInfo sinkInfo = GetSinkInfo();
+    sinkInfo.macAddress = "11:22:33:44:55:66";
+    auto rm = std::make_shared<HpaeRendererManager>(sinkInfo);
+    AudioSpatializationState state;
+    state.spatializationEnabled = false;
+    state.headTrackingEnabled = false;
+    hpaeManager_->UpdateDeviceSpatialEnabled(EncryptMacAddress(sinkInfo.macAddress), state);
+    WaitForMsgProcessing(hpaeManager_);
+    EXPECT_FALSE(hpaeManager_->IsSpatialCapableRendererManager(rm));
+}
 }  // namespace

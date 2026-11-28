@@ -7945,5 +7945,172 @@ HWTEST(AudioEffectChainManagerUnitTest, IsChannelLayoutSupportedForDspEffectWith
 
     AudioEffectChainManager::GetInstance()->ResetInfo();
 }
+
+/**
+* @tc.name   : Test UpdateSensorStateLocked path-active gate
+* @tc.number : UpdateSensorStateLocked_PathGate_001
+* @tc.desc   : headTracking && pathactive -> mode 1.
+*/
+HWTEST(AudioEffectChainManagerUnitTest, UpdateSensorStateLocked_PathGate_001, TestSize.Level1)
+{
+    auto manager = AudioEffectChainManager::GetInstance();
+    manager->InitAudioEffectChainManager(DEFAULT_EFFECT_CHAINS,
+        DEFAULT_EFFECT_CHAIN_MANAGER_PARAM, DEFAULT_EFFECT_LIBRARY_LIST);
+    manager->headTrackingEnabled_ = true;
+    manager->pathActiveForHeadTracking_ = true;
+    manager->btOffloadEnabled_ = false;
+    AudioEffectChainManager::SensorAction action;
+    {
+        std::lock_guard<std::mutex> sensorLock(manager->sensorMutex_);
+        action = manager->UpdateSensorStateLocked();
+    }
+    EXPECT_EQ(action, AudioEffectChainManager::SensorAction::SENSOR_ACTION_ACTIVATE);
+    manager->pathActiveForHeadTracking_ = false;
+    manager->ResetInfo();
+}
+
+/**
+* @tc.name   : Test UpdateSensorStateLocked path-active gate
+* @tc.number : UpdateSensorStateLocked_PathGate_002
+* @tc.desc   : headTracking && !pathactive -> mode 0.
+*/
+HWTEST(AudioEffectChainManagerUnitTest, UpdateSensorStateLocked_PathGate_002, TestSize.Level1)
+{
+    auto manager = AudioEffectChainManager::GetInstance();
+    manager->InitAudioEffectChainManager(DEFAULT_EFFECT_CHAINS,
+        DEFAULT_EFFECT_CHAIN_MANAGER_PARAM, DEFAULT_EFFECT_LIBRARY_LIST);
+    manager->headTrackingEnabled_ = true;
+    manager->pathActiveForHeadTracking_ = false;
+    manager->btOffloadEnabled_ = false;
+    AudioEffectChainManager::SensorAction action;
+    {
+        std::lock_guard<std::mutex> sensorLock(manager->sensorMutex_);
+        action = manager->UpdateSensorStateLocked();
+    }
+    EXPECT_EQ(action, AudioEffectChainManager::SensorAction::SENSOR_ACTION_DEACTIVATE);
+    manager->pathActiveForHeadTracking_ = false;
+    manager->ResetInfo();
+}
+
+/**
+* @tc.name   : Test UpdateSensorStateLocked path-active gate
+* @tc.number : UpdateSensorStateLocked_PathGate_003
+* @tc.desc   : !headTracking && pathactive -> mode 0.
+*/
+HWTEST(AudioEffectChainManagerUnitTest, UpdateSensorStateLocked_PathGate_003, TestSize.Level1)
+{
+    auto manager = AudioEffectChainManager::GetInstance();
+    manager->InitAudioEffectChainManager(DEFAULT_EFFECT_CHAINS,
+        DEFAULT_EFFECT_CHAIN_MANAGER_PARAM, DEFAULT_EFFECT_LIBRARY_LIST);
+    manager->headTrackingEnabled_ = false;
+    manager->pathActiveForHeadTracking_ = true;
+    manager->btOffloadEnabled_ = true;
+    AudioEffectChainManager::SensorAction action;
+    {
+        std::lock_guard<std::mutex> sensorLock(manager->sensorMutex_);
+        action = manager->UpdateSensorStateLocked();
+    }
+    EXPECT_EQ(action, AudioEffectChainManager::SensorAction::SENSOR_ACTION_NONE);
+    manager->pathActiveForHeadTracking_ = false;
+    manager->ResetInfo();
+}
+
+/**
+* @tc.name   : Test UpdateSensorStateLocked path-active gate
+* @tc.number : UpdateSensorStateLocked_PathGate_004
+* @tc.desc   : !headTracking && pathactive -> mode 0.
+*/
+HWTEST(AudioEffectChainManagerUnitTest, UpdateSensorStateLocked_PathGate_004, TestSize.Level1)
+{
+    auto manager = AudioEffectChainManager::GetInstance();
+    manager->InitAudioEffectChainManager(DEFAULT_EFFECT_CHAINS,
+        DEFAULT_EFFECT_CHAIN_MANAGER_PARAM, DEFAULT_EFFECT_LIBRARY_LIST);
+    manager->headTrackingEnabled_ = false;
+    manager->pathActiveForHeadTracking_ = true;
+    manager->btOffloadEnabled_ = false;
+    AudioEffectChainManager::SensorAction action;
+    {
+        std::lock_guard<std::mutex> sensorLock(manager->sensorMutex_);
+        action = manager->UpdateSensorStateLocked();
+    }
+    EXPECT_EQ(action, AudioEffectChainManager::SensorAction::SENSOR_ACTION_DEACTIVATE);
+    manager->pathActiveForHeadTracking_ = false;
+    manager->ResetInfo();
+}
+
+/**
+* @tc.name   : Test NotifyAudioPathActiveChanged
+* @tc.number : NotifyAudioPathActiveChanged_001
+* @tc.desc   : path becomes active while head tracking enabled.
+*/
+HWTEST(AudioEffectChainManagerUnitTest, NotifyAudioPathActiveChanged_001, TestSize.Level1)
+{
+    auto manager = AudioEffectChainManager::GetInstance();
+    manager->InitAudioEffectChainManager(DEFAULT_EFFECT_CHAINS,
+        DEFAULT_EFFECT_CHAIN_MANAGER_PARAM, DEFAULT_EFFECT_LIBRARY_LIST);
+    manager->headTrackingEnabled_ = true;
+    manager->pathActiveForHeadTracking_ = false;
+    manager->btOffloadEnabled_ = false;
+    manager->NotifyAudioPathActiveChanged(true);
+    EXPECT_TRUE(manager->pathActiveForHeadTracking_);
+    manager->pathActiveForHeadTracking_ = false;
+    manager->ResetInfo();
+}
+
+/**
+* @tc.name   : Test NotifyAudioPathActiveChanged
+* @tc.number : NotifyAudioPathActiveChanged_002
+* @tc.desc   : path becomes active while head tracking enabled.
+*/
+HWTEST(AudioEffectChainManagerUnitTest, NotifyAudioPathActiveChanged_002, TestSize.Level1)
+{
+    auto manager = AudioEffectChainManager::GetInstance();
+    manager->InitAudioEffectChainManager(DEFAULT_EFFECT_CHAINS,
+        DEFAULT_EFFECT_CHAIN_MANAGER_PARAM, DEFAULT_EFFECT_LIBRARY_LIST);
+    manager->pathActiveForHeadTracking_ = true;
+    manager->effectHdiInput_[1] = 7; // 7 for hdi input
+    manager->NotifyAudioPathActiveChanged(true);
+    // skip
+    EXPECT_TRUE(manager->pathActiveForHeadTracking_);
+    manager->pathActiveForHeadTracking_ = false;
+    manager->ResetInfo();
+}
+
+/**
+* @tc.name   : Test NotifyAudioPathActiveChanged
+* @tc.number : NotifyAudioPathActiveChanged_003
+* @tc.desc   : path becomes active while head tracking enabled.
+*/
+HWTEST(AudioEffectChainManagerUnitTest, NotifyAudioPathActiveChanged_003, TestSize.Level1)
+{
+    auto manager = AudioEffectChainManager::GetInstance();
+    manager->InitAudioEffectChainManager(DEFAULT_EFFECT_CHAINS,
+        DEFAULT_EFFECT_CHAIN_MANAGER_PARAM, DEFAULT_EFFECT_LIBRARY_LIST);
+    manager->headTrackingEnabled_ = true;
+    manager->pathActiveForHeadTracking_ = true;
+    manager->NotifyAudioPathActiveChanged(false);
+    EXPECT_FALSE(manager->pathActiveForHeadTracking_);
+    manager->pathActiveForHeadTracking_ = false;
+    manager->ResetInfo();
+}
+
+/**
+* @tc.name   : Test NotifyAudioPathActiveChanged
+* @tc.number : NotifyAudioPathActiveChanged_004
+* @tc.desc   : path becomes active while head tracking enabled.
+*/
+HWTEST(AudioEffectChainManagerUnitTest, NotifyAudioPathActiveChanged_004, TestSize.Level1)
+{
+    auto manager = AudioEffectChainManager::GetInstance();
+    manager->InitAudioEffectChainManager(DEFAULT_EFFECT_CHAINS,
+        DEFAULT_EFFECT_CHAIN_MANAGER_PARAM, DEFAULT_EFFECT_LIBRARY_LIST);
+    manager->headTrackingEnabled_ = false;
+    manager->pathActiveForHeadTracking_ = false;
+    manager->btOffloadEnabled_ = true;
+    manager->NotifyAudioPathActiveChanged(true);
+    EXPECT_TRUE(manager->pathActiveForHeadTracking_);
+    manager->pathActiveForHeadTracking_ = false;
+    manager->ResetInfo();
+}
 } // namespace AudioStandard
 } // namespace OHOS

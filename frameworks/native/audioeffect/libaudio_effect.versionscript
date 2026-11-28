@@ -106,6 +106,7 @@
     *LoadCollaborationConfig*;
     *GetCollaborationLatency*;
     *SetBypassSpatializationForStereo*;
+    *NotifyAudioPathActiveChanged*;
     *IsSpatializationEnabledForChains*;
     *UpdatePersonalizedHRTFBin*;
     *UpdatePersonalizedSpatializationState*;

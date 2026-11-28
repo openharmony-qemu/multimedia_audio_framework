@@ -86,6 +86,7 @@ public:
     int32_t UpdatePersonalizedHRTFBin(const int32_t &fd, const long &length);
     void LoadCollaborationConfig();
     void SetBypassSpatializationForStereo(bool bypass);
+    void NotifyAudioPathActiveChanged(bool active);
 private:
     HpaePolicyManager();
 };
