@@ -76,7 +76,7 @@ static std::shared_ptr<AudioStreamDescriptor> MakeRendererCreateStreamDesc()
     streamDesc->rendererInfo_.streamUsage = STREAM_USAGE_MOVIE;
     streamDesc->audioMode_ = AUDIO_MODE_PLAYBACK;
     streamDesc->createTimeStamp_ = ClockTime::GetCurNano();
-    streamDesc->callerUid_ = getuid();
+    streamDesc->callerUid_ = getappuid();
     return streamDesc;
 }
 
@@ -90,7 +90,7 @@ static std::shared_ptr<AudioStreamDescriptor> MakeCapturerCreateStreamDesc()
     streamDesc->streamInfo_.channelLayout = AudioChannelLayout::CH_LAYOUT_STEREO;
     streamDesc->audioMode_ = AUDIO_MODE_RECORD;
     streamDesc->createTimeStamp_ = ClockTime::GetCurNano();
-    streamDesc->callerUid_ = getuid();
+    streamDesc->callerUid_ = getappuid();
     streamDesc->capturerInfo_.sourceType = SOURCE_TYPE_MIC;
     return streamDesc;
 }

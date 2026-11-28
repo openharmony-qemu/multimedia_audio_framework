@@ -142,7 +142,7 @@ std::string AudioActiveDevice::GetCurrentOutputDeviceMacAddr(const int32_t uid)
 
 float AudioActiveDevice::GetMaxAmplitude(const int32_t deviceId, AudioInterrupt audioInterrupt)
 {
-    auto uid = IPCSkeleton::GetCallingUid();
+    auto uid = IPCSkeleton::GetCallingAppUid();
     auto desc = audioDeviceManager_.FindConnectedDeviceById(deviceId);
     CHECK_AND_RETURN_RET(desc, 0);
     if (AudioRouterSelectStrategy::GetInstance().IsCurrentOutputDevice(deviceId, uid)) {
@@ -737,7 +737,7 @@ std::shared_ptr<AudioDeviceDescriptor> AudioActiveDevice::GetDeviceForVolume(Aud
     if (type == STREAM_ALL) {
         type = STREAM_MUSIC;
     }
-    int32_t uid = IPCSkeleton::GetCallingUid();
+    int32_t uid = IPCSkeleton::GetCallingAppUid();
     if (type == STREAM_MUSIC && AudioZoneService::GetInstance().FindAudioZoneByExactInfo(uid, "", INVALID_STREAM_ID,
         StreamUsage::STREAM_USAGE_MEDIA, OUTPUT_DEVICE) != 0) {
         auto desc = GetDeviceForVolume(uid);
@@ -857,7 +857,7 @@ std::shared_ptr<AudioDeviceDescriptor> AudioActiveDevice::GetDeviceForVolume(int
 
 std::shared_ptr<AudioDeviceDescriptor> AudioActiveDevice::GetDeviceForVolumeEnhanced(int32_t appUid)
 {
-    int32_t callingUid = IPCSkeleton::GetCallingUid();
+    int32_t callingUid = IPCSkeleton::GetCallingAppUid();
     if (appUid == INVALID_UID) {
         appUid = callingUid;
     }

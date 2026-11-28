@@ -1049,7 +1049,7 @@ void AudioRouterInfra::WriteExcludeOutputSysEvents(const AudioDeviceUsage audioD
     const std::shared_ptr<AudioDeviceSimpleDescriptor> &deviceDesc, ExcludeDeviceType excludeType)
 {
     int64_t timeStamp = GetCurrentTimeMs();
-    auto uid = IPCSkeleton::GetCallingUid();
+    auto uid = IPCSkeleton::GetCallingAppUid();
     std::shared_ptr<Media::MediaMonitor::EventBean> bean = std::make_shared<Media::MediaMonitor::EventBean>(
         Media::MediaMonitor::AUDIO, Media::MediaMonitor::EXCLUDE_OUTPUT_DEVICE,
         Media::MediaMonitor::BEHAVIOR_EVENT);
@@ -1090,7 +1090,7 @@ void AudioRouterInfra::WriteSelectOutputSysEvents(
     std::shared_ptr<Media::MediaMonitor::EventBean> bean = std::make_shared<Media::MediaMonitor::EventBean>(
         Media::MediaMonitor::AUDIO, Media::MediaMonitor::SET_FORCE_USE_AUDIO_DEVICE,
         Media::MediaMonitor::BEHAVIOR_EVENT);
-    bean->Add("CLIENT_UID", static_cast<int32_t>(IPCSkeleton::GetCallingUid()));
+    bean->Add("CLIENT_UID", static_cast<int32_t>(IPCSkeleton::GetCallingAppUid()));
     bean->Add("DEVICE_TYPE", device->deviceType_);
     if (type == SelectDeviceType::MEDIA_OUTPUT) {
         bean->Add("STREAM_TYPE", STREAM_USAGE_MEDIA);

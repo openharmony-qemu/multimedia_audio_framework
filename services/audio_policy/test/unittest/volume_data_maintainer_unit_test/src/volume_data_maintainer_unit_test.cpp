@@ -386,7 +386,7 @@ HWTEST(VolumeDataMaintainerUnitTest, GetAppMuteOwned_002, TestSize.Level1)
     std::shared_ptr<VolumeDataMaintainer> volumeDataMaintainer = std::make_shared<VolumeDataMaintainer>();
     int32_t appUid = 12345;
     bool isMute = false;
-    int32_t callingUid = IPCSkeleton::GetCallingUid();
+    int32_t callingUid = IPCSkeleton::GetCallingAppUid();
     volumeDataMaintainer->appMuteStatusMap_[appUid][callingUid] = true;
 
     volumeDataMaintainer->GetAppMuteOwned(appUid, isMute);
@@ -1321,7 +1321,7 @@ HWTEST(VolumeDataMaintainerUnitTest, VolumeDataMaintainer_ClearAppMuteAndHideByO
     auto vd = std::make_shared<VolumeDataMaintainer>();
     ASSERT_NE(vd, nullptr);
     constexpr int32_t TEST_APP_UID = 1013;
-    int32_t testCallerUid = IPCSkeleton::GetCallingUid();
+    int32_t testCallerUid = IPCSkeleton::GetCallingAppUid();
     vd->SetAppVolumeMuteAndHideVolumeBar(TEST_APP_UID, true);
     std::vector<int32_t> affectedUids;
     vd->ClearAppMuteAndHideByOwnerUid(testCallerUid, affectedUids);
@@ -1342,7 +1342,7 @@ HWTEST(VolumeDataMaintainerUnitTest, VolumeDataMaintainer_ClearAppMuteAndHideByO
     ASSERT_NE(vd, nullptr);
     constexpr int32_t TEST_APP_UID_A = 1014;
     constexpr int32_t TEST_APP_UID_B = 1015;
-    int32_t testCallerUid = IPCSkeleton::GetCallingUid();
+    int32_t testCallerUid = IPCSkeleton::GetCallingAppUid();
     vd->SetAppVolumeMuteAndHideVolumeBar(TEST_APP_UID_A, true);
     vd->SetAppVolumeMuteAndHideVolumeBar(TEST_APP_UID_B, true);
     std::vector<int32_t> affectedUids;

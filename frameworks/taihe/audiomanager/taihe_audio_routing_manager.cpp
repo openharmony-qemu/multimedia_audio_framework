@@ -622,7 +622,7 @@ void AudioRoutingManagerImpl::OnPreferredInputDeviceChangeForCapturerInfo(AudioC
     callback_view<void(array_view<AudioDeviceDescriptor>)> callback)
 {
     auto cacheCallback = TaiheParamUtils::TypeCallback(callback);
-    int32_t appUid = static_cast<int32_t>(getuid());
+    int32_t appUid = static_cast<int32_t>(getappuid());
     RegisterPreferredInputDeviceChangeCallback(capturerInfo, cacheCallback, PREFERRED_INPUT_DEVICE_CALLBACK_NAME, this,
         appUid);
 }
@@ -652,7 +652,7 @@ void AudioRoutingManagerImpl::RegisterPreferredInputDeviceChangeCallback(AudioCa
 
     cb->SaveCallbackReference(callback);
 
-    int32_t registerUid = (uid != -1) ? uid : static_cast<int32_t>(getuid());
+    int32_t registerUid = (uid != -1) ? uid : static_cast<int32_t>(getappuid());
     int32_t ret = audioRoutingManagerImpl->audioRoutingMngr_->SetPreferredInputDeviceChangeCallback(
         captureInfo, cb, registerUid);
     CHECK_AND_RETURN_RET_LOG(ret == OHOS::AudioStandard::SUCCESS, TaiheAudioError::ThrowError(ret),
@@ -1152,7 +1152,7 @@ void AudioRoutingManagerImpl::RegisterPreferredOutputDeviceChangeCallback(AudioR
 
     cb->SaveCallbackReference(callback);
 
-    int32_t appUid = static_cast<int32_t>(getuid());
+    int32_t appUid = static_cast<int32_t>(getappuid());
     int32_t ret = audioRoutingManagerImpl->audioRoutingMngr_->SetPreferredOutputDeviceChangeCallback(
         renderInfo, cb, appUid);
     CHECK_AND_RETURN_RET_LOG(ret == OHOS::AudioStandard::SUCCESS, TaiheAudioError::ThrowError(ret),

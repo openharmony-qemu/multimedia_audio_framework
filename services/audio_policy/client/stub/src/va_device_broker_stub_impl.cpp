@@ -57,8 +57,8 @@ int32_t VADeviceBrokerStubImpl::OnDevicesConnected(const VADevice &device, const
     CHECK_AND_RETURN_RET_LOG(vaDeviceController != nullptr, ERR_INVALID_PARAM, "controller is null");
 
     VADeviceControllerRegistry::GetInstance().SetProcessInfo(
-        IPCSkeleton::GetCallingPid(), IPCSkeleton::GetCallingUid(),
-        AudioBundleManager::GetBundleNameFromUid(IPCSkeleton::GetCallingUid()));
+        IPCSkeleton::GetCallingPid(), IPCSkeleton::GetCallingAppUid(),
+        AudioBundleManager::GetBundleNameFromUid(IPCSkeleton::GetCallingAppUid()));
 
     auto sharedDevice = std::make_shared<VADevice>(device);
     VADeviceManager::GetInstance().OnDevicesConnected(sharedDevice, vaDeviceController);
@@ -73,8 +73,8 @@ int32_t VADeviceBrokerStubImpl::OnDevicesDisconnected(const VADevice &device)
         ERR_PERMISSION_DENIED, "connect virtual audio denied: no MANAGE_AUDIO_ACCESSORY permission");
     auto sharedDevice = std::make_shared<VADevice>(device);
     VADeviceManager::GetInstance().OnDevicesDisconnected(sharedDevice);
-    UnscheduleReportProcessQosLevel(IPCSkeleton::GetCallingPid(), IPCSkeleton::GetCallingUid(),
-        AudioBundleManager::GetBundleNameFromUid(IPCSkeleton::GetCallingUid()).c_str());
+    UnscheduleReportProcessQosLevel(IPCSkeleton::GetCallingPid(), IPCSkeleton::GetCallingAppUid(),
+        AudioBundleManager::GetBundleNameFromUid(IPCSkeleton::GetCallingAppUid()).c_str());
     VADeviceControllerRegistry::GetInstance().RemoveProcessInfo();
     return SUCCESS;
 }

@@ -356,7 +356,7 @@ HWTEST(AudioPolicyExtUnitTest, RecoverAudioPolicyCallbackClient_002, TestSize.Le
 HWTEST(AudioPolicyExtUnitTest, AudioPolicyServerDied_001, TestSize.Level1)
 {
     int32_t pid = getpid();
-    int32_t uid = getuid();
+    int32_t uid = getappuid();
     AudioPolicyManager::GetInstance().AudioPolicyServerDied(pid, uid);
 
     std::vector<std::shared_ptr<AudioDeviceDescriptor>> audioDeviceDescriptors =

@@ -260,7 +260,7 @@ int32_t AudioPolicyUtils::SetPreferredDevice(const PreferredType preferredType,
 bool AudioPolicyUtils::IsSelectedByMediaController()
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     std::string bundleName = AudioBundleManager::GetBundleNameFromUid(callerUid);
     CHECK_AND_RETURN_RET(audioClientInfoMgrCallback_ != nullptr, false);
     bool ret = false;
@@ -289,7 +289,7 @@ bool AudioPolicyUtils::IsSelectedBySystemApp()
 {
     std::lock_guard<std::mutex> lock(mutex_);
     CHECK_AND_RETURN_RET(audioClientInfoMgrCallback_ != nullptr, false);
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     auto callerPid = IPCSkeleton::GetCallingPid();
     std::string bundleName = AudioBundleManager::GetBundleNameFromUid(callerUid);
     bool ret = false;
@@ -302,7 +302,7 @@ void AudioPolicyUtils::SetPreferredRecordCaptureDeviceInCar(
 {
     if (!IsSelectedBySystemApp()) {
         AudioUsrSelectManager::GetAudioUsrSelectManager().SelectInputDeviceByUid(
-            desc, IPCSkeleton::GetCallingUid());
+            desc, IPCSkeleton::GetCallingAppUid());
     } else {
         {
             RecordDeviceInfo info {.uid_ = uid, .activeSelectedDevice_ = desc};

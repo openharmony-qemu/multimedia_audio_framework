@@ -930,7 +930,7 @@ std::string AudioCoreService::ParsePreferredInputDeviceHistory(std::shared_ptr<A
 {
     CHECK_AND_RETURN_RET_LOG(streamDesc != nullptr, "", "streamDesc is nullptr");
     std::string preferredHistoryItem =
-        GetTime() + "|Uid:" + std::to_string(IPCSkeleton::GetCallingUid()) +
+        GetTime() + "|Uid:" + std::to_string(IPCSkeleton::GetCallingAppUid()) +
         " Pid: " + std::to_string(IPCSkeleton::GetCallingPid()) +
         " sessionId: " + std::to_string(streamDesc->sessionId_) +
         " preferred input device type: " + streamDesc->preferredInputDevice.GetDeviceTypeString() +
@@ -2089,7 +2089,7 @@ int32_t AudioCoreService::SetDeviceActive(InternalDeviceType deviceType, bool ac
         deviceType, active, uid);
     int32_t ret = AudioSelectInterfaceService::GetInstance().SetDeviceActive(deviceType, active, "", uid);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == SUCCESS, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             ERR_PLAY_DEVICE_SWITCH_OPERATION_FAILED, "SetDeviceActive failed", false),
         "SetDeviceActive failed");
 
@@ -2310,7 +2310,7 @@ std::shared_ptr<AudioDeviceDescriptor> AudioCoreService::GetActiveBluetoothDevic
 
 int32_t AudioCoreService::SkipDeviceTypes(bool skipped, const std::vector<DeviceType> &deviceTypes)
 {
-    uid_t callingUid = static_cast<uid_t>(IPCSkeleton::GetCallingUid());
+    uid_t callingUid = static_cast<uid_t>(IPCSkeleton::GetCallingAppUid());
     AUDIO_INFO_LOG("skipped: %{public}d, uid: %{public}u", skipped, callingUid);
     CHECK_AND_RETURN_RET_LOG(AudioRouterInfra::GetInstance().HasSkipDeviceTypePermission(callingUid), ERROR,
         "no skip device type permission");
@@ -2555,14 +2555,14 @@ void AudioCoreService::SetAudioRouteCallback(uint32_t sessionId, const sptr<IRem
     CHECK_AND_RETURN_LOG(listener != nullptr, "listener is nullptr");
     std::lock_guard<std::mutex> lock(routeUpdateCallbackMutex_);
     routeUpdateCallback_[sessionId].listener = listener;
-    routeUpdateCallback_[sessionId].clientUid = static_cast<uid_t>(IPCSkeleton::GetCallingUid());
+    routeUpdateCallback_[sessionId].clientUid = static_cast<uid_t>(IPCSkeleton::GetCallingAppUid());
 }
 
 void AudioCoreService::UnsetAudioRouteCallback(uint32_t sessionId)
 {
     std::lock_guard<std::mutex> lock(routeUpdateCallbackMutex_);
     CHECK_AND_RETURN_LOG(routeUpdateCallback_.count(sessionId) != 0, "sessionId not exists");
-    uid_t callingUid = static_cast<uid_t>(IPCSkeleton::GetCallingUid());
+    uid_t callingUid = static_cast<uid_t>(IPCSkeleton::GetCallingAppUid());
     CHECK_AND_RETURN_LOG(routeUpdateCallback_[sessionId].clientUid == callingUid,
         "The sessionId %{public}u does not belong to uid %{public}u", sessionId, callingUid);
     routeUpdateCallback_.erase(sessionId);
@@ -2685,7 +2685,7 @@ int32_t AudioCoreService::SelectOutputDevice(sptr<AudioRendererFilter> audioRend
 {
     if (!selectedDesc.empty() && selectedDesc[0] != nullptr) {
         // eg. 2025-06-22-21:12:07:666|Uid: 6700 select output device: LOCAL_DEVICE type:2
-        std::string selectHistory = GetTime() + "|Uid:" + std::to_string(IPCSkeleton::GetCallingUid()) + " Pid:" +
+        std::string selectHistory = GetTime() + "|Uid:" + std::to_string(IPCSkeleton::GetCallingAppUid()) + " Pid:" +
             std::to_string(IPCSkeleton::GetCallingPid()) + " select output device:" + selectedDesc[0]->networkId_ +
             " type:" + std::to_string(selectedDesc[0]->deviceType_);
         RecordSelectDevice(selectHistory);
@@ -2705,7 +2705,7 @@ int32_t AudioCoreService::SetMediaOutputDeviceByUid(DeviceType deviceType, const
     AUDIO_INFO_LOG("select device %{public}d from uid %{public}d", deviceType, uid);
     int32_t ret = AudioSelectInterfaceService::GetInstance().SetMediaOutputDeviceByUid(deviceType, uid);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == SUCCESS, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             ERR_PLAY_DEVICE_SWITCH_OPERATION_FAILED, "SetMediaOutputDeviceByUid failed", false),
         "SetMediaOutputDeviceByUid failed");
     FetchOutputDeviceAndRoute("SetMediaOutputDeviceByUid", AudioStreamDeviceChangeReason::OVERRODE);
@@ -2719,7 +2719,7 @@ int32_t AudioCoreService::SelectInputDevice(sptr<AudioCapturerFilter> audioCaptu
 {
     if (!selectedDesc.empty() && selectedDesc[0] != nullptr) {
         // eg. 2025-06-22-21:12:07:666|Uid: 6700 select input device: LOCAL_DEVICE type:15
-        std::string selectHistory = GetTime() + "|Uid:" + std::to_string(IPCSkeleton::GetCallingUid()) + " Pid:" +
+        std::string selectHistory = GetTime() + "|Uid:" + std::to_string(IPCSkeleton::GetCallingAppUid()) + " Pid:" +
             std::to_string(IPCSkeleton::GetCallingPid()) + " select input device:" + selectedDesc[0]->networkId_ +
             " type:" + std::to_string(selectedDesc[0]->deviceType_);
         RecordSelectDevice(selectHistory);
@@ -2789,14 +2789,14 @@ void AudioCoreService::NotifyRemoteRenderState(std::string networkId, std::strin
         ret = audioDeviceCommon_.MoveToLocalOutputDevice(targetSinkInputs, localDevice);
     }
     CHECK_AND_CALL_FUNC_RETURN_LOG(ret == SUCCESS,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             ERR_PLAY_DEVICE_SWITCH_OPERATION_FAILED, "MoveToLocalOutputDevice failed", false),
         "MoveToLocalOutputDevice failed!");
 
     // Suspend device, notify audio stream manager that device has been changed.
     ret = audioPolicyManager_.SuspendAudioDevice(networkId, true);
     CHECK_AND_CALL_FUNC_RETURN_LOG(ret == SUCCESS,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             ERR_PLAY_DEVICE_SWITCH_OPERATION_FAILED, "SuspendAudioDevice failed", false),
         "SuspendAudioDevice failed!");
 
@@ -2907,7 +2907,7 @@ int32_t AudioCoreService::SetRingerMode(AudioRingerMode ringMode)
 {
     int32_t result = audioPolicyManager_.SetRingerMode(ringMode);
     CHECK_AND_CALL_FUNC_RETURN_RET(result == SUCCESS, result,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             ERR_SET_VOLUME_FAILED, "SetRingerMode failed", false));
     if (Util::IsRingerAudioScene(audioSceneManager_.GetAudioScene(true))) {
         AUDIO_INFO_LOG("[ADeviceEvent] fetch output device after switch new ringmode");

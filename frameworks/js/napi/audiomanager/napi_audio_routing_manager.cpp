@@ -1303,7 +1303,7 @@ void NapiAudioRoutingManager::RegisterPreferredOutputDeviceChangeCallback(napi_e
     cb->SaveCallbackReference(args[PARAM2]);
     cb->CreatePreferredOutTsfn(env);
     
-    int32_t appUid = static_cast<int32_t>(getuid());
+    int32_t appUid = static_cast<int32_t>(getappuid());
     int32_t ret = napiRoutingMgr->audioRoutingMngr_->SetPreferredOutputDeviceChangeCallback(
         rendererInfo, cb, appUid);
     CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, NapiAudioError::ThrowErrorDoNotUse(env, ret),
@@ -1412,7 +1412,7 @@ void NapiAudioRoutingManager::RegisterPreferredInputDeviceChangeCallback(napi_en
     cb->SaveCallbackReference(args[PARAM2]);
     cb->CreatePreferredInTsfn(env);
 
-    int32_t appUid = static_cast<int32_t>(getuid());
+    int32_t appUid = static_cast<int32_t>(getappuid());
     int32_t ret = napiRoutingMgr->audioRoutingMngr_->SetPreferredInputDeviceChangeCallback(
         captureInfo, cb, appUid);
     CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, NapiAudioError::ThrowErrorDoNotUse(env, ret),

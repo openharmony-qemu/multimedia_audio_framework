@@ -80,7 +80,7 @@ int32_t AudioDeviceFactory::ActivateDevice(const std::shared_ptr<AudioStreamDesc
     }
     auto result = deviceBehavior->ActivateDevice(streamDesc, reason);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(result == SUCCESS, result,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             ERR_DEVICE_SWITCH_OPERATION_FAILED, "Activate device failed", false),
         "ActivateDevice failed");
     SleAudioDeviceManager::GetInstance().UpdateSleStreamTypeCount(streamDesc);

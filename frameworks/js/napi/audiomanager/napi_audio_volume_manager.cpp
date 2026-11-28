@@ -738,7 +738,7 @@ napi_value NapiAudioVolumeManager::GetSystemVolume(napi_env env, napi_callback_i
             "parameter verification failed: The param of volType must be enum AudioVolumeType"),
         "get volType failed");
 
-    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
         "getSystemVolume", volType);
 
     if (napiAudioVolumeManager == nullptr || napiAudioVolumeManager->audioSystemMngr_ == nullptr) {
@@ -776,7 +776,7 @@ napi_value NapiAudioVolumeManager::GetMinSystemVolume(napi_env env, napi_callbac
             "parameter verification failed: The param of volType must be enum AudioVolumeType"),
         "get volType failed");
 
-    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
         "getMinSystemVolume", volType);
 
     if (napiAudioVolumeManager == nullptr || napiAudioVolumeManager->audioSystemMngr_ == nullptr) {
@@ -814,7 +814,7 @@ napi_value NapiAudioVolumeManager::GetMaxSystemVolume(napi_env env, napi_callbac
             "parameter verification failed: The param of volType must be enum AudioVolumeType"),
         "get volType failed");
 
-    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
         "getMaxSystemVolume", volType);
 
     if (napiAudioVolumeManager == nullptr || napiAudioVolumeManager->audioSystemMngr_ == nullptr) {
@@ -852,7 +852,7 @@ napi_value NapiAudioVolumeManager::IsSystemMuted(napi_env env, napi_callback_inf
             "parameter verification failed: The param of volType must be enum AudioVolumeType"),
         "get volType failed");
 
-    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
         "isSystemMuted", volType);
 
     if (napiAudioVolumeManager == nullptr || napiAudioVolumeManager->audioSystemMngr_ == nullptr) {
@@ -898,7 +898,7 @@ napi_value NapiAudioVolumeManager::GetVolumeInUnitOfDb(napi_env env, napi_callba
             "parameter verification failed: The param of deviceType must be enum DeviceType"),
         "get deviceType failed");
 
-    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
         "getVolumeInUnitOfDb", volType);
 
     if (napiAudioVolumeManager == nullptr) {
@@ -943,7 +943,7 @@ napi_value NapiAudioVolumeManager::GetVolumeByStream(napi_env env, napi_callback
     }
 #endif
 
-    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
         "getVolumeByStream", streamUsage);
 
     if (napiAudioVolumeManager == nullptr || napiAudioVolumeManager->audioSystemMngr_ == nullptr) {
@@ -990,7 +990,7 @@ napi_value NapiAudioVolumeManager::GetMinVolumeByStream(napi_env env, napi_callb
     }
 #endif
 
-    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
         "getMinVolumeByStream", streamUsage);
 
     if (napiAudioVolumeManager == nullptr || napiAudioVolumeManager->audioSystemMngr_ == nullptr) {
@@ -1037,7 +1037,7 @@ napi_value NapiAudioVolumeManager::GetMaxVolumeByStream(napi_env env, napi_callb
     }
 #endif
 
-    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
         "getMaxVolumeByStream", streamUsage);
 
     if (napiAudioVolumeManager == nullptr || napiAudioVolumeManager->audioSystemMngr_ == nullptr) {
@@ -1084,7 +1084,7 @@ napi_value NapiAudioVolumeManager::IsSystemMutedForStream(napi_env env, napi_cal
     }
 #endif
 
-    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
         "isSystemMutedForStream", streamUsage);
 
     if (napiAudioVolumeManager == nullptr || napiAudioVolumeManager->audioSystemMngr_ == nullptr) {
@@ -1140,7 +1140,7 @@ napi_value NapiAudioVolumeManager::GetVolumeInUnitOfDbByStream(napi_env env, nap
     }
 #endif
 
-    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
         "getVolumeInUnitOfDbByStream", streamUsage);
 
     if (napiAudioVolumeManager == nullptr || napiAudioVolumeManager->audioSystemMngr_ == nullptr) {
@@ -1212,7 +1212,7 @@ napi_value NapiAudioVolumeManager::GetAudioVolumeTypeByStreamUsage(napi_env env,
     }
 #endif
 
-    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
         "getAudioVolumeTypeByStreamUsage", streamUsage);
 
     if (napiAudioVolumeManager == nullptr || napiAudioVolumeManager->audioSystemMngr_ == nullptr) {
@@ -1254,7 +1254,7 @@ napi_value NapiAudioVolumeManager::GetStreamUsagesByVolumeType(napi_env env, nap
             "parameter verification failed: The param of volType must be enum AudioVolumeType"),
         "get volType failed");
 
-    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
         "getStreamUsagesByVolumeType", volType);
 
     if (napiAudioVolumeManager == nullptr || napiAudioVolumeManager->audioSystemMngr_ == nullptr) {
@@ -1498,7 +1498,7 @@ napi_value NapiAudioVolumeManager::RegisterStreamVolumeChangeCallback(napi_env e
     int32_t streamUsage = 0;
     NapiParamUtils::GetValueInt32(env, streamUsage, args[PARAM1]);
 
-    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
         "on streamVolumeChange", streamUsage);
     
     std::lock_guard<std::mutex> lock(napiAudioVolumeManager->streamMapMutex_);
@@ -2250,7 +2250,7 @@ napi_value NapiAudioVolumeManager::GetSystemVolumePercentage(napi_env env, napi_
         "parameter verification failed: The param of volType must be enum AudioVolumeType"),
         "get volType failed");
 
-    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
         "GetSystemVolumePercentage", volType);
 
     if (napiAudioVolumeManager == nullptr || napiAudioVolumeManager->audioSystemMngr_ == nullptr) {
@@ -2384,7 +2384,7 @@ napi_value NapiAudioVolumeManager::GetMinSystemVolumePercentage(napi_env env, na
             "parameter verification failed: The param of volType must be enum AudioVolumeType"),
         "get volType failed");
 
-    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
         "getMinSystemVolumePercentage", volType);
 
     if (napiAudioVolumeManager == nullptr || napiAudioVolumeManager->audioSystemMngr_ == nullptr) {

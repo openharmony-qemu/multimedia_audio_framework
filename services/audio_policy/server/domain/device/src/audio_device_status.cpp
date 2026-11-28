@@ -279,7 +279,7 @@ void AudioDeviceStatus::TriggerAvailableDeviceChangedCallback(
 
     CHECK_AND_CALL_FUNC_RETURN(audioPolicyServerHandler_ != nullptr,
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            IPCSkeleton::GetCallingUid(), ERR_PLAY_DEVICE_SWITCH_CALLBACK_NULL_POINTER,
+            IPCSkeleton::GetCallingAppUid(), ERR_PLAY_DEVICE_SWITCH_CALLBACK_NULL_POINTER,
             "TriggerAvailableDeviceChangedCallback handler is nullptr", false));
     audioPolicyServerHandler_->SendAvailableDeviceChange(desc, isConnected, zoneId);
 }
@@ -290,7 +290,7 @@ void AudioDeviceStatus::TriggerDeviceChangedCallback(const vector<std::shared_pt
     Trace trace("AudioDeviceStatus::TriggerDeviceChangedCallback");
     WriteAllDeviceSysEvents(desc, isConnected);
     CHECK_AND_CALL_FUNC_RETURN(audioPolicyServerHandler_ != nullptr,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             ERR_PLAY_DEVICE_SWITCH_CALLBACK_NULL_POINTER, "TriggerDeviceChangedCallback handler is nullptr", false));
     audioPolicyServerHandler_->SendDeviceChangedCallback(desc, isConnected, zoneId);
 }

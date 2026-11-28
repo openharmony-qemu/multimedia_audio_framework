@@ -424,7 +424,7 @@ int32_t AudioPolicyManager::SetPreferredOutputDeviceChangeCallback(const AudioRe
             return ret;
         }
     }
-    int32_t targetUid = (uid == INVALID_UID) ? static_cast<int32_t>(getuid()) : uid;
+    int32_t targetUid = (uid == INVALID_UID) ? static_cast<int32_t>(getappuid()) : uid;
     std::lock_guard<std::mutex> lockCbMap(callbackChangeInfos_[CALLBACK_PREFERRED_OUTPUT_DEVICE_CHANGE].mutex);
     if (audioPolicyClientStubCB_ != nullptr) {
         audioPolicyClientStubCB_->AddPreferredOutputDeviceChangeCallback(rendererInfo, targetUid, callback);
@@ -460,7 +460,7 @@ int32_t AudioPolicyManager::SetPreferredInputDeviceChangeCallback(const AudioCap
             return ret;
         }
     }
-    int32_t targetUid = (uid == INVALID_UID) ? static_cast<int32_t>(getuid()) : uid;
+    int32_t targetUid = (uid == INVALID_UID) ? static_cast<int32_t>(getappuid()) : uid;
     std::lock_guard<std::mutex> lockCbMap(callbackChangeInfos_[CALLBACK_PREFERRED_INPUT_DEVICE_CHANGE].mutex);
     if (audioPolicyClientStubCB_ != nullptr) {
         audioPolicyClientStubCB_->AddPreferredInputDeviceChangeCallback(capturerInfo, targetUid, callback);
@@ -490,7 +490,7 @@ int32_t AudioPolicyManager::UnsetPreferredOutputDeviceChangeCallback(
     AUDIO_DEBUG_LOG("AudioPolicyManager::UnsetPreferredOutputDeviceChangeCallback");
     std::lock_guard<std::mutex> lockCbMap(callbackChangeInfos_[CALLBACK_PREFERRED_OUTPUT_DEVICE_CHANGE].mutex);
     if (audioPolicyClientStubCB_ != nullptr) {
-        int32_t targetUid = (uid == INVALID_UID) ? static_cast<int32_t>(getuid()) : uid;
+        int32_t targetUid = (uid == INVALID_UID) ? static_cast<int32_t>(getappuid()) : uid;
         audioPolicyClientStubCB_->RemovePreferredOutputDeviceChangeCallback(targetUid, rendererInfo.streamUsage,
             callback);
         if (audioPolicyClientStubCB_->GetPreferredOutputDeviceChangeCallbackSize() == 0) {
@@ -509,7 +509,7 @@ int32_t AudioPolicyManager::UnsetPreferredInputDeviceChangeCallback(
     AUDIO_DEBUG_LOG("AudioPolicyManager::UnsetPreferredInputDeviceChangeCallback");
     std::lock_guard<std::mutex> lockCbMap(callbackChangeInfos_[CALLBACK_PREFERRED_INPUT_DEVICE_CHANGE].mutex);
     if (audioPolicyClientStubCB_ != nullptr) {
-        int32_t targetUid = (uid == INVALID_UID) ? static_cast<int32_t>(getuid()) : uid;
+        int32_t targetUid = (uid == INVALID_UID) ? static_cast<int32_t>(getappuid()) : uid;
         audioPolicyClientStubCB_->RemovePreferredInputDeviceChangeCallback(targetUid, capturerInfo.sourceType,
             callback);
         if (audioPolicyClientStubCB_->GetPreferredInputDeviceChangeCallbackSize() == 0) {

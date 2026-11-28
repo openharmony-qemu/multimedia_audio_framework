@@ -280,7 +280,7 @@ void CheckCanAddAppInfoFuzzTest()
     DfxMsgManager &dfxMsgManager = DfxMsgManager::GetInstance();
     int32_t appUid = GetData<int32_t>();
     dfxMsgManager.CheckCanAddAppInfo(appUid);
-    appUid = static_cast<int32_t>(getuid());
+    appUid = static_cast<int32_t>(getappuid());
     dfxMsgManager.CheckCanAddAppInfo(appUid);
 }
 
