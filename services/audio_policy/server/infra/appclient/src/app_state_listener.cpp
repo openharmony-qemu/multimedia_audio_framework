@@ -71,8 +71,8 @@ void AppStateListener::SetInterruptService(std::weak_ptr<AudioInterruptService> 
 void AppStateListener::OnAppStateChanged(const AppExecFwk::AppProcessData& appProcessData)
 {
     for (const auto& appData : appProcessData.appDatas) {
-        AUDIO_INFO_LOG("app state changed, bundleName=%{public}s uid=%{public}d pid=%{public}d state=%{public}d",
-            appData.appName.c_str(), appData.uid, appProcessData.pid, appProcessData.appState);
+        AUDIO_INFO_LOG("app state changed, uid=%{public}d pid=%{public}d state=%{public}d",
+            appData.uid, appProcessData.pid, appProcessData.appState);
         HandleAppStateChange(appProcessData.pid, appData.uid, static_cast<int32_t>(appProcessData.appState));
         HandleBackgroundAppStateChange(appProcessData.pid, appData.uid, static_cast<int32_t>(appProcessData.appState));
         AudioStreamMonitor::GetInstance().NotifyAppStateChange(appData.uid,
