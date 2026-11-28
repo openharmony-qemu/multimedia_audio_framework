@@ -808,7 +808,7 @@ int32_t AudioVolumeManager::SetSystemVolumeLevel(AudioStreamType streamType, con
     } while (0);
     CheckReduceOtherActiveVolume(streamType, volume.VolumeLevel());
     CHECK_AND_CALL_FUNC_RETURN_RET(ret == SUCCESS, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             ERR_SET_VOLUME_FAILED, "Set system volume level failed", false));
     return ret;
 }
@@ -925,7 +925,7 @@ int32_t AudioVolumeManager::SetA2dpDeviceVolume(const std::string &macAddress,
     volume.SetMaxVolumeLevel(GetMaxVolumeLevel(STREAM_MUSIC));
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(
         volume.IsVolumeDegreeValid(GetMinVolumeDegree(STREAM_MUSIC), MAX_VOLUME_DEGREE),
-        ERR_INVALID_PARAM, StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        ERR_INVALID_PARAM, StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             ERR_SET_VOLUME_INVALID_PARAM, "Invaild volume parameter in SetA2dpDevieVolume", false),
         "invalid input, volumeDegree:[%{public}d]", volume.VolumeDegree());
 
@@ -1008,7 +1008,7 @@ int32_t AudioVolumeManager::SetNearlinkDeviceVolume(const std::string &macAddres
     volume.SetMaxVolumeLevel(GetMaxVolumeLevel(streamType));
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(
         volume.IsVolumeDegreeValid(GetMinVolumeDegree(streamType), MAX_VOLUME_DEGREE),
-        ERR_INVALID_PARAM, StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        ERR_INVALID_PARAM, StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             ERR_SET_VOLUME_INVALID_PARAM, "Invaild volume parameter in SetNearlinkDeviceVolume", false),
         "invalid input, volumeDegree:[%{public}d]", volume.VolumeDegree());
 
@@ -1634,7 +1634,7 @@ int32_t AudioVolumeManager::SetStreamMute(AudioStreamType streamType, bool mute,
 {
     int32_t result = HandleStreamMute(streamType, mute, streamUsage, deviceType, zoneId);
     CHECK_AND_CALL_FUNC_RETURN_RET(result == SUCCESS, result,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             ERR_SET_VOLUME_FAILED, "SetStreamMute failed", false));
     return result;
 }
@@ -2248,7 +2248,7 @@ int32_t AudioVolumeManager::SetRingerMode(AudioRingerMode inputRingerMode, bool 
     CHECK_AND_RETURN_RET_LOG(coreService != nullptr, ERR_UNKNOWN, "coreService is nullptr");
     int32_t ret = coreService->SetRingerMode(ringerMode);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == SUCCESS, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             ERR_SET_VOLUME_FAILED, "SetRingerMode failed", false),
         "Fail to set ringer mode!");
 
@@ -2393,7 +2393,7 @@ int32_t AudioVolumeManager::GetSystemVolumeLevelInterface(AudioStreamType stream
     }
     int32_t volumeLevel = GetSystemVolumeLevel(streamType, zoneId);
     AUDIO_DEBUG_LOG("GetVolume streamType[%{public}d],volumeLevel[%{public}d]", streamType, volumeLevel);
-    CHECK_AND_RETURN_RET(volumeLevel != 0 || IPCSkeleton::GetCallingUid() != RSS_UID,
+    CHECK_AND_RETURN_RET(volumeLevel != 0 || IPCSkeleton::GetCallingAppUid() != RSS_UID,
         GetVolumeForHiplayDevice(streamType));
     return volumeLevel;
 }
@@ -2426,7 +2426,7 @@ int32_t AudioVolumeManager::SetSingleStreamVolume(AudioStreamType streamType, in
         deviceDesc, zoneId);
     if (ret == SUCCESS) {
         std::string currentTime = GetTime();
-        int32_t appUid = IPCSkeleton::GetCallingUid();
+        int32_t appUid = IPCSkeleton::GetCallingAppUid();
         AUDIO_INFO_LOG("SetSystemVolumeLevelInfo streamType: %{public}d, volumeLevel: %{public}d,"
             " appUid: %{public}d, setTime: %{public}s",
             streamType, volumeLevel, appUid, currentTime.c_str());
@@ -2520,7 +2520,7 @@ int32_t AudioVolumeManager::SetSystemVolumeLevelWithOption(AudioStreamType strea
 #ifdef MULTI_USER_ZONE
     int32_t volumeDegree = info.volumeDegree >= 0 ? info.volumeDegree : VolumeUtils::VolumeLevelToDegree(
         volumeLevel, GetMaxVolumeLevel(streamType, DEVICE_TYPE_NONE, zoneId));
-    CHECK_AND_RETURN_RET(!CheckVolumeLimitExceeded(streamType, IPCSkeleton::GetCallingUid(), volumeDegree, zoneId),
+    CHECK_AND_RETURN_RET(!CheckVolumeLimitExceeded(streamType, IPCSkeleton::GetCallingAppUid(), volumeDegree, zoneId),
         ERR_OPERATION_FAILED);
 #endif
     return SetSystemVolumeLevelWithOptionInternal(streamType, volumeLevel, zoneId, info);

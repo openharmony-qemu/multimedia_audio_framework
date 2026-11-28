@@ -510,7 +510,7 @@ OH_AudioCommon_Result OHAudioRoutingManager::SetPreferredOutputDeviceChangeCallb
         "Failed to create AudioPreferredOutputDevice callback!");
     AudioRendererInfo rendererInfo = {};
     rendererInfo.streamUsage = streamUsage;
-    int32_t appUid = static_cast<int32_t>(getuid());
+    int32_t appUid = static_cast<int32_t>(getappuid());
     int32_t ret = audioRoutingManager_->SetPreferredOutputDeviceChangeCallback(
         rendererInfo, ohAudioPreferredOutputDeviceCallback, appUid);
     CHECK_AND_RETURN_RET_LOG(ret == AUDIOCOMMON_RESULT_SUCCESS,
@@ -610,7 +610,7 @@ OH_AudioCommon_Result OHAudioRoutingManager::SetPreferredInputDeviceChangeCallba
         "Failed to create AudioPreferredInputDevice callback!");
     AudioCapturerInfo capturerInfo = {};
     capturerInfo.sourceType = sourceType;
-    int32_t appUid = static_cast<int32_t>(getuid());
+    int32_t appUid = static_cast<int32_t>(getappuid());
     int32_t ret = audioRoutingManager_->SetPreferredInputDeviceChangeCallback(
         capturerInfo, ohAudioPreferredInputDeviceCallback, appUid);
     CHECK_AND_RETURN_RET_LOG(ret == AUDIOCOMMON_RESULT_SUCCESS,

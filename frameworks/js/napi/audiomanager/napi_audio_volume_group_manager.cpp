@@ -276,7 +276,7 @@ napi_value NapiAudioVolumeGroupManager::GetVolume(napi_env env, napi_callback_in
         CHECK_AND_RETURN_LOG(CheckAudioVolumeGroupManagerStatus(napiAudioVolumeGroupManager, context),
             "audio volume group manager state is error.");
 
-        NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+        NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
             "getVolume", context->volType);
 
         context->volLevel = napiAudioVolumeGroupManager->audioGroupMngr_->GetVolume(
@@ -310,7 +310,7 @@ napi_value NapiAudioVolumeGroupManager::GetVolumeSync(napi_env env, napi_callbac
         NapiAudioError::ThrowErrorAndReturnDoNotUse(env, NAPI_ERR_INVALID_PARAM,
         "parameter verification failed: The param of volumeType must be enum AudioVolumeType"), "get volType failed");
 
-    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
         "getVolumeSync", volType);
 
     CHECK_AND_RETURN_RET_LOG(napiAudioVolumeGroupManager != nullptr, result, "napiAudioVolumeGroupManager is nullptr");
@@ -398,7 +398,7 @@ napi_value NapiAudioVolumeGroupManager::SetVolume(napi_env env, napi_callback_in
         CHECK_AND_RETURN_LOG(CheckAudioVolumeGroupManagerStatus(napiAudioVolumeGroupManager, context),
             "audio volume group manager state is error.");
 
-        NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+        NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
             "setVolume", context->volType);
 
         context->intValue = napiAudioVolumeGroupManager->audioGroupMngr_->SetVolume(
@@ -454,7 +454,7 @@ napi_value NapiAudioVolumeGroupManager::SetVolumeWithFlag(napi_env env, napi_cal
         CHECK_AND_RETURN_LOG(CheckAudioVolumeGroupManagerStatus(napiAudioVolumeGroupManager, context),
             "audio volume group manager state is error.");
 
-        NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+        NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
             "setVolumeWithFlag", context->volType);
 
         context->intValue = napiAudioVolumeGroupManager->audioGroupMngr_->SetVolume(
@@ -546,7 +546,7 @@ napi_value NapiAudioVolumeGroupManager::GetMaxVolume(napi_env env, napi_callback
         CHECK_AND_RETURN_LOG(CheckAudioVolumeGroupManagerStatus(napiAudioVolumeGroupManager, context),
             "audio volume group manager state is error.");
 
-        NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+        NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
             "getMaxVolume", context->volType);
 
         context->volLevel = napiAudioVolumeGroupManager->audioGroupMngr_->GetMaxVolume(
@@ -580,7 +580,7 @@ napi_value NapiAudioVolumeGroupManager::GetMaxVolumeSync(napi_env env, napi_call
         NapiAudioError::ThrowErrorAndReturnDoNotUse(env, NAPI_ERR_INVALID_PARAM,
         "parameter verification failed: The param of volumeType must be enum AudioVolumeType"), "get volType failed");
 
-    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
         "getMaxVolumeSync", volType);
 
     CHECK_AND_RETURN_RET_LOG(napiAudioVolumeGroupManager != nullptr, result, "napiAudioVolumeGroupManager is nullptr");
@@ -622,7 +622,7 @@ napi_value NapiAudioVolumeGroupManager::GetMinVolume(napi_env env, napi_callback
         CHECK_AND_RETURN_LOG(CheckAudioVolumeGroupManagerStatus(napiAudioVolumeGroupManager, context),
             "audio volume group manager state is error.");
 
-        NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+        NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
             "getMinVolume", context->volType);
 
         context->volLevel = napiAudioVolumeGroupManager->audioGroupMngr_->GetMinVolume(
@@ -656,7 +656,7 @@ napi_value NapiAudioVolumeGroupManager::GetMinVolumeSync(napi_env env, napi_call
         NapiAudioError::ThrowErrorAndReturnDoNotUse(env, NAPI_ERR_INVALID_PARAM,
         "parameter verification failed: The param of volumeType must be enum AudioVolumeType"), "get volType failed");
 
-    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
         "getMinVolumeSync", volType);
 
     CHECK_AND_RETURN_RET_LOG(napiAudioVolumeGroupManager != nullptr, result, "napiAudioVolumeGroupManager is nullptr");
@@ -702,7 +702,7 @@ napi_value NapiAudioVolumeGroupManager::SetMute(napi_env env, napi_callback_info
         CHECK_AND_RETURN_LOG(CheckAudioVolumeGroupManagerStatus(napiAudioVolumeGroupManager, context),
             "audio volume group manager state is error.");
 
-        NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+        NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
             "mute", context->volType);
 
         context->intValue = napiAudioVolumeGroupManager->audioGroupMngr_->SetMute(
@@ -746,7 +746,7 @@ napi_value NapiAudioVolumeGroupManager::IsStreamMute(napi_env env, napi_callback
         CHECK_AND_RETURN_LOG(CheckAudioVolumeGroupManagerStatus(napiAudioVolumeGroupManager, context),
             "audio volume group manager state is error.");
 
-        NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+        NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
             "isMute", context->volType);
         context->intValue = napiAudioVolumeGroupManager->audioGroupMngr_->IsStreamMute(
             NapiAudioEnum::GetNativeAudioVolumeType(context->volType), context->isMute);
@@ -782,7 +782,7 @@ napi_value NapiAudioVolumeGroupManager::IsStreamMuteSync(napi_env env, napi_call
         NapiAudioError::ThrowErrorAndReturnDoNotUse(env, NAPI_ERR_INVALID_PARAM,
         "parameter verification failed: The param of volumeType must be enum AudioVolumeType"), "get volType failed");
 
-    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
         "isMuteSync", volType);
 
     CHECK_AND_RETURN_RET_LOG(napiAudioVolumeGroupManager != nullptr, result, "napiAudioVolumeGroupManager is nullptr");
@@ -1181,7 +1181,7 @@ napi_value NapiAudioVolumeGroupManager::AdjustSystemVolumeByStep(napi_env env, n
         CHECK_AND_RETURN_LOG(CheckAudioVolumeGroupManagerStatus(napiAudioVolumeGroupManager, context),
             "audio volume group manager state is error.");
 
-        NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+        NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
             "adjustSystemVolumeByStep", context->volType);
 
         context->volumeAdjustStatus = napiAudioVolumeGroupManager->audioGroupMngr_->AdjustSystemVolumeByStep(
@@ -1243,7 +1243,7 @@ napi_value NapiAudioVolumeGroupManager::GetSystemVolumeInDb(napi_env env, napi_c
         CHECK_AND_RETURN_LOG(CheckAudioVolumeGroupManagerStatus(napiAudioVolumeGroupManager, context),
             "audio volume group manager state is error.");
 
-        NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+        NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
             "getSystemVolumeInDb", context->volType);
 
         context->volumeInDb = napiAudioVolumeGroupManager->audioGroupMngr_->GetSystemVolumeInDb(
@@ -1294,7 +1294,7 @@ napi_value NapiAudioVolumeGroupManager::GetSystemVolumeInDbSync(napi_env env, na
     CHECK_AND_RETURN_RET_LOG(napiAudioVolumeGroupManager->audioGroupMngr_ != nullptr, result,
         "audioGroupMngr_ is nullptr");
 
-    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
         "getSystemVolumeInDbSync", volType);
 
     double volumeInDb = napiAudioVolumeGroupManager->audioGroupMngr_->GetSystemVolumeInDb(

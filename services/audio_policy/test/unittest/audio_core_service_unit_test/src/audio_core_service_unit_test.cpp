@@ -188,7 +188,7 @@ HWTEST_F(AudioCoreServiceUnitTest, CreateRenderClient_001, TestSize.Level1)
 
     streamDesc->audioMode_ = AUDIO_MODE_PLAYBACK;
     streamDesc->createTimeStamp_ = ClockTime::GetCurNano();
-    streamDesc->callerUid_ = getuid();
+    streamDesc->callerUid_ = getappuid();
     StreamFlagInfo flagInfo;
     flagInfo.audioFlag = AUDIO_OUTPUT_FLAG_NORMAL;
     uint32_t originalSessionId = 0;
@@ -213,7 +213,7 @@ HWTEST_F(AudioCoreServiceUnitTest, CreateRenderClient_002, TestSize.Level1)
     streamDesc->streamInfo_.channelLayout = AudioChannelLayout::CH_LAYOUT_STEREO;
     streamDesc->rendererInfo_.streamUsage = STREAM_USAGE_RINGTONE;
 
-    streamDesc->callerUid_ = getuid();
+    streamDesc->callerUid_ = getappuid();
     streamDesc->audioMode_ = AUDIO_MODE_PLAYBACK;
     streamDesc->createTimeStamp_ = ClockTime::GetCurNano();
     uint32_t originalSessionId = 0;
@@ -265,7 +265,7 @@ HWTEST_F(AudioCoreServiceUnitTest, CreateRenderClient_004, TestSize.Level1)
     streamDesc->streamInfo_.channelLayout = AudioChannelLayout::CH_LAYOUT_STEREO;
     streamDesc->rendererInfo_.streamUsage = STREAM_USAGE_RINGTONE;
 
-    streamDesc->callerUid_ = getuid();
+    streamDesc->callerUid_ = getappuid();
     streamDesc->audioMode_ = AUDIO_MODE_PLAYBACK;
     streamDesc->createTimeStamp_ = ClockTime::GetCurNano();
 
@@ -300,7 +300,7 @@ HWTEST_F(AudioCoreServiceUnitTest, CreateRenderClient_005, TestSize.Level1)
     streamDesc->streamInfo_.channelLayout = AudioChannelLayout::CH_LAYOUT_STEREO;
     streamDesc->rendererInfo_.streamUsage = STREAM_USAGE_RINGTONE;
 
-    streamDesc->callerUid_ = getuid();
+    streamDesc->callerUid_ = getappuid();
     streamDesc->audioMode_ = AUDIO_MODE_PLAYBACK;
     streamDesc->createTimeStamp_ = ClockTime::GetCurNano();
 
@@ -338,7 +338,7 @@ HWTEST_F(AudioCoreServiceUnitTest, CreateCapturerClient_001, TestSize.Level1)
 
     streamDesc->audioMode_ = AUDIO_MODE_RECORD;
     streamDesc->createTimeStamp_ = ClockTime::GetCurNano();
-    streamDesc->callerUid_ = getuid();
+    streamDesc->callerUid_ = getappuid();
     uint32_t flag = AUDIO_INPUT_FLAG_NORMAL;
     uint32_t originalSessionId = 0;
     auto result = GetServerPtr()->eventEntry_->CreateCapturerClient(streamDesc, flag, originalSessionId);
@@ -363,7 +363,7 @@ HWTEST_F(AudioCoreServiceUnitTest, CreateCapturerClient_002, TestSize.Level1)
 
     streamDesc->audioMode_ = AUDIO_MODE_RECORD;
     streamDesc->createTimeStamp_ = ClockTime::GetCurNano();
-    streamDesc->callerUid_ = getuid();
+    streamDesc->callerUid_ = getappuid();
     uint32_t flag = AUDIO_INPUT_FLAG_NORMAL;
     uint32_t sessionId = 0;
 
@@ -393,7 +393,7 @@ HWTEST_F(AudioCoreServiceUnitTest, CreateCapturerClient_003, TestSize.Level1)
 
     streamDesc->audioMode_ = AUDIO_MODE_RECORD;
     streamDesc->createTimeStamp_ = ClockTime::GetCurNano();
-    streamDesc->callerUid_ = getuid();
+    streamDesc->callerUid_ = getappuid();
     uint32_t flag = AUDIO_INPUT_FLAG_NORMAL;
     uint32_t originalSessionId = 1;
     auto result = GetServerPtr()->eventEntry_->CreateCapturerClient(streamDesc, flag, originalSessionId);
@@ -483,7 +483,7 @@ HWTEST_F(AudioCoreServiceUnitTest, CreateCapturerClient_006, TestSize.Level1)
     streamDesc->streamInfo_.channelLayout = AudioChannelLayout::CH_LAYOUT_MONO;
     streamDesc->audioMode_ = AUDIO_MODE_RECORD;
     streamDesc->createTimeStamp_ = ClockTime::GetCurNano();
-    streamDesc->callerUid_ = getuid();
+    streamDesc->callerUid_ = getappuid();
     streamDesc->capturerInfo_.sourceType = SOURCE_TYPE_VOICE_RECOGNITION;
     streamDesc->micInStreamInfo_.channels = AudioChannel::CHANNEL_4;
     streamDesc->ecStreamInfo_.channels = AudioChannel::STEREO;
@@ -596,7 +596,7 @@ HWTEST_F(AudioCoreServiceUnitTest, CreateCapturerClient_009, TestSize.Level1)
     streamDesc->streamInfo_.channelLayout = AudioChannelLayout::CH_LAYOUT_STEREO;
     streamDesc->audioMode_ = AUDIO_MODE_RECORD;
     streamDesc->createTimeStamp_ = ClockTime::GetCurNano();
-    streamDesc->callerUid_ = getuid();
+    streamDesc->callerUid_ = getappuid();
     streamDesc->capturerInfo_.sourceType = SOURCE_TYPE_CAMCORDER;
     streamDesc->micInStreamInfo_.channels = AudioChannel::CHANNEL_4;
 
@@ -1131,7 +1131,7 @@ HWTEST_F(AudioCoreServiceUnitTest, SelectOutputDevice_001, TestSize.Level1)
     ASSERT_NE(nullptr, GetServerPtr());
     sptr<AudioRendererFilter> audioRendererFilter = new(std::nothrow) AudioRendererFilter();
     ASSERT_NE(nullptr, audioRendererFilter) << "audioRendererFilter is nullptr.";
-    audioRendererFilter->uid = getuid();
+    audioRendererFilter->uid = getappuid();
     audioRendererFilter->rendererInfo.rendererFlags = STREAM_FLAG_FAST;
     audioRendererFilter->rendererInfo.streamUsage = STREAM_USAGE_MUSIC;
 
@@ -1158,7 +1158,7 @@ HWTEST_F(AudioCoreServiceUnitTest, SelectOutputDevice_002, TestSize.Level1)
     ASSERT_NE(nullptr, GetServerPtr());
     sptr<AudioRendererFilter> audioRendererFilter = new(std::nothrow) AudioRendererFilter();
     ASSERT_NE(nullptr, audioRendererFilter) << "audioRendererFilter is nullptr.";
-    audioRendererFilter->uid = getuid();
+    audioRendererFilter->uid = getappuid();
     audioRendererFilter->rendererInfo.rendererFlags = STREAM_FLAG_FAST;
     audioRendererFilter->rendererInfo.streamUsage = STREAM_USAGE_MUSIC;
 
@@ -2314,7 +2314,7 @@ HWTEST_F(AudioCoreServiceUnitTest, CaptureConcurrentCheck_001, TestSize.Level1)
         streamDescs[i]->audioMode_ = AUDIO_MODE_RECORD;
         streamDescs[i]->createTimeStamp_ = ClockTime::GetCurNano();
         streamDescs[i]->stateStartTimeStamp_ = streamDescs[i]->createTimeStamp_ + 1;
-        streamDescs[i]->callerUid_ = getuid();
+        streamDescs[i]->callerUid_ = getappuid();
         auto result = audioCoreService->CreateCapturerClient(streamDescs[i], flag[i], originalSessionId[i]);
         EXPECT_EQ(result, SUCCESS);
     }
@@ -3598,7 +3598,7 @@ HWTEST_F(AudioCoreServiceUnitTest, AudioCoreServiceUnitTest_Interphone_001, Test
     streamDesc->rendererInfo_ = rendererInfo;
     streamDesc->audioMode_ = AUDIO_MODE_PLAYBACK;
     streamDesc->createTimeStamp_ = ClockTime::GetCurNano();
-    streamDesc->callerUid_ = getuid();
+    streamDesc->callerUid_ = getappuid();
 
     StreamFlagInfo flagInfo;
     flagInfo.audioFlag = AUDIO_OUTPUT_FLAG_NORMAL;
@@ -3640,7 +3640,7 @@ HWTEST_F(AudioCoreServiceUnitTest, AudioCoreServiceUnitTest_Interphone_002, Test
     streamDesc->capturerInfo_ = capturerInfo;
     streamDesc->audioMode_ = AUDIO_MODE_RECORD;
     streamDesc->createTimeStamp_ = ClockTime::GetCurNano();
-    streamDesc->callerUid_ = getuid();
+    streamDesc->callerUid_ = getappuid();
 
     uint32_t flag = AUDIO_INPUT_FLAG_NORMAL;
     uint32_t originalSessionId = 0;
@@ -7564,7 +7564,7 @@ HWTEST_F(AudioCoreServiceUnitTest, ReleaseClient_001, TestSize.Level1)
     streamDesc->streamInfo_.channelLayout = AudioChannelLayout::CH_LAYOUT_MONO;
     streamDesc->rendererInfo_.streamUsage = STREAM_USAGE_MEDIA;
     streamDesc->audioMode_ = AUDIO_MODE_PLAYBACK;
-    streamDesc->callerUid_ = getuid();
+    streamDesc->callerUid_ = getappuid();
 
     std::shared_ptr<AudioDeviceDescriptor> deviceDesc = std::make_shared<AudioDeviceDescriptor>();
     deviceDesc->deviceType_ = DEVICE_TYPE_BLUETOOTH_A2DP;

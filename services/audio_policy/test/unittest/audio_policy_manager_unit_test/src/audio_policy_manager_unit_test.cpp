@@ -628,7 +628,7 @@ HWTEST(AudioPolicyManager, CreateRendererClient_001, TestSize.Level1)
 
     streamDesc->audioMode_ = AUDIO_MODE_PLAYBACK;
     streamDesc->createTimeStamp_ = ClockTime::GetCurNano();
-    streamDesc->callerUid_ = getuid();
+    streamDesc->callerUid_ = getappuid();
     StreamFlagInfo flagInfo;
     flagInfo.audioFlag = AUDIO_OUTPUT_FLAG_NORMAL;
     uint32_t originalSessionId = 123;
@@ -656,7 +656,7 @@ HWTEST(AudioPolicyManager, CreateRendererClient_002, TestSize.Level1)
 
     streamDesc->audioMode_ = AUDIO_MODE_PLAYBACK;
     streamDesc->createTimeStamp_ = ClockTime::GetCurNano();
-    streamDesc->callerUid_ = getuid();
+    streamDesc->callerUid_ = getappuid();
     StreamFlagInfo flagInfo;
     flagInfo.audioFlag = AUDIO_OUTPUT_FLAG_NORMAL;
     uint32_t originalSessionId = 0;
@@ -688,7 +688,7 @@ HWTEST(AudioPolicyManager, CreateCapturerClient_001, TestSize.Level1)
 
     streamDesc->audioMode_ = AUDIO_MODE_PLAYBACK;
     streamDesc->createTimeStamp_ = ClockTime::GetCurNano();
-    streamDesc->callerUid_ = getuid();
+    streamDesc->callerUid_ = getappuid();
     uint32_t flag = AUDIO_OUTPUT_FLAG_NORMAL;
     uint32_t originalSessionId = 123;
     auto result = audioPolicyManager_->CreateCapturerClient(streamDesc, flag, originalSessionId);
@@ -714,7 +714,7 @@ HWTEST(AudioPolicyManager, CreateCapturerClient_002, TestSize.Level1)
 
     streamDesc->audioMode_ = AUDIO_MODE_PLAYBACK;
     streamDesc->createTimeStamp_ = ClockTime::GetCurNano();
-    streamDesc->callerUid_ = getuid();
+    streamDesc->callerUid_ = getappuid();
     uint32_t flag = AUDIO_OUTPUT_FLAG_NORMAL;
     uint32_t originalSessionId = 0;
     auto result = audioPolicyManager->CreateCapturerClient(streamDesc, flag, originalSessionId);

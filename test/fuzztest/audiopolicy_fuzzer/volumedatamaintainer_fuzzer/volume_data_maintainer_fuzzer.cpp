@@ -175,7 +175,7 @@ void VolumeDataMaintainerGetAppMuteOwnedFuzzTest(const uint8_t *rawData, size_t 
     std::shared_ptr<VolumeDataMaintainer> volumeDataMaintainer = std::make_shared<VolumeDataMaintainer>();
     int32_t appUid = static_cast<int32_t>(size);
     bool isMute = static_cast<bool>(static_cast<uint32_t>(size) % NUM_2);
-    int32_t callingUid = IPCSkeleton::GetCallingUid();
+    int32_t callingUid = IPCSkeleton::GetCallingAppUid();
     volumeDataMaintainer->appMuteStatusMap_[appUid][callingUid] = !isMute;
 
     volumeDataMaintainer->GetAppMuteOwned(appUid, isMute);

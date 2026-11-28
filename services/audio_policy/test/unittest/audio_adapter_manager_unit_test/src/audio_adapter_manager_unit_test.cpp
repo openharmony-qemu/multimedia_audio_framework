@@ -2420,7 +2420,7 @@ HWTEST_F(AudioAdapterManagerUnitTest, ClearAppMuteAndHideByOwnerUid_002, TestSiz
 {
     constexpr int32_t TEST_APP_UID = 2004;
     AudioAdapterManager::GetInstance().SetAppVolumeMuteAndHideVolumeBar(TEST_APP_UID, true);
-    int32_t callerUid = IPCSkeleton::GetCallingUid();
+    int32_t callerUid = IPCSkeleton::GetCallingAppUid();
     int32_t ret = AudioAdapterManager::GetInstance().ClearAppMuteAndHideByOwnerUid(callerUid);
     EXPECT_EQ(ret, SUCCESS);
     EXPECT_FALSE(AudioAdapterManager::GetInstance().IsAppMuteAndHideVolumeBar(TEST_APP_UID));

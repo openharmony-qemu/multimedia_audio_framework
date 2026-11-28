@@ -177,14 +177,14 @@ void VolumeDataMaintainer::SetAppVolume(int32_t appUid, int32_t volumeLevel)
 void VolumeDataMaintainer::SetAppVolumeMuted(int32_t appUid, bool muted)
 {
     std::lock_guard<ffrt::mutex> lock(volumeMutex_);
-    int ownedAppUid = IPCSkeleton::GetCallingUid();
+    int ownedAppUid = IPCSkeleton::GetCallingAppUid();
     appMuteStatusMap_[appUid][ownedAppUid] = muted;
 }
 
 void VolumeDataMaintainer::SetAppVolumeMuteAndHideVolumeBar(int32_t appUid, bool muted)
 {
     std::lock_guard<ffrt::mutex> lock(volumeMutex_);
-    int ownedAppUid = IPCSkeleton::GetCallingUid();
+    int ownedAppUid = IPCSkeleton::GetCallingAppUid();
     if (muted) {
         appMuteAndHideStatusMap_[appUid][ownedAppUid] = muted;
     } else {
@@ -208,7 +208,7 @@ bool VolumeDataMaintainer::GetAppMuteAndHideVolumeBar(int32_t appUid)
 bool VolumeDataMaintainer::GetAppMuteAndHideOwned(int32_t appUid)
 {
     std::lock_guard<ffrt::mutex> lock(volumeMutex_);
-    int ownedAppUid = IPCSkeleton::GetCallingUid();
+    int ownedAppUid = IPCSkeleton::GetCallingAppUid();
     auto iter = appMuteAndHideStatusMap_.find(appUid);
     return iter != appMuteAndHideStatusMap_.end() && iter->second.count(ownedAppUid) > 0;
 }
@@ -300,7 +300,7 @@ void VolumeDataMaintainer::GetAppMute(int32_t appUid, bool &isMute)
 void VolumeDataMaintainer::GetAppMuteOwned(int32_t appUid, bool &isMute)
 {
     std::lock_guard<ffrt::mutex> lock(volumeMutex_);
-    int ownedAppUid = IPCSkeleton::GetCallingUid();
+    int ownedAppUid = IPCSkeleton::GetCallingAppUid();
     auto iter = appMuteStatusMap_.find(appUid);
     if (iter == appMuteStatusMap_.end()) {
         isMute = false;

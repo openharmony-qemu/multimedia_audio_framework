@@ -38,7 +38,7 @@ static const int32_t MIC_BLOCKED_VALID_SIZE = 128;
 
 static bool IsRendererCallbackDfxUid()
 {
-    int32_t uid = static_cast<int32_t>(getuid());
+    int32_t uid = static_cast<int32_t>(getappuid());
     return uid == RSS_UID;
 }
 
@@ -47,7 +47,7 @@ static void LogRendererCallbackDfx(const std::vector<std::shared_ptr<AudioRender
 {
     CHECK_AND_RETURN(IsRendererCallbackDfxUid());
     AUDIO_INFO_LOG("[RendererCallbackDfx] uid:%{public}d cbSize:%{public}zu infoSize:%{public}zu "
-        "callbackIds:%{public}s", static_cast<int32_t>(getuid()), callbacks.size(), infosSize,
+        "callbackIds:%{public}s", static_cast<int32_t>(getappuid()), callbacks.size(), infosSize,
         BuildAudioCallbackIdList(callbacks).c_str());
 }
 

@@ -176,13 +176,13 @@ int32_t AudioPolicyManager::RegisterPolicyCallbackClientFunc(const sptr<IAudioPo
     if (audioPolicyClientStubCB_ == nullptr) {
         audioPolicyClientStubCB_ = new(std::nothrow) AudioPolicyClientStubImpl();
         CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioPolicyClientStubCB_ != nullptr, ERROR,
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 SESSION_CALLBACK_NULL_POINTER, "audioPolicyClientStubCB_ is nullptr", true),
             "audioPolicyClientStubCB_ is nullptr");
     }
     sptr<IRemoteObject> object = audioPolicyClientStubCB_->AsObject();
     if (object == nullptr) {
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_CALLBACK_NULL_POINTER, "audioPolicyClientStubCB_->AsObject is nullptr", true);
         AUDIO_ERR_LOG("audioPolicyClientStubCB_->AsObject is nullptr");
         lock.unlock();
@@ -1003,7 +1003,7 @@ int32_t AudioPolicyManager::SetSelfAppVolumeChangeCallback(
 
     std::lock_guard<std::mutex> lockCbMap(callbackChangeInfos_[CALLBACK_SELF_APP_VOLUME_CHANGE].mutex);
     if (audioPolicyClientStubCB_ != nullptr) {
-        audioPolicyClientStubCB_->AddSelfAppVolumeChangeCallback(getuid(), callback);
+        audioPolicyClientStubCB_->AddSelfAppVolumeChangeCallback(getappuid(), callback);
         size_t callbackSize = audioPolicyClientStubCB_->GetSelfAppVolumeChangeCallbackSize();
         if (callbackSize == 1) {
             callbackChangeInfos_[CALLBACK_SELF_APP_VOLUME_CHANGE].isEnable = true;
@@ -1024,10 +1024,10 @@ int32_t AudioPolicyManager::UnsetSelfAppVolumeCallback(
     }
     if (callback != nullptr) {
         AUDIO_DEBUG_LOG("callback is not null");
-        audioPolicyClientStubCB_->RemoveSelfAppVolumeChangeCallback(getuid(), callback);
+        audioPolicyClientStubCB_->RemoveSelfAppVolumeChangeCallback(getappuid(), callback);
     } else {
         AUDIO_DEBUG_LOG("callback is null");
-        audioPolicyClientStubCB_->RemoveAllSelfAppVolumeChangeCallback(getuid());
+        audioPolicyClientStubCB_->RemoveAllSelfAppVolumeChangeCallback(getappuid());
     }
     if (audioPolicyClientStubCB_->GetSelfAppVolumeChangeCallbackSize() == 0) {
         callbackChangeInfos_[CALLBACK_SELF_APP_VOLUME_CHANGE].isEnable = false;
@@ -1281,24 +1281,24 @@ int32_t AudioPolicyManager::SetAudioInterruptCallback(const uint32_t sessionID,
 {
     const sptr<IAudioPolicy> gsp = GetAudioPolicyManagerProxy();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(gsp != nullptr, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             INTERRUPT_CALLBACK_NULL_POINTER, "audio policy manager proxy is NULL", true),
         "audio policy manager proxy is NULL.");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(callback != nullptr, ERR_INVALID_PARAM,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             INTERRUPT_CALLBACK_INVALID_PARAM, "callback is nullptr", true),
         "callback is nullptr");
 
     sptr<AudioPolicyManagerListenerStubImpl> listener = new(std::nothrow) AudioPolicyManagerListenerStubImpl();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(listener != nullptr, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             INTERRUPT_CALLBACK_NULL_POINTER, "object null", true),
         "object null");
     listener->SetInterruptCallback(callback);
 
     sptr<IRemoteObject> object = listener->AsObject();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(object != nullptr, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             INTERRUPT_CALLBACK_NULL_POINTER, "listenerStub->AsObject is nullptr", true),
         "listenerStub->AsObject is nullptr..");
     return gsp->SetAudioInterruptCallback(sessionID, object, clientUid, zoneID);
@@ -1308,7 +1308,7 @@ int32_t AudioPolicyManager::UnsetAudioInterruptCallback(const uint32_t sessionID
 {
     const sptr<IAudioPolicy> gsp = GetAudioPolicyManagerProxy();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(gsp != nullptr, -1,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             INTERRUPT_CALLBACK_NULL_POINTER, "audio policy manager proxy is NULL", true),
         "audio policy manager proxy is NULL.");
     return gsp->UnsetAudioInterruptCallback(sessionID, zoneID);
@@ -1392,7 +1392,7 @@ int32_t AudioPolicyManager::ActivateAudioInterrupt(
 {
     const sptr<IAudioPolicy> gsp = GetAudioPolicyManagerProxy();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(gsp != nullptr, -1,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             audioInterrupt.audioFocusType.sourceType != SOURCE_TYPE_INVALID ?
             RECORD_INTERRUPT_START_NULL_POINTER : INTERRUPT_START_NULL_POINTER,
             "audio policy manager proxy is NULL", true),
@@ -1450,7 +1450,7 @@ int32_t AudioPolicyManager::DeactivateAudioInterrupt(const AudioInterrupt &audio
 {
     const sptr<IAudioPolicy> gsp = GetAudioPolicyManagerProxy();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(gsp != nullptr, -1,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             audioInterrupt.audioFocusType.sourceType != SOURCE_TYPE_INVALID ?
             RECORD_INTERRUPT_STOP_NULL_POINTER : INTERRUPT_STOP_NULL_POINTER,
             "audio policy manager proxy is NULL", true),
@@ -2744,13 +2744,13 @@ int32_t AudioPolicyManager::ActivateAudioSession(const AudioSessionStrategy &str
 {
     const sptr<IAudioPolicy> gsp = GetAudioPolicyManagerProxy();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(gsp != nullptr, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_START_NULL_POINTER, "audio policy manager proxy is NULL", true),
         "audio policy manager proxy is NULL.");
     if (!isAudioPolicyClientRegisted_) {
         int32_t result = RegisterPolicyCallbackClientFunc(gsp);
         if (result != SUCCESS) {
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 SESSION_START_OPERATION_FAILED, "Failed to register policy callback client", true);
             AUDIO_ERR_LOG("Failed to register policy callback clent");
             return result;
@@ -2763,7 +2763,7 @@ int32_t AudioPolicyManager::DeactivateAudioSession()
 {
     const sptr<IAudioPolicy> gsp = GetAudioPolicyManagerProxy();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(gsp != nullptr, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_STOP_NULL_POINTER, "audio policy manager proxy is NULL", true),
         "audio policy manager proxy is NULL.");
     return gsp->DeactivateAudioSession();
@@ -2773,7 +2773,7 @@ bool AudioPolicyManager::IsAudioSessionActivated()
 {
     const sptr<IAudioPolicy> gsp = GetAudioPolicyManagerProxy();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(gsp != nullptr, false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_QUERY_NULL_POINTER, "audio policy manager proxy is NULL.", true),
         "audio policy manager proxy is NULL.");
     bool active = false;
@@ -2785,7 +2785,7 @@ bool AudioPolicyManager::IsOtherMediaPlaying()
 {
     const sptr<IAudioPolicy> gsp = GetAudioPolicyManagerProxy();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(gsp != nullptr, false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_QUERY_NULL_POINTER, "audio policy manager proxy is NULL", true),
         "audio policy manager proxy is NULL.");
     bool existence = false;
@@ -2805,11 +2805,11 @@ int32_t AudioPolicyManager::SetAudioSessionCallback(const std::shared_ptr<AudioS
 {
     const sptr<IAudioPolicy> gsp = GetAudioPolicyManagerProxy();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(gsp != nullptr, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_CALLBACK_NULL_POINTER, "audio policy manager proxy is NULL", true),
         "audio policy manager proxy is NULL.");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioSessionCallback != nullptr, ERR_INVALID_PARAM,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_CALLBACK_INVALID_PARAM, "audioSessionCallback is nullptr", true),
         "audioSessionCallback is nullptr");
 
@@ -2817,14 +2817,14 @@ int32_t AudioPolicyManager::SetAudioSessionCallback(const std::shared_ptr<AudioS
     if (!isAudioPolicyClientRegisted_) {
         result = RegisterPolicyCallbackClientFunc(gsp);
         if (result != SUCCESS) {
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 SESSION_CALLBACK_REGISTER_FAILED, "Failed to register policy callback client", true);
             AUDIO_ERR_LOG("Failed to register policy callback clent");
             return result;
         }
     }
     if (audioPolicyClientStubCB_ == nullptr) {
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_CALLBACK_NULL_POINTER, "audioPolicyClientStubCB_ is null", true);
         AUDIO_ERR_LOG("audioPolicyClientStubCB_ is null");
         return ERROR_ILLEGAL_STATE;
@@ -2832,7 +2832,7 @@ int32_t AudioPolicyManager::SetAudioSessionCallback(const std::shared_ptr<AudioS
 
     result = audioPolicyClientStubCB_->AddAudioSessionCallback(audioSessionCallback);
     if (result != SUCCESS) {
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_CALLBACK_REGISTER_FAILED, "Failed to add audio session callback", true);
         AUDIO_ERR_LOG("Failed to add audio session callback.");
         return result;
@@ -2851,7 +2851,7 @@ int32_t AudioPolicyManager::UnsetAudioSessionCallback()
 {
     if (audioPolicyClientStubCB_ == nullptr) {
         AUDIO_ERR_LOG("audioPolicyClientStubCB_ is null");
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_CALLBACK_NULL_POINTER, "audioPolicyClientStubCB_ is null", true);
         return ERROR_ILLEGAL_STATE;
     }
@@ -2859,7 +2859,7 @@ int32_t AudioPolicyManager::UnsetAudioSessionCallback()
     int32_t result = audioPolicyClientStubCB_->RemoveAudioSessionCallback();
     if (result != SUCCESS) {
         AUDIO_ERR_LOG("Failed to remove all audio session callbacks.");
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_CALLBACK_UNREGISTER_FAILED, "Failed to remove all audio session callbacks.", true);
         return result;
     }
@@ -2878,14 +2878,14 @@ int32_t AudioPolicyManager::UnsetAudioSessionCallback(
 {
     if (audioPolicyClientStubCB_ == nullptr) {
         AUDIO_ERR_LOG("audioPolicyClientStubCB_ is null");
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_CALLBACK_NULL_POINTER, "audioPolicyClientStubCB_ is null", true);
         return ERROR_ILLEGAL_STATE;
     }
     int32_t result = audioPolicyClientStubCB_->RemoveAudioSessionCallback(audioSessionCallback);
     if (result != SUCCESS) {
         AUDIO_ERR_LOG("Failed to remove the audio session callback.");
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_CALLBACK_UNREGISTER_FAILED, "Failed to remove the audio session callback.", true);
         return result;
     }
@@ -2903,14 +2903,14 @@ int32_t AudioPolicyManager::SetAudioSessionScene(const AudioSessionScene audioSe
 {
     const sptr<IAudioPolicy> gsp = GetAudioPolicyManagerProxy();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(gsp != nullptr, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_CONFIG_NULL_POINTER, "audio policy manager proxy is NULL.", true),
         "audio policy manager proxy is NULL.");
     if (!isAudioPolicyClientRegisted_) {
         int32_t result = RegisterPolicyCallbackClientFunc(gsp);
         if (result != SUCCESS) {
             AUDIO_ERR_LOG("Failed to register policy callback clent");
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 SESSION_CALLBACK_REGISTER_FAILED, "Failed to register policy callback client.", true);
             return result;
         }
@@ -2937,11 +2937,11 @@ int32_t AudioPolicyManager::SetAudioSessionStateChangeCallback(
 {
     const sptr<IAudioPolicy> gsp = GetAudioPolicyManagerProxy();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(gsp != nullptr, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_CALLBACK_NULL_POINTER, "audio policy manager proxy is NULL", true),
         "audio policy manager proxy is NULL.");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(stateChangedCallback != nullptr, ERR_INVALID_PARAM,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_CALLBACK_INVALID_PARAM, "stateChangedCallback is nullptr", true),
         "stateChangedCallback is nullptr");
 
@@ -2949,14 +2949,14 @@ int32_t AudioPolicyManager::SetAudioSessionStateChangeCallback(
     if (!isAudioPolicyClientRegisted_) {
         result = RegisterPolicyCallbackClientFunc(gsp);
         if (result != SUCCESS) {
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 SESSION_CALLBACK_REGISTER_FAILED, "Failed to register policy callback client", true);
             AUDIO_ERR_LOG("Failed to register policy callback clent");
             return result;
         }
     }
     if (audioPolicyClientStubCB_ == nullptr) {
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_CALLBACK_NULL_POINTER, "audioPolicyClientStubCB_ is null", true);
         AUDIO_ERR_LOG("audioPolicyClientStubCB_ is null");
         return ERROR_ILLEGAL_STATE;
@@ -2964,7 +2964,7 @@ int32_t AudioPolicyManager::SetAudioSessionStateChangeCallback(
 
     result = audioPolicyClientStubCB_->AddAudioSessionStateCallback(stateChangedCallback);
     if (result != SUCCESS) {
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_CALLBACK_REGISTER_FAILED, "Failed to add audio session state callback", true);
         AUDIO_ERR_LOG("Failed to add audio session callback.");
         return result;
@@ -2982,7 +2982,7 @@ int32_t AudioPolicyManager::SetAudioSessionStateChangeCallback(
 int32_t AudioPolicyManager::UnsetAudioSessionStateChangeCallback()
 {
     if (audioPolicyClientStubCB_ == nullptr) {
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_CALLBACK_NULL_POINTER, "audioPolicyClientStubCB_ is null", true);
         AUDIO_ERR_LOG("audioPolicyClientStubCB_ is null");
         return ERROR_ILLEGAL_STATE;
@@ -2990,7 +2990,7 @@ int32_t AudioPolicyManager::UnsetAudioSessionStateChangeCallback()
 
     int32_t result = audioPolicyClientStubCB_->RemoveAudioSessionStateCallback();
     if (result != SUCCESS) {
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_CALLBACK_UNREGISTER_FAILED, "Failed to remove all audio session state callbacks", true);
         AUDIO_ERR_LOG("Failed to remove all audio session state callbacks.");
         return result;
@@ -3009,14 +3009,14 @@ int32_t AudioPolicyManager::UnsetAudioSessionStateChangeCallback(
     const std::shared_ptr<AudioSessionStateChangedCallback> &stateChangedCallback)
 {
     if (audioPolicyClientStubCB_ == nullptr) {
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_CALLBACK_NULL_POINTER, "audioPolicyClientStubCB_ is null", true);
         AUDIO_ERR_LOG("audioPolicyClientStubCB_ is null");
         return ERROR_ILLEGAL_STATE;
     }
     int32_t result = audioPolicyClientStubCB_->RemoveAudioSessionStateCallback(stateChangedCallback);
     if (result != SUCCESS) {
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_CALLBACK_UNREGISTER_FAILED, "Failed to remove the audio session state callback", true);
         AUDIO_ERR_LOG("Failed to remove the audio session state callback.");
         return result;
@@ -3184,13 +3184,13 @@ int32_t AudioPolicyManager::EnableMuteSuggestionWhenMixWithOthers(bool enable)
 {
     const sptr<IAudioPolicy> gsp = GetAudioPolicyManagerProxy();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(gsp != nullptr, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_CONFIG_NULL_POINTER, "audio policy manager proxy is NULL", true),
         "audio policy manager proxy is NULL.");
     if (!isAudioPolicyClientRegisted_) {
         int32_t result = RegisterPolicyCallbackClientFunc(gsp);
         if (result != SUCCESS) {
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 SESSION_CONFIG_OPERATION_FAILED, "Failed to register policy callback client", true);
             AUDIO_ERR_LOG("Failed to register policy callback clent");
             return result;
@@ -3203,7 +3203,7 @@ int32_t AudioPolicyManager::SetAudioSessionCapturerMuteHint(bool mute)
 {
     const sptr<IAudioPolicy> gsp = GetAudioPolicyManagerProxy();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(gsp != nullptr, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_INTERRUPT_CONFIG_NULL_POINTER, "audio policy manager proxy is NULL", true),
         "audio policy manager proxy is NULL.");
     return gsp->SetAudioSessionCapturerMuteHint(mute);
@@ -4247,13 +4247,13 @@ int32_t AudioPolicyManager::SetAudioSessionBehavior(const uint32_t behavior)
 {
     const sptr<IAudioPolicy> gsp = GetAudioPolicyManagerProxy();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(gsp != nullptr, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_CONFIG_NULL_POINTER, "audio policy manager proxy is NULL", true),
         "audio policy manager proxy is NULL.");
     if (!isAudioPolicyClientRegisted_) {
         int32_t result = RegisterPolicyCallbackClientFunc(gsp);
         CHECK_AND_CALL_FUNC_RETURN_RET_LOG(result == SUCCESS, result,
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 SESSION_CONFIG_OPERATION_FAILED, "RegisterPolicyCallbackClientFunc failed", true),
             "RegisterPolicyCallbackClientFunc failed");
     }

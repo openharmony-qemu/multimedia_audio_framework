@@ -1327,7 +1327,7 @@ void AudioPolicyServer::LoadEffectLibrary()
 
 int32_t AudioPolicyServer::GetMaxVolumeLevel(int32_t volumeType, int32_t &volumeLevel, int32_t deviceType)
 {
-    int32_t zoneId = AudioZoneService::GetInstance().FindAudioZoneByUid(IPCSkeleton::GetCallingUid(), OUTPUT_DEVICE);
+    int32_t zoneId = AudioZoneService::GetInstance().FindAudioZoneByUid(IPCSkeleton::GetCallingAppUid(), OUTPUT_DEVICE);
     volumeLevel = audioVolumeManager_.GetMaxVolumeLevel(static_cast<AudioVolumeType>(volumeType),
                                                         static_cast<DeviceType>(deviceType), zoneId);
     return SUCCESS;
@@ -1335,7 +1335,7 @@ int32_t AudioPolicyServer::GetMaxVolumeLevel(int32_t volumeType, int32_t &volume
 
 int32_t AudioPolicyServer::GetMinVolumeLevel(int32_t volumeType, int32_t &volumeLevel, int32_t deviceType)
 {
-    int32_t zoneId = AudioZoneService::GetInstance().FindAudioZoneByUid(IPCSkeleton::GetCallingUid(), OUTPUT_DEVICE);
+    int32_t zoneId = AudioZoneService::GetInstance().FindAudioZoneByUid(IPCSkeleton::GetCallingAppUid(), OUTPUT_DEVICE);
     volumeLevel = audioVolumeManager_.GetMinVolumeLevel(static_cast<AudioVolumeType>(volumeType),
                                                         static_cast<DeviceType>(deviceType), zoneId);
     return SUCCESS;
@@ -1357,7 +1357,7 @@ int32_t AudioPolicyServer::SetSystemVolumeLevelLegacy(int32_t streamTypeIn, int3
         return ERR_NOT_SUPPORTED;
     }
     std::lock_guard<std::mutex> lock(systemVolumeMutex_);
-    int32_t zoneId = AudioZoneService::GetInstance().FindAudioZoneByUid(IPCSkeleton::GetCallingUid(), OUTPUT_DEVICE);
+    int32_t zoneId = AudioZoneService::GetInstance().FindAudioZoneByUid(IPCSkeleton::GetCallingAppUid(), OUTPUT_DEVICE);
     VolumeUpdateOption info = { false };
     return audioVolumeManager_.SetSystemVolumeLevelWithOption(streamType, volumeLevel, zoneId, info);
 }
@@ -1387,7 +1387,7 @@ int32_t AudioPolicyServer::SetVoipRendererMute(int32_t appUid, int64_t streamId,
     CHECK_AND_RETURN_RET_LOG(coreService_->IsStreamBelongToUid(appUid, streamId), ERR_INVALID_PARAM,
         "The streamId %{public}d does not belong to appUid %{public}d!", static_cast<int32_t>(streamId), appUid);
 
-    int32_t callerUid = IPCSkeleton::GetCallingUid();
+    int32_t callerUid = IPCSkeleton::GetCallingAppUid();
     RegisterVoipMuteDeathRecipient(callerUid, callerObj);
     std::lock_guard<std::mutex> lock(systemVolumeMutex_);
     AUDIO_INFO_LOG("callerUid: %{public}d, appUid: %{public}d, streamId: %{public}d, muted: %{public}d",
@@ -1405,7 +1405,7 @@ int32_t AudioPolicyServer::SetVoipCapturerMute(int32_t appUid, int64_t streamId,
     CHECK_AND_RETURN_RET_LOG(coreService_->IsStreamBelongToUid(appUid, streamId), ERR_INVALID_PARAM,
         "The streamId %{public}d does not belong to appUid %{public}d!", static_cast<int32_t>(streamId), appUid);
 
-    int32_t callerUid = IPCSkeleton::GetCallingUid();
+    int32_t callerUid = IPCSkeleton::GetCallingAppUid();
     RegisterVoipMuteDeathRecipient(callerUid, callerObj);
     std::lock_guard<std::mutex> lock(systemVolumeMutex_);
     AUDIO_INFO_LOG("callerUid: %{public}d, appUid: %{public}d, streamId: %{public}d, muted: %{public}d",
@@ -1489,7 +1489,7 @@ int32_t AudioPolicyServer::SetAppVolumeMuted(int32_t appUid, bool muted, int32_t
     CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifySystemPermission(),
         ERR_SYSTEM_PERMISSION_DENIED, "No system permission");
     std::lock_guard<std::mutex> lock(systemVolumeMutex_);
-    std::string bundleName = AudioBundleManager::GetBundleNameFromUid(IPCSkeleton::GetCallingUid());
+    std::string bundleName = AudioBundleManager::GetBundleNameFromUid(IPCSkeleton::GetCallingAppUid());
     if (bundleName == SCENE_BOARD_PACKAGE_NAME) {
         return audioVolumeManager_.SetSystemAppVolumeMutedForUid(appUid, muted);
     }
@@ -1502,7 +1502,7 @@ int32_t AudioPolicyServer::SetAppVolumeMuteAndHideVolumeBar(int32_t appUid, bool
 {
     CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifySystemPermission(),
         ERR_SYSTEM_PERMISSION_DENIED, "No system permission");
-    int32_t callerUid = IPCSkeleton::GetCallingUid();
+    int32_t callerUid = IPCSkeleton::GetCallingAppUid();
     RegisterAppVolumeMuteAndHideDeathRecipient(callerUid, callerObj);
     std::lock_guard<std::mutex> lock(systemVolumeMutex_);
     AUDIO_INFO_LOG("appUid: %{public}d, muted: %{public}d, callerUid: %{public}d", appUid, muted, callerUid);
@@ -1563,7 +1563,7 @@ int32_t AudioPolicyServer::SetUnmuteWhitelist(const std::vector<int32_t> &uids,
         "callerObj is null for SetUnmuteWhitelist");
     CHECK_AND_RETURN_RET_LOG(uids.size() > 0 && uids.size() <= MAX_UNMUTE_WHITELIST_SIZE, ERR_INVALID_PARAM,
         "uids size %{public}zu invalid for SetUnmuteWhitelist", uids.size());
-    int32_t callerUid = IPCSkeleton::GetCallingUid();
+    int32_t callerUid = IPCSkeleton::GetCallingAppUid();
     int32_t ret = RegisterUnmuteWhitelistDeathRecipient(callerUid, callerObj);
     CHECK_AND_RETURN_RET(ret == SUCCESS, ret);
     std::lock_guard<std::mutex> lock(systemVolumeMutex_);
@@ -1574,7 +1574,7 @@ int32_t AudioPolicyServer::ClearUnmuteWhitelist()
 {
     CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifySystemPermission(),
         ERR_SYSTEM_PERMISSION_DENIED, "No system permission");
-    int32_t callerUid = IPCSkeleton::GetCallingUid();
+    int32_t callerUid = IPCSkeleton::GetCallingAppUid();
     int32_t ret = RemoveUnmuteWhitelistDeathRecipient(callerUid);
     CHECK_AND_RETURN_RET(ret == SUCCESS, ret);
     std::lock_guard<std::mutex> lock(systemVolumeMutex_);
@@ -1661,7 +1661,7 @@ int32_t AudioPolicyServer::SetSystemVolumeLevel(int32_t streamTypeIn, int32_t vo
             zoneId = AudioZoneService::GetInstance().FindAudioZoneByUid(uid, OUTPUT_DEVICE);
             return audioVolumeManager_.SetSystemVolumeLevelWithOption(streamType, volumeLevel, zoneId, info);
         }
-        zoneId = AudioZoneService::GetInstance().FindAudioZoneByUid(IPCSkeleton::GetCallingUid(), OUTPUT_DEVICE);
+        zoneId = AudioZoneService::GetInstance().FindAudioZoneByUid(IPCSkeleton::GetCallingAppUid(), OUTPUT_DEVICE);
     }
     return audioVolumeManager_.SetSystemVolumeLevelWithOption(streamType, volumeLevel, zoneId, info);
 }
@@ -1724,7 +1724,7 @@ int32_t AudioPolicyServer::GetSystemAppVolumePercentageForUid(int32_t appUid, in
 int32_t AudioPolicyServer::GetSelfAppVolumeLevel(int32_t &volumeLevel)
 {
     AUDIO_INFO_LOG("enter");
-    int32_t appUid = IPCSkeleton::GetCallingUid();
+    int32_t appUid = IPCSkeleton::GetCallingAppUid();
     return audioPolicyManager_.GetAppVolumeLevel(appUid, volumeLevel);
 }
 
@@ -1739,7 +1739,7 @@ int32_t AudioPolicyServer::GetSystemVolumeLevel(int32_t streamType, int32_t uid,
             volumeLevel = audioVolumeManager_.GetSystemVolumeLevelInterface(newStreamType, zoneId);
             return SUCCESS;
         }
-        zoneId = AudioZoneService::GetInstance().FindAudioZoneByUid(IPCSkeleton::GetCallingUid(), OUTPUT_DEVICE);
+        zoneId = AudioZoneService::GetInstance().FindAudioZoneByUid(IPCSkeleton::GetCallingAppUid(), OUTPUT_DEVICE);
     }
     volumeLevel = audioVolumeManager_.GetSystemVolumeLevelInterface(newStreamType, zoneId);
     return SUCCESS;
@@ -1747,7 +1747,7 @@ int32_t AudioPolicyServer::GetSystemVolumeLevel(int32_t streamType, int32_t uid,
 
 int32_t AudioPolicyServer::SetLowPowerVolume(int32_t streamId, float volume)
 {
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     if (callerUid != UID_FOUNDATION_SA && callerUid != UID_RESOURCE_SCHEDULE_SERVICE) {
         AUDIO_ERR_LOG("SetLowPowerVolume callerUid Error: not foundation or resource_schedule_service");
         return ERROR;
@@ -1781,7 +1781,7 @@ int32_t AudioPolicyServer::IsVolumeUnadjustable(bool &unadjustable)
 int32_t AudioPolicyServer::AdjustVolumeByStep(int32_t adjustTypeIn)
 {
     VolumeAdjustType adjustType = static_cast<VolumeAdjustType>(adjustTypeIn);
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     AUDIO_INFO_LOG("Uid %{public}d send AdjustVolumeByStep volume key: %{public}s.", callerUid,
         (adjustType == VolumeAdjustType::VOLUME_UP) ? "up" : "down");
     if (!PermissionUtil::VerifySystemPermission()) {
@@ -1837,7 +1837,7 @@ int32_t AudioPolicyServer::AdjustSystemVolumeByStep(int32_t volumeTypeIn, int32_
 {
     AudioVolumeType volumeType = static_cast<AudioVolumeType>(volumeTypeIn);
     VolumeAdjustType adjustType = static_cast<VolumeAdjustType>(adjustTypeIn);
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     AUDIO_INFO_LOG("Uid %{public}d send AdjustSystemVolumeByStep VolumeType: %{public}d volume key: %{public}s.",
         callerUid, volumeType, (adjustType == VolumeAdjustType::VOLUME_UP) ? "up" : "down");
     if (!PermissionUtil::VerifySystemPermission()) {
@@ -1943,7 +1943,7 @@ int32_t AudioPolicyServer::SetStreamMuteLegacy(int32_t streamTypeIn, bool mute, 
     }
     std::lock_guard<std::mutex> lock(systemVolumeMutex_);
     DeviceType deviceType = static_cast<DeviceType>(deviceTypeIn);
-    int32_t zoneId = AudioZoneService::GetInstance().FindAudioZoneByUid(IPCSkeleton::GetCallingUid(), OUTPUT_DEVICE);
+    int32_t zoneId = AudioZoneService::GetInstance().FindAudioZoneByUid(IPCSkeleton::GetCallingAppUid(), OUTPUT_DEVICE);
     return SetStreamMuteInternal(streamType, mute, false, deviceType, zoneId);
 }
 
@@ -1959,7 +1959,7 @@ int32_t AudioPolicyServer::SetStreamMute(int32_t streamTypeIn, bool mute, int32_
     DeviceType deviceType = static_cast<DeviceType>(deviceTypeIn);
     bool isUpdateUi = volumeFlag == VolumeFlag::FLAG_SHOW_SYSTEM_UI;
     std::lock_guard<std::mutex> lock(systemVolumeMutex_);
-    int32_t zoneId = AudioZoneService::GetInstance().FindAudioZoneByUid(IPCSkeleton::GetCallingUid(), OUTPUT_DEVICE);
+    int32_t zoneId = AudioZoneService::GetInstance().FindAudioZoneByUid(IPCSkeleton::GetCallingAppUid(), OUTPUT_DEVICE);
     return SetStreamMuteInternal(streamType, mute, isUpdateUi, deviceType, zoneId);
 }
 // LCOV_EXCL_STOP
@@ -2059,7 +2059,7 @@ int32_t AudioPolicyServer::SetSelfAppVolumeLevel(int32_t volumeLevel, int32_t vo
     if (!audioVolumeManager_.IsVolumeLevelValid(STREAM_APP, volumeLevel)) {
         return ERR_INVALID_PARAM;
     }
-    int32_t appUid = IPCSkeleton::GetCallingUid();
+    int32_t appUid = IPCSkeleton::GetCallingAppUid();
     std::lock_guard<std::mutex> lock(systemVolumeMutex_);
     bool isUpdateUi = (volumeFlag == VolumeFlag::FLAG_SHOW_SYSTEM_UI);
     return audioVolumeManager_.SetSelfAppVolumeLevelWithCallback(appUid, volumeLevel, isUpdateUi);
@@ -2073,7 +2073,7 @@ int32_t AudioPolicyServer::IsAppVolumeMute(int32_t appUid, bool owned, bool &isM
         AUDIO_ERR_LOG("only for system app");
         return ERR_PERMISSION_DENIED;
     }
-    std::string bundleName = AudioBundleManager::GetBundleNameFromUid(IPCSkeleton::GetCallingUid());
+    std::string bundleName = AudioBundleManager::GetBundleNameFromUid(IPCSkeleton::GetCallingAppUid());
     if (bundleName == SCENE_BOARD_PACKAGE_NAME) {
         return audioVolumeManager_.IsSystemAppVolumeMuted(appUid, isMute);
     }
@@ -2105,7 +2105,7 @@ int32_t AudioPolicyServer::GetStreamMute(int32_t streamTypeIn, bool &mute)
             "GetStreamMute permission denied for stream type : %{public}d", streamType);
     }
     std::lock_guard<std::mutex> lock(systemVolumeMutex_);
-    int32_t zoneId = AudioZoneService::GetInstance().FindAudioZoneByUid(IPCSkeleton::GetCallingUid(), OUTPUT_DEVICE);
+    int32_t zoneId = AudioZoneService::GetInstance().FindAudioZoneByUid(IPCSkeleton::GetCallingAppUid(), OUTPUT_DEVICE);
     mute = audioVolumeManager_.GetStreamMuteInterface(streamType, zoneId);
     return SUCCESS;
 }
@@ -2163,15 +2163,15 @@ int32_t AudioPolicyServer::SelectOutputDevice(const sptr<AudioRendererFilter> &a
         CHECK_AND_RETURN_RET(audioRendererFilter->uid > 0, ERR_INVALID_PARAM);
     }
     if (!(IsEnhancedRoutingAvailableForSelectMode(audioDeviceSelectMode) &&
-        audioRendererFilter->uid == IPCSkeleton::GetCallingUid())) {
+        audioRendererFilter->uid == IPCSkeleton::GetCallingAppUid())) {
         CHECK_AND_CALL_FUNC_RETURN_RET_LOG(PermissionUtil::VerifySystemPermission(), ERR_SYSTEM_PERMISSION_DENIED,
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             ERR_PLAY_DEVICE_SWITCH_PERMISSION_DENIED, "SelectOutputDevice: No system permission", false),
             "SelectOutputDevice: No system permission");
     }
 
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(!audioDeviceDescriptors.empty() && audioDeviceDescriptors[0] != nullptr, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             ERR_PLAY_DEVICE_SWITCH_NULL_POINTER, "SelectOutputDevice: null filter or selectedDesc", false),
         "SelectOutputDevice null filter or selectedDesc");
 
@@ -2208,7 +2208,7 @@ int32_t AudioPolicyServer::RestoreOutputDevice(const sptr<AudioRendererFilter> &
 int32_t AudioPolicyServer::SetMediaOutputDevice(int32_t deviceTypeIn)
 {
     CHECK_AND_RETURN_RET_LOG(eventEntry_ != nullptr, ERROR, "eventEntry_ is nullptr");
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     return eventEntry_->SetMediaOutputDeviceByUid(static_cast<DeviceType>(deviceTypeIn), callerUid);
 }
 
@@ -2246,7 +2246,7 @@ int32_t AudioPolicyServer::SelectInputDevice(const sptr<AudioCapturerFilter> &au
 {
     CHECK_AND_RETURN_RET_LOG(audioCapturerFilter != nullptr, ERROR, "SelectInputDevice: ptr exception");
     if (!(IsEnhancedRoutingAvailableForSelectMode(audioCapturerFilter->audioDeviceSelectMode) &&
-        audioCapturerFilter->uid == IPCSkeleton::GetCallingUid())) {
+        audioCapturerFilter->uid == IPCSkeleton::GetCallingAppUid())) {
         CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifySystemPermission(), ERR_SYSTEM_PERMISSION_DENIED,
             "SelectInputDevice: No system permission");
     }
@@ -2277,7 +2277,7 @@ void AudioPolicyServer::FillDeviceTokenId(std::shared_ptr<AudioDeviceDescriptor>
 
 int32_t AudioPolicyServer::SelectInputDevice(const std::shared_ptr<AudioDeviceDescriptor> &audioDeviceDescriptor)
 {
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     auto callerTokenId = IPCSkeleton::GetCallingTokenID();
     FillDeviceTokenId(audioDeviceDescriptor);
     auto deviceTokenId = audioDeviceDescriptor ? audioDeviceDescriptor->deviceTokenId_ : 0;
@@ -2411,7 +2411,7 @@ int32_t AudioPolicyServer::GetDevices(int32_t deviceFlagIn,
 int32_t AudioPolicyServer::GetDevicesInner(int32_t deviceFlagIn,
     std::vector<std::shared_ptr<AudioDeviceDescriptor>> &deviceDescs)
 {
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     if (callerUid != UID_AUDIO) {
         return ERR_INVALID_OPERATION;
     }
@@ -2503,7 +2503,7 @@ int32_t AudioPolicyServer::GetPreferredOutputDeviceDescriptors(const AudioRender
     bool forceNoBTPermission, std::vector<std::shared_ptr<AudioDeviceDescriptor>> &deviceDescs)
 {
     AudioRendererInfo newRendererInfo = rendererInfo;
-    deviceDescs = eventEntry_->GetPreferredOutputDeviceDescriptors(newRendererInfo, IPCSkeleton::GetCallingUid(),
+    deviceDescs = eventEntry_->GetPreferredOutputDeviceDescriptors(newRendererInfo, IPCSkeleton::GetCallingAppUid(),
         LOCAL_NETWORK_ID);
     auto coreService = AudioCoreService::GetCoreService();
     CHECK_AND_RETURN_RET_LOG(coreService != nullptr, ERR_NULL_POINTER, "AudioCoreService is null");
@@ -2572,7 +2572,7 @@ int32_t AudioPolicyServer::GetPreferredInputDeviceDescriptors(const AudioCapture
     std::vector<std::shared_ptr<AudioDeviceDescriptor>> &deviceDescs)
 {
     AudioCapturerInfo captureInfo = captureInfoIn;
-    deviceDescs = eventEntry_->GetPreferredInputDeviceDescriptors(captureInfo, IPCSkeleton::GetCallingUid());
+    deviceDescs = eventEntry_->GetPreferredInputDeviceDescriptors(captureInfo, IPCSkeleton::GetCallingAppUid());
     AudioPolicyUtils::GetInstance().FilterDevicesByTokenId(deviceDescs);
 
     audioPolicyService_.SyncInputDeviceScoId(deviceDescs);
@@ -2609,7 +2609,7 @@ int32_t AudioPolicyServer::SetDeclaredDeviceTypes(const std::set<int32_t> &devic
 int32_t AudioPolicyServer::HandleRouteSelectorCallbackEnable(bool enable)
 {
     int32_t clientId = IPCSkeleton::GetCallingPid();
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     if (callerUid != UID_COCKPIT_SA && callerUid != ROOT_UID) {
         AUDIO_ERR_LOG("HandleRouteSelectorCallbackEnable permission denied");
         return ERROR;
@@ -2830,7 +2830,7 @@ int32_t AudioPolicyServer::SetDeviceActive(int32_t deviceType, bool active, int3
         CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifySystemPermission(),
             ERR_SYSTEM_PERMISSION_DENIED, "No system permission");
     } else {
-        uid = static_cast<int32_t>(IPCSkeleton::GetCallingUid());
+        uid = static_cast<int32_t>(IPCSkeleton::GetCallingAppUid());
     }
     return eventEntry_->SetDeviceActive(static_cast<InternalDeviceType>(deviceType), active, uid);
 }
@@ -2844,7 +2844,7 @@ int32_t AudioPolicyServer::SetInputDevice(int32_t deviceType, uint32_t sessionID
     }
     AUDIO_INFO_LOG("stream %{public}u run %{public}d with usage %{public}d selects input device %{public}d",
         sessionID, isRunning, sourceType, deviceType);
-    int32_t callerUid = static_cast<int32_t>(IPCSkeleton::GetCallingUid());
+    int32_t callerUid = static_cast<int32_t>(IPCSkeleton::GetCallingAppUid());
     return eventEntry_->SetInputDevice(static_cast<DeviceType>(deviceType), sessionID, callerUid);
 }
 // LCOV_EXCL_STOP
@@ -2863,7 +2863,7 @@ int32_t AudioPolicyServer::GetActiveOutputDevice(int32_t &deviceType)
 
 int32_t AudioPolicyServer::GetDmDeviceType(uint16_t &deviceType)
 {
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     if (callerUid != UID_AUDIO) {
         AUDIO_ERR_LOG("No permission");
         return ERROR;
@@ -2874,7 +2874,7 @@ int32_t AudioPolicyServer::GetDmDeviceType(uint16_t &deviceType)
 
 int32_t AudioPolicyServer::GetActiveInputDevice(int32_t &deviceType)
 {
-    int32_t uid = IPCSkeleton::GetCallingUid();
+    int32_t uid = IPCSkeleton::GetCallingAppUid();
     deviceType = static_cast<int32_t>(audioActiveDevice_.GetCurrentInputDeviceType(uid));
     return SUCCESS;
 }
@@ -3162,14 +3162,14 @@ int32_t AudioPolicyServer::UnsetAudioInterruptCallback(uint32_t sessionID, int32
     if (interruptService_ != nullptr) {
         return interruptService_->UnsetAudioInterruptCallback(zoneID, sessionID);
     }
-    StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+    StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
         INTERRUPT_CALLBACK_UNREGISTER_FAILED, "UnsetAudioInterruptCallback interruptService_ is nullptr", false);
     return ERR_UNKNOWN;
 }
 
 bool AudioPolicyServer::VerifySessionId(uint32_t sessionId, uint32_t clientUid)
 {
-    uid_t callingUid = static_cast<uid_t>(IPCSkeleton::GetCallingUid());
+    uid_t callingUid = static_cast<uid_t>(IPCSkeleton::GetCallingAppUid());
     AUDIO_INFO_LOG("The sessionId %{public}u, callingUid %{public}u, clientUid %{public}u",
         sessionId, callingUid, clientUid);
     RETURN_RET_IF(PermissionUtil::VerifySystemPermission(), true);
@@ -3514,8 +3514,8 @@ int32_t AudioPolicyServer::SetAppConcurrencyMode(const int32_t appUid, const int
 
 int32_t AudioPolicyServer::SetOffloadAllowedForUid(uint32_t uid, bool allowed)
 {
-    CHECK_AND_RETURN_RET_LOG(IPCSkeleton::GetCallingUid() == UID_RESOURCE_SCHEDULE_SERVICE,
-        ERR_PERMISSION_DENIED, "calling uid %{public}d not allowed", IPCSkeleton::GetCallingUid());
+    CHECK_AND_RETURN_RET_LOG(IPCSkeleton::GetCallingAppUid() == UID_RESOURCE_SCHEDULE_SERVICE,
+        ERR_PERMISSION_DENIED, "calling uid %{public}d not allowed", IPCSkeleton::GetCallingAppUid());
     CHECK_AND_RETURN_RET_LOG(eventEntry_ != nullptr, ERR_UNKNOWN, "eventEntry_ is nullptr");
     return eventEntry_->SetOffloadAllowedForUid(uid, allowed);
 }
@@ -3566,7 +3566,7 @@ int32_t AudioPolicyServer::UpdateAudioSceneAfterDeactivateInterrupt(int32_t zone
 
 int32_t AudioPolicyServer::ActivatePreemptMode()
 {
-    uid_t callingUid = static_cast<uid_t>(IPCSkeleton::GetCallingUid());
+    uid_t callingUid = static_cast<uid_t>(IPCSkeleton::GetCallingAppUid());
     if (callingUid != PREEMPT_UID) {
         AUDIO_ERR_LOG("Error callingUid uid: %{public}d", callingUid);
         return ERROR;
@@ -3894,7 +3894,7 @@ int32_t AudioPolicyServer::RegisterTracker(int32_t modeIn, const AudioStreamChan
     AudioMode mode = static_cast<AudioMode>(modeIn);
     AudioStreamChangeInfo streamChangeInfo = streamChangeInfoIn;
     // update the clientUid
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     streamChangeInfo.audioRendererChangeInfo.createrUID = callerUid;
     streamChangeInfo.audioCapturerChangeInfo.createrUID = callerUid;
     AUDIO_DEBUG_LOG("RegisterTracker: [caller uid: %{public}d]", callerUid);
@@ -3951,7 +3951,7 @@ int32_t AudioPolicyServer::UpdateTracker(int32_t modeIn, const AudioStreamChange
     AudioStreamChangeInfo streamChangeInfo = streamChangeInfoIn;
 
     // update the clientUid
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     streamChangeInfo.audioRendererChangeInfo.createrUID = callerUid;
     streamChangeInfo.audioCapturerChangeInfo.createrUID = callerUid;
     AUDIO_DEBUG_LOG("UpdateTracker: [caller uid: %{public}d]", callerUid);
@@ -4068,7 +4068,7 @@ void AudioPolicyServer::RegisterClientDeathRecipient(const sptr<IRemoteObject> &
     CHECK_AND_RETURN_LOG(object != nullptr, "Client proxy obj NULL!!");
 
     pid_t pid = IPCSkeleton::GetCallingPid();
-    pid_t uid = IPCSkeleton::GetCallingUid();
+    pid_t uid = IPCSkeleton::GetCallingAppUid();
     if (id == TRACKER_CLIENT && std::find(clientDiedListenerState_.begin(), clientDiedListenerState_.end(), pid)
         != clientDiedListenerState_.end()) {
         AUDIO_INFO_LOG("Tracker has been registered for uid:%{public}d pid:%{public}d!", uid, pid);
@@ -4155,7 +4155,7 @@ int32_t AudioPolicyServer::UpdateStreamState(int32_t clientUid,
     StreamSetState streamSetState = static_cast<StreamSetState>(streamSetStateIn);
     StreamUsage streamUsage = static_cast<StreamUsage>(streamUsageIn);
 
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     // This function can only be used by av_session
     CHECK_AND_RETURN_RET_LOG(callerUid == UID_AVSESSION_SERVICE, ERROR,
         "UpdateStreamState callerUid is error: not av_session");
@@ -4557,7 +4557,7 @@ int32_t AudioPolicyServer::GetAudioDebugInfo(uint32_t sessionId,
     std::shared_ptr<AudioDebugInfo> &audioDebugInfo)
 {
     CHECK_AND_RETURN_RET_LOG(eventEntry_ != nullptr, ERR_NULL_POINTER, "eventEntry_ is nullptr");
-    auto callingUid = IPCSkeleton::GetCallingUid();
+    auto callingUid = IPCSkeleton::GetCallingAppUid();
     CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifySystemPermission() ||
         coreService_->IsStreamBelongToUid(callingUid, sessionId), ERR_PERMISSION_DENIED,
         "GetAudioDebugInfo denied, sessionId:%{public}u, callingUid:%{public}d", sessionId, callingUid);
@@ -4586,7 +4586,7 @@ int32_t AudioPolicyServer::GetSessionDebugInfo(std::shared_ptr<AudioSessionDebug
 int32_t AudioPolicyServer::SetDeviceAbsVolumeSupported(const std::string &macAddress, bool support,
     int32_t volume)
 {
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     if (callerUid != UID_BLUETOOTH_SA) {
         AUDIO_ERR_LOG("SetDeviceAbsVolumeSupported: Error caller uid: %{public}d", callerUid);
         return ERROR;
@@ -4599,7 +4599,7 @@ int32_t AudioPolicyServer::SetA2dpDeviceVolume(const std::string &macAddress, in
 {
     VolumeEvent volumeEvent;
     volumeEvent.previousVolume = audioVolumeManager_.GetSystemVolumeLevelInterface(STREAM_MUSIC, 0);
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     if (callerUid != UID_BLUETOOTH_SA) {
         AUDIO_ERR_LOG("SetA2dpDeviceVolume: Error caller uid: %{public}d", callerUid);
         return ERROR;
@@ -4685,7 +4685,7 @@ int32_t AudioPolicyServer::DisableVolumeLimitWhenVoiceCall(bool disableVolumeLim
 
 int32_t AudioPolicyServer::GetSelectedInputDevice(std::shared_ptr<AudioDeviceDescriptor> &audioDeviceDescriptor)
 {
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     audioDeviceDescriptor = eventEntry_->GetSelectedInputDeviceByUid(callerUid);
     audioPolicyUtils_.UpdateDisplayName(audioDeviceDescriptor);
     return SUCCESS;
@@ -4693,21 +4693,21 @@ int32_t AudioPolicyServer::GetSelectedInputDevice(std::shared_ptr<AudioDeviceDes
 
 int32_t AudioPolicyServer::ClearSelectedInputDevice()
 {
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     eventEntry_->ClearSelectedInputDeviceByUid(callerUid);
     return SUCCESS;
 }
 
 int32_t AudioPolicyServer::PreferBluetoothAndNearlinkRecord(uint32_t category)
 {
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     return eventEntry_->PreferBluetoothAndNearlinkRecordByUid(callerUid,
         static_cast<BluetoothAndNearlinkPreferredRecordCategory>(category));
 }
 
 int32_t AudioPolicyServer::GetPreferBluetoothAndNearlinkRecord(uint32_t &category)
 {
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     auto preferCategory = eventEntry_->GetPreferBluetoothAndNearlinkRecordByUid(callerUid);
     category = static_cast<uint32_t>(preferCategory);
     return SUCCESS;
@@ -4716,7 +4716,7 @@ int32_t AudioPolicyServer::GetPreferBluetoothAndNearlinkRecord(uint32_t &categor
 std::vector<std::shared_ptr<AudioDeviceDescriptor>> AudioPolicyServer::GetAvailableDevicesInner(AudioDeviceUsage usage)
 {
 #ifdef MULTI_USER_ZONE
-    return AudioZoneService::GetInstance().GetAvailableDevices(usage, IPCSkeleton::GetCallingUid());
+    return AudioZoneService::GetInstance().GetAvailableDevices(usage, IPCSkeleton::GetCallingAppUid());
 #else
     return coreService_->GetAvailableDevices(usage);
 #endif
@@ -4800,7 +4800,7 @@ int32_t AudioPolicyServer::SetAvailableDeviceChangeCallback(int32_t /*clientId*/
 
     int32_t clientPid = IPCSkeleton::GetCallingPid();
     bool hasBTPermission = PermissionUtil::VerifyBluetoothPermission();
-    bool isCarDistributedEngine = (IPCSkeleton::GetCallingUid() == UID_CAR_DISTRIBUTED_ENGINE_SA);
+    bool isCarDistributedEngine = (IPCSkeleton::GetCallingAppUid() == UID_CAR_DISTRIBUTED_ENGINE_SA);
     return audioPolicyService_.SetAvailableDeviceChangeCallback(clientPid, usage, object, hasBTPermission,
         isCarDistributedEngine);
 }
@@ -5234,19 +5234,19 @@ int32_t AudioPolicyServer::UpdateSpatialDeviceState(const AudioSpatialDeviceStat
 int32_t AudioPolicyServer::RegisterPolicyCallbackClient(const sptr<IRemoteObject> &object, const int32_t zoneID)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(object != nullptr, ERR_INVALID_PARAM,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             SESSION_CALLBACK_NULL_POINTER, "RegisterPolicyCallbackClient listener object is nullptr", false),
         "RegisterPolicyCallbackClient listener object is nullptr");
 
     sptr<IAudioPolicyClient> audioPolicyClient = iface_cast<IAudioPolicyClient>(object);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioPolicyClient != nullptr, ERR_INVALID_PARAM,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             SESSION_CALLBACK_NULL_POINTER, "RegisterPolicyCallbackClient listener obj cast failed", false),
         "RegisterPolicyCallbackClient listener obj cast failed");
 
     auto callback = std::make_shared<AudioPolicyClientHolder>(audioPolicyClient);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(callback != nullptr, ERR_INVALID_PARAM,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             SESSION_CALLBACK_NULL_POINTER, "Create AudioPolicyClientHolder failed", false),
         "Create AudioPolicyClientHolder failed");
 
@@ -5627,7 +5627,7 @@ int32_t AudioPolicyServer::SkipDeviceTypes(bool skipped, const std::vector<int32
         "no system permission");
     if (object != nullptr) {
         sptr<AudioServerDeathRecipient> deathRecipient = new(std::nothrow) AudioServerDeathRecipient(
-            IPCSkeleton::GetCallingPid(), IPCSkeleton::GetCallingUid());
+            IPCSkeleton::GetCallingPid(), IPCSkeleton::GetCallingAppUid());
         CHECK_AND_RETURN_RET_LOG(deathRecipient != nullptr, ERROR, "new AudioServerDeathRecipient failed");
         deathRecipient->SetNotifyCb([this] (pid_t pid, pid_t uid) {
             this->eventEntry_->SkipDeviceTypes(false, {});
@@ -5736,7 +5736,7 @@ int32_t AudioPolicyServer::IsHeadTrackingDataRequested(const std::string &macAdd
 int32_t AudioPolicyServer::SetAudioDeviceRefinerCallback(const sptr<IRemoteObject> &object)
 {
     CHECK_AND_RETURN_RET_LOG(object != nullptr, ERR_INVALID_PARAM, "SetAudioDeviceRefinerCallback object is nullptr");
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     if (callerUid != UID_AUDIO) {
         return ERROR;
     }
@@ -5745,7 +5745,7 @@ int32_t AudioPolicyServer::SetAudioDeviceRefinerCallback(const sptr<IRemoteObjec
 
 int32_t AudioPolicyServer::UnsetAudioDeviceRefinerCallback()
 {
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     if (callerUid != UID_AUDIO) {
         return ERROR;
     }
@@ -5754,7 +5754,7 @@ int32_t AudioPolicyServer::UnsetAudioDeviceRefinerCallback()
 
 int32_t AudioPolicyServer::TriggerFetchDevice(const AudioStreamDeviceChangeReasonExt &reason)
 {
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     if (callerUid != UID_AUDIO) {
         return ERROR;
     }
@@ -5766,7 +5766,7 @@ int32_t AudioPolicyServer::SetPreferredDevice(int32_t preferredTypeIn,
     const std::shared_ptr<AudioDeviceDescriptor> &desc, int32_t uid)
 {
     PreferredType preferredType = static_cast<PreferredType>(preferredTypeIn);
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     if (callerUid != UID_AUDIO) {
         AUDIO_ERR_LOG("No permission");
         return ERROR;
@@ -5781,7 +5781,7 @@ int32_t AudioPolicyServer::SetDeviceVolumeBehavior(const std::string &networkId,
         "isVolumeControlDisabled [%{public}d], databaseVolumeName [%{public}s]",
         GetEncryptStr(networkId).c_str(), deviceType, volumeBehavior.isReady,
         volumeBehavior.isVolumeControlDisabled, volumeBehavior.databaseVolumeName.c_str());
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     if (callerUid != UID_AUDIO) {
         AUDIO_ERR_LOG("No permission");
         return ERR_PERMISSION_DENIED;
@@ -5815,7 +5815,7 @@ int32_t AudioPolicyServer::SetDeviceVolumeBehavior(const std::string &networkId,
 int32_t AudioPolicyServer::SetStopStreamInfoWhenDisconnect(const std::string &networkId,
     const std::vector<int32_t> &usages, const std::vector<int32_t> &uids)
 {
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     CHECK_AND_RETURN_RET_LOG(callerUid == UID_AUDIO, ERR_PERMISSION_DENIED, "No permission");
     std::vector<StreamUsage> usagesNeedStop = {};
     for (const auto &usage : usages) {
@@ -5828,7 +5828,7 @@ int32_t AudioPolicyServer::SetStopStreamInfoWhenDisconnect(const std::string &ne
 int32_t AudioPolicyServer::SetAudioDeviceAnahsCallback(const sptr<IRemoteObject> &object)
 {
     CHECK_AND_RETURN_RET_LOG(object != nullptr, ERR_INVALID_PARAM, "SetAudioDeviceAnahsCallback object is nullptr");
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     if (callerUid != UID_AUDIO) {
         return ERROR;
     }
@@ -5837,7 +5837,7 @@ int32_t AudioPolicyServer::SetAudioDeviceAnahsCallback(const sptr<IRemoteObject>
 
 int32_t AudioPolicyServer::UnsetAudioDeviceAnahsCallback()
 {
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     if (callerUid != UID_AUDIO) {
         return ERROR;
     }
@@ -5961,7 +5961,7 @@ int32_t AudioPolicyServer::GetAudioEffectProperty(AudioEffectPropertyArray &prop
 
 int32_t AudioPolicyServer::InjectInterruption(const std::string &networkId, const InterruptEvent &event)
 {
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     if (callerUid != UID_CAST_ENGINE_SA) {
         AUDIO_ERR_LOG("InjectInterruption callerUid is Error: not cast_engine");
         return ERROR;
@@ -6083,7 +6083,7 @@ int32_t AudioPolicyServer::DeactivateAudioSession()
 int32_t AudioPolicyServer::IsAudioSessionActivated(bool &isActive)
 {
     if (interruptService_ == nullptr) {
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             SESSION_QUERY_NULL_POINTER, "IsAudioSessionActivated interruptService_ is nullptr", false);
         AUDIO_ERR_LOG("interruptService_ is nullptr!");
         isActive = false;
@@ -6134,7 +6134,7 @@ int32_t AudioPolicyServer::SetAudioSessionScene(int32_t audioSessionScene)
         return ERR_UNKNOWN;
     }
     int32_t callerPid = IPCSkeleton::GetCallingPid();
-    int32_t callerUid = IPCSkeleton::GetCallingUid();
+    int32_t callerUid = IPCSkeleton::GetCallingAppUid();
     return interruptService_->SetAudioSessionScene(callerPid,
         static_cast<AudioSessionScene>(audioSessionScene), callerUid);
 }
@@ -6142,7 +6142,7 @@ int32_t AudioPolicyServer::SetAudioSessionScene(int32_t audioSessionScene)
 int32_t AudioPolicyServer::EnableMuteSuggestionWhenMixWithOthers(bool enable)
 {
     if (interruptService_ == nullptr) {
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             SESSION_CONFIG_NULL_POINTER, "EnableMuteSuggestionWhenMixWithOthers interruptService_ is nullptr", false);
         AUDIO_ERR_LOG("interruptService_ is nullptr!");
         return ERR_UNKNOWN;
@@ -6185,7 +6185,7 @@ int32_t AudioPolicyServer::SetDefaultOutputDevice(int32_t deviceType)
     }
 
     int32_t callerPid = IPCSkeleton::GetCallingPid();
-    int32_t callerUid = IPCSkeleton::GetCallingUid();
+    int32_t callerUid = IPCSkeleton::GetCallingAppUid();
     int32_t ret = eventEntry_->SetSessionDefaultOutputDevice(callerPid,
         static_cast<DeviceType>(deviceType), callerUid);
     if ((ret == SUCCESS) && (sessionService_.IsSessionNeedToFetchOutputDevice(callerPid))) {
@@ -6198,7 +6198,7 @@ int32_t AudioPolicyServer::SetDefaultOutputDevice(int32_t deviceType)
 
 int32_t AudioPolicyServer::SetSplitModeReady()
 {
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     CHECK_AND_RETURN_RET_LOG(eventEntry_ != nullptr, ERR_UNKNOWN, "eventEntry_ is nullptr!");
     CHECK_AND_RETURN_RET_LOG(callerUid == UID_CAR_DISTRIBUTED_ENGINE_SA, ERR_PERMISSION_DENIED,
         "callerUid %{public}d is not allow SetSplitModeReady", callerUid);
@@ -6238,7 +6238,7 @@ int32_t AudioPolicyServer::GetPreferredOutputDeviceExtByFilter(const AudioRender
 
 int32_t AudioPolicyServer::SetSupportReload(bool isSupportReload, const std::string &networkId)
 {
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     CHECK_AND_RETURN_RET_LOG(eventEntry_ != nullptr, ERR_UNKNOWN, "eventEntry_ is nullptr!");
     CHECK_AND_RETURN_RET_LOG(callerUid == UID_CAR_DISTRIBUTED_ENGINE_SA || callerUid == UID_AUDIO,
         ERR_PERMISSION_DENIED, "callerUid %{public}d is not allow SetSupportReload", callerUid);
@@ -6247,7 +6247,7 @@ int32_t AudioPolicyServer::SetSupportReload(bool isSupportReload, const std::str
 
 int32_t AudioPolicyServer::LoadSplitModule(const std::string &splitArgs, const std::string &networkId)
 {
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     if (callerUid != UID_CAR_DISTRIBUTED_ENGINE_SA) {
         AUDIO_ERR_LOG("callerUid %{public}d is not allow LoadSplitModule", callerUid);
         return ERR_PERMISSION_DENIED;
@@ -6262,7 +6262,7 @@ int32_t AudioPolicyServer::IsAllowedPlayback(int32_t uid, int32_t pid, uint32_t 
     if (streamUsage < STREAM_USAGE_INVALID || streamUsage > STREAM_USAGE_MAX) {
         return ERR_NOT_SUPPORTED;
     }
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     if (callerUid != MEDIA_SERVICE_UID) {
         auto callerPid = IPCSkeleton::GetCallingPid();
         if (!PermissionUtil::VerifySystemPermission() && !coreService_->IsStreamBelongToUid(callerUid, sessionId)) {
@@ -6282,7 +6282,7 @@ int32_t AudioPolicyServer::IsAllowedPlayback(int32_t uid, int32_t pid, uint32_t 
 int32_t AudioPolicyServer::SetVoiceRingtoneMute(bool isMute)
 {
     constexpr int32_t callManagerUid = 1001; // "uid" : "call_manager"
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     // This function can only be used by foundation
     CHECK_AND_RETURN_RET_LOG(callerUid == callManagerUid, ERROR,
         "SetVoiceRingtoneMute callerUid is error: not call_manager");
@@ -6293,7 +6293,7 @@ int32_t AudioPolicyServer::SetVoiceRingtoneMute(bool isMute)
 int32_t AudioPolicyServer::NotifySessionStateChange(int32_t uid, int32_t pid, bool hasSession)
 {
     AUDIO_INFO_LOG("UID:%{public}d, PID:%{public}d, Session State: %{public}d", uid, pid, hasSession);
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     // This function can only be used by av_session
     CHECK_AND_RETURN_RET_LOG(callerUid == UID_AVSESSION_SERVICE, ERROR,
         "NotifySessionStateChange callerUid is error: not av_session");
@@ -6304,7 +6304,7 @@ int32_t AudioPolicyServer::NotifyFreezeStateChange(const std::set<int32_t> &pidL
 {
     constexpr size_t size = 100;
     CHECK_AND_RETURN_RET_LOG(pidList.size() <= size, ERROR, "pidList more than 100.");
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     // This function can only be used by RSS
     CHECK_AND_RETURN_RET_LOG(callerUid == UID_RESOURCE_SCHEDULE_SERVICE, ERROR,
         "NotifyFreezeStateChange callerUid is error: not RSS");
@@ -6313,7 +6313,7 @@ int32_t AudioPolicyServer::NotifyFreezeStateChange(const std::set<int32_t> &pidL
 
 int32_t AudioPolicyServer::ResetAllProxy()
 {
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     // This function can only be used by RSS
     CHECK_AND_RETURN_RET_LOG(callerUid == UID_RESOURCE_SCHEDULE_SERVICE, ERROR,
         "ResetAllProxy callerUid is error: not RSS");
@@ -6332,7 +6332,7 @@ int32_t AudioPolicyServer::NotifyProcessBackgroundState(int32_t uid, int32_t pid
 int32_t AudioPolicyServer::SetVirtualCall(bool isVirtual, int32_t uid)
 {
     if (uid == 0 || !PermissionUtil::VerifySystemPermission()) {
-        uid = IPCSkeleton::GetCallingUid();
+        uid = IPCSkeleton::GetCallingAppUid();
     }
     AUDIO_INFO_LOG("Set VirtualCall is %{public}d, uid: %{public}d", isVirtual, uid);
     int32_t ret = audioDeviceCommon_.SetVirtualCall(uid, isVirtual);
@@ -6359,7 +6359,7 @@ int32_t AudioPolicyServer::SetVirtualCall(bool isVirtual, int32_t uid)
 int32_t AudioPolicyServer::GetVirtualCall(int32_t uid, bool &isVirtual)
 {
     if (uid == 0) {
-        uid = IPCSkeleton::GetCallingUid();
+        uid = IPCSkeleton::GetCallingAppUid();
     }
     isVirtual = audioDeviceCommon_.GetVirtualCall(uid);
     return SUCCESS;
@@ -6387,7 +6387,7 @@ int32_t AudioPolicyServer::SetDeviceConnectionStatus(const std::shared_ptr<Audio
 int32_t AudioPolicyServer::SetQueryAllowedPlaybackCallback(const sptr<IRemoteObject> &object)
 {
     CHECK_AND_RETURN_RET_LOG(object != nullptr, ERR_NULL_OBJECT, "object is null");
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     // This function can only be used by av_session
     CHECK_AND_RETURN_RET_LOG(callerUid == UID_AVSESSION_SERVICE, ERROR,
         "SetQueryAllowedPlaybackCallback callerUid is error: not av_session");
@@ -6397,7 +6397,7 @@ int32_t AudioPolicyServer::SetQueryAllowedPlaybackCallback(const sptr<IRemoteObj
 int32_t AudioPolicyServer::SetBackgroundMuteCallback(const sptr<IRemoteObject> &object)
 {
     CHECK_AND_RETURN_RET_LOG(object != nullptr, ERR_NULL_OBJECT, "object is null");
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     // This function can only be used by media_service
     CHECK_AND_RETURN_RET_LOG(callerUid == MEDIA_SERVICE_UID, ERROR,
         "SetBackgroundMuteCallback callerUid is error: not media_service");
@@ -6522,7 +6522,7 @@ int32_t AudioPolicyServer::ForceStopAudioStream(int32_t audioTypeIn)
     CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifySystemPermission(), ERR_PERMISSION_DENIED, "No system permission");
 #ifdef AUDIO_BUILD_VARIANT_ROOT
     // root user case for auto test
-    CHECK_AND_RETURN_RET_LOG(static_cast<uid_t>(IPCSkeleton::GetCallingUid()) == ROOT_UID,
+    CHECK_AND_RETURN_RET_LOG(static_cast<uid_t>(IPCSkeleton::GetCallingAppUid()) == ROOT_UID,
         ERR_PERMISSION_DENIED, "not root user");
 #else
     CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifyPermission(HIVIEWCARE_PERMISSION,
@@ -6535,7 +6535,7 @@ int32_t AudioPolicyServer::ForceStopAudioStream(int32_t audioTypeIn)
 int32_t AudioPolicyServer::IsCapturerFocusAvailable(const AudioCapturerInfo &capturerInfo, bool &ret)
 {
     CHECK_AND_RETURN_RET_LOG(interruptService_ != nullptr, ERROR, "interruptService_ is nullptr");
-    int32_t zoneId = AudioZoneService::GetInstance().FindAudioZoneByUid(IPCSkeleton::GetCallingUid(), INPUT_DEVICE);
+    int32_t zoneId = AudioZoneService::GetInstance().FindAudioZoneByUid(IPCSkeleton::GetCallingAppUid(), INPUT_DEVICE);
     ret = interruptService_->IsCapturerFocusAvailable(zoneId, capturerInfo);
     return SUCCESS;
 }
@@ -6700,7 +6700,7 @@ int32_t AudioPolicyServer::GetLoopbackPreferredDevicePair(bool isInterCall,
     rendererInfo.isLoopback = true;
     rendererInfo.loopbackMode = LOOPBACK_HARDWARE;
     std::vector<std::shared_ptr<AudioDeviceDescriptor>> tempOutputDevices = eventEntry_->
-        GetPreferredOutputDeviceDescriptors(rendererInfo, IPCSkeleton::GetCallingUid(), LOCAL_NETWORK_ID);
+        GetPreferredOutputDeviceDescriptors(rendererInfo, IPCSkeleton::GetCallingAppUid(), LOCAL_NETWORK_ID);
     AudioPolicyUtils::GetInstance().FilterDevicesByTokenId(tempOutputDevices);
     CHECK_AND_RETURN_RET_LOG(!tempOutputDevices.empty(), SUCCESS, "No suppprted output device.");
     auto rawOutput = tempOutputDevices.front();
@@ -6958,7 +6958,7 @@ int32_t AudioPolicyServer::SetSystemVolumeDegree(int32_t streamTypeIn, int32_t v
     }
     std::lock_guard<std::mutex> lock(systemVolumeMutex_);
     if (zoneId == INVALID_ZONEID) {
-        int32_t callingUid = uid != 0 ? uid : IPCSkeleton::GetCallingUid();
+        int32_t callingUid = uid != 0 ? uid : IPCSkeleton::GetCallingAppUid();
         zoneId = AudioZoneService::GetInstance().FindAudioZoneByUid(callingUid, OUTPUT_DEVICE);
     }
     bool flag = volumeFlag == VolumeFlag::FLAG_SHOW_SYSTEM_UI;
@@ -6976,7 +6976,7 @@ int32_t AudioPolicyServer::GetSystemVolumeDegree(int32_t streamType, int32_t uid
     std::lock_guard<std::mutex> lock(systemVolumeMutex_);
     AudioStreamType newStreamType = static_cast<AudioStreamType>(streamType);
     if (zoneId == INVALID_ZONEID) {
-        int32_t callingUid = uid != 0 ? uid : IPCSkeleton::GetCallingUid();
+        int32_t callingUid = uid != 0 ? uid : IPCSkeleton::GetCallingAppUid();
         zoneId = AudioZoneService::GetInstance().FindAudioZoneByUid(callingUid, OUTPUT_DEVICE);
     }
     volumeDegree = audioVolumeManager_.GetSystemVolumeDegreeInterface(newStreamType, zoneId);
@@ -7023,7 +7023,7 @@ int32_t AudioPolicyServer::FactoryResetVolumeParameters()
 
 int32_t AudioPolicyServer::RecordBootAnimationClientStateTime(const BootAnimationInfo &info)
 {
-    CHECK_AND_RETURN_RET(IPCSkeleton::GetCallingUid() == BOOT_ANIMATION_UID, ERROR);
+    CHECK_AND_RETURN_RET(IPCSkeleton::GetCallingAppUid() == BOOT_ANIMATION_UID, ERROR);
     CHECK_AND_RETURN_RET(info.size() == static_cast<size_t>(BootAnimationState::MAX), ERR_INVALID_PARAM);
     audioPolicyDump_.RecordBootAnimationClientStateTime(info);
     return SUCCESS;
@@ -7057,13 +7057,13 @@ int32_t AudioPolicyServer::NotifyStreamSilentChange(int32_t callerPid, uint32_t 
 int32_t AudioPolicyServer::SetAudioSessionBehavior(const uint32_t behavior)
 {
     if (interruptService_ == nullptr) {
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             SESSION_CONFIG_NULL_POINTER, "SetAudioSessionBehavior interruptService_ is nullptr", false);
         AUDIO_ERR_LOG("interruptService_ is nullptr!");
         return ERR_UNKNOWN;
     }
     int32_t callerPid = IPCSkeleton::GetCallingPid();
-    int32_t callerUid = IPCSkeleton::GetCallingUid();
+    int32_t callerUid = IPCSkeleton::GetCallingAppUid();
     return interruptService_->SetAudioSessionBehavior(callerPid, behavior, callerUid);
 }
 
@@ -7185,7 +7185,7 @@ int32_t AudioPolicyServer::DestroyLoopback(int32_t type, int32_t &ret)
 
 int32_t AudioPolicyServer::GetAppBackGroundState(int32_t pid, bool &isBack)
 {
-    int32_t callingUid = IPCSkeleton::GetCallingUid();
+    int32_t callingUid = IPCSkeleton::GetCallingAppUid();
     int32_t callingPid = IPCSkeleton::GetCallingPid();
     if (callingUid != MEDIA_SERVICE_UID && pid != callingPid) {
         AUDIO_ERR_LOG("permission denied, callingUid: %{public}d, callingPid: %{public}d, pid: %{public}d",
@@ -7204,7 +7204,7 @@ int32_t AudioPolicyServer::GetAppBackGroundState(int32_t pid, bool &isBack)
 int32_t AudioPolicyServer::EnableSystemRecordController(bool show, const SystemRecordControllerConfig &config,
     const sptr<IRemoteObject> &object)
 {
-    int32_t uid = IPCSkeleton::GetCallingUid();
+    int32_t uid = IPCSkeleton::GetCallingAppUid();
     int32_t pid = IPCSkeleton::GetCallingPid();
     if (show) {
         sptr<AudioServerDeathRecipient> recipient = new AudioServerDeathRecipient(pid, uid);

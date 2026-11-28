@@ -309,7 +309,7 @@ int32_t AudioSelectInterfaceService::SelectOutputDevice(sptr<AudioRendererFilter
 
     if (audioDeviceSelectMode == SELECT_STRATEGY_STREAM || audioDeviceSelectMode == SELECT_STRATEGY_INDEPENDENT) {
         CHECK_AND_CALL_FUNC_RETURN_RET(audioRendererFilter->uid > 0, ERR_INVALID_OPERATION,
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
                 ERR_PLAY_DEVICE_SWITCH_INVALID_PARAM, "SelectOutputDevice: invalid uid", false));
         AudioRollbackManager::GetInstance().SetMediaOutputDevice(audioRendererFilter->uid,
             audioRendererFilter->streamId, selectedDesc[0]);
@@ -319,7 +319,7 @@ int32_t AudioSelectInterfaceService::SelectOutputDevice(sptr<AudioRendererFilter
     } else {
         int32_t res = SetRenderDeviceForUsage(strUsage, selectedDesc[0], audioRendererFilter->uid);
         CHECK_AND_CALL_FUNC_RETURN_RET(res == SUCCESS, res,
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
                 ERR_PLAY_DEVICE_SWITCH_OPERATION_FAILED, "SelectOutputDevice: SetRenderDeviceForUsage failed", false));
     }
     return FinalizeOutputDeviceSelection(audioRendererFilter, selectedDesc, strUsage, splitResult, isNeedNotifyBt);
@@ -450,7 +450,7 @@ int32_t AudioSelectInterfaceService::ConnectVirtualDeviceIfNeeded(
 {
     int32_t ret = AudioRecoveryDevice::GetInstance().ConnectVirtualDevice(device);
     CHECK_AND_CALL_FUNC_RETURN_RET(ret == SUCCESS, ret, StreamDfxManager::GetInstance().SendAudioErrorEvent(
-        IPCSkeleton::GetCallingUid(), ERR_PLAY_DEVICE_SWITCH_OPERATION_FAILED, "ConnectVirtualDevice fail", false));
+        IPCSkeleton::GetCallingAppUid(), ERR_PLAY_DEVICE_SWITCH_OPERATION_FAILED, "ConnectVirtualDevice fail", false));
     return SUCCESS;
 }
 
@@ -461,10 +461,10 @@ void AudioSelectInterfaceService::SelectOutputDeviceLog(sptr<AudioRendererFilter
         "streamUsage[%{public}d] callerUid[%{public}d] audioDeviceSelectMode[%{public}d]", audioRendererFilter->uid,
         selectedDesc[0]->deviceType_, !selectedDesc[0]->IsRemote(),
         AudioPolicyUtils::GetInstance().GetEncryptAddr(selectedDesc[0]->macAddress_).c_str(),
-        audioRendererFilter->rendererInfo.streamUsage, IPCSkeleton::GetCallingUid(), audioDeviceSelectMode);
+        audioRendererFilter->rendererInfo.streamUsage, IPCSkeleton::GetCallingAppUid(), audioDeviceSelectMode);
     CHECK_AND_CALL_FUNC_RETURN(selectedDesc.size() == 1 && selectedDesc[0] &&
         selectedDesc[0]->deviceRole_ == DeviceRole::OUTPUT_DEVICE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             ERR_PLAY_DEVICE_SWITCH_INVALID_PARAM, "SelectOutputDevice: DeviceCheck no success", false));
 }
 
@@ -532,7 +532,7 @@ int32_t AudioSelectInterfaceService::SetRenderDeviceForUsage(StreamUsage streamU
         desc : std::make_shared<AudioDeviceDescriptor>(**itr));
     CHECK_AND_RETURN_RET_LOG(descriptor != nullptr, ERR_INVALID_OPERATION, "Create device descriptor failed");
 
-    auto callerUid = uid == INVALID_UID ? IPCSkeleton::GetCallingUid() : uid;
+    auto callerUid = uid == INVALID_UID ? IPCSkeleton::GetCallingAppUid() : uid;
     if (preferredType == AUDIO_CALL_RENDER) {
         int32_t PreferUid = GetPreferredUid(callerUid);
         AudioPolicyUtils::GetInstance().SetPreferredDevice(preferredType, descriptor, callerUid, "SelectOutputDevice");
@@ -631,7 +631,8 @@ int32_t AudioSelectInterfaceService::SelectInputDeviceInner(sptr<AudioCapturerFi
     }
     auto ret = RefreshVirtualDevice(selectedDesc);
     CHECK_AND_CALL_FUNC_RETURN_RET(ret == SUCCESS, ret, StreamDfxManager::GetInstance().SendAudioErrorEvent(
-        IPCSkeleton::GetCallingUid(), ERR_RECORD_DEVICE_SWITCH_OPERATION_FAILED, "RefreshVirtualDevice failed", false));
+        IPCSkeleton::GetCallingAppUid(), ERR_RECORD_DEVICE_SWITCH_OPERATION_FAILED,
+        "RefreshVirtualDevice failed", false));
 
     int32_t bluetoothUid = 1002;
     if (scene == AUDIO_SCENE_PHONE_CALL || scene == AUDIO_SCENE_PHONE_CHAT ||

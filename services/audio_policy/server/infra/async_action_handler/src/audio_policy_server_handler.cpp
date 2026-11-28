@@ -375,7 +375,7 @@ bool AudioPolicyServerHandler::SendSelfAppVolumeChangeCallback(int32_t appUid, c
     bool ret = SendEvent(AppExecFwk::InnerEvent::Get(EventAudioServerCmd::SELF_APP_VOLUME_CHANGE_EVENT,
         eventContextObj));
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == SUCCESS, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             ERR_VOLUME_CALLBACK_FAILED, "Send SELF_APP_VOLUME_CHANGE_EVENT event failed", false),
         "Send SELF_APP_VOLUME_CHANGE_EVENT event failed");
     return ret;
@@ -391,7 +391,7 @@ bool AudioPolicyServerHandler::SendSystemAppVolumeChangeCallback(int32_t appUid,
     bool ret = SendEvent(AppExecFwk::InnerEvent::Get(EventAudioServerCmd::SYSTEM_APP_VOLUME_CHANGE_EVENT,
         eventContextObj));
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             ERR_VOLUME_CALLBACK_FAILED, "Send SYSTEM_APP_VOLUME_CHANGE_EVENT event failed", false),
         "Send SYSTEM_APP_VOLUME_CHANGE_EVENT event failed");
     return ret;
@@ -451,7 +451,7 @@ bool AudioPolicyServerHandler::SendInterruptEventWithStreamIdCallback(const Inte
 {
     std::shared_ptr<EventContextObj> eventContextObj = std::make_shared<EventContextObj>();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(eventContextObj != nullptr, false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             INTERRUPT_CALLBACK_NULL_POINTER, "EventContextObj get nullptr", false),
         "EventContextObj get nullptr");
     eventContextObj->interruptEvent = interruptEvent;
@@ -461,7 +461,7 @@ bool AudioPolicyServerHandler::SendInterruptEventWithStreamIdCallback(const Inte
     bool ret = SendEvent(AppExecFwk::InnerEvent::Get(EventAudioServerCmd::INTERRUPT_EVENT_WITH_STREAMID,
         eventContextObj));
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             INTERRUPT_CALLBACK_NULL_POINTER, "Send INTERRUPT_EVENT_WITH_STREAMID event failed", false),
         "Send INTERRUPT_EVENT_WITH_STREAMID event failed");
     return ret;
@@ -2488,7 +2488,7 @@ int32_t AudioPolicyServerHandler::SetClientCallbacksEnable(const CallbackChange 
     }
 
     int32_t clientId = IPCSkeleton::GetCallingPid();
-    int32_t uid = IPCSkeleton::GetCallingUid();
+    int32_t uid = IPCSkeleton::GetCallingAppUid();
     pidUidMap_[clientId] = uid;
     if (uid == RSS_UID) {
         pidOfRss_ = clientId;
@@ -2506,7 +2506,7 @@ int32_t AudioPolicyServerHandler::SetClientCallbacksEnable(const CallbackChange 
 
 int32_t AudioPolicyServerHandler::SetCallbackRendererInfo(const AudioRendererInfo &rendererInfo, const int32_t uid)
 {
-    if (IPCSkeleton::GetCallingUid() != uid) {
+    if (IPCSkeleton::GetCallingAppUid() != uid) {
         CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifySystemPermission(), ERR_PERMISSION_DENIED,
             "Permission denied for setting callback renderer info with different uid");
     }
@@ -2539,7 +2539,7 @@ std::vector<AudioRendererFilter> AudioPolicyServerHandler::GetCallbackRendererIn
 
 int32_t AudioPolicyServerHandler::SetCallbackCapturerInfo(const AudioCapturerInfo &capturerInfo, const int32_t uid)
 {
-    if (IPCSkeleton::GetCallingUid() != uid) {
+    if (IPCSkeleton::GetCallingAppUid() != uid) {
         CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifySystemPermission(), ERR_PERMISSION_DENIED,
             "Permission denied for setting callback capturer info with different uid");
     }

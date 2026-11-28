@@ -442,7 +442,7 @@ HWTEST_F(AudioPolicyServiceUnitTest, SetSourceOutputStreamMute_001, TestSize.Lev
 {
     AUDIO_INFO_LOG("AudioPolicyServiceUnitTest SetSourceOutputStreamMute_001 start");
     ASSERT_NE(nullptr, GetServerPtr());
-    int32_t uid = getuid();
+    int32_t uid = getappuid();
     bool setMute = false;
     int32_t result = GetServerPtr()->audioPolicyService_.SetSourceOutputStreamMute(uid, setMute);
     EXPECT_EQ(result, SUCCESS);
@@ -1511,7 +1511,7 @@ HWTEST_F(AudioPolicyServiceUnitTest, OnDeviceConfigurationChanged_001, TestSize.
 
     sptr<AudioRendererFilter> audioRendererFilter = new(std::nothrow) AudioRendererFilter();
     ASSERT_NE(nullptr, audioRendererFilter) << "audioRendererFilter is nullptr.";
-    audioRendererFilter->uid = getuid();
+    audioRendererFilter->uid = getappuid();
     audioRendererFilter->rendererInfo.rendererFlags = AudioPolicyDump::STREAM_FLAG_NORMAL;
     audioRendererFilter->rendererInfo.streamUsage = STREAM_USAGE_MUSIC;
 
@@ -1875,7 +1875,7 @@ HWTEST_F(AudioPolicyServiceUnitTest, GetSystemVolumeInDb_001, TestSize.Level1)
     for (const auto& volumeType : audioStreamTypes) {
         int32_t res = GetServerPtr()->AdjustSystemVolumeByStep(volumeType, VOLUME_DOWN);
     }
-    int32_t uid = getuid();
+    int32_t uid = getappuid();
     for (const auto& streamSetState : streamSetStates) {
         int32_t res = GetServerPtr()->UpdateStreamState(uid, streamSetState, STREAM_USAGE_MUSIC);
     }

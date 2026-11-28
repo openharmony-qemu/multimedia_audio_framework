@@ -1293,7 +1293,7 @@ int32_t AudioVolumeManagerImpl::GetMinSystemVolumePercentage(AudioVolumeType vol
         return emptyMinSysVolPercentage;
     }
 
-    OHOS::AudioStandard::TaiheDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+    OHOS::AudioStandard::TaiheDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
         "getMinSystemVolumePercentage", volType);
 
     if (audioSystemMngr_ == nullptr) {

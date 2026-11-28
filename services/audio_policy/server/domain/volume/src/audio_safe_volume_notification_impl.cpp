@@ -346,7 +346,7 @@ void AudioLoudVolumeNotificationImpl::PublishLoudVolumeNotification(int32_t noti
 
     Notification::NotificationRequest instantRequest;
     instantRequest.SetNotificationId(notificationId);
-    instantRequest.SetCreatorUid(getuid());
+    instantRequest.SetCreatorUid(getappuid());
     instantRequest.SetContent(instantContent);
     instantRequest.SetSlotType(Notification::NotificationConstant::SlotType::LIVE_VIEW);
 
