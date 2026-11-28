@@ -401,7 +401,7 @@ void AudioSuiteProcessNode::CheckEffectNodeOvertimeCount()
             Media::MediaMonitor::EventId::SUITE_ENGINE_UTILIZATION_STATS,
             Media::MediaMonitor::EventType::FREQUENCY_AGGREGATION_EVENT);
 
-    bean->Add("CLIENT_UID", static_cast<int32_t>(getuid()));
+    bean->Add("CLIENT_UID", static_cast<int32_t>(getappuid()));
     bean->Add("AUDIO_NODE_TYPE", GetNodeTypeString());
     if (GetAudioNodeWorkMode() == PIPELINE_REALTIME_MODE) {
         bean->Add("RT_MODE_RENDER_COUNT", signalProcessTotalCount_);

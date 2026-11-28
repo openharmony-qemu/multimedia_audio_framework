@@ -175,7 +175,7 @@ int32_t AudioSuitePipelineImpl::Create(PipelineWorkMode workMode, std::shared_pt
     InitGlobal();
     if (pipelineCount_ >= MAX_PIPELINE_NUM) {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()),
+            static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_WRONG_AUDIO_EFFECT, OperationType::EDIT, BusinessScenario::CREATE,
                            ERR_AUDIO_SUITE_CREATED_EXCEED_SYSTEM_LIMITS),
             "create pipeline failed, more than max pipeline num.", true);
@@ -186,7 +186,7 @@ int32_t AudioSuitePipelineImpl::Create(PipelineWorkMode workMode, std::shared_pt
     auto p = std::make_shared<AudioSuitePipelineImpl>(workMode, AllocatePipeLineId());
     if (p == nullptr) {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()),
+            static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_WRONG_AUDIO_EFFECT, OperationType::EDIT, BusinessScenario::CREATE,
                            ERR_MEMORY_ALLOC_FAILED),
             "create pipeline failed, malloc error.", true);
@@ -275,7 +275,7 @@ int32_t AudioSuitePipelineImpl::Start()
     std::lock_guard<std::mutex> lock(pipelineMutex_);
     if (pipelineState_ == PIPELINE_RUNNING) {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()),
+            static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_WRONG_AUDIO_EFFECT, OperationType::EDIT,
                            BusinessScenario::START, ERR_ILLEGAL_STATE),
             "Current pipeline already running", true);
@@ -285,7 +285,7 @@ int32_t AudioSuitePipelineImpl::Start()
 
     if (outputNode_ == nullptr) {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()),
+            static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_WRONG_AUDIO_EFFECT, OperationType::EDIT,
                            BusinessScenario::START, ERR_ILLEGAL_STATE),
             "Current pipeline not have output node", true);
@@ -297,7 +297,7 @@ int32_t AudioSuitePipelineImpl::Start()
 
     if (!CheckPipelineNode(outputNode_->GetAudioNodeId())) {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()),
+            static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_WRONG_AUDIO_EFFECT, OperationType::EDIT,
                            BusinessScenario::START, ERR_ILLEGAL_STATE),
             "Current pipeline node connet status error", true);
@@ -317,7 +317,7 @@ int32_t AudioSuitePipelineImpl::Stop()
 
     if (pipelineState_ == PIPELINE_STOPPED) {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()),
+            static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_WRONG_AUDIO_EFFECT, OperationType::EDIT,
                            BusinessScenario::STOP, ERR_ILLEGAL_STATE),
             "Current pipeline already stop", true);
@@ -327,7 +327,7 @@ int32_t AudioSuitePipelineImpl::Stop()
 
     if (outputNode_ == nullptr) {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()),
+            static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_WRONG_AUDIO_EFFECT, OperationType::EDIT,
                            BusinessScenario::STOP, ERR_ILLEGAL_STATE),
             "Current pipeline not output node", true);
@@ -412,7 +412,7 @@ int32_t AudioSuitePipelineImpl::CreateNode(AudioNodeBuilder builder, uint32_t &n
     std::shared_ptr<AudioNode> node = CreateNodeForType(builder);
     if (node == nullptr) {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()),
+            static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_WRONG_AUDIO_EFFECT, OperationType::EDIT,
                            BusinessScenario::CREATE, ERR_MEMORY_ALLOC_FAILED),
             "create node failed, malloc error.", true);
@@ -440,7 +440,7 @@ int32_t AudioSuitePipelineImpl::CreateNodeCheckParam(AudioNodeBuilder builder)
 {
     if (nodeCounts_[builder.nodeType] >= GetMaxNodeNumsForType(builder.nodeType)) {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()),
+            static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_WRONG_AUDIO_EFFECT, OperationType::EDIT,
                            BusinessScenario::CREATE, ERR_AUDIO_SUITE_CREATED_EXCEED_SYSTEM_LIMITS),
             "The number of nodes created exceeds the system limit", true);
@@ -460,7 +460,7 @@ int32_t AudioSuitePipelineImpl::CreateNodeCheckParam(AudioNodeBuilder builder)
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(
         (error == SUCCESS && isSupported), ERR_NOT_SUPPORTED,
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()),
+            static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_WRONG_AUDIO_EFFECT, OperationType::EDIT,
                            BusinessScenario::CREATE, ERR_NOT_SUPPORTED),
             "node type is not supported.", true),
@@ -519,7 +519,7 @@ int32_t AudioSuitePipelineImpl::DestroyNode(uint32_t nodeId)
     std::lock_guard<std::mutex> lock(pipelineMutex_);
     if (nodeMap_.find(nodeId) == nodeMap_.end()) {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()),
+            static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_WRONG_AUDIO_EFFECT, OperationType::EDIT,
                            BusinessScenario::RELEASE, ERR_INVALID_PARAM),
             "DestroyNode node failed, node id is invailed.", true);
@@ -530,7 +530,7 @@ int32_t AudioSuitePipelineImpl::DestroyNode(uint32_t nodeId)
     auto node = nodeMap_[nodeId];
     if (node == nullptr) {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()),
+            static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_WRONG_AUDIO_EFFECT, OperationType::EDIT,
                            BusinessScenario::RELEASE, ERR_AUDIO_SUITE_NODE_NOT_EXIST),
             "DestroyNode failed, node ptr nullptr.", true);
@@ -573,7 +573,7 @@ int32_t AudioSuitePipelineImpl::DestroyNodeForRun(uint32_t nodeId, std::shared_p
 {
     if (outputNode_ == nullptr) {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()),
+            static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_WRONG_AUDIO_EFFECT, OperationType::EDIT,
                            BusinessScenario::RELEASE, ERR_ILLEGAL_STATE),
             "DestroyNode failed, pipeline running, can not find output node.", true);
@@ -583,7 +583,7 @@ int32_t AudioSuitePipelineImpl::DestroyNodeForRun(uint32_t nodeId, std::shared_p
 
     if (IsConnected(outputNode_->GetAudioNodeId(), nodeId)) {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()),
+            static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_WRONG_AUDIO_EFFECT, OperationType::EDIT,
                            BusinessScenario::RELEASE, ERR_ILLEGAL_STATE),
             "DestroyNode failed, pipeline running, can not destroy used node.", true);
@@ -679,7 +679,7 @@ int32_t AudioSuitePipelineImpl::ConnectNodes(uint32_t srcNodeId, uint32_t destNo
 {
     std::lock_guard<std::mutex> lock(pipelineMutex_);
     if (srcNodeId == destNodeId) {
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_WRONG_AUDIO_EFFECT, OperationType::EDIT, BusinessScenario::CONFIG,
                 ERR_AUDIO_SUITE_UNSUPPORT_CONNECT), "ConnectNodes failed, srcNodeId can not same destNodeId.", true);
         AUDIO_ERR_LOG("ConnectNodes failed, srcNodeId can not same destNodeId.");
@@ -687,7 +687,7 @@ int32_t AudioSuitePipelineImpl::ConnectNodes(uint32_t srcNodeId, uint32_t destNo
     }
 
     if ((nodeMap_.find(srcNodeId) == nodeMap_.end()) || (nodeMap_.find(destNodeId) == nodeMap_.end())) {
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_WRONG_AUDIO_EFFECT, OperationType::EDIT,
                 BusinessScenario::CONFIG, ERR_INVALID_PARAM), "ConnectNodes failed, node id is invailed.", true);
         AUDIO_ERR_LOG("ConnectNodes failed, node id is invailed.");
@@ -701,7 +701,7 @@ int32_t AudioSuitePipelineImpl::ConnectNodes(uint32_t srcNodeId, uint32_t destNo
 
     if ((srcNode->GetNodeType() == NODE_TYPE_OUTPUT) || (destNode->GetNodeType() == NODE_TYPE_INPUT) ||
         ((srcNode->GetNodeType() == NODE_TYPE_AUDIO_SEPARATION) && (destNode->GetNodeType() != NODE_TYPE_OUTPUT))) {
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_WRONG_AUDIO_EFFECT, OperationType::EDIT, BusinessScenario::CONFIG,
                 ERR_AUDIO_SUITE_UNSUPPORT_CONNECT), "Current node type does not support connection method.", true);
         AUDIO_ERR_LOG("ConnectNodes failed, srcType:%{public}d, destType: %{public}d error.",
@@ -749,7 +749,7 @@ int32_t AudioSuitePipelineImpl::ConnectNodesForRun(uint32_t srcNodeId, uint32_t 
 {
     if (outputNode_ == nullptr) {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()),
+            static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_WRONG_AUDIO_EFFECT, OperationType::EDIT,
                            BusinessScenario::CONFIG, ERR_ILLEGAL_STATE),
             "ConnectNodes failed, pipeline running, can not find output node.", true);
@@ -759,7 +759,7 @@ int32_t AudioSuitePipelineImpl::ConnectNodesForRun(uint32_t srcNodeId, uint32_t 
 
     if (IsConnected(outputNode_->GetAudioNodeId(), srcNodeId)) {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()),
+            static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_WRONG_AUDIO_EFFECT, OperationType::EDIT,
                            BusinessScenario::CONFIG, ERR_AUDIO_SUITE_UNSUPPORT_CONNECT),
             "ConnectNodes failed, pipeline running", true);
@@ -835,7 +835,7 @@ int32_t AudioSuitePipelineImpl::DisconnectNodesForRun(uint32_t srcNodeId, uint32
 {
     if (outputNode_ == nullptr) {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()), ERR_PIPELINE_STATE_INVALID,
+            static_cast<int32_t>(getappuid()), ERR_PIPELINE_STATE_INVALID,
             "DisconnectNodes failed, pipeline running, can not find output node.", true);
         AUDIO_ERR_LOG("DisconnectNodes failed, pipeline running, can not find output node.");
         return ERR_ILLEGAL_STATE;
@@ -846,13 +846,13 @@ int32_t AudioSuitePipelineImpl::DisconnectNodesForRun(uint32_t srcNodeId, uint32
 
     if (destNode->GetNodeType() != NODE_TYPE_AUDIO_MIXER) {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()), EDIT_NODE_DISCONNECT_NOT_SUPPORTED, "destNode not midx node.", true);
+            static_cast<int32_t>(getappuid()), EDIT_NODE_DISCONNECT_NOT_SUPPORTED, "destNode not midx node.", true);
         return ERR_NOT_SUPPORTED;
     }
 
     if (reverseConnections_.find(destNodeId) == reverseConnections_.end()) {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()),
+            static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_WRONG_AUDIO_EFFECT, OperationType::EDIT,
                            BusinessScenario::CONFIG, ERR_ILLEGAL_STATE),
             "srcNode not connet destNode", true);
@@ -861,7 +861,7 @@ int32_t AudioSuitePipelineImpl::DisconnectNodesForRun(uint32_t srcNodeId, uint32
 
     if (reverseConnections_[destNodeId].size() <= 1) {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()), EDIT_NODE_DISCONNECT_NOT_SUPPORTED,
+            static_cast<int32_t>(getappuid()), EDIT_NODE_DISCONNECT_NOT_SUPPORTED,
             "midx node only one connected", true);
         return ERR_NOT_SUPPORTED;
     }
@@ -937,7 +937,7 @@ int32_t AudioSuitePipelineImpl::CheckRenderFramePrerequisites(const char *apiNam
 {
     if (pipelineState_ != PIPELINE_RUNNING) {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()),
+            static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_WRONG_AUDIO_EFFECT, OperationType::EDIT,
                            BusinessScenario::RENDER, ERR_ILLEGAL_STATE),
             std::string(apiName) + " failed, pipelineState state is not running.", true);
@@ -947,7 +947,7 @@ int32_t AudioSuitePipelineImpl::CheckRenderFramePrerequisites(const char *apiNam
 
     if (outputNode_ == nullptr) {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()),
+            static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_WRONG_AUDIO_EFFECT, OperationType::EDIT,
                            BusinessScenario::RENDER, ERR_ILLEGAL_STATE),
             std::string(apiName) + " failed, outputNode is nullptr.", true);
@@ -1010,7 +1010,7 @@ int32_t AudioSuitePipelineImpl::SetOptions(uint32_t nodeId, std::string name, st
     StartGroup();
     if (nodeMap_.find(nodeId) == nodeMap_.end()) {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()),
+            static_cast<int32_t>(getappuid()),
             BuildErrorCode(ProblemCategory::FAULT_WRONG_AUDIO_EFFECT, OperationType::EDIT,
                            BusinessScenario::CONFIG, ERR_INVALID_PARAM),
             "SetOptions failed, node id is invaild.", true);
@@ -1257,7 +1257,7 @@ void AudioSuitePipelineImpl::CheckRenderFrameOverTimeCount()
             Media::MediaMonitor::EventId::SUITE_ENGINE_UTILIZATION_STATS,
             Media::MediaMonitor::EventType::FREQUENCY_AGGREGATION_EVENT);
 
-    bean->Add("CLIENT_UID", static_cast<int32_t>(getuid()));
+    bean->Add("CLIENT_UID", static_cast<int32_t>(getappuid()));
     bean->Add("AUDIO_NODE_TYPE", "PIPELINE");
     if (pipelineWorkMode_ == PIPELINE_REALTIME_MODE) {
         bean->Add("RT_MODE_RENDER_COUNT", renderFrameTotalCount_);
@@ -1433,7 +1433,7 @@ bool AudioSuitePipelineImpl::ValidateEqualizerGains(const AudioEqualizerFrequenc
     for (size_t idx = 0; idx < sizeof(gains.gains) / sizeof(gains.gains[0]); idx++) {
         if (gains.gains[idx] < EQ_FREQUENCY_BAND_GAINS_MIN || gains.gains[idx] > EQ_FREQUENCY_BAND_GAINS_MAX) {
             StreamDfxManager::GetInstance().SendAudioErrorEvent(
-                static_cast<int32_t>(getuid()), EDIT_NODE_PARAMETERS_INVALID,
+                static_cast<int32_t>(getappuid()), EDIT_NODE_PARAMETERS_INVALID,
                 "SetEqualizerFrequencyBandGains failed, input value not in -10, 10.", true);
             AUDIO_ERR_LOG("SetEqualizerFrequencyBandGains failed, input value %{public}d not in -10, 10.",
                 gains.gains[idx]);
@@ -1453,7 +1453,7 @@ bool AudioSuitePipelineImpl::ValidateSpaceRenderPosition(const AudioSpaceRenderP
                  (position.z <= SPACE_RENDER_MAX_CART_POINT_DISTANCE);
     if (!valid) {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()), EDIT_NODE_PARAMETERS_INVALID,
+            static_cast<int32_t>(getappuid()), EDIT_NODE_PARAMETERS_INVALID,
             "SetSpaceRenderPositionParams failed, point distance must be in the -5.0f~5.0f", true);
         AUDIO_ERR_LOG("SetSpaceRenderPositionParams failed, point distance must be in the -5.0f~5.0f");
     }
@@ -1470,7 +1470,7 @@ bool AudioSuitePipelineImpl::ValidateSpaceRenderRotation(const AudioSpaceRenderR
                       (rotation.z <= SPACE_RENDER_MAX_CART_POINT_DISTANCE);
     if (!coordValid) {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()), EDIT_NODE_PARAMETERS_INVALID,
+            static_cast<int32_t>(getappuid()), EDIT_NODE_PARAMETERS_INVALID,
             "SetSpaceRenderRotationParams failed, point distance must be in the -5.0f~5.0f", true);
         AUDIO_ERR_LOG("SetSpaceRenderRotationParams failed, point distance must be in the -5.0f~5.0f");
         return false;
@@ -1479,7 +1479,7 @@ bool AudioSuitePipelineImpl::ValidateSpaceRenderRotation(const AudioSpaceRenderR
                      (rotation.surroundTime <= SPACE_RENDER_MAX_TIME);
     if (!timeValid) {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()), EDIT_NODE_PARAMETERS_INVALID,
+            static_cast<int32_t>(getappuid()), EDIT_NODE_PARAMETERS_INVALID,
             "SetSpaceRenderRotationParams failed, time must be in the 2.0f~40.0f", true);
         AUDIO_ERR_LOG("SetSpaceRenderRotationParams failed, time must be in the 2.0f~40.0f");
         return false;
@@ -1488,7 +1488,7 @@ bool AudioSuitePipelineImpl::ValidateSpaceRenderRotation(const AudioSpaceRenderR
                      rotation.surroundDirection == AudioSurroundDirection::SPACE_RENDER_CW);
     if (!dirValid) {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()), EDIT_NODE_PARAMETERS_INVALID,
+            static_cast<int32_t>(getappuid()), EDIT_NODE_PARAMETERS_INVALID,
             "SetSpaceRenderRotationParams failed, surround direction must be 0 or 1", true);
         AUDIO_ERR_LOG("SetSpaceRenderRotationParams failed, surround direction must be 0 or 1");
         return false;
@@ -1501,7 +1501,7 @@ bool AudioSuitePipelineImpl::ValidateSpaceRenderExtension(const AudioSpaceRender
     if (extension.extRadius < SPACE_RENDER_MIN_EXPAND_RADIUS ||
         extension.extRadius > SPACE_RENDER_MAX_EXPAND_RADIUS) {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()), EDIT_NODE_PARAMETERS_INVALID,
+            static_cast<int32_t>(getappuid()), EDIT_NODE_PARAMETERS_INVALID,
             "SetSpaceRenderExtensionParams failed, Radius must be in the 1.0f~5.0f", true);
         AUDIO_ERR_LOG("SetSpaceRenderExtensionParams failed, Radius must be in the 1.0f~5.0f");
         return false;
@@ -1509,7 +1509,7 @@ bool AudioSuitePipelineImpl::ValidateSpaceRenderExtension(const AudioSpaceRender
     if (extension.extAngle <= SPACE_RENDER_MIN_EXPAND_ANGLE ||
         extension.extAngle >= SPACE_RENDER_MAX_EXPAND_ANGLE) {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()), EDIT_NODE_PARAMETERS_INVALID,
+            static_cast<int32_t>(getappuid()), EDIT_NODE_PARAMETERS_INVALID,
             "SetSpaceRenderExtensionParams failed, Angle must be in the (0, 360)", true);
         AUDIO_ERR_LOG("SetSpaceRenderExtensionParams failed, Angle must be in the (0, 360)");
         return false;
@@ -1523,7 +1523,7 @@ bool AudioSuitePipelineImpl::ValidateTempoPitch(float speed, float pitch)
                  (pitch >= PITCH_RATE_MIN && pitch <= PITCH_RATE_MAX);
     if (!valid) {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()), EDIT_NODE_PARAMETERS_INVALID,
+            static_cast<int32_t>(getappuid()), EDIT_NODE_PARAMETERS_INVALID,
             "SetTempoAndPitch failed, speed must be in the 0.5~10.0 and pitch must be in the 0.1~5.0.", true);
         AUDIO_ERR_LOG("SetTempoAndPitch failed, speed %{public}f must be in the 0.5~10.0 and pitch %{public}f "
             "must be in the 0.1~5.0.", speed, pitch);
@@ -1537,7 +1537,7 @@ bool AudioSuitePipelineImpl::ValidatePureVoiceChange(const AudioPureVoiceChangeO
                        (static_cast<int32_t>(option.optionGender) <= PURE_VOICE_CHANGE_GENDER_OPTION_MAX);
     if (!genderValid) {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()), EDIT_NODE_PARAMETERS_INVALID,
+            static_cast<int32_t>(getappuid()), EDIT_NODE_PARAMETERS_INVALID,
             "SetPureVoiceChangeOption failed, optionGender must be in the 1~2.", true);
         AUDIO_ERR_LOG("SetPureVoiceChangeOption failed, optionGender %{public}d must be in the 1~2.",
             static_cast<int32_t>(option.optionGender));
@@ -1547,7 +1547,7 @@ bool AudioSuitePipelineImpl::ValidatePureVoiceChange(const AudioPureVoiceChangeO
                      (static_cast<int32_t>(option.optionType) <= PURE_VOICE_CHANGE_TYPE_MAX);
     if (!typeValid) {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()), EDIT_NODE_PARAMETERS_INVALID,
+            static_cast<int32_t>(getappuid()), EDIT_NODE_PARAMETERS_INVALID,
             "SetPureVoiceChangeOption failed, optionType must be in the 1~7.", true);
         AUDIO_ERR_LOG("SetPureVoiceChangeOption failed, optionType %{public}d must be in the 1~7.",
             static_cast<int32_t>(option.optionType));
@@ -1558,7 +1558,7 @@ bool AudioSuitePipelineImpl::ValidatePureVoiceChange(const AudioPureVoiceChangeO
                  option.pitch == AUDIO_VOICE_MORPHING_PITCH_DEFAULT;
     if (!valid) {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()), EDIT_NODE_PARAMETERS_INVALID,
+            static_cast<int32_t>(getappuid()), EDIT_NODE_PARAMETERS_INVALID,
             "SetPureVoiceChangeOption failed, pitch must be in the 0.3f~3.0f or 0.0f.", true);
         AUDIO_ERR_LOG("SetPureVoiceChangeOption failed, pitch %{public}f must be in the 0.3f~3.0f or 0.0f.",
             option.pitch);
@@ -1572,7 +1572,7 @@ bool AudioSuitePipelineImpl::ValidateSoundFieldType(SoundFieldType soundFieldTyp
     bool valid = (value >= SOUND_FIELD_TYPE_MIN) && (value <= SOUND_FIELD_TYPE_MAX);
     if (!valid) {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()), EDIT_NODE_PARAMETERS_INVALID,
+            static_cast<int32_t>(getappuid()), EDIT_NODE_PARAMETERS_INVALID,
             "SetSoundFieldType failed, soundFieldType must be in the 1~4.", true);
         AUDIO_ERR_LOG("SetSoundFieldType failed, soundFieldType %{public}d must be in the 1~4.", value);
     }
@@ -1585,7 +1585,7 @@ bool AudioSuitePipelineImpl::ValidateEnvironmentType(EnvironmentType environment
     bool valid = (value >= ENVIRONMENT_TYPE_MIN) && (value <= ENVIRONMENT_TYPE_MAX);
     if (!valid) {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()), EDIT_NODE_PARAMETERS_INVALID,
+            static_cast<int32_t>(getappuid()), EDIT_NODE_PARAMETERS_INVALID,
             "SetEnvironmentType failed, environmentType must be in the 1~4.", true);
         AUDIO_ERR_LOG("SetEnvironmentType failed, environmentType %{public}d must be in the 1~4.", value);
     }
@@ -1598,7 +1598,7 @@ bool AudioSuitePipelineImpl::ValidateVoiceBeautifierType(VoiceBeautifierType voi
     bool valid = (value >= VOICE_BEAUTIFIER_TYPE_MIN) && (value <= VOICE_BEAUTIFIER_TYPE_MAX);
     if (!valid) {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()), EDIT_NODE_PARAMETERS_INVALID,
+            static_cast<int32_t>(getappuid()), EDIT_NODE_PARAMETERS_INVALID,
             "SetVoiceBeautifierType failed, voiceBeautifierType must be in the 1~4.", true);
         AUDIO_ERR_LOG("SetVoiceBeautifierType failed, voiceBeautifierType %{public}d must be in the 1~4.", value);
     }
@@ -1611,7 +1611,7 @@ bool AudioSuitePipelineImpl::ValidateGeneralVoiceChangeType(AudioGeneralVoiceCha
     bool valid = (value >= GENERAL_VOICE_CHANGE_TYPE_MIN) && (value <= GENERAL_VOICE_CHANGE_TYPE_MAX);
     if (!valid) {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()), EDIT_NODE_PARAMETERS_INVALID,
+            static_cast<int32_t>(getappuid()), EDIT_NODE_PARAMETERS_INVALID,
             "SetGeneralVoiceChangeType failed, type must be in the 1~10.", true);
         AUDIO_ERR_LOG("SetGeneralVoiceChangeType failed, type %{public}d must be in the 1~10.", value);
     }
@@ -1843,7 +1843,7 @@ void AudioSuitePipelineImpl::WriteSuiteEngineUtilizationStatsEvent(AudioNodeType
     if (it != NODETYPE_TOSTRING_MAP.end()) {
         nodeTypeStr = it->second;
     }
-    bean->Add("CLIENT_UID", static_cast<int32_t>(getuid()));
+    bean->Add("CLIENT_UID", static_cast<int32_t>(getappuid()));
     bean->Add("AUDIO_NODE_TYPE", nodeTypeStr);
     bean->Add("AUDIO_NODE_COUNT", static_cast<int32_t>(1));
     Media::MediaMonitor::MediaMonitorManager::GetInstance().WriteLogMsg(bean);
@@ -1859,7 +1859,7 @@ void AudioSuitePipelineImpl::ReportSuiteEngineException(uint32_t scene, uint32_t
     std::shared_ptr<Media::MediaMonitor::EventBean> bean = std::make_shared<Media::MediaMonitor::EventBean>(
         Media::MediaMonitor::ModuleId::AUDIO, Media::MediaMonitor::EventId::SUITE_ENGINE_EXCEPTION,
         Media::MediaMonitor::EventType::FAULT_EVENT);
-    bean->Add("CLIENT_UID", static_cast<int32_t>(getuid()));
+    bean->Add("CLIENT_UID", static_cast<int32_t>(getappuid()));
     bean->Add("ERROR_SCENE", static_cast<int32_t>(scene));
     bean->Add("ERROR_CASE", static_cast<int32_t>(errorCase));
     bean->Add("ERROR_DESCRIPTION", description + ", ret = " + std::to_string(ret));

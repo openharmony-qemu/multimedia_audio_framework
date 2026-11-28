@@ -170,7 +170,7 @@ int32_t AudioSuiteVoiceMorphingAlgoInterfaceImpl::SetParameter(
 
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(typeIt != typeMap->end(), ERROR,
         StreamDfxManager::GetInstance().SendAudioErrorEvent(
-            static_cast<int32_t>(getuid()), EDIT_NODE_PARAMETERS_INVALID,
+            static_cast<int32_t>(getappuid()), EDIT_NODE_PARAMETERS_INVALID,
             "SetVoiceBeautifierType/SetGeneralVoiceChangeType not match the parameters.", true),
         "SetOptions UNKNOWN TYPE, paramType: %{public}s, paramValue: %{public}s",
         paramType_.c_str(), paramValue.c_str());

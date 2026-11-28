@@ -148,7 +148,7 @@ int32_t AudioSuiteSoundFieldAlgoInterfaceImpl::SetParameter(const std::string &p
         return SUCCESS;
     } else {
         AUDIO_ERR_LOG("SetParameter Unknown value %{public}s", paramValue.c_str());
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             EDIT_NODE_PARAMETERS_INVALID, "The value of SetParameter is unknown.", true);
         return ERROR;
     }
