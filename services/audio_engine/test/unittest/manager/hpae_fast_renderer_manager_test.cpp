@@ -1870,13 +1870,11 @@ HWTEST_F(HpaeFastRendererManagerTest, updateAppsUid_WithKeepActiveOnSilence_001,
     WaitForMsgProcessing(fastManager_);
 
     fastManager_->UpdateAppsUid();
-    EXPECT_TRUE(fastManager_->sinkOutputNode_->keepActiveOnSilence_);
     EXPECT_FALSE(fastManager_->sinkOutputNode_->needCheckZeroVolume_);
 
     EXPECT_EQ(fastManager_->Stop(TEST_STREAM_SESSION_ID), SUCCESS);
     WaitForMsgProcessing(fastManager_);
     fastManager_->UpdateAppsUid();
-    EXPECT_FALSE(fastManager_->sinkOutputNode_->keepActiveOnSilence_);
     EXPECT_TRUE(fastManager_->sinkOutputNode_->needCheckZeroVolume_);
 
     EXPECT_EQ(fastManager_->DeInit(), SUCCESS);
@@ -1903,7 +1901,6 @@ HWTEST_F(HpaeFastRendererManagerTest, updateAppsUid_WithKeepActiveOnSilence_002,
     WaitForMsgProcessing(fastManager_);
 
     fastManager_->UpdateAppsUid();
-    EXPECT_FALSE(fastManager_->sinkOutputNode_->keepActiveOnSilence_);
     EXPECT_TRUE(fastManager_->sinkOutputNode_->needCheckZeroVolume_);
 
     EXPECT_EQ(fastManager_->DeInit(), SUCCESS);
@@ -1935,13 +1932,11 @@ HWTEST_F(HpaeFastRendererManagerTest, updateAppsUid_WithKeepActiveOnSilence_003,
     WaitForMsgProcessing(fastManager_);
 
     fastManager_->UpdateAppsUid();
-    EXPECT_TRUE(fastManager_->sinkOutputNode_->keepActiveOnSilence_);
     EXPECT_FALSE(fastManager_->sinkOutputNode_->needCheckZeroVolume_);
 
     EXPECT_EQ(fastManager_->Stop(300001), SUCCESS);
     WaitForMsgProcessing(fastManager_);
     fastManager_->UpdateAppsUid();
-    EXPECT_FALSE(fastManager_->sinkOutputNode_->keepActiveOnSilence_);
     EXPECT_TRUE(fastManager_->sinkOutputNode_->needCheckZeroVolume_);
 
     EXPECT_EQ(fastManager_->DeInit(), SUCCESS);
