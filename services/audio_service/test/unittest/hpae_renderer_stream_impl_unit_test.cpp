@@ -397,6 +397,33 @@ HWTEST_F(HpaeRendererStreamUnitTest, HpaeRenderer_004, TestSize.Level1)
 }
 
 /**
+ * @tc.name  : Test remote offload first-frame sink latency estimation
+ * @tc.type  : FUNC
+ * @tc.number: HpaeRenderer_GetSinkLatency_RemoteOffloadFirstFrame_001
+ * @tc.desc  : Remote offload must take the buffer estimation before the first HDI position
+ *             arrives, while local offload keeps the first-frame fallback.
+ */
+HWTEST_F(HpaeRendererStreamUnitTest, HpaeRenderer_GetSinkLatency_RemoteOffloadFirstFrame_001, TestSize.Level0)
+{
+    auto unit = CreateHpaeRendererStreamImpl();
+    ASSERT_NE(unit, nullptr);
+    // 5 s written to HDI, first HDI position not reported yet (hdiPos_.first == 0)
+    unit->offloadEnable_ = true;
+    unit->writePos_ = 5000000; // us
+    unit->hdiPos_ = std::make_pair(0, std::chrono::high_resolution_clock::now());
+
+    unit->deviceClass_ = "remote_offload";
+    uint32_t latency = unit->GetSinkLatency();
+    // Estimation = writePos_ - elapsed * speed_; elapsed since the stamped pair is us-scale
+    EXPECT_GE(latency, 4990u);
+    EXPECT_LE(latency, 5000u);
+
+    // Local offload keeps the first-frame fallback: no sink in the UT env, fallback reports 0
+    unit->deviceClass_ = "offload";
+    EXPECT_EQ(unit->GetSinkLatency(), 0u);
+}
+
+/**
  * @tc.name  : Test SetSpeed on a session outside the offload engine chain.
  * @tc.type  : FUNC
  * @tc.number: HpaeRenderer_SetSpeed_NoHdiCapability_001
