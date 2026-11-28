@@ -53,20 +53,20 @@ int32_t AudioWakeupClientManager::RegisterWakeupSourceCallback()
 
     sptr<AudioManagerListenerStubImpl> wakeupCloseCbStub = new(std::nothrow) AudioManagerListenerStubImpl();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(wakeupCloseCbStub != nullptr, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CREATE_NULL_POINTER, "wakeupCloseCbStub is null", true),
         "wakeupCloseCbStub is null");
     wakeupCloseCbStub->SetWakeupSourceCallback(remoteWakeUpCallback_);
 
     const sptr<IStandardAudioService> gasp = AudioServiceProxy::GetAudioSystemManagerProxy();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(gasp != nullptr, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CREATE_ILLEGAL_STATE, "Audio service unavailable", true),
         "GetAudioParameter::Audio service unavailable.");
 
     sptr<IRemoteObject> object = wakeupCloseCbStub->AsObject();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(object != nullptr, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CREATE_NULL_POINTER, "listenerStub object is nullptr", true),
         "SetWakeupCloseCallback listenerStub object is nullptr");
 

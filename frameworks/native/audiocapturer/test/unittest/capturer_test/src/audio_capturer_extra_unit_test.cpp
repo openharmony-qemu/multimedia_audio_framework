@@ -1362,7 +1362,7 @@ HWTEST(AudioCapturerUnitTest, Audio_Capturer_AudioCapturerCallback_001, TestSize
     capturerOptions.capturerInfo.sourceType = SourceType::SOURCE_TYPE_MIC;
     capturerOptions.capturerInfo.capturerFlags = CAPTURER_FLAG;
     appInfo.appTokenId = VALUE_THOUSAND;
-    appInfo.appUid = static_cast<int32_t>(getuid());
+    appInfo.appUid = static_cast<int32_t>(getappuid());
     unique_ptr<AudioCapturer> audioCapturer = AudioCapturer::Create(capturerOptions, appInfo);
     ASSERT_NE(nullptr, audioCapturer);
 

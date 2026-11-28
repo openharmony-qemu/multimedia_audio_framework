@@ -80,13 +80,13 @@ int32_t AudioVolumeClientManager::SetVolume(AudioVolumeType volumeType, int32_t 
         case STREAM_ALL:{
             bool ret = PermissionUtil::VerifySelfPermission();
             CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret, ERR_SYSTEM_PERMISSION_DENIED,
-                StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+                StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                     ERR_SET_VOLUME_PERMISSION_DENIED, "SetVolume permission denied", true),
                 "No system permission");
             break;
         }
         default:
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 ERR_SET_VOLUME_NOT_SUPPORTED, "SetVolume volumeType not supported", true);
             AUDIO_ERR_LOG("volumeType[%{public}d] is not supported", volumeType);
             return ERR_NOT_SUPPORTED;
@@ -96,7 +96,7 @@ int32_t AudioVolumeClientManager::SetVolume(AudioVolumeType volumeType, int32_t 
     int32_t ret = uid == 0 ? AudioPolicyManager::GetInstance().SetSystemVolumeLevelLegacy(volumeType, volumeLevel) :
         AudioPolicyManager::GetInstance().SetSystemVolumeLevel(volumeType, volumeLevel, 0, uid, zoneId);
     CHECK_AND_CALL_FUNC_RETURN_RET(ret == SUCCESS, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             ERR_SET_VOLUME_FAILED, "SetVolume failed", true));
     return ret;
 }
@@ -171,13 +171,13 @@ int32_t AudioVolumeClientManager::GetVolume(AudioVolumeType volumeType, int32_t 
         case STREAM_ALL:{
             bool ret = PermissionUtil::VerifySelfPermission();
             CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret, ERR_SYSTEM_PERMISSION_DENIED,
-                StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+                StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                     ERR_GET_VOLUME_FAILED, "GetVolume permission denied", true),
                 "No system permission");
             break;
         }
         default:
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 ERR_GET_VOLUME_NOT_SUPPORTED, "GetVolume volumeType not supported", true);
             AUDIO_ERR_LOG("volumeType[%{public}d] is not supported", volumeType);
             return ERR_NOT_SUPPORTED;
@@ -293,13 +293,13 @@ int32_t AudioVolumeClientManager::SetMute(AudioVolumeType volumeType, bool mute,
         case STREAM_ALL:{
             bool ret = PermissionUtil::VerifySelfPermission();
             CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret, ERR_SYSTEM_PERMISSION_DENIED,
-                StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+                StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                     ERR_SET_VOLUME_PERMISSION_DENIED, "SetMute permission denied", true),
                 "No system permission");
             break;
         }
         default:
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 ERR_SET_VOLUME_NOT_SUPPORTED, "SetMute volumeType not supported", true);
             AUDIO_ERR_LOG("volumeType[%{public}d] not supported", volumeType);
             return ERR_NOT_SUPPORTED;
@@ -311,7 +311,7 @@ int32_t AudioVolumeClientManager::SetMute(AudioVolumeType volumeType, bool mute,
     HISTOGRAM_BOOLEAN("MultiMedia.AudioFramework.ApiCall.mute", ret == SUCCESS);
 #endif
     CHECK_AND_CALL_FUNC_RETURN_RET(ret == SUCCESS, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             ERR_SET_VOLUME_FAILED, "SetMute failed", true));
     return ret;
 }
@@ -506,14 +506,14 @@ int32_t AudioVolumeClientManager::RegisterSystemVolumeChangeCallback(const int32
     AUDIO_DEBUG_LOG("AudioVolumeClientManager RegisterSystemVolumeChangeCallback");
 
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(callback != nullptr, ERR_INVALID_PARAM,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             ERR_VOLUME_CALLBACK_NULL_POINTER, "RegisterSystemVolumeChangeCallback callback is nullptr", true),
         "RegisterSystemVolumeChangeCallback callback is nullptr");
     volumeChangeClientPid_ = clientPid;
 
     int32_t ret = AudioPolicyManager::GetInstance().SetSystemVolumeChangeCallback(clientPid, callback);
     CHECK_AND_CALL_FUNC_RETURN_RET(ret == SUCCESS, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             ERR_VOLUME_CALLBACK_REGISTER_FAILED, "RegisterSystemVolumeChangeCallback failed", true));
     return ret;
 }
@@ -536,7 +536,7 @@ int32_t AudioVolumeClientManager::UnregisterSystemVolumeChangeCallback(const int
     AUDIO_DEBUG_LOG("UnregisterSystemVolumeChangeCallback");
     int32_t ret = AudioPolicyManager::GetInstance().UnsetSystemVolumeChangeCallback(callback);
     CHECK_AND_CALL_FUNC_RETURN_RET(ret == SUCCESS, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             ERR_VOLUME_CALLBACK_UNREGISTER_FAILED, "UnregisterSystemVolumeChangeCallback failed", true));
     return ret;
 }
@@ -547,7 +547,7 @@ int32_t AudioVolumeClientManager::UnregisterSystemVolumeChangeByFilterCallback(c
     AUDIO_DEBUG_LOG("UnregisterSystemVolumeChangeByFilterCallback");
     int32_t ret = AudioPolicyManager::GetInstance().UnsetSystemVolumeChangeByFilterCallback(callback);
     CHECK_AND_CALL_FUNC_RETURN_RET(ret == SUCCESS, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             ERR_VOLUME_CALLBACK_UNREGISTER_FAILED, "UnregisterSystemVolumeChangeByFilterCallback failed", true));
     return ret;
 }
@@ -883,14 +883,14 @@ int32_t AudioVolumeClientManager::RegisterStreamVolumeChangeCallback(const int32
     AUDIO_DEBUG_LOG("register StreamVolumeChangeCallback clientPid:%{public}d", clientPid);
 
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(callback != nullptr, ERR_INVALID_PARAM,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             ERR_VOLUME_CALLBACK_NULL_POINTER, "RegisterStreamVolumeChangeCallback callback is nullptr", true),
         "callback is nullptr");
     volumeChangeClientPid_ = clientPid;
 
     int32_t ret = AudioPolicyManager::GetInstance().SetStreamVolumeChangeCallback(clientPid, streamUsages, callback);
     CHECK_AND_CALL_FUNC_RETURN_RET(ret == SUCCESS, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             ERR_VOLUME_CALLBACK_REGISTER_FAILED, "RegisterStreamVolumeChangeCallback failed", true));
     return ret;
 }
@@ -901,7 +901,7 @@ int32_t AudioVolumeClientManager::UnregisterStreamVolumeChangeCallback(const int
     AUDIO_DEBUG_LOG("unregister StreamVolumeChangeCallback clientPid:%{public}d", clientPid);
     int32_t ret = AudioPolicyManager::GetInstance().UnsetStreamVolumeChangeCallback(callback);
     CHECK_AND_CALL_FUNC_RETURN_RET(ret == SUCCESS, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             ERR_VOLUME_CALLBACK_UNREGISTER_FAILED, "UnregisterStreamVolumeChangeCallback failed", true));
     return ret;
 }

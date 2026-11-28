@@ -335,7 +335,7 @@ int32_t PaAdapterManager::InitPaContext()
     }
 
     std::stringstream ss;
-    ss << "app-pid<" << getpid() << ">-uid<" << getuid() << ">";
+    ss << "app-pid<" << getpid() << ">-uid<" << getappuid() << ">";
     std::string packageName = "";
     ss >> packageName;
 

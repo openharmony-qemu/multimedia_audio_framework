@@ -240,7 +240,7 @@ int32_t AudioRenderer::CheckMaxRendererInstances()
 
     CHECK_AND_CALL_FUNC_RETURN_RET_REPORT(audioRendererChangeInfos.size() < static_cast<size_t>(maxRendererInstances),
         ERR_OVERFLOW,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_CREATE_EXCEED_MAX_STREAM_CNT, "Renderer streams exceed max", true),
         HILOG_COMM_ERROR("[CheckMaxRendererInstances]The current number of audio renderer streams is "
             "greater than the maximum number of configured instances"));
@@ -346,7 +346,7 @@ std::unique_ptr<AudioRenderer> AudioRenderer::Create(AudioStreamType audioStream
 
     auto sharedRenderer = std::make_shared<AudioRendererPrivate>(audioStreamType, appInfo, true);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(sharedRenderer != nullptr, nullptr,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_CREATE_MEMORY_ALLOC_FAILED, "renderer is null", true),
         "renderer is null");
     RegisterAudioRendererDebugManager(sharedRenderer);
@@ -377,7 +377,7 @@ std::unique_ptr<AudioRenderer> AudioRenderer::Create(const std::string cachePath
 {
     auto sharedRenderer = CreateRenderer(rendererOptions, appInfo);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(sharedRenderer != nullptr, nullptr,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_CREATE_OPERATION_FAILED, "renderer is null", true),
         "renderer is null");
 
@@ -386,14 +386,14 @@ std::unique_ptr<AudioRenderer> AudioRenderer::Create(const std::string cachePath
 
 bool AudioRenderer::CheckUltrasonicPermission(AudioStreamType audioStreamType, StreamUsage streamUsage)
 {
-    if (audioStreamType != STREAM_ULTRASONIC || getuid() == UID_MSDP_SA) {
+    if (audioStreamType != STREAM_ULTRASONIC || getappuid() == UID_MSDP_SA) {
         return true;
     }
 #ifdef MULTI_BUS_ENABLE
     return true;
 #endif
     AudioRenderer::SendRendererCreateError(streamUsage, ERR_INVALID_PARAM);
-    StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+    StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
         PLAY_CREATE_INVALID_PARAM, "ULTRASONIC can only create by MSDP", false);
     AUDIO_ERR_LOG("ULTRASONIC can only create by MSDP");
     return false;
@@ -404,18 +404,18 @@ std::shared_ptr<AudioRenderer> AudioRenderer::Create(const AudioRendererOptions 
     const AppInfo &appInfo)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(sharedMemory != nullptr, nullptr,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_CREATE_INVALID_PARAM, "sharedMemory is null", true),
         "sharedMemory is null");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(callback != nullptr, nullptr,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_CREATE_INVALID_PARAM, "callback param is null", true),
         "callback param is null");
     Trace trace("KeyAction AudioRenderer::StaticCreate");
     std::lock_guard<std::mutex> lock(createRendererMutex_);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(AudioPolicyManager::GetInstance().GetAudioPolicyManagerProxy() != nullptr,
         nullptr,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_CREATE_SERVICE_UNAVAILABLE, "sa not start", true),
         "sa not start");
     AudioStreamType audioStreamType = IAudioStream::GetStreamType(rendererOptions.rendererInfo.contentType,
@@ -428,7 +428,7 @@ std::shared_ptr<AudioRenderer> AudioRenderer::Create(const AudioRendererOptions 
         AudioRenderer::SendRendererCreateError(rendererOptions.rendererInfo.streamUsage, ERR_OPERATION_FAILED);
     }
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioRenderer != nullptr, nullptr,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_CREATE_MEMORY_ALLOC_FAILED, "Failed to create renderer object", true),
         "Failed to create renderer object");
 
@@ -476,7 +476,7 @@ std::shared_ptr<AudioRendererPrivate> AudioRenderer::CreateAndInitRendererObject
         AudioRenderer::SendRendererCreateError(rendererOptions.rendererInfo.streamUsage, ERR_OPERATION_FAILED);
     }
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioRenderer != nullptr, nullptr,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_CREATE_MEMORY_ALLOC_FAILED, "Failed to create renderer object", true),
         "Failed to create renderer object");
 
@@ -518,7 +518,7 @@ std::shared_ptr<AudioRenderer> AudioRenderer::CreateRenderer(const AudioRenderer
     std::lock_guard<std::mutex> lock(createRendererMutex_);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(AudioPolicyManager::GetInstance().GetAudioPolicyManagerProxy() != nullptr,
         nullptr,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_CREATE_SERVICE_UNAVAILABLE, "sa not start", true),
         "sa not start");
     RecordBootAnimationStateTime(appInfo.appUid, BootAnimationState::CHECK_POLICY_SERVICE_AVAILABLE);
@@ -534,7 +534,7 @@ std::shared_ptr<AudioRenderer> AudioRenderer::CreateRenderer(const AudioRenderer
 
 AudioRendererParams params = SetStreamInfoToParams(rendererOptions.streamInfo);
     if (audioRenderer->SetParams(params) != SUCCESS) {
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_CREATE_OPERATION_FAILED, "SetParams failed in renderer", false);
         HILOG_COMM_ERROR("[CreateRenderer]SetParams failed in renderer");
         audioRenderer = nullptr;
@@ -547,12 +547,12 @@ AudioRendererParams params = SetStreamInfoToParams(rendererOptions.streamInfo);
 
 bool AudioRenderer::CheckStreamTypeAndPermission(AudioStreamType audioStreamType, StreamUsage streamUsage)
 {
-    if (audioStreamType == STREAM_ULTRASONIC && getuid() != UID_MSDP_SA) {
+    if (audioStreamType == STREAM_ULTRASONIC && getappuid() != UID_MSDP_SA) {
 #ifdef MULTI_BUS_ENABLE
         // Client-side check bypassed; server enforces real permission
 #else
         AudioRenderer::SendRendererCreateError(streamUsage, ERR_INVALID_PARAM);
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_CREATE_INVALID_PARAM, "ULTRASONIC can only create by MSDP", false);
             AUDIO_ERR_LOG("ULTRASONIC can only create by MSDP");
         return false;
@@ -564,7 +564,7 @@ bool AudioRenderer::CheckStreamTypeAndPermission(AudioStreamType audioStreamType
         if (!PermissionUtil::VerifySystemPermission()) {
             AudioRenderer::SendRendererCreateError(streamUsage, ERR_PERMISSION_DENIED);
             AUDIO_ERR_LOG("ANNOUNCEMENT or EMERGENCY can only create by system app");
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 PLAY_CREATE_PERMISSION_DENIED,
                 "ANNOUNCEMENT or EMERGENCY can only create by system app", false);
             return false;
@@ -588,7 +588,7 @@ bool AudioRenderer::InitStaticRendererInfo(std::shared_ptr<AudioRendererPrivate>
     rendererFlags = rendererFlags == AUDIO_FLAG_VKB_ALL_RING ? AUDIO_FLAG_MMAP : rendererFlags;
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioRenderer->IsRendererFlagsSupportStatic(rendererFlags),
         false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_CREATE_INVALID_PARAM, "rendererFlags not support!", true),
         "rendererFlags not support!");
 
@@ -616,7 +616,7 @@ std::shared_ptr<AudioRenderer> AudioRenderer::SetupStaticRendererFinal(
     if (audioRenderer->SetParams(params) != SUCCESS) {
         audioRenderer = nullptr;
         AudioRenderer::SendRendererCreateError(rendererOptions.rendererInfo.streamUsage, ERR_OPERATION_FAILED);
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_CREATE_OPERATION_FAILED, "SetParams failed in renderer!", false);
         AUDIO_ERR_LOG("SetParams failed in renderer!");
         return nullptr;
@@ -624,7 +624,7 @@ std::shared_ptr<AudioRenderer> AudioRenderer::SetupStaticRendererFinal(
     audioRenderer->SetRenderMode(RENDER_MODE_STATIC);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioRenderer->SetStaticBufferCallback(callback) == SUCCESS,
         nullptr,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_CREATE_CALLBACK_REGISTER_FAILED, "SetStaticBufferCallback fail", true),
         "SetStaticBufferCallback fail");
     RegisterAudioRendererDebugManager(audioRenderer);
@@ -638,7 +638,7 @@ void AudioRenderer::SendRendererCreateError(const StreamUsage &sreamUsage,
         Media::MediaMonitor::AUDIO, Media::MediaMonitor::AUDIO_STREAM_CREATE_ERROR_STATS,
         Media::MediaMonitor::FREQUENCY_AGGREGATION_EVENT);
     bean->Add("IS_PLAYBACK", 1);
-    bean->Add("CLIENT_UID", static_cast<int32_t>(getuid()));
+    bean->Add("CLIENT_UID", static_cast<int32_t>(getappuid()));
     bean->Add("STREAM_TYPE", sreamUsage);
     bean->Add("ERROR_CODE", errorCode);
     Media::MediaMonitor::MediaMonitorManager::GetInstance().WriteLogMsg(bean);
@@ -657,7 +657,7 @@ AudioRendererPrivate::AudioRendererPrivate(AudioStreamType audioStreamType, cons
     }
 
     if (appInfo_.appUid < 0) {
-        appInfo_.appUid = static_cast<int32_t>(getuid());
+        appInfo_.appUid = static_cast<int32_t>(getappuid());
     }
 
     if (createStream) {
@@ -712,12 +712,12 @@ int32_t AudioRendererPrivate::InitAudioInterruptCallback(bool isRestoreAudio)
 
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioInterrupt_.mode == SHARE_MODE || audioInterrupt_.mode == INDEPENDENT_MODE,
         ERR_INVALID_PARAM,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_CREATE_INVALID_PARAM, "Invalid interrupt mode!", true),
         "Invalid interrupt mode!");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioStream_->GetAudioSessionID(audioInterrupt_.streamId) == 0,
         ERR_INVALID_INDEX,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_CREATE_INVALID_INDEX, "GetAudioSessionID failed", true),
         "GetAudioSessionID failed");
     sessionID_ = audioInterrupt_.streamId;
@@ -739,7 +739,7 @@ int32_t AudioRendererPrivate::InitAudioInterruptCallback(bool isRestoreAudio)
     if (audioInterruptCallback_ == nullptr) {
         audioInterruptCallback_ = std::make_shared<AudioRendererInterruptCallbackImpl>(audioStream_, audioInterrupt_);
         CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioInterruptCallback_ != nullptr, ERROR,
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 PLAY_CREATE_MEMORY_ALLOC_FAILED,
                 "Failed to allocate memory for audioInterruptCallback_", true),
             "Failed to allocate memory for audioInterruptCallback_");
@@ -753,7 +753,7 @@ int32_t AudioRendererPrivate::InitOutputDeviceChangeCallback()
     if (!outputDeviceChangeCallback_) {
         outputDeviceChangeCallback_ = std::make_shared<OutputDeviceChangeWithInfoCallbackImpl>();
         CHECK_AND_CALL_FUNC_RETURN_RET_LOG(outputDeviceChangeCallback_ != nullptr, ERROR,
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 PLAY_CREATE_MEMORY_ALLOC_FAILED, "Memory allocation failed", true),
             "Memory allocation failed");
     }
@@ -763,7 +763,7 @@ int32_t AudioRendererPrivate::InitOutputDeviceChangeCallback()
     uint32_t sessionId;
     int32_t ret = GetAudioStreamIdInner(sessionId);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == SUCCESS, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_CREATE_INVALID_INDEX, "Get sessionId failed", true),
         "Get sessionId failed");
 
@@ -771,7 +771,7 @@ int32_t AudioRendererPrivate::InitOutputDeviceChangeCallback()
     ret = AudioPolicyManager::GetInstance().RegisterDeviceChangeWithInfoCallback(sessionId,
         outputDeviceChangeCallback_);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == SUCCESS, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_CREATE_CALLBACK_REGISTER_FAILED, "Register failed", true),
         "Register failed");
 
@@ -804,14 +804,14 @@ int32_t AudioRendererPrivate::InitAudioStream(AudioStreamParams audioStreamParam
     }
     int32_t ret = audioStream_->SetAudioStreamInfo(audioStreamParams, rendererProxyObj_);
     CHECK_AND_CALL_FUNC_RETURN_RET_REPORT(ret == SUCCESS, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_CREATE_OPERATION_FAILED, "SetAudioStreamInfo failed", true),
         HILOG_COMM_ERROR("[InitAudioStream]SetParams SetAudioStreamInfo Failed"));
     RecordBootAnimationStateTime(appInfo_.appUid, BootAnimationState::SET_AUDIO_STREAM_INFO);
 
     ret = GetAudioStreamIdInner(sessionID_);
     CHECK_AND_CALL_FUNC_RETURN_RET_REPORT(ret == SUCCESS, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_CREATE_INVALID_INDEX, "GetAudioStreamId failed", true),
         HILOG_COMM_ERROR("[InitAudioStream]GetAudioStreamId err"));
     InitLatencyMeasurement(audioStreamParams);
@@ -910,7 +910,7 @@ int32_t AudioRendererPrivate::SetParams(const AudioRendererParams params)
 
     int32_t ret = IAudioStream::CheckRendererAudioStreamInfo(audioStreamParams);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == SUCCESS, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_CREATE_INVALID_PARAM, "CheckRendererAudioStreamInfo fail!", true),
         "CheckRendererAudioStreamInfo fail!");
 
@@ -919,7 +919,7 @@ int32_t AudioRendererPrivate::SetParams(const AudioRendererParams params)
     ret = PrepareAudioStream(audioStreamParams, audioStreamType, streamClass, flagInfo);
     rendererInfo_.audioFlag = flagInfo.audioFlag;
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == SUCCESS, ERR_INVALID_PARAM,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_CREATE_OPERATION_FAILED, "PrepareAudioStream failed", true),
         "PrepareAudioStream failed");
 
@@ -927,14 +927,14 @@ int32_t AudioRendererPrivate::SetParams(const AudioRendererParams params)
     if (ret != SUCCESS) {
         // if the normal stream creation fails, return fail, other try create normal stream
         CHECK_AND_CALL_FUNC_RETURN_RET_LOG(streamClass != IAudioStream::PA_STREAM, ret,
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 PLAY_CREATE_OPERATION_FAILED, "Normal Stream Init Failed", true),
             "Normal Stream Init Failed");
         ret = HandleCreateFastStreamError(audioStreamParams, audioStreamType);
     }
 
     CHECK_AND_CALL_FUNC_RETURN_RET_REPORT(ret == SUCCESS, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_CREATE_OPERATION_FAILED, "SetAudioStreamInfo Failed", true),
         HILOG_COMM_ERROR("[SetParams]SetAudioStreamInfo Failed"));
     AUDIO_INFO_LOG("SetAudioStreamInfo Succeeded");
@@ -949,13 +949,13 @@ int32_t AudioRendererPrivate::SetParams(const AudioRendererParams params)
 
     ret = InitOutputDeviceChangeCallback();
     CHECK_AND_CALL_FUNC_RETURN_RET_REPORT(ret == SUCCESS, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_CREATE_OPERATION_FAILED, "InitOutputDeviceChangeCallback Failed", true),
         HILOG_COMM_ERROR("[SetParams]InitOutputDeviceChangeCallback Failed"));
 
     ret = InitFormatUnsupportedErrorCallback();
     CHECK_AND_CALL_FUNC_RETURN_RET_REPORT(ret == SUCCESS, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_CREATE_OPERATION_FAILED, "InitFormatUnsupportedErrorCallback Failed", true),
         HILOG_COMM_ERROR("[SetParams]InitFormatUnsupportedErrorCallback Failed"));
 
@@ -967,7 +967,7 @@ int32_t AudioRendererPrivate::SetParams(const AudioRendererParams params)
 std::string &AudioRendererPrivate::GetBundleNameByUid()
 {
     CHECK_AND_RETURN_RET(bundleNameByUid_.empty(), bundleNameByUid_);
-    bundleNameByUid_ = AppBundleManager::GetSelfBundleName(getuid());
+    bundleNameByUid_ = AppBundleManager::GetSelfBundleName(getappuid());
     RecordBootAnimationStateTime(appInfo_.appUid, BootAnimationState::GET_BUNDLE_NAME);
     return bundleNameByUid_;
 }
@@ -993,7 +993,7 @@ int32_t AudioRendererPrivate::PrepareAudioStream(AudioStreamParams &audioStreamP
     int32_t ret = AudioPolicyManager::GetInstance().CreateRendererClient(
         streamDesc, flagInfo, audioStreamParams.originalSessionId, networkId);
     CHECK_AND_CALL_FUNC_RETURN_RET_REPORT(ret == SUCCESS, ERR_OPERATION_FAILED,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_CREATE_OPERATION_FAILED, "CreateRendererClient failed", true),
         HILOG_COMM_ERROR("[PrepareAudioStream]CreateRendererClient failed"));
     HILOG_COMM_INFO("[PrepareAudioStream]StreamClientState for Renderer::CreateClient. id %{public}u, flag: %{public}u",
@@ -1009,7 +1009,7 @@ int32_t AudioRendererPrivate::PrepareAudioStream(AudioStreamParams &audioStreamP
         audioStream_ = IAudioStream::GetPlaybackStream(streamClass, audioStreamParams, audioStreamType,
             appInfo_.appUid);
         CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioStream_ != nullptr, ERR_INVALID_PARAM,
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 PLAY_CREATE_INVALID_PARAM, "GetPlayBackStream failed", true),
             "SetParams GetPlayBackStream failed.");
         AUDIO_INFO_LOG("IAudioStream::GetStream success");
@@ -1037,7 +1037,7 @@ std::shared_ptr<AudioStreamDescriptor> AudioRendererPrivate::ConvertToStreamDesc
     streamDesc->createTimeStamp_ = ClockTime::GetCurNano();
     streamDesc->rendererInfo_ = rendererInfo_;
     streamDesc->appInfo_ = appInfo_;
-    streamDesc->callerUid_ = static_cast<int32_t>(getuid());
+    streamDesc->callerUid_ = static_cast<int32_t>(getappuid());
     streamDesc->callerPid_ = static_cast<int32_t>(getpid());
     streamDesc->sessionId_ = audioStreamParams.originalSessionId;
     streamDesc->oldOriginalFlag_ = rendererInfo_.originalFlag;
@@ -1269,7 +1269,7 @@ bool AudioRendererPrivate::GetStartStreamResult(StateChangeCmdType cmdType)
     bool result = audioStream_->StartAudioStream(cmdType);
     RecordBootAnimationStateTime(appInfo_.appUid, BootAnimationState::START_AUDIO_STREAM);
     if (!result) {
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_START_OPERATION_FAILED, "Start audio stream failed", true);
         HILOG_COMM_ERROR("[GetStartStreamResult]Start audio stream failed");
         std::lock_guard<std::mutex> lock(silentModeAndMixWithOthersMutex_);
@@ -1387,7 +1387,7 @@ bool AudioRendererPrivate::IsRestoreOrStopNeeded()
         lock = std::unique_lock<std::shared_mutex>(rendererMutex_);
     }
     CHECK_AND_CALL_FUNC_RETURN_RET_REPORT(audioStream_ != nullptr, false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_QUERY_NULL_POINTER, "audio stream is null", true),
         HILOG_COMM_ERROR("[IsRestoreOrStopNeeded]audio stream is null"));
     return audioStream_->IsRestoreNeeded() || audioStream_->GetStopFlag();
@@ -1470,7 +1470,7 @@ int32_t AudioRendererPrivate::ActivateAudioInterruptInStart(const bool isMute)
         HandleAudioInterruptInfo();
         int32_t ret = AudioPolicyManager::GetInstance().ActivateAudioInterrupt(audioInterrupt_);
         CHECK_AND_CALL_FUNC_RETURN_RET_REPORT(ret == 0, ERROR,
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 PLAY_START_OPERATION_FAILED, "ActivateAudioInterrupt Failed", true),
             HILOG_COMM_ERROR("[Start]ActivateAudioInterrupt Failed"));
     }
@@ -1483,7 +1483,7 @@ bool AudioRendererPrivate::ValidateStartState()
     if (state == RENDERER_PREPARED || state == RENDERER_STOPPED || state == RENDERER_PAUSED) {
         return true;
     }
-    StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+    StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
         PLAY_START_ILLEGAL_STATE, "Illegal state", true);
     HILOG_COMM_ERROR("[Start]Start failed. Illegal state:%{public}u", state);
     return false;
@@ -1494,7 +1494,7 @@ bool AudioRendererPrivate::ValidateNotSwitching()
     if (!isSwitching_) {
         return true;
     }
-    StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+    StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
         PLAY_START_ILLEGAL_STATE, "Switching state", true);
     HILOG_COMM_ERROR("[Start]Start failed. Switching state: %{public}d", isSwitching_);
     return false;
@@ -1505,7 +1505,7 @@ bool AudioRendererPrivate::ValidateAudioStream()
     if (audioStream_ != nullptr) {
         return true;
     }
-    StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+    StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
         PLAY_START_NULL_POINTER, "audio stream is null", true);
     HILOG_COMM_ERROR("[Start]audio stream is null");
     return false;
@@ -1530,14 +1530,14 @@ int32_t AudioRendererPrivate::StartImpl(StateChangeCmdType cmdType)
     CHECK_AND_CALL_FUNC_RETURN_RET_REPORT(
         IsAllowedStartBackground(sessionID_, audioInterrupt_.streamUsage, silentControl),
         ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_START_PERMISSION_DENIED, "IsAllowedStartBackground is false", true),
         HILOG_COMM_ERROR("[Start]Start failed. IsAllowedStartBackground is false"));
     CHECK_AND_RETURN_RET_LOG(ValidateStartState(), ERR_ILLEGAL_STATE, "ValidateStartState failed");
     CHECK_AND_RETURN_RET_LOG(ValidateNotSwitching(), ERR_ILLEGAL_STATE, "ValidateNotSwitching failed");
     if (audioInterrupt_.audioFocusType.streamType == STREAM_DEFAULT ||
         audioInterrupt_.streamId == INVALID_STREAM_ID) {
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_START_ILLEGAL_STATE, "Invalid streamType or streamId", false);
         return ERR_ILLEGAL_STATE;
     }
@@ -1551,7 +1551,7 @@ int32_t AudioRendererPrivate::StartImpl(StateChangeCmdType cmdType)
     audioStream_->SetFocusState(FOCUS_STARTING);
     int32_t ret = ActivateAudioInterruptInStart(isMute);
     CHECK_AND_CALL_FUNC_RETURN_RET(ret == SUCCESS, ret,
-        SendAudioErrorEventAndProcessOther(static_cast<int32_t>(getuid()),
+        SendAudioErrorEventAndProcessOther(static_cast<int32_t>(getappuid()),
             PLAY_START_OPERATION_FAILED, "ActivateAudioInterrupt Failed", false, state));
     ret = GetStartStreamResult(cmdType) ? SUCCESS : ERROR;
     RecordBootAnimationStateTime(appInfo_.appUid, BootAnimationState::START_RENDERER_END);
@@ -1590,7 +1590,7 @@ int32_t AudioRendererPrivate::Write(uint8_t *buffer, size_t bufferSize)
     MockPcmData(buffer, bufferSize);
     std::shared_ptr<IAudioStream> currentStream = GetInnerStream();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(currentStream != nullptr, ERROR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_SEND_DATA_NULL_POINTER, "audioStream_ is nullptr", true),
         "audioStream_ is nullptr");
     int32_t size = currentStream->Write(buffer, bufferSize);
@@ -1610,7 +1610,7 @@ int32_t AudioRendererPrivate::Write(uint8_t *pcmBuffer, size_t pcmSize, uint8_t 
     });
     std::shared_ptr<IAudioStream> currentStream = GetInnerStream();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(currentStream != nullptr, ERROR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_SEND_DATA_NULL_POINTER, "audioStream_ is nullptr", true),
         "audioStream_ is nullptr");
     int32_t size = currentStream->Write(pcmBuffer, pcmSize, metaBuffer, metaSize);
@@ -1732,7 +1732,7 @@ int32_t AudioRendererPrivate::PauseImpl(StateChangeCmdType cmdType)
     HILOG_COMM_INFO("StreamClientState for Renderer::Pause. id: %{public}u", sessionID_);
 
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(!isSwitching_, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_PAUSE_ILLEGAL_STATE, "Switching state", true),
         "Pause failed. Switching state: %{public}d", isSwitching_);
 
@@ -1740,7 +1740,7 @@ int32_t AudioRendererPrivate::PauseImpl(StateChangeCmdType cmdType)
     if (IsNoStreamRenderer()) {
         // When the cellular call stream is pausing, only need to deactivate audio interrupt.
         if (AudioPolicyManager::GetInstance().DeactivateAudioInterrupt(audioInterrupt_) != 0) {
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 PLAY_PAUSE_OPERATION_FAILED, "DeactivateAudioInterrupt Failed", false);
             AUDIO_ERR_LOG("DeactivateAudioInterrupt Failed");
         }
@@ -1750,7 +1750,7 @@ int32_t AudioRendererPrivate::PauseImpl(StateChangeCmdType cmdType)
 
     RendererState state = GetStatusInner();
     CHECK_AND_CALL_FUNC_RETURN_RET_REPORT(state == RENDERER_RUNNING, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_PAUSE_ILLEGAL_STATE, "State is not running", true),
         HILOG_COMM_ERROR("[Pause]State of stream is not running. Illegal state:%{public}u", state));
     audioStream_->SetFocusState(FOCUS_APP_PAUSING);
@@ -1762,7 +1762,7 @@ int32_t AudioRendererPrivate::PauseImpl(StateChangeCmdType cmdType)
     // When user is intentionally pausing, deactivate to remove from audioFocusInfoList_
     int32_t ret = AudioPolicyManager::GetInstance().DeactivateAudioInterrupt(audioInterrupt_);
     if (ret != 0) {
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_PAUSE_OPERATION_FAILED, "DeactivateAudioInterrupt Failed", false);
         AUDIO_ERR_LOG("DeactivateAudioInterrupt Failed");
     }
@@ -1780,7 +1780,7 @@ int32_t AudioRendererPrivate::StopImpl()
         lock = std::unique_lock<std::shared_mutex>(rendererMutex_);
     }
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(!isSwitching_, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_STOP_ILLEGAL_STATE, "Switching state", true),
         "AudioRenderer::Stop failed. Switching state: %{public}d", isSwitching_);
     audioInterrupt_.state = audioInterruptState_.load();
@@ -1836,7 +1836,7 @@ int32_t AudioRendererPrivate::ReleaseImpl()
 
     abortRestore_ = true;
     if (audioStream_ == nullptr) {
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_RELEASE_NULL_POINTER, "audioStream is null", false);
         AUDIO_ERR_LOG("audioStream is null");
         SetReleaseFlagNoLock(false);
@@ -2403,7 +2403,7 @@ void AudioRendererPrivate::SetSilentModeAndMixWithOthers(bool on)
         if (static_cast<RendererState>(audioStream_->GetState()) == RENDERER_RUNNING) {
             int32_t ret = AudioPolicyManager::GetInstance().ActivateAudioInterrupt(audioInterrupt_, 0, true);
             CHECK_AND_CALL_FUNC_RETURN_REPORT(ret == SUCCESS,
-                StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+                StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                     PLAY_PAUSE_OPERATION_FAILED, "ActivateAudioInterrupt Failed", false),
                 HILOG_COMM_ERROR("[SetSilentModeAndMixWithOthers]ActivateAudioInterrupt Failed"));
             audioStream_->ResetNotifyStreamSilentChangeFlag();
@@ -2416,7 +2416,7 @@ void AudioRendererPrivate::SetSilentModeAndMixWithOthers(bool on)
         if (static_cast<RendererState>(audioStream_->GetState()) == RENDERER_RUNNING) {
             int32_t ret = AudioPolicyManager::GetInstance().ActivateAudioInterrupt(audioInterrupt_, 0, true);
             CHECK_AND_CALL_FUNC_RETURN_REPORT(ret == SUCCESS,
-                StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+                StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                     PLAY_PAUSE_OPERATION_FAILED, "ActivateAudioInterrupt Failed", false),
                 HILOG_COMM_ERROR("[SetSilentModeAndMixWithOthers]ActivateAudioInterrupt Failed"));
         }
@@ -2503,7 +2503,7 @@ int32_t AudioRendererPrivate::SelectOutputDeviceInner(const std::shared_ptr<Audi
     sptr<AudioRendererFilter> audioRendererFilter = new(std::nothrow) AudioRendererFilter();
     CHECK_AND_RETURN_RET_LOG(audioRendererFilter != nullptr, ERR_OPERATION_FAILED, "create renderer filter failed");
 
-    audioRendererFilter->uid = static_cast<int32_t>(getuid());
+    audioRendererFilter->uid = static_cast<int32_t>(getappuid());
     audioRendererFilter->streamId = static_cast<int32_t>(sessionID_);
     audioRendererFilter->rendererInfo = rendererInfo_;
     return AudioPolicyManager::GetInstance().SelectOutputDevice(audioRendererFilter, audioDeviceDescriptors,
@@ -2636,7 +2636,7 @@ bool AudioRendererPrivate::SetSwitchInfo(IAudioStream::SwitchInfo info, std::sha
 
     int32_t res = audioStream->SetAudioStreamInfo(info.params, rendererProxyObj_);
     CHECK_AND_CALL_FUNC_RETURN_RET_REPORT(res == SUCCESS, false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_DEVICE_SWITCH_OPERATION_FAILED, "SetAudioStreamInfo failed", true),
         HILOG_COMM_ERROR("[SetSwitchInfo]SetAudioStreamInfo failed"));
     audioStream->SetDefaultOutputDevice(info.defaultOutputDevice, true);
@@ -2984,7 +2984,7 @@ std::shared_ptr<AudioStreamDescriptor> AudioRendererPrivate::GenerateStreamDesc(
     streamDesc->audioMode_ = AUDIO_MODE_PLAYBACK;
     streamDesc->createTimeStamp_ = ClockTime::GetCurNano();
     streamDesc->appInfo_ = appInfo_;
-    streamDesc->callerUid_ = static_cast<int32_t>(getuid());
+    streamDesc->callerUid_ = static_cast<int32_t>(getappuid());
     streamDesc->callerPid_ = static_cast<int32_t>(getpid());
 
     // update with switchInfo
@@ -3556,14 +3556,14 @@ int32_t AudioRendererPrivate::InitFormatUnsupportedErrorCallback()
     if (!formatUnsupportedErrorCallback_) {
         formatUnsupportedErrorCallback_ = std::make_shared<FormatUnsupportedErrorCallbackImpl>();
         CHECK_AND_CALL_FUNC_RETURN_RET_LOG(formatUnsupportedErrorCallback_ != nullptr, ERROR,
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 PLAY_CREATE_MEMORY_ALLOC_FAILED, "Memory allocation failed", true),
             "Memory allocation failed");
     }
     int32_t ret = AudioPolicyManager::GetInstance().SetAudioFormatUnsupportedErrorCallback(
         formatUnsupportedErrorCallback_);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == SUCCESS, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_CREATE_CALLBACK_REGISTER_FAILED, "Register failed", true),
         "Register failed");
     return SUCCESS;
@@ -3611,7 +3611,7 @@ int32_t AudioRendererPrivate::StartDataCallback()
     std::lock_guard<std::shared_mutex> lock(rendererMutex_);
     RendererState state = GetStatusInner();
     CHECK_AND_CALL_FUNC_RETURN_RET_REPORT(state == RENDERER_RUNNING, ERROR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_START_ILLEGAL_STATE, "Illegal state", true),
         HILOG_COMM_ERROR("[StartDataCallback]StartDataCallback failed. Illegal state:%{public}u", state));
     return audioStream_->SetOffloadDataCallbackState(0); // 0 hdi state need data
@@ -3637,7 +3637,7 @@ void AudioRendererPrivate::SetAudioHapticsSyncId(int32_t audioHapticsSyncId)
     }
 
     CHECK_AND_CALL_FUNC_RETURN_REPORT(audioStream_ != nullptr,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_CONFIG_NULL_POINTER, "audio stream is null", false),
         HILOG_COMM_ERROR("[SetAudioHapticsSyncId]audio stream is null"));
 
@@ -3656,7 +3656,7 @@ void AudioRendererPrivate::ResetFirstFrameState()
     }
 
     CHECK_AND_CALL_FUNC_RETURN_REPORT(audioStream_ != nullptr,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_CONFIG_NULL_POINTER, "audio stream is null", false),
         HILOG_COMM_ERROR("[ResetFirstFrameState]audio stream is null"));
 
@@ -3668,7 +3668,7 @@ int32_t AudioRendererPrivate::StopDataCallback()
     std::lock_guard<std::shared_mutex> lock(rendererMutex_);
     RendererState state = GetStatusInner();
     CHECK_AND_CALL_FUNC_RETURN_RET_REPORT(state == RENDERER_RUNNING, ERROR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_STOP_ILLEGAL_STATE, "Illegal state", true),
         HILOG_COMM_ERROR("[StopDataCallback]StopDataCallback failed. Illegal state:%{public}u", state));
     return audioStream_->SetOffloadDataCallbackState(3); // 3 hdi state full
@@ -3682,22 +3682,22 @@ int32_t AudioRendererPrivate::Standby(bool on)
     bool isMediaStream = (streamUsage == STREAM_USAGE_MUSIC || streamUsage == STREAM_USAGE_MOVIE ||
         streamUsage == STREAM_USAGE_GAME || streamUsage == STREAM_USAGE_AUDIOBOOK);
     CHECK_AND_CALL_FUNC_RETURN_RET_REPORT(isMediaStream, ERROR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_STANDBY_ILLEGAL_STATE, "Unsupported stream type", true),
         AUDIO_INFO_LOG("[Standby]Unsupported stream usage:%{public}d", streamUsage));
     CHECK_AND_CALL_FUNC_RETURN_RET_REPORT(audioStream_ != nullptr, ERROR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_STANDBY_ILLEGAL_STATE, "audioStream_ is null", true),
         AUDIO_INFO_LOG("[Standby]audioStream_ is null"));
     if (on) {
         CHECK_AND_CALL_FUNC_RETURN_RET_REPORT(state == RENDERER_RUNNING && !audioStream_->IsStandby(),
             ERROR_ILLEGAL_STATE,
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 PLAY_STANDBY_ILLEGAL_STATE, "Illegal state for enter standby", true),
             AUDIO_INFO_LOG("[Standby]Enter standby failed. state:%{public}u", state));
     } else {
         CHECK_AND_CALL_FUNC_RETURN_RET_REPORT(audioStream_->IsStandby(), ERROR_ILLEGAL_STATE,
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 PLAY_STANDBY_ILLEGAL_STATE, "Not in standby state", true),
             AUDIO_INFO_LOG("[Standby]Exit standby failed. Not in standby state"));
     }
@@ -3767,7 +3767,7 @@ int32_t AudioRendererPrivate::HandleCreateFastStreamError(AudioStreamParams &aud
     int32_t ret = AudioPolicyManager::GetInstance().CreateRendererClient(streamDesc, flagInfo,
         audioStreamParams.originalSessionId, networkId);
     CHECK_AND_CALL_FUNC_RETURN_RET_REPORT(ret == SUCCESS, ERR_OPERATION_FAILED,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_CREATE_OPERATION_FAILED, "CreateRendererClient failed", true),
         HILOG_COMM_ERROR("[HandleCreateFastStreamError]CreateRendererClient failed"));
     AUDIO_INFO_LOG("Create normal renderer, id: %{public}u", audioStreamParams.originalSessionId);
@@ -3775,12 +3775,12 @@ int32_t AudioRendererPrivate::HandleCreateFastStreamError(AudioStreamParams &aud
 
     audioStream_ = IAudioStream::GetPlaybackStream(streamClass, audioStreamParams, audioStreamType, appInfo_.appUid);
     CHECK_AND_CALL_FUNC_RETURN_RET_REPORT(audioStream_ != nullptr, ERR_INVALID_PARAM,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_CREATE_INVALID_PARAM, "Re-create normal stream failed", true),
         HILOG_COMM_ERROR("[HandleCreateFastStreamError]Re-create normal stream failed."));
     ret = InitAudioStream(audioStreamParams);
     CHECK_AND_CALL_FUNC_RETURN_RET_REPORT(ret == SUCCESS, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             PLAY_CREATE_OPERATION_FAILED, "InitAudioStream failed", true),
         HILOG_COMM_ERROR("[HandleCreateFastStreamError]InitAudioStream failed"));
     audioStream_->SetRenderMode(rendererInfo_.isStatic ? RENDER_MODE_STATIC : RENDER_MODE_CALLBACK);

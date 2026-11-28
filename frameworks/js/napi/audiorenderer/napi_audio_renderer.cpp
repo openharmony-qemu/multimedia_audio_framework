@@ -767,7 +767,7 @@ napi_value NapiAudioRenderer::Write(napi_env env, napi_callback_info info)
             AudioRendererInfo rendererInfo = {};
             napiAudioRenderer->audioRenderer_->GetRendererInfo(rendererInfo);
             napiAudioRenderer->audioRenderer_->SetMainUseArk(true);
-            int32_t appUid = static_cast<int32_t>(getuid());
+            int32_t appUid = static_cast<int32_t>(getappuid());
             NapiDfxUtils::ReportAudioMainThreadEvent(appUid, NapiDfxUtils::SteamDirection::playback,
                 rendererInfo.streamUsage, NapiDfxUtils::MainThreadCallFunc::write);
         }
@@ -2522,7 +2522,7 @@ void NapiAudioRenderer::RegisterRendererWriteDataCallback(napi_env env, napi_val
         AudioRendererInfo rendererInfo = {};
         napiRenderer->audioRenderer_->GetRendererInfo(rendererInfo);
         napiRenderer->audioRenderer_->SetMainUseArk(true);
-        int32_t appUid = static_cast<int32_t>(getuid());
+        int32_t appUid = static_cast<int32_t>(getappuid());
         NapiDfxUtils::ReportAudioMainThreadEvent(appUid, NapiDfxUtils::SteamDirection::playback,
             rendererInfo.streamUsage, NapiDfxUtils::MainThreadCallFunc::writeCb);
     }

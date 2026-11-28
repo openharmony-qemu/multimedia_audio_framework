@@ -296,7 +296,7 @@ HWTEST_F(AudioServerUnitTest, AudioServerSetExtraParameters_008, TestSize.Level1
 {
     EXPECT_NE(nullptr, audioServer);
 
-    ScopedCockpitToken shellToken(SHELL_UID, IPCSkeleton::GetCallingTokenID(), IPCSkeleton::GetCallingUid(),
+    ScopedCockpitToken shellToken(SHELL_UID, IPCSkeleton::GetCallingTokenID(), IPCSkeleton::GetCallingAppUid(),
         IPCSkeleton::GetCallingTokenID());
     audioServer->isAudioParameterParsed_.store(true);
     std::vector<StringPair> kvpairs = {
@@ -317,9 +317,9 @@ HWTEST_F(AudioServerUnitTest, AudioServerSetExtraParameters_009, TestSize.Level1
 {
     EXPECT_NE(nullptr, audioServer);
 
-    ScopedCockpitToken cockpitToken(UID_COCKPIT_SA, IPCSkeleton::GetCallingTokenID(), IPCSkeleton::GetCallingUid(),
+    ScopedCockpitToken cockpitToken(UID_COCKPIT_SA, IPCSkeleton::GetCallingTokenID(), IPCSkeleton::GetCallingAppUid(),
         IPCSkeleton::GetCallingTokenID());
-    EXPECT_EQ(UID_COCKPIT_SA, IPCSkeleton::GetCallingUid());
+    EXPECT_EQ(UID_COCKPIT_SA, IPCSkeleton::GetCallingAppUid());
 
     auto mockDeviceManager = std::make_shared<MockDeviceManagerForAudioServer>();
     HdiAdapterManager::GetInstance().deviceManagers_[HDI_DEVICE_MANAGER_TYPE_LOCAL] = mockDeviceManager;
@@ -348,7 +348,7 @@ HWTEST_F(AudioServerUnitTest, AudioServerGetExtraParameters_012, TestSize.Level1
 {
     EXPECT_NE(nullptr, audioServer);
 
-    ScopedCockpitToken shellToken(SHELL_UID, IPCSkeleton::GetCallingTokenID(), IPCSkeleton::GetCallingUid(),
+    ScopedCockpitToken shellToken(SHELL_UID, IPCSkeleton::GetCallingTokenID(), IPCSkeleton::GetCallingAppUid(),
         IPCSkeleton::GetCallingTokenID());
     audioServer->isAudioParameterParsed_.store(true);
     std::vector<StringPair> result;

@@ -185,7 +185,7 @@ int32_t PaCapturerStreamImpl::GetCurrentTimeStamp(uint64_t &timestamp)
         AUDIO_ERR_LOG("GetCurrentTimeStamp failed for AUDIO_SERVICE_CLIENT_RECORD");
         return ERR_OPERATION_FAILED;
     }
-    int32_t uid = static_cast<int32_t>(getuid());
+    int32_t uid = static_cast<int32_t>(getappuid());
     const pa_sample_spec *sampleSpec = pa_stream_get_sample_spec(paStream_);
     timestamp = pa_bytes_to_usec(info->write_index, sampleSpec);
     // 1013 is media_service's uid

@@ -164,7 +164,7 @@ int32_t AudioA2dpManager::SetActiveA2dpDevice(const std::string& macAddress)
     if (macAddress != "") {
         int32_t tmp = MediaBluetoothDeviceManager::GetConnectedA2dpBluetoothDevice(macAddress, device);
         CHECK_AND_CALL_FUNC_RETURN_RET_HILOG(tmp == SUCCESS, ERROR,
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
                 ERR_PLAY_DEVICE_SWITCH_DEVICE_NOT_FOUND, "A2DP bluetooth device not found or not connected", false),
             "[SetActiveA2dpDevice]the configuring A2DP device doesn't exist.");
     } else {
@@ -172,7 +172,7 @@ int32_t AudioA2dpManager::SetActiveA2dpDevice(const std::string& macAddress)
     }
     int32_t ret = BluetoothA2dpInterface::GetInstance().SetActiveSinkDevice(device);
     CHECK_AND_CALL_FUNC_RETURN_RET_HILOG(ret == SUCCESS, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             ERR_PLAY_DEVICE_SWITCH_OPERATION_FAILED, "Failed to activate A2DP bluetooth audio device", false),
         "[SetActiveA2dpDevice] failed, result: %{public}d", ret);
     activeA2dpDevice_ = device;
@@ -195,7 +195,7 @@ int32_t AudioA2dpManager::SetDeviceAbsVolume(const std::string& macAddress, int3
     BluetoothRemoteDevice device;
     int32_t ret = MediaBluetoothDeviceManager::GetConnectedA2dpBluetoothDevice(macAddress, device);
     CHECK_AND_CALL_FUNC_RETURN_RET_HILOG(ret == SUCCESS, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             ERR_SET_VOLUME_FAILED, "A2DP bluetooth device not found or not connected", false),
         "[SetDeviceAbsVolume]: the configuring A2DP device doesn't exist.");
     return AvrcpTarget::GetProfile()->SetDeviceAbsoluteVolume(device, volume);
@@ -207,13 +207,13 @@ int32_t AudioA2dpManager::GetA2dpDeviceStreamInfo(const std::string& macAddress,
     BluetoothRemoteDevice device;
     int32_t ret = MediaBluetoothDeviceManager::GetConnectedA2dpBluetoothDevice(macAddress, device);
     CHECK_AND_CALL_FUNC_RETURN_RET_HILOG(ret == SUCCESS, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             ERR_PLAY_DEVICE_SWITCH_DEVICE_NOT_FOUND, "A2DP bluetooth device not found or not connected", false),
         "[GetA2dpDeviceStreamInfo]: the configuring A2DP device doesn't exist.");
     A2dpCodecStatus codecStatus = BluetoothA2dpInterface::GetInstance().GetCodecStatus(device);
     bool result = GetAudioStreamInfo(codecStatus.codecInfo, streamInfo);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(result, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             ERR_PLAY_DEVICE_SWITCH_INVALID_PARAM, "A2DP device codec information is invalid or unsupported", false),
         "GetA2dpDeviceStreamInfo: Unsupported a2dp codec info");
     return SUCCESS;
@@ -484,7 +484,7 @@ int32_t AudioHfpManager::SetActiveHfpDevice(const std::string &macAddress)
     if (macAddress != "" && HfpBluetoothDeviceManager::GetConnectedHfpBluetoothDevice(macAddress, device) != SUCCESS) {
         AUDIO_ERR_LOG("SetActiveHfpDevice failed for the HFP device, %{public}s does not exist.",
             GetEncryptAddr(macAddress).c_str());
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             ERR_PLAY_DEVICE_SWITCH_DEVICE_NOT_FOUND, "HFP bluetooth device not found or not connected", false);
         return ERROR;
     }
@@ -495,13 +495,13 @@ int32_t AudioHfpManager::SetActiveHfpDevice(const std::string &macAddress)
         AUDIO_WARNING_LOG("Active hfp device is changed, need to DisconnectSco for current activeHfpDevice.");
         int32_t ret = DisconnectScoWrapper();
         CHECK_AND_CALL_FUNC_RETURN_RET_HILOG(ret == 0, ERROR,
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
                 ERR_PLAY_DEVICE_SWITCH_OPERATION_FAILED, "Failed to disconnect HFP SCO connection", false),
             "[SetActiveHfpDevice]DisconnectSco failed, result: %{public}d", ret);
     }
     int32_t res = BluetoothHfpInterface::GetInstance().SetActiveDevice(device);
     CHECK_AND_CALL_FUNC_RETURN_RET_HILOG(res == SUCCESS, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingUid(),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             ERR_PLAY_DEVICE_SWITCH_OPERATION_FAILED, "Failed to activate HFP bluetooth device", false),
         "[SetActiveHfpDevice] failed, result: %{public}d", res);
     activeHfpDevice_ = device;

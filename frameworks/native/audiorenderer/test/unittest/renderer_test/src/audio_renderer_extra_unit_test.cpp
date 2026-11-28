@@ -310,7 +310,7 @@ HWTEST(AudioRendererExtraUnitTest, Audio_Renderer_CheckUltrasonicPermission_001,
  */
 HWTEST(AudioRendererExtraUnitTest, Audio_Renderer_CheckUltrasonicPermission_002, TestSize.Level1)
 {
-    // This test depends on getuid() which may not be UID_MSDP_SA in test environment
+    // This test depends on getappuid() which may not be UID_MSDP_SA in test environment
     // We can only test the code path
     bool ret = AudioRenderer::CheckUltrasonicPermission(STREAM_ULTRASONIC, STREAM_USAGE_ULTRASONIC);
     (void)ret;
@@ -828,7 +828,7 @@ HWTEST(AudioRendererExtraUnitTest, Audio_Renderer_CheckStreamTypeAndPermission_0
 HWTEST(AudioRendererExtraUnitTest, Audio_Renderer_CheckStreamTypeAndPermission_002, TestSize.Level1)
 {
     // This function checks if the stream type is allowed
-    // For ultrasonic stream, the result depends on getuid()
+    // For ultrasonic stream, the result depends on getappuid()
     bool ret = AudioRenderer::CheckStreamTypeAndPermission(STREAM_ULTRASONIC, STREAM_USAGE_ULTRASONIC);
     (void)ret;
     // The result depends on the current UID

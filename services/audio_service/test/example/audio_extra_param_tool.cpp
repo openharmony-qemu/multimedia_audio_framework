@@ -62,7 +62,7 @@ static void PrintUsage(void)
 
 static bool SetupPermission(void)
 {
-    cout << "SetupPermission start - UID: " << getuid() << endl;
+    cout << "SetupPermission start - UID: " << getappuid() << endl;
 
     cout << "Creating native token..." << endl;
 
@@ -86,17 +86,17 @@ static bool SetupPermission(void)
         cerr << "Failed to create native token ID" << endl;
         return false;
     }
-    cout << "Native token created: " << fullTokenId << ", UID: " << getuid() << endl;
+    cout << "Native token created: " << fullTokenId << ", UID: " << getappuid() << endl;
 
     int ret = SetSelfTokenID(fullTokenId);
     if (ret != 0) {
         cerr << "Failed to set self token ID: " << ret << endl;
         return false;
     }
-    cout << "Native token set successfully, UID: " << getuid() << endl;
+    cout << "Native token set successfully, UID: " << getappuid() << endl;
 
     AccessTokenKit::ReloadNativeTokenInfo();
-    cout << "Native token info reloaded, UID: " << getuid() << endl;
+    cout << "Native token info reloaded, UID: " << getappuid() << endl;
 
     return true;
 }
@@ -151,12 +151,12 @@ static bool SwitchUid(int targetUid)
         return true;
     }
 
-    cout << "Switching UID from " << getuid() << " to " << targetUid << endl;
+    cout << "Switching UID from " << getappuid() << " to " << targetUid << endl;
     if (setuid(targetUid) != 0) {
         cerr << "Failed to setuid to " << targetUid << endl;
         return false;
     }
-    cout << "UID switched to " << getuid() << endl;
+    cout << "UID switched to " << getappuid() << endl;
     return true;
 }
 
@@ -206,7 +206,7 @@ static int32_t ExecuteOperation(int argc, char *argv[], int argOffset, int adjus
 
 int main(int argc, char *argv[])
 {
-    cout << "Initial UID: " << getuid() << endl;
+    cout << "Initial UID: " << getappuid() << endl;
 
     int targetUid = INVALID_UID;
     int argOffset = 0;

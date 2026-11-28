@@ -218,7 +218,7 @@ void RendererInClientThirdAiut::TearDown(void)
 HWTEST_F(RendererInClientThirdAiut, IsHighResolution_HighRate, TestSize.Level1)
 {
     AIUT_INFO_LOG("entry");
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getappuid());
     AIUT_ASSERT_NE_INFO_LOG(renderer, nullptr, "renderer is null");
 
     renderer->eStreamType_ = STREAM_MUSIC;
@@ -238,7 +238,7 @@ HWTEST_F(RendererInClientThirdAiut, IsHighResolution_HighRate, TestSize.Level1)
 HWTEST_F(RendererInClientThirdAiut, IsHighResolution_NonMusic, TestSize.Level1)
 {
     AIUT_INFO_LOG("entry");
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getappuid());
     AIUT_ASSERT_NE_INFO_LOG(renderer, nullptr, "renderer is null");
 
     renderer->eStreamType_ = STREAM_VOICE_CALL;
@@ -258,7 +258,7 @@ HWTEST_F(RendererInClientThirdAiut, IsHighResolution_NonMusic, TestSize.Level1)
 HWTEST_F(RendererInClientThirdAiut, IsHighResolution_LowRate, TestSize.Level1)
 {
     AIUT_INFO_LOG("entry");
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getappuid());
     AIUT_ASSERT_NE_INFO_LOG(renderer, nullptr, "renderer is null");
 
     renderer->eStreamType_ = STREAM_MUSIC;
@@ -278,7 +278,7 @@ HWTEST_F(RendererInClientThirdAiut, IsHighResolution_LowRate, TestSize.Level1)
 HWTEST_F(RendererInClientThirdAiut, IsHighResolution_LowFormat, TestSize.Level1)
 {
     AIUT_INFO_LOG("entry");
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getappuid());
     AIUT_ASSERT_NE_INFO_LOG(renderer, nullptr, "renderer is null");
 
     renderer->eStreamType_ = STREAM_MUSIC;
@@ -300,7 +300,7 @@ HWTEST_F(RendererInClientThirdAiut, IsHighResolution_LowFormat, TestSize.Level1)
 HWTEST_F(RendererInClientThirdAiut, IsMutePlaying_NegativeCount, TestSize.Level1)
 {
     AIUT_INFO_LOG("entry");
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getappuid());
     AIUT_ASSERT_NE_INFO_LOG(renderer, nullptr, "renderer is null");
 
     renderer->volumeDataCount_ = -1;
@@ -318,7 +318,7 @@ HWTEST_F(RendererInClientThirdAiut, IsMutePlaying_NegativeCount, TestSize.Level1
 HWTEST_F(RendererInClientThirdAiut, IsMutePlaying_MuteFlag, TestSize.Level1)
 {
     AIUT_INFO_LOG("entry");
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getappuid());
     AIUT_ASSERT_NE_INFO_LOG(renderer, nullptr, "renderer is null");
 
     renderer->volumeDataCount_ = 1;
@@ -337,7 +337,7 @@ HWTEST_F(RendererInClientThirdAiut, IsMutePlaying_MuteFlag, TestSize.Level1)
 HWTEST_F(RendererInClientThirdAiut, IsMutePlaying_NotMute, TestSize.Level1)
 {
     AIUT_INFO_LOG("entry");
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getappuid());
     AIUT_ASSERT_NE_INFO_LOG(renderer, nullptr, "renderer is null");
 
     renderer->volumeDataCount_ = 1;
@@ -358,7 +358,7 @@ HWTEST_F(RendererInClientThirdAiut, IsMutePlaying_NotMute, TestSize.Level1)
 HWTEST_F(RendererInClientThirdAiut, IsInvalidBuffer_U8_Zero, TestSize.Level1)
 {
     AIUT_INFO_LOG("entry");
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getappuid());
     AIUT_ASSERT_NE_INFO_LOG(renderer, nullptr, "renderer is null");
 
     renderer->clientConfig_.streamInfo.format = SAMPLE_U8;
@@ -377,7 +377,7 @@ HWTEST_F(RendererInClientThirdAiut, IsInvalidBuffer_U8_Zero, TestSize.Level1)
 HWTEST_F(RendererInClientThirdAiut, IsInvalidBuffer_U8_NonZero, TestSize.Level1)
 {
     AIUT_INFO_LOG("entry");
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getappuid());
     AIUT_ASSERT_NE_INFO_LOG(renderer, nullptr, "renderer is null");
 
     renderer->clientConfig_.streamInfo.format = SAMPLE_U8;
@@ -396,7 +396,7 @@ HWTEST_F(RendererInClientThirdAiut, IsInvalidBuffer_U8_NonZero, TestSize.Level1)
 HWTEST_F(RendererInClientThirdAiut, IsInvalidBuffer_S16LE_Zero, TestSize.Level1)
 {
     AIUT_INFO_LOG("entry");
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getappuid());
     AIUT_ASSERT_NE_INFO_LOG(renderer, nullptr, "renderer is null");
 
     renderer->clientConfig_.streamInfo.format = SAMPLE_S16LE;
@@ -415,7 +415,7 @@ HWTEST_F(RendererInClientThirdAiut, IsInvalidBuffer_S16LE_Zero, TestSize.Level1)
 HWTEST_F(RendererInClientThirdAiut, IsInvalidBuffer_S16LE_NonZero, TestSize.Level1)
 {
     AIUT_INFO_LOG("entry");
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getappuid());
     AIUT_ASSERT_NE_INFO_LOG(renderer, nullptr, "renderer is null");
 
     renderer->clientConfig_.streamInfo.format = SAMPLE_S16LE;
@@ -434,7 +434,7 @@ HWTEST_F(RendererInClientThirdAiut, IsInvalidBuffer_S16LE_NonZero, TestSize.Leve
 HWTEST_F(RendererInClientThirdAiut, IsInvalidBuffer_U8_ZeroSize, TestSize.Level1)
 {
     AIUT_INFO_LOG("entry");
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getappuid());
     AIUT_ASSERT_NE_INFO_LOG(renderer, nullptr, "renderer is null");
 
     renderer->clientConfig_.streamInfo.format = SAMPLE_U8;
@@ -453,7 +453,7 @@ HWTEST_F(RendererInClientThirdAiut, IsInvalidBuffer_U8_ZeroSize, TestSize.Level1
 HWTEST_F(RendererInClientThirdAiut, IsInvalidBuffer_S16LE_SmallSize, TestSize.Level1)
 {
     AIUT_INFO_LOG("entry");
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getappuid());
     AIUT_ASSERT_NE_INFO_LOG(renderer, nullptr, "renderer is null");
 
     renderer->clientConfig_.streamInfo.format = SAMPLE_S16LE;
@@ -472,7 +472,7 @@ HWTEST_F(RendererInClientThirdAiut, IsInvalidBuffer_S16LE_SmallSize, TestSize.Le
 HWTEST_F(RendererInClientThirdAiut, IsInvalidBuffer_UnsupportedFormat, TestSize.Level1)
 {
     AIUT_INFO_LOG("entry");
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getappuid());
     AIUT_ASSERT_NE_INFO_LOG(renderer, nullptr, "renderer is null");
 
     renderer->clientConfig_.streamInfo.format = SAMPLE_S24LE;
@@ -493,7 +493,7 @@ HWTEST_F(RendererInClientThirdAiut, IsInvalidBuffer_UnsupportedFormat, TestSize.
 HWTEST_F(RendererInClientThirdAiut, MonitorMutePlay_PlayEnd, TestSize.Level1)
 {
     AIUT_INFO_LOG("entry");
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getappuid());
     AIUT_ASSERT_NE_INFO_LOG(renderer, nullptr, "renderer is null");
 
     renderer->mutePlayStartTime_ = ClockTime::GetRealNano();
@@ -513,7 +513,7 @@ HWTEST_F(RendererInClientThirdAiut, MonitorMutePlay_PlayEnd, TestSize.Level1)
 HWTEST_F(RendererInClientThirdAiut, MonitorMutePlay_NotMuteNoStart, TestSize.Level1)
 {
     AIUT_INFO_LOG("entry");
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getappuid());
     AIUT_ASSERT_NE_INFO_LOG(renderer, nullptr, "renderer is null");
 
     renderer->volumeDataCount_ = 1;
@@ -537,7 +537,7 @@ HWTEST_F(RendererInClientThirdAiut, MonitorMutePlay_NotMuteNoStart, TestSize.Lev
 HWTEST_F(RendererInClientThirdAiut, ProcessVolume_ActiveRamp, TestSize.Level1)
 {
     AIUT_INFO_LOG("entry");
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getappuid());
     AIUT_ASSERT_NE_INFO_LOG(renderer, nullptr, "renderer is null");
 
     renderer->clientVolume_ = 0.5f;
@@ -557,7 +557,7 @@ HWTEST_F(RendererInClientThirdAiut, ProcessVolume_ActiveRamp, TestSize.Level1)
 HWTEST_F(RendererInClientThirdAiut, HandleRendererPositionChanges_ZeroSize, TestSize.Level1)
 {
     AIUT_INFO_LOG("entry");
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getappuid());
     AIUT_ASSERT_NE_INFO_LOG(renderer, nullptr, "renderer is null");
 
     renderer->sizePerFrameInByte_ = 0;
@@ -576,7 +576,7 @@ HWTEST_F(RendererInClientThirdAiut, HandleRendererPositionChanges_ZeroSize, Test
 HWTEST_F(RendererInClientThirdAiut, HandleRendererPositionChanges_MarkReached, TestSize.Level1)
 {
     AIUT_INFO_LOG("entry");
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getappuid());
     AIUT_ASSERT_NE_INFO_LOG(renderer, nullptr, "renderer is null");
 
     renderer->sizePerFrameInByte_ = 4;
@@ -598,7 +598,7 @@ HWTEST_F(RendererInClientThirdAiut, HandleRendererPositionChanges_MarkReached, T
 HWTEST_F(RendererInClientThirdAiut, HandleRendererPositionChanges_PeriodReached, TestSize.Level1)
 {
     AIUT_INFO_LOG("entry");
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getappuid());
     AIUT_ASSERT_NE_INFO_LOG(renderer, nullptr, "renderer is null");
 
     renderer->sizePerFrameInByte_ = 4;
@@ -622,7 +622,7 @@ HWTEST_F(RendererInClientThirdAiut, HandleRendererPositionChanges_PeriodReached,
 HWTEST_F(RendererInClientThirdAiut, DrainAudioStreamInner_NotRunning, TestSize.Level1)
 {
     AIUT_INFO_LOG("entry");
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getappuid());
     AIUT_ASSERT_NE_INFO_LOG(renderer, nullptr, "renderer is null");
 
     renderer->state_ = INVALID;
@@ -640,7 +640,7 @@ HWTEST_F(RendererInClientThirdAiut, DrainAudioStreamInner_NotRunning, TestSize.L
 HWTEST_F(RendererInClientThirdAiut, DrainAudioStreamInner_Interphone, TestSize.Level1)
 {
     AIUT_INFO_LOG("entry");
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getappuid());
     AIUT_ASSERT_NE_INFO_LOG(renderer, nullptr, "renderer is null");
 
     renderer->state_ = RUNNING;
@@ -662,7 +662,7 @@ HWTEST_F(RendererInClientThirdAiut, DrainAudioStreamInner_Interphone, TestSize.L
 HWTEST_F(RendererInClientThirdAiut, WriteMuteDataSysEvent_SilentMode, TestSize.Level1)
 {
     AIUT_INFO_LOG("entry");
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getappuid());
     AIUT_ASSERT_NE_INFO_LOG(renderer, nullptr, "renderer is null");
 
     renderer->silentModeAndMixWithOthers_ = true;
@@ -682,7 +682,7 @@ HWTEST_F(RendererInClientThirdAiut, WriteMuteDataSysEvent_SilentMode, TestSize.L
 HWTEST_F(RendererInClientThirdAiut, WriteMuteDataSysEvent_InvalidBuffer, TestSize.Level1)
 {
     AIUT_INFO_LOG("entry");
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getappuid());
     AIUT_ASSERT_NE_INFO_LOG(renderer, nullptr, "renderer is null");
 
     renderer->silentModeAndMixWithOthers_ = false;
@@ -704,7 +704,7 @@ HWTEST_F(RendererInClientThirdAiut, WriteMuteDataSysEvent_InvalidBuffer, TestSiz
 HWTEST_F(RendererInClientThirdAiut, WriteMuteDataSysEvent_ValidBuffer, TestSize.Level1)
 {
     AIUT_INFO_LOG("entry");
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getappuid());
     AIUT_ASSERT_NE_INFO_LOG(renderer, nullptr, "renderer is null");
 
     renderer->silentModeAndMixWithOthers_ = false;
@@ -729,7 +729,7 @@ HWTEST_F(RendererInClientThirdAiut, WriteMuteDataSysEvent_ValidBuffer, TestSize.
 HWTEST_F(RendererInClientThirdAiut, RegisterTracker_NullTracker, TestSize.Level1)
 {
     AIUT_INFO_LOG("entry");
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getappuid());
     AIUT_ASSERT_NE_INFO_LOG(renderer, nullptr, "renderer is null");
 
     renderer->audioStreamTracker_ = nullptr;
@@ -750,7 +750,7 @@ HWTEST_F(RendererInClientThirdAiut, RegisterTracker_NullTracker, TestSize.Level1
 HWTEST_F(RendererInClientThirdAiut, UpdateTracker_NullTracker, TestSize.Level1)
 {
     AIUT_INFO_LOG("entry");
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getappuid());
     AIUT_ASSERT_NE_INFO_LOG(renderer, nullptr, "renderer is null");
 
     renderer->audioStreamTracker_ = nullptr;
@@ -771,7 +771,7 @@ HWTEST_F(RendererInClientThirdAiut, UpdateTracker_NullTracker, TestSize.Level1)
 HWTEST_F(RendererInClientThirdAiut, AudioServerDied, TestSize.Level1)
 {
     AIUT_INFO_LOG("entry");
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getappuid());
     AIUT_ASSERT_NE_INFO_LOG(renderer, nullptr, "renderer is null");
 
     RendererInClientInner::AudioServerDied(1000, 1001);
@@ -791,7 +791,7 @@ HWTEST_F(RendererInClientThirdAiut, AudioServerDied, TestSize.Level1)
 HWTEST_F(RendererInClientThirdAiut, InitDFXOperaiton, TestSize.Level1)
 {
     AIUT_INFO_LOG("entry");
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getappuid());
     AIUT_ASSERT_NE_INFO_LOG(renderer, nullptr, "renderer is null");
 
     renderer->sessionId_ = 100001;
@@ -818,7 +818,7 @@ HWTEST_F(RendererInClientThirdAiut, InitDFXOperaiton, TestSize.Level1)
 HWTEST_F(RendererInClientThirdAiut, RegisterThreadPriorityOnStart_ArkTS, TestSize.Level1)
 {
     AIUT_INFO_LOG("entry");
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getappuid());
     AIUT_ASSERT_NE_INFO_LOG(renderer, nullptr, "renderer is null");
 
     renderer->rendererInfo_.playerType = PLAYER_TYPE_ARKTS_AUDIO_RENDERER;
@@ -837,7 +837,7 @@ HWTEST_F(RendererInClientThirdAiut, RegisterThreadPriorityOnStart_ArkTS, TestSiz
 HWTEST_F(RendererInClientThirdAiut, RegisterThreadPriorityOnStart_OHAudio, TestSize.Level1)
 {
     AIUT_INFO_LOG("entry");
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getappuid());
     AIUT_ASSERT_NE_INFO_LOG(renderer, nullptr, "renderer is null");
 
     renderer->rendererInfo_.playerType = PLAYER_TYPE_OH_AUDIO_RENDERER;
@@ -856,7 +856,7 @@ HWTEST_F(RendererInClientThirdAiut, RegisterThreadPriorityOnStart_OHAudio, TestS
 HWTEST_F(RendererInClientThirdAiut, RegisterThreadPriorityOnStart_Default, TestSize.Level1)
 {
     AIUT_INFO_LOG("entry");
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getappuid());
     AIUT_ASSERT_NE_INFO_LOG(renderer, nullptr, "renderer is null");
 
     renderer->rendererInfo_.playerType = static_cast<PlayerType>(999);

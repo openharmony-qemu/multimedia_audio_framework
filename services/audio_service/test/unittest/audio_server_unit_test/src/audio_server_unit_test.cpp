@@ -2151,7 +2151,7 @@ HWTEST_F(AudioServerUnitTest, IsFastBlocked_001, TestSize.Level1)
 {
     EXPECT_NE(nullptr, audioServer);
 
-    int32_t callingUid = IPCSkeleton::GetCallingUid();
+    int32_t callingUid = IPCSkeleton::GetCallingAppUid();
     PlayerType playerType = PLAYER_TYPE_SOUND_POOL;
     bool ret = audioServer->IsFastBlocked(callingUid, playerType);
     EXPECT_EQ(ret, false);
@@ -2167,7 +2167,7 @@ HWTEST_F(AudioServerUnitTest, IsFastBlocked_002, TestSize.Level1)
 {
     EXPECT_NE(nullptr, audioServer);
 
-    int32_t callingUid = IPCSkeleton::GetCallingUid();
+    int32_t callingUid = IPCSkeleton::GetCallingAppUid();
     PlayerType playerType = PLAYER_TYPE_SOUND_POOL;
 
     playerType = PLAYER_TYPE_AV_PLAYER;

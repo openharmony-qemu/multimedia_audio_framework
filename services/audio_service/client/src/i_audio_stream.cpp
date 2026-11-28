@@ -144,13 +144,13 @@ int32_t IAudioStream::CheckCapturerAudioStreamInfo(const AudioStreamParams info)
     if (!Util::IsFormatValid(info.format) || !Util::IsEncodingTypeValid(info.encoding) ||
         !Util::IsSamplingRateValid(info.samplingRate)) {
         AUDIO_ERR_LOG("Unsupported audio capturer parameter");
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CREATE_INVALID_PARAM, "Unsupported audio capturer parameter", true);
         return ERR_NOT_SUPPORTED;
     }
     CHECK_AND_CALL_FUNC_RETURN_RET(Util::IsRecordChannelRelatedInfoValid(info.channels, info.channelLayout),
         ERR_NOT_SUPPORTED,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CREATE_INVALID_PARAM, "Invalid record channel info", true));
     return SUCCESS;
 }

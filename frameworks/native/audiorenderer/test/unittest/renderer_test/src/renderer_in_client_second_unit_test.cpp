@@ -212,7 +212,7 @@ void RendererInClientSecondUnitTest::TearDown(void)
  */
 HWTEST(RendererInClientSecondUnitTest, SetAudioStreamInfo_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -235,7 +235,7 @@ HWTEST(RendererInClientSecondUnitTest, SetAudioStreamInfo_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, SetAudioStreamInfo_002, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_MUSIC, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -258,7 +258,7 @@ HWTEST(RendererInClientSecondUnitTest, SetAudioStreamInfo_002, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, GetAudioStreamInfo_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -275,7 +275,7 @@ HWTEST(RendererInClientSecondUnitTest, GetAudioStreamInfo_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, GetAudioSessionID_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -292,7 +292,7 @@ HWTEST(RendererInClientSecondUnitTest, GetAudioSessionID_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, GetBufferSize_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -309,7 +309,7 @@ HWTEST(RendererInClientSecondUnitTest, GetBufferSize_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, GetFrameCount_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -326,7 +326,7 @@ HWTEST(RendererInClientSecondUnitTest, GetFrameCount_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, GetLatency_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -343,7 +343,7 @@ HWTEST(RendererInClientSecondUnitTest, GetLatency_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, SetVolume_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -360,7 +360,7 @@ HWTEST(RendererInClientSecondUnitTest, SetVolume_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, GetVolume_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -376,7 +376,7 @@ HWTEST(RendererInClientSecondUnitTest, GetVolume_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, SetLoudnessGain_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -393,7 +393,7 @@ HWTEST(RendererInClientSecondUnitTest, SetLoudnessGain_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, GetLoudnessGain_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -409,7 +409,7 @@ HWTEST(RendererInClientSecondUnitTest, GetLoudnessGain_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, SetDuckVolume_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -426,7 +426,7 @@ HWTEST(RendererInClientSecondUnitTest, SetDuckVolume_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, GetDuckVolume_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -442,7 +442,7 @@ HWTEST(RendererInClientSecondUnitTest, GetDuckVolume_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, SetBackMute_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -459,7 +459,7 @@ HWTEST(RendererInClientSecondUnitTest, SetBackMute_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, GetMute_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -475,7 +475,7 @@ HWTEST(RendererInClientSecondUnitTest, GetMute_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, SetMuteHint_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -492,7 +492,7 @@ HWTEST(RendererInClientSecondUnitTest, SetMuteHint_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, SetRenderRate_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -509,7 +509,7 @@ HWTEST(RendererInClientSecondUnitTest, SetRenderRate_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, GetRenderRate_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -525,7 +525,7 @@ HWTEST(RendererInClientSecondUnitTest, GetRenderRate_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, SetAudioStreamType_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -542,7 +542,7 @@ HWTEST(RendererInClientSecondUnitTest, SetAudioStreamType_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, SetStreamCallback_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -559,7 +559,7 @@ HWTEST(RendererInClientSecondUnitTest, SetStreamCallback_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, SetRendererFirstFrameWritingCallback_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -576,7 +576,7 @@ HWTEST(RendererInClientSecondUnitTest, SetRendererFirstFrameWritingCallback_001,
  */
 HWTEST(RendererInClientSecondUnitTest, SetSpeed_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -593,7 +593,7 @@ HWTEST(RendererInClientSecondUnitTest, SetSpeed_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, SetPitch_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -610,7 +610,7 @@ HWTEST(RendererInClientSecondUnitTest, SetPitch_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, SetSonicPitch_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -627,7 +627,7 @@ HWTEST(RendererInClientSecondUnitTest, SetSonicPitch_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, GetSpeed_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -643,7 +643,7 @@ HWTEST(RendererInClientSecondUnitTest, GetSpeed_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, GetAudioDebugInfo_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -660,7 +660,7 @@ HWTEST(RendererInClientSecondUnitTest, GetAudioDebugInfo_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, SetRendererWriteCallback_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -677,7 +677,7 @@ HWTEST(RendererInClientSecondUnitTest, SetRendererWriteCallback_001, TestSize.Le
  */
 HWTEST(RendererInClientSecondUnitTest, SetCapturerMetaDataCallback_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -694,7 +694,7 @@ HWTEST(RendererInClientSecondUnitTest, SetCapturerMetaDataCallback_001, TestSize
  */
 HWTEST(RendererInClientSecondUnitTest, GetBufferDesc_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -711,7 +711,7 @@ HWTEST(RendererInClientSecondUnitTest, GetBufferDesc_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, Enqueue_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -728,7 +728,7 @@ HWTEST(RendererInClientSecondUnitTest, Enqueue_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, Clear_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -744,7 +744,7 @@ HWTEST(RendererInClientSecondUnitTest, Clear_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, SetLowPowerVolume_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -761,7 +761,7 @@ HWTEST(RendererInClientSecondUnitTest, SetLowPowerVolume_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, GetLowPowerVolume_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -777,7 +777,7 @@ HWTEST(RendererInClientSecondUnitTest, GetLowPowerVolume_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, SetAudioEffectMode_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -794,7 +794,7 @@ HWTEST(RendererInClientSecondUnitTest, SetAudioEffectMode_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, GetAudioEffectMode_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -810,7 +810,7 @@ HWTEST(RendererInClientSecondUnitTest, GetAudioEffectMode_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, GetSingleStreamVolume_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -826,7 +826,7 @@ HWTEST(RendererInClientSecondUnitTest, GetSingleStreamVolume_001, TestSize.Level
  */
 HWTEST(RendererInClientSecondUnitTest, SetSourceDuration_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -843,7 +843,7 @@ HWTEST(RendererInClientSecondUnitTest, SetSourceDuration_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, SetInMainThreadState_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -860,7 +860,7 @@ HWTEST(RendererInClientSecondUnitTest, SetInMainThreadState_001, TestSize.Level1
  */
 HWTEST(RendererInClientSecondUnitTest, RequestUserPrivacyAuthority_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -877,7 +877,7 @@ HWTEST(RendererInClientSecondUnitTest, RequestUserPrivacyAuthority_001, TestSize
  */
 HWTEST(RendererInClientSecondUnitTest, SetPlaybackCaptureStartStateCallback_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -894,7 +894,7 @@ HWTEST(RendererInClientSecondUnitTest, SetPlaybackCaptureStartStateCallback_001,
  */
 HWTEST(RendererInClientSecondUnitTest, SetClientDeviceId_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -911,7 +911,7 @@ HWTEST(RendererInClientSecondUnitTest, SetClientDeviceId_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, SetRendererInfo_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -930,7 +930,7 @@ HWTEST(RendererInClientSecondUnitTest, SetRendererInfo_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, GetRendererInfo_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -947,7 +947,7 @@ HWTEST(RendererInClientSecondUnitTest, GetRendererInfo_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, SetCapturerInfo_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -965,7 +965,7 @@ HWTEST(RendererInClientSecondUnitTest, SetCapturerInfo_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, GetRenderMode_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -981,7 +981,7 @@ HWTEST(RendererInClientSecondUnitTest, GetRenderMode_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, SetPreferredFrameSize_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -998,7 +998,7 @@ HWTEST(RendererInClientSecondUnitTest, SetPreferredFrameSize_001, TestSize.Level
  */
 HWTEST(RendererInClientSecondUnitTest, SetPreferredFrameSize_002, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -1016,7 +1016,7 @@ HWTEST(RendererInClientSecondUnitTest, SetPreferredFrameSize_002, TestSize.Level
  */
 HWTEST(RendererInClientSecondUnitTest, UpdateLatencyTimestamp_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -1034,7 +1034,7 @@ HWTEST(RendererInClientSecondUnitTest, UpdateLatencyTimestamp_001, TestSize.Leve
  */
 HWTEST(RendererInClientSecondUnitTest, GetFramesWritten_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -1050,7 +1050,7 @@ HWTEST(RendererInClientSecondUnitTest, GetFramesWritten_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, RegisterRemoteDiedCallback_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -1067,7 +1067,7 @@ HWTEST(RendererInClientSecondUnitTest, RegisterRemoteDiedCallback_001, TestSize.
  */
 HWTEST(RendererInClientSecondUnitTest, UnregisterRemoteDiedCallback_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -1083,7 +1083,7 @@ HWTEST(RendererInClientSecondUnitTest, UnregisterRemoteDiedCallback_001, TestSiz
  */
 HWTEST(RendererInClientSecondUnitTest, SetRendererPositionCallback_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -1101,7 +1101,7 @@ HWTEST(RendererInClientSecondUnitTest, SetRendererPositionCallback_001, TestSize
  */
 HWTEST(RendererInClientSecondUnitTest, UnsetRendererPositionCallback_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -1117,7 +1117,7 @@ HWTEST(RendererInClientSecondUnitTest, UnsetRendererPositionCallback_001, TestSi
  */
 HWTEST(RendererInClientSecondUnitTest, SetRendererPeriodPositionCallback_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -1135,7 +1135,7 @@ HWTEST(RendererInClientSecondUnitTest, SetRendererPeriodPositionCallback_001, Te
  */
 HWTEST(RendererInClientSecondUnitTest, UnsetRendererPeriodPositionCallback_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -1151,7 +1151,7 @@ HWTEST(RendererInClientSecondUnitTest, UnsetRendererPeriodPositionCallback_001, 
  */
 HWTEST(RendererInClientSecondUnitTest, SetCapturerPositionCallback_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -1169,7 +1169,7 @@ HWTEST(RendererInClientSecondUnitTest, SetCapturerPositionCallback_001, TestSize
  */
 HWTEST(RendererInClientSecondUnitTest, UnsetCapturerPositionCallback_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -1185,7 +1185,7 @@ HWTEST(RendererInClientSecondUnitTest, UnsetCapturerPositionCallback_001, TestSi
  */
 HWTEST(RendererInClientSecondUnitTest, SetCapturerPeriodPositionCallback_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -1203,7 +1203,7 @@ HWTEST(RendererInClientSecondUnitTest, SetCapturerPeriodPositionCallback_001, Te
  */
 HWTEST(RendererInClientSecondUnitTest, UnsetCapturerPeriodPositionCallback_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -1219,7 +1219,7 @@ HWTEST(RendererInClientSecondUnitTest, UnsetCapturerPeriodPositionCallback_001, 
  */
 HWTEST(RendererInClientSecondUnitTest, SetRendererSamplingRate_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -1236,7 +1236,7 @@ HWTEST(RendererInClientSecondUnitTest, SetRendererSamplingRate_001, TestSize.Lev
  */
 HWTEST(RendererInClientSecondUnitTest, GetRendererSamplingRate_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -1252,7 +1252,7 @@ HWTEST(RendererInClientSecondUnitTest, GetRendererSamplingRate_001, TestSize.Lev
  */
 HWTEST(RendererInClientSecondUnitTest, SetBufferSizeInMsec_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -1269,7 +1269,7 @@ HWTEST(RendererInClientSecondUnitTest, SetBufferSizeInMsec_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, SetChannelBlendMode_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -1286,7 +1286,7 @@ HWTEST(RendererInClientSecondUnitTest, SetChannelBlendMode_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, SetVolumeWithRamp_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -1304,7 +1304,7 @@ HWTEST(RendererInClientSecondUnitTest, SetVolumeWithRamp_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, SetStreamTrackerState_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -1321,7 +1321,7 @@ HWTEST(RendererInClientSecondUnitTest, SetStreamTrackerState_001, TestSize.Level
  */
 HWTEST(RendererInClientSecondUnitTest, GetStreamClass_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -1337,7 +1337,7 @@ HWTEST(RendererInClientSecondUnitTest, GetStreamClass_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, GetFocusState_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -1353,7 +1353,7 @@ HWTEST(RendererInClientSecondUnitTest, GetFocusState_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, SetFocusState_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -1370,7 +1370,7 @@ HWTEST(RendererInClientSecondUnitTest, SetFocusState_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, UpdateStreamState_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 
@@ -1387,7 +1387,7 @@ HWTEST(RendererInClientSecondUnitTest, UpdateStreamState_001, TestSize.Level1)
  */
 HWTEST(RendererInClientSecondUnitTest, InitCallbackHandler_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 

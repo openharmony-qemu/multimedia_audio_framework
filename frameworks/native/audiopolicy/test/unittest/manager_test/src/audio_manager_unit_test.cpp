@@ -1547,7 +1547,7 @@ HWTEST(AudioManagerUnitTest, SetLowPowerVolume_001, TestSize.Level1)
     vector<shared_ptr<AudioRendererChangeInfo>> audioRendererChangeInfos;
     AudioRendererOptions rendererOptions = {};
     AppInfo appInfo = {};
-    appInfo.appUid = static_cast<int32_t>(getuid());
+    appInfo.appUid = static_cast<int32_t>(getappuid());
     rendererOptions.streamInfo.samplingRate = AudioSamplingRate::SAMPLE_RATE_44100;
     rendererOptions.streamInfo.encoding = AudioEncodingType::ENCODING_PCM;
     rendererOptions.streamInfo.format = AudioSampleFormat::SAMPLE_S16LE;
@@ -1587,7 +1587,7 @@ HWTEST(AudioManagerUnitTest, SetLowPowerVolume_002, TestSize.Level1)
     vector<shared_ptr<AudioRendererChangeInfo>> audioRendererChangeInfos;
     AudioRendererOptions rendererOptions = {};
     AppInfo appInfo = {};
-    appInfo.appUid = static_cast<int32_t>(getuid());
+    appInfo.appUid = static_cast<int32_t>(getappuid());
     rendererOptions.streamInfo.samplingRate = AudioSamplingRate::SAMPLE_RATE_44100;
     rendererOptions.streamInfo.encoding = AudioEncodingType::ENCODING_PCM;
     rendererOptions.streamInfo.format = AudioSampleFormat::SAMPLE_S16LE;
@@ -1627,7 +1627,7 @@ HWTEST(AudioManagerUnitTest, SetLowPowerVolume_003, TestSize.Level1)
     vector<shared_ptr<AudioCapturerChangeInfo>> audioCapturerChangeInfos;
     AudioCapturerOptions capturerOptions = {};
     AppInfo appInfo = {};
-    appInfo.appUid = static_cast<int32_t>(getuid());
+    appInfo.appUid = static_cast<int32_t>(getappuid());
     capturerOptions.streamInfo.samplingRate = AudioSamplingRate::SAMPLE_RATE_8000;
     capturerOptions.streamInfo.encoding = AudioEncodingType::ENCODING_PCM;
     capturerOptions.streamInfo.format = AudioSampleFormat::SAMPLE_U8;
@@ -1667,7 +1667,7 @@ HWTEST(AudioManagerUnitTest, GetLowPowerVolume_001, TestSize.Level1)
     vector<shared_ptr<AudioRendererChangeInfo>> audioRendererChangeInfos;
     AudioRendererOptions rendererOptions = {};
     AppInfo appInfo = {};
-    appInfo.appUid = static_cast<int32_t>(getuid());
+    appInfo.appUid = static_cast<int32_t>(getappuid());
     rendererOptions.streamInfo.samplingRate = AudioSamplingRate::SAMPLE_RATE_44100;
     rendererOptions.streamInfo.encoding = AudioEncodingType::ENCODING_PCM;
     rendererOptions.streamInfo.format = AudioSampleFormat::SAMPLE_S16LE;
@@ -1706,7 +1706,7 @@ HWTEST(AudioManagerUnitTest, GetLowPowerVolume_002, TestSize.Level1)
     vector<shared_ptr<AudioCapturerChangeInfo>> audioCapturerChangeInfos;
     AudioCapturerOptions capturerOptions = {};
     AppInfo appInfo = {};
-    appInfo.appUid = static_cast<int32_t>(getuid());
+    appInfo.appUid = static_cast<int32_t>(getappuid());
     capturerOptions.streamInfo.samplingRate = AudioSamplingRate::SAMPLE_RATE_8000;
     capturerOptions.streamInfo.encoding = AudioEncodingType::ENCODING_PCM;
     capturerOptions.streamInfo.format = AudioSampleFormat::SAMPLE_U8;
