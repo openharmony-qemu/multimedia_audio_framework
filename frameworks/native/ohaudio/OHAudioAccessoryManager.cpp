@@ -165,46 +165,46 @@ OH_AudioCommon_Result OHAudioAccessoryManager::SetAssociatedMacAddresses(
 {
     CHECK_AND_RETURN_RET_LOG(accessory != nullptr,
         AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "invalid param");
-
     CHECK_AND_RETURN_RET_LOG(macAddresses != nullptr || count == 0,
         AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "invalid macAddresses");
 
-    std::shared_ptr<AudioAccessory> acc;
+    std::vector<std::string> oldMacAddresses;
+    std::vector<std::string> newMacAddresses;
     {
         std::lock_guard<std::mutex> lock(mutex_);
+        AUDIO_INFO_LOG("macCount=%{public}u", count);
         auto it = accessoryMap_.find(accessory);
         CHECK_AND_RETURN_RET_LOG(it != accessoryMap_.end(),
             AUDIOCOMMON_RESULT_ERROR_ILLEGAL_STATE, "accessory not created");
-        acc = it->second;
-    }
 
-    for (uint32_t i = 0; i < count; i++) {
-        CHECK_AND_RETURN_RET_LOG(macAddresses[i] != nullptr,
-            AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM,
-            "macAddresses[%{public}u] is null", i);
+        for (uint32_t i = 0; i < count; i++) {
+            CHECK_AND_RETURN_RET_LOG(macAddresses[i] != nullptr,
+                AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM, "macAddresses[%{public}u] is null", i);
+        }
+
+        oldMacAddresses = associatedMacAddresses_;
+        associatedMacAddresses_.clear();
+        associatedMacAddresses_.reserve(count);
+        if (macAddresses != nullptr) {
+            for (uint32_t i = 0; i < count; i++) {
+                associatedMacAddresses_.emplace_back(macAddresses[i]);
+            }
+        }
+        newMacAddresses = associatedMacAddresses_;
     }
 
     VADeviceBrokerWrapperImpl brokerWrapper;
-
-    for (const auto& macAddr : associatedMacAddresses_) {
+    for (const auto& macAddr : oldMacAddresses) {
         int32_t ret = brokerWrapper.SetAssociatedMacAddresses(macAddr, true);
         CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, AUDIOCOMMON_RESULT_SUCCESS,
             "failed to enable device");
     }
-
-    associatedMacAddresses_.clear();
-    associatedMacAddresses_.reserve(count);
-    for (uint32_t i = 0; i < count; i++) {
-        associatedMacAddresses_.emplace_back(macAddresses[i]);
-    }
-
-    for (const auto& macAddr : associatedMacAddresses_) {
+    for (const auto& macAddr : newMacAddresses) {
         int32_t ret = brokerWrapper.SetAssociatedMacAddresses(macAddr, false);
         CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, AUDIOCOMMON_RESULT_SUCCESS,
             "failed to disable device");
     }
 
-    AUDIO_INFO_LOG("macCount=%{public}u", count);
     return AUDIOCOMMON_RESULT_SUCCESS;
 }
 
