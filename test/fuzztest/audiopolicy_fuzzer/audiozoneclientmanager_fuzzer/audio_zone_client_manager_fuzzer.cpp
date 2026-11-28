@@ -18,94 +18,53 @@
 #include "audio_zone_client_manager.h"
 #include "audio_zone_service.h"
 #include <fuzzer/FuzzedDataProvider.h>
-#include "securec.h"
 using namespace std;
 
 namespace OHOS {
 namespace AudioStandard {
 
-static const uint8_t* RAW_DATA = nullptr;
-static size_t g_dataSize = 0;
-static size_t g_pos;
 const size_t THRESHOLD = 10;
-typedef void (*TestPtr)();
-
-template<class T>
-uint32_t GetArrLength(T& arr)
-{
-    if (arr == nullptr) {
-        AUDIO_INFO_LOG("%{public}s: The array length is equal to 0", __func__);
-        return 0;
-    }
-    return sizeof(arr) / sizeof(arr[0]);
-}
-
-template<class T>
-T GetData()
-{
-    T object {};
-    size_t objectSize = sizeof(object);
-    if (g_dataSize < g_pos) {
-        return object;
-    }
-    if (RAW_DATA == nullptr || objectSize > g_dataSize - g_pos) {
-        return object;
-    }
-    errno_t ret = memcpy_s(&object, objectSize, RAW_DATA + g_pos, objectSize);
-    if (ret != EOK) {
-        return {};
-    }
-    g_pos += objectSize;
-    return object;
-}
-
 void AudioZoneClientManagerGetInstanceFuzzTest(FuzzedDataProvider& fdp)
 {
-    std::shared_ptr<AudioPolicyServerHandler> handler;
-    AudioZoneClientManager audioZoneClientManager(handler);
+    AudioZoneClientManager &audioZoneClientManager = AudioZoneClientManager::GetInstance();
     audioZoneClientManager.GetInstance();
 }
 
 void AudioZoneClientManagerRegisterAudioZoneClientFuzzTest(FuzzedDataProvider& fdp)
 {
-    std::shared_ptr<AudioPolicyServerHandler> handler;
-    AudioZoneClientManager audioZoneClientManager(handler);
-    pid_t clientPid = GetData<pid_t>();
+    AudioZoneClientManager &audioZoneClientManager = AudioZoneClientManager::GetInstance();
+    pid_t clientPid = fdp.ConsumeIntegral<pid_t>();
     sptr<IStandardAudioZoneClient> client = nullptr;
     audioZoneClientManager.RegisterAudioZoneClient(clientPid, client);
 }
 
 void AudioZoneClientManagerUnRegisterAudioZoneClientFuzzTest(FuzzedDataProvider& fdp)
 {
-    std::shared_ptr<AudioPolicyServerHandler> handler;
-    AudioZoneClientManager audioZoneClientManager(handler);
-    pid_t clientPid = GetData<pid_t>();
+    AudioZoneClientManager &audioZoneClientManager = AudioZoneClientManager::GetInstance();
+    pid_t clientPid = fdp.ConsumeIntegral<pid_t>();
     audioZoneClientManager.UnRegisterAudioZoneClient(clientPid);
 }
 
 void AudioZoneClientManagerDispatchEventFuzzTest(FuzzedDataProvider& fdp)
 {
-    std::shared_ptr<AudioPolicyServerHandler> handler;
-    AudioZoneClientManager audioZoneClientManager(handler);
+    AudioZoneClientManager &audioZoneClientManager = AudioZoneClientManager::GetInstance();
     std::shared_ptr<AudioZoneEvent> event;
     audioZoneClientManager.DispatchEvent(event);
 }
 
 void AudioZoneClientManagerSendZoneAddEventFuzzTest(FuzzedDataProvider& fdp)
 {
-    std::shared_ptr<AudioPolicyServerHandler> handler;
-    AudioZoneClientManager audioZoneClientManager(handler);
-    pid_t clientPid = GetData<pid_t>();
+    AudioZoneClientManager &audioZoneClientManager = AudioZoneClientManager::GetInstance();
+    pid_t clientPid = fdp.ConsumeIntegral<pid_t>();
     std::shared_ptr<AudioZoneDescriptor> descriptor;
     audioZoneClientManager.SendZoneAddEvent(clientPid, descriptor);
 }
 
 void AudioZoneClientManagerSendZoneRemoveEventFuzzTest(FuzzedDataProvider& fdp)
 {
-    std::shared_ptr<AudioPolicyServerHandler> handler;
-    AudioZoneClientManager audioZoneClientManager(handler);
-    pid_t clientPid = GetData<pid_t>();
-    int32_t zoneId = GetData<int32_t>();
+    AudioZoneClientManager &audioZoneClientManager = AudioZoneClientManager::GetInstance();
+    pid_t clientPid = fdp.ConsumeIntegral<pid_t>();
+    int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
     audioZoneClientManager.SendZoneRemoveEvent(clientPid, zoneId);
 }
 
@@ -118,10 +77,9 @@ void AudioZoneClientManagerSendZoneChangeEventFuzzTest(FuzzedDataProvider& fdp)
         AudioZoneChangeReason::UNBIND_APP
     };
     AudioZoneChangeReason reason =
-        static_cast<AudioZoneChangeReason>(GetData<int32_t>() % audioZoneChangeReason.size());
-    std::shared_ptr<AudioPolicyServerHandler> handler;
-    AudioZoneClientManager audioZoneClientManager(handler);
-    pid_t clientPid = GetData<pid_t>();
+        static_cast<AudioZoneChangeReason>(fdp.ConsumeIntegral<int32_t>() % audioZoneChangeReason.size());
+    AudioZoneClientManager &audioZoneClientManager = AudioZoneClientManager::GetInstance();
+    pid_t clientPid = fdp.ConsumeIntegral<pid_t>();
     std::shared_ptr<AudioZoneDescriptor> descriptor;
     audioZoneClientManager.SendZoneChangeEvent(clientPid, descriptor, reason);
 }
@@ -136,66 +94,61 @@ void AudioZoneClientManagerSendZoneInterruptEventFuzzTest(FuzzedDataProvider& fd
         AudioZoneInterruptReason::BIND_APP_TO_ZONE,
         AudioZoneInterruptReason::UNBIND_APP_FROM_ZONE,
     };
-    std::shared_ptr<AudioPolicyServerHandler> handler;
-    AudioZoneClientManager audioZoneClientManager(handler);
-    pid_t clientPid = GetData<pid_t>();
-    int32_t zoneId = GetData<int32_t>();
+    AudioZoneClientManager &audioZoneClientManager = AudioZoneClientManager::GetInstance();
+    pid_t clientPid = fdp.ConsumeIntegral<pid_t>();
+    int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
     std::string deviceTag = "test";
     AudioZoneInterruptReason reason =
-        static_cast<AudioZoneInterruptReason>(GetData<int32_t>() % audioZoneInterruptReason.size());
+        static_cast<AudioZoneInterruptReason>(fdp.ConsumeIntegral<int32_t>() % audioZoneInterruptReason.size());
     std::list<std::pair<AudioInterrupt, AudioFocuState>> interrupts;
     audioZoneClientManager.SendZoneInterruptEvent(clientPid, zoneId, deviceTag, interrupts, reason);
 }
 
 void AudioZoneClientManagerSetSystemVolumeLevelFuzzTest(FuzzedDataProvider& fdp)
 {
-    std::shared_ptr<AudioPolicyServerHandler> handler;
-    AudioZoneClientManager audioZoneClientManager(handler);
-    pid_t clientPid = GetData<pid_t>();
-    int32_t zoneId = GetData<int32_t>();
-    int32_t volumeLevel = GetData<int32_t>();
-    int32_t volumeDegree = GetData<int32_t>();
+    AudioZoneClientManager &audioZoneClientManager = AudioZoneClientManager::GetInstance();
+    pid_t clientPid = fdp.ConsumeIntegral<pid_t>();
+    int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
+    int32_t volumeLevel = fdp.ConsumeIntegral<int32_t>();
+    int32_t volumeDegree = fdp.ConsumeIntegral<int32_t>();
     VolumeScale volume = {volumeLevel, volumeDegree};
-    int32_t volumeFlag = GetData<int32_t>();
-    AudioVolumeType volumeType = GetData<AudioVolumeType>();
-    DeviceType deviceType = GetData<DeviceType>();
+    int32_t volumeFlag = fdp.ConsumeIntegral<int32_t>();
+    AudioVolumeType volumeType = static_cast<AudioVolumeType>(fdp.ConsumeIntegral<int32_t>());
+    DeviceType deviceType = static_cast<DeviceType>(fdp.ConsumeIntegral<int32_t>());
     audioZoneClientManager.SetSystemVolumeLevel(clientPid, zoneId, deviceType, volumeType, volume, volumeFlag);
 }
 
 void AudioZoneClientManagerGetSystemVolumeLevelFuzzTest(FuzzedDataProvider& fdp)
 {
-    std::shared_ptr<AudioPolicyServerHandler> handler;
-    AudioZoneClientManager audioZoneClientManager(handler);
-    pid_t clientPid = GetData<pid_t>();
-    int32_t zoneId = GetData<int32_t>();
-    AudioVolumeType volumeType = GetData<AudioVolumeType>();
-    DeviceType deviceType = GetData<DeviceType>();
+    AudioZoneClientManager &audioZoneClientManager = AudioZoneClientManager::GetInstance();
+    pid_t clientPid = fdp.ConsumeIntegral<pid_t>();
+    int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
+    AudioVolumeType volumeType = static_cast<AudioVolumeType>(fdp.ConsumeIntegral<int32_t>());
+    DeviceType deviceType = static_cast<DeviceType>(fdp.ConsumeIntegral<int32_t>());
     audioZoneClientManager.GetSystemVolumeLevel(clientPid, zoneId, deviceType, volumeType);
 }
 
 void AudioZoneClientManagerSetSystemVolumeDegreeFuzzTest(FuzzedDataProvider& fdp)
 {
-    std::shared_ptr<AudioPolicyServerHandler> handler;
-    AudioZoneClientManager audioZoneClientManager(handler);
-    pid_t clientPid = GetData<pid_t>();
-    int32_t zoneId = GetData<int32_t>();
-    AudioVolumeType volumeType  = GetData<AudioVolumeType>();
-    int32_t volumeLevel = GetData<int32_t>();
-    int32_t volumeDegree = GetData<int32_t>();
+    AudioZoneClientManager &audioZoneClientManager = AudioZoneClientManager::GetInstance();
+    pid_t clientPid = fdp.ConsumeIntegral<pid_t>();
+    int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
+    AudioVolumeType volumeType  = static_cast<AudioVolumeType>(fdp.ConsumeIntegral<int32_t>());
+    int32_t volumeLevel = fdp.ConsumeIntegral<int32_t>();
+    int32_t volumeDegree = fdp.ConsumeIntegral<int32_t>();
     VolumeScale volume = {volumeLevel, volumeDegree};
-    int32_t volumeFlag  = GetData<int32_t>();
-    DeviceType deviceType = GetData<DeviceType>();
+    int32_t volumeFlag  = fdp.ConsumeIntegral<int32_t>();
+    DeviceType deviceType = static_cast<DeviceType>(fdp.ConsumeIntegral<int32_t>());
     audioZoneClientManager.SetSystemVolumeLevel(clientPid, zoneId, deviceType, volumeType, volume, volumeFlag);
 }
 
 void AudioZoneClientManagerGetSystemVolumeDegreeFuzzTest(FuzzedDataProvider& fdp)
 {
-    std::shared_ptr<AudioPolicyServerHandler> handler;
-    AudioZoneClientManager audioZoneClientManager(handler);
-    pid_t clientPid = GetData<pid_t>();
-    int32_t zoneId = GetData<int32_t>();
-    AudioVolumeType volumeType  = GetData<AudioVolumeType>();
-    DeviceType deviceType = GetData<DeviceType>();
+    AudioZoneClientManager &audioZoneClientManager = AudioZoneClientManager::GetInstance();
+    pid_t clientPid = fdp.ConsumeIntegral<pid_t>();
+    int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
+    AudioVolumeType volumeType  = static_cast<AudioVolumeType>(fdp.ConsumeIntegral<int32_t>());
+    DeviceType deviceType = static_cast<DeviceType>(fdp.ConsumeIntegral<int32_t>());
     audioZoneClientManager.GetSystemVolumeDegree(clientPid, zoneId, deviceType, volumeType);
 }
 
@@ -217,20 +170,8 @@ void Test(FuzzedDataProvider& fdp)
     });
     func(fdp);
 }
-void Init(const uint8_t* data, size_t size)
-{
-    if (data == nullptr) {
-        return;
-    }
-    RAW_DATA = data;
-    g_dataSize = size;
-    g_pos = 0;
-}
-void Init()
-{
-}
 } // namespace AudioStandard
-} // namesapce OHOS
+} // namespace OHOS
 
 /* Fuzzer entry point */
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
@@ -238,13 +179,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     if (size < OHOS::AudioStandard::THRESHOLD) {
         return 0;
     }
-    OHOS::AudioStandard::Init(data, size);
     FuzzedDataProvider fdp(data, size);
     OHOS::AudioStandard::Test(fdp);
-    return 0;
-}
-extern "C" int LLVMFuzzerInitialize(const uint8_t* data, size_t size)
-{
-    OHOS::AudioStandard::Init();
     return 0;
 }

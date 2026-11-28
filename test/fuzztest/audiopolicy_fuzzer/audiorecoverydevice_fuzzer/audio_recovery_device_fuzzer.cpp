@@ -40,18 +40,11 @@
 #include "audio_policy_service.h"
 #include "bluetooth_host.h"
 #include <fuzzer/FuzzedDataProvider.h>
-#include "securec.h"
 namespace OHOS {
 namespace AudioStandard {
 using namespace std;
 
-static const uint8_t* RAW_DATA = nullptr;
-static size_t g_dataSize = 0;
-static size_t g_pos;
-static size_t g_count = 0;
 const size_t THRESHOLD = 10;
-
-typedef void (*TestFuncs)();
 
 vector<AudioDeviceUsage> AudioDeviceUsageVec = {
     MEDIA_OUTPUT_DEVICES,
@@ -155,32 +148,6 @@ const vector<AudioScene> g_testAudioScenes = {
     AUDIO_SCENE_MAX,
 };
 
-template<class T>
-T GetData()
-{
-    T object {};
-    size_t objectSize = sizeof(object);
-    if (RAW_DATA == nullptr || objectSize > g_dataSize - g_pos) {
-        return object;
-    }
-    errno_t ret = memcpy_s(&object, objectSize, RAW_DATA + g_pos, objectSize);
-    if (ret != EOK) {
-        return {};
-    }
-    g_pos += objectSize;
-    return object;
-}
-
-template<class T>
-uint32_t GetArrLength(T& arr)
-{
-    if (arr == nullptr) {
-        AUDIO_INFO_LOG("%{public}s: The array length is equal to 0", __func__);
-        return 0;
-    }
-    return sizeof(arr) / sizeof(arr[0]);
-}
-
 void OnStop()
 {
     Bluetooth::BluetoothHost::GetDefaultHost().Close();
@@ -188,64 +155,64 @@ void OnStop()
 
 void RecoveryPreferredDevicesFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto audioRecoveryDevice = std::make_shared<AudioRecoveryDevice>();
-    audioRecoveryDevice->RecoveryPreferredDevices();
+    AudioRecoveryDevice &audioRecoveryDevice = AudioRecoveryDevice::GetInstance();
+    audioRecoveryDevice.RecoveryPreferredDevices();
     OnStop();
 }
 
 void RecoverExcludedOutputDevicesFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto audioRecoveryDevice = std::make_shared<AudioRecoveryDevice>();
-    audioRecoveryDevice->RecoverExcludedOutputDevices();
+    AudioRecoveryDevice &audioRecoveryDevice = AudioRecoveryDevice::GetInstance();
+    audioRecoveryDevice.RecoverExcludedOutputDevices();
     OnStop();
 }
 
 void HandleExcludedOutputDevicesRecoveryFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto audioRecoveryDevice = std::make_shared<AudioRecoveryDevice>();
+    AudioRecoveryDevice &audioRecoveryDevice = AudioRecoveryDevice::GetInstance();
     std::vector<std::shared_ptr<Media::MediaMonitor::MonitorDeviceInfo>> excludedDevices;
     auto mediaMonitor = std::make_shared<Media::MediaMonitor::MonitorDeviceInfo>();
     excludedDevices.push_back(mediaMonitor);
-    uint32_t audioDevUsageCount = GetData<uint32_t>() % AudioDeviceUsageVec.size();
+    uint32_t audioDevUsageCount = fdp.ConsumeIntegral<uint32_t>() % AudioDeviceUsageVec.size();
     AudioDeviceUsage audioDevUsage = AudioDeviceUsageVec[audioDevUsageCount];
-    audioRecoveryDevice->HandleExcludedOutputDevicesRecovery(audioDevUsage, excludedDevices);
+    audioRecoveryDevice.HandleExcludedOutputDevicesRecovery(audioDevUsage, excludedDevices);
     OnStop();
 }
 
 void AudioRecoveryDeviceHandleRecoveryPreferredDevicesFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto audioRecoveryDevice = std::make_shared<AudioRecoveryDevice>();
-    if (audioRecoveryDevice == nullptr || g_testDeviceTypes.size() == 0) {
+    AudioRecoveryDevice &audioRecoveryDevice = AudioRecoveryDevice::GetInstance();
+    if (g_testDeviceTypes.size() == 0) {
         return;
     }
     std::shared_ptr<AudioA2dpOffloadManager> audioA2dpOffloadManager = std::make_shared<AudioA2dpOffloadManager>();
-    audioRecoveryDevice->Init(audioA2dpOffloadManager);
+    audioRecoveryDevice.Init(audioA2dpOffloadManager);
 
-    DeviceType deviceType = g_testDeviceTypes[GetData<uint32_t>() % g_testDeviceTypes.size()];
+    DeviceType deviceType = g_testDeviceTypes[fdp.ConsumeIntegral<uint32_t>() % g_testDeviceTypes.size()];
 
     int32_t deviceTypeToInt = static_cast<int32_t>(deviceType);
-    int32_t usageOrSourceType = GetData<int32_t>();
-    int32_t preferredType = GetData<int32_t>();
+    int32_t usageOrSourceType = fdp.ConsumeIntegral<int32_t>();
+    int32_t preferredType = fdp.ConsumeIntegral<int32_t>();
     std::shared_ptr<AudioDeviceDescriptor> audioDeviceDescriptor = make_shared<AudioDeviceDescriptor>();
     if (audioDeviceDescriptor == nullptr) {
         return;
     }
     audioDeviceDescriptor->deviceType_ = deviceType;
-    audioRecoveryDevice->audioConnectedDevice_.connectedDevices_.push_back(audioDeviceDescriptor);
-    audioRecoveryDevice->HandleRecoveryPreferredDevices(preferredType, deviceTypeToInt, usageOrSourceType);
+    audioRecoveryDevice.audioConnectedDevice_.connectedDevices_.push_back(audioDeviceDescriptor);
+    audioRecoveryDevice.HandleRecoveryPreferredDevices(preferredType, deviceTypeToInt, usageOrSourceType);
     OnStop();
 }
 
 void AudioRecoveryDeviceConnectVirtualDeviceFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto audioRecoveryDevice = std::make_shared<AudioRecoveryDevice>();
+    AudioRecoveryDevice &audioRecoveryDevice = AudioRecoveryDevice::GetInstance();
     std::shared_ptr<AudioDeviceDescriptor> selectedDesc = std::make_shared<AudioDeviceDescriptor>();
-    if (audioRecoveryDevice == nullptr || selectedDesc == nullptr || g_testDeviceTypes.size() == 0) {
+    if (selectedDesc == nullptr || g_testDeviceTypes.size() == 0) {
         return;
     }
-    selectedDesc->deviceType_ = g_testDeviceTypes[GetData<uint32_t>() % g_testDeviceTypes.size()];
+    selectedDesc->deviceType_ = g_testDeviceTypes[fdp.ConsumeIntegral<uint32_t>() % g_testDeviceTypes.size()];
 
-    audioRecoveryDevice->ConnectVirtualDevice(selectedDesc);
+    audioRecoveryDevice.ConnectVirtualDevice(selectedDesc);
     OnStop();
 }
 
@@ -260,20 +227,8 @@ void Test(FuzzedDataProvider& fdp)
     });
     func(fdp);
 }
-void Init(const uint8_t* data, size_t size)
-{
-    if (data == nullptr) {
-        return;
-    }
-    RAW_DATA = data;
-    g_dataSize = size;
-    g_pos = 0;
-}
-void Init()
-{
-}
 } // namespace AudioStandard
-} // namesapce OHOS
+} // namespace OHOS
 
 /* Fuzzer entry point */
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
@@ -281,13 +236,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     if (size < OHOS::AudioStandard::THRESHOLD) {
         return 0;
     }
-    OHOS::AudioStandard::Init(data, size);
     FuzzedDataProvider fdp(data, size);
     OHOS::AudioStandard::Test(fdp);
-    return 0;
-}
-extern "C" int LLVMFuzzerInitialize(const uint8_t* data, size_t size)
-{
-    OHOS::AudioStandard::Init();
     return 0;
 }

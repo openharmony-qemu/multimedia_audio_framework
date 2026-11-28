@@ -49,8 +49,6 @@ using namespace std;
 const size_t THRESHOLD = 10;
 const size_t MAX_STRING_LEN = 64;
 
-typedef void (*TestFuncs)();
-
 template<class T>
 uint32_t GetArrLength(T& arr)
 {
@@ -497,7 +495,7 @@ void IsConfigurationUpdatedFuzzTest(FuzzedDataProvider& fdp)
     DeviceType deviceType = PickValue(fdp, DeviceTypeVec);
     AudioStreamInfo streamInfo = ConsumeAudioStreamInfo(fdp);
     std::string macAddress = ConsumeAddress(fdp);
-    AudioDeviceStatus audioDeviceStatus;
+    AudioDeviceStatus &audioDeviceStatus = AudioDeviceStatus::GetInstance();
     audioDeviceStatus.IsConfigurationUpdated(deviceType, macAddress, streamInfo);
     OnStop();
 }
@@ -677,7 +675,7 @@ void Init()
 {
 }
 } // namespace AudioStandard
-} // namesapce OHOS
+} // namespace OHOS
 
 /* Fuzzer entry point */
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
