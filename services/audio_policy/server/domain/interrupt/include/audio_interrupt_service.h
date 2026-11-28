@@ -602,7 +602,7 @@ class PausedStreamTimeoutMonitor : public AudioPolicyStateMonitorCallback {
 public:
     explicit PausedStreamTimeoutMonitor(int32_t zoneId, uint32_t streamId,
         std::weak_ptr<AudioInterruptService> service);
-    ~PausedStreamTimeoutMonitor() override;
+    ~PausedStreamTimeoutMonitor() override = default;
 
     void OnTimeOut() override;
     void StartMonitor(int32_t duration, std::shared_ptr<PausedStreamTimeoutMonitor> cb);
