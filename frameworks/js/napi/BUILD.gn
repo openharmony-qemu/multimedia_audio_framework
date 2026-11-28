@@ -182,8 +182,8 @@ ohos_shared_library("audio") {
   }
 
   if (audio_framework_feature_api_metrics) {
-    external_deps += [ "api_metrics:histogrammanager" ]
     defines += [ "API_METRICS_ENABLE" ]
+    external_deps += [ "api_metrics:histogrammanager" ]
   }
 
   relative_install_dir = "module/multimedia"

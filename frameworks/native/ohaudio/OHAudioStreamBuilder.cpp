@@ -848,6 +848,9 @@ OH_AudioStream_Result OHAudioStreamBuilder::SetRendererKeepRunning(bool keepRunn
 
 OH_AudioStream_Result OHAudioStreamBuilder::SetOffloadAllowed(bool allowed)
 {
+#ifdef API_METRICS_ENABLE
+    HISTOGRAM_BOOLEAN("AudioKit.AudioRouter.SetOffloadEnable.ApiCall", true);
+#endif
     CHECK_AND_RETURN_RET_LOG(streamType_ == RENDERER_TYPE, AUDIOSTREAM_ERROR_INVALID_PARAM,
         "SetOffloadAllowed error, invalid type input.");
     offloadAllowed_ = allowed;
