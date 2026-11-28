@@ -46,8 +46,6 @@ using namespace std;
 
 const size_t THRESHOLD = 10;
 
-typedef void (*TestFuncs)();
-
 template<typename T>
 T ConsumeEnumInRange(FuzzedDataProvider& fdp, T minValue, T maxValue)
 {
@@ -129,7 +127,6 @@ void OnStop()
 
 void RegisterTrackerFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto audioDeviceLock = std::make_shared<AudioDeviceLock>();
     AudioMode mode = ConsumeEnumInRange(fdp, AudioMode::AUDIO_MODE_PLAYBACK, AudioMode::AUDIO_MODE_RECORD);
     AudioStreamChangeInfo streamChangeInfo;
     sptr<IRemoteObject> object = nullptr;
@@ -139,17 +136,16 @@ void RegisterTrackerFuzzTest(FuzzedDataProvider& fdp)
 
 void SendA2dpConnectedWhileRunningFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto audioDeviceLock = std::make_shared<AudioDeviceLock>();
+    AudioDeviceLock &audioDeviceLock = AudioDeviceLock::GetInstance();
     RendererState rendererState =
         ConsumeEnumInRange(fdp, RendererState::RENDERER_INVALID, RendererState::RENDERER_PAUSED);
     uint32_t sessionId = fdp.ConsumeIntegral<uint32_t>();
-    audioDeviceLock->audioA2dpOffloadManager_ = std::make_shared<AudioA2dpOffloadManager>();
+    audioDeviceLock.audioA2dpOffloadManager_ = std::make_shared<AudioA2dpOffloadManager>();
     OnStop();
 }
 
 void RegisteredTrackerClientDiedFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto audioDeviceLock = std::make_shared<AudioDeviceLock>();
     pid_t uid = static_cast<pid_t>(
         fdp.ConsumeIntegralInRange<int32_t>(0, static_cast<int32_t>(AudioPipeType::PIPE_TYPE_OUT_VOIP)));
     OnStop();
@@ -157,7 +153,6 @@ void RegisteredTrackerClientDiedFuzzTest(FuzzedDataProvider& fdp)
 
 void UpdateTrackerFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto audioDeviceLock = std::make_shared<AudioDeviceLock>();
     AudioMode mode = ConsumeEnumInRange(fdp, AudioMode::AUDIO_MODE_PLAYBACK, AudioMode::AUDIO_MODE_RECORD);
     AudioStreamChangeInfo streamChangeInfo;
     streamChangeInfo.audioRendererChangeInfo.rendererState =
@@ -167,7 +162,6 @@ void UpdateTrackerFuzzTest(FuzzedDataProvider& fdp)
 
 void GetCurrentRendererChangeInfosFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto audioDeviceLock = std::make_shared<AudioDeviceLock>();
     std::vector<std::shared_ptr<AudioRendererChangeInfo>> audioRendererChangeInfos = {
         std::make_shared<AudioRendererChangeInfo>()
     };
@@ -178,25 +172,24 @@ void GetCurrentRendererChangeInfosFuzzTest(FuzzedDataProvider& fdp)
 
 void OnDeviceStatusUpdatedFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto audioDeviceLock = std::make_shared<AudioDeviceLock>();
+    AudioDeviceLock &audioDeviceLock = AudioDeviceLock::GetInstance();
     AudioDeviceDescriptor updatedDesc;
     updatedDesc.deviceType_ = PickValue(fdp, DeviceTypeVec);
     updatedDesc.connectState_ = ConsumeEnumInRange(fdp, ConnectState::CONNECTED, ConnectState::DEACTIVE_CONNECTED);
     bool isConnected = fdp.ConsumeBool();
-    audioDeviceLock->OnDeviceStatusUpdated(updatedDesc, isConnected);
+    audioDeviceLock.OnDeviceStatusUpdated(updatedDesc, isConnected);
     OnStop();
 }
 
 void GetVolumeGroupInfosFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto audioDeviceLock = std::make_shared<AudioDeviceLock>();
-    audioDeviceLock->audioVolumeManager_.isPrimaryMicModuleInfoLoaded_.store(fdp.ConsumeBool());
+    AudioDeviceLock &audioDeviceLock = AudioDeviceLock::GetInstance();
+    audioDeviceLock.audioVolumeManager_.isPrimaryMicModuleInfoLoaded_.store(fdp.ConsumeBool());
     OnStop();
 }
 
 void SetAudioSceneFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto audioDeviceLock = std::make_shared<AudioDeviceLock>();
     AudioScene audioScene = ConsumeEnumInRange(fdp, AudioScene::AUDIO_SCENE_INVALID, AudioScene::AUDIO_SCENE_MAX);
     OnStop();
 }
@@ -214,12 +207,12 @@ void AudioDeviceLockGetDevicesFuzzTest(FuzzedDataProvider& fdp)
         ALL_L_D_DEVICES_FLAG,
         DEVICE_FLAG_MAX,
     };
-    auto audioDeviceLock = std::make_shared<AudioDeviceLock>();
-    if (audioDeviceLock == nullptr || testDeviceFlags.size() == 0) {
+    AudioDeviceLock &audioDeviceLock = AudioDeviceLock::GetInstance();
+    if (testDeviceFlags.size() == 0) {
         return;
     }
     DeviceFlag deviceFlag = PickValue(fdp, testDeviceFlags);
-    audioDeviceLock->GetDevices(deviceFlag);
+    audioDeviceLock.GetDevices(deviceFlag);
     OnStop();
 }
 
@@ -231,64 +224,49 @@ void AudioDeviceLockOnDeviceInfoUpdatedFuzzTest(FuzzedDataProvider& fdp)
         ENABLE_UPDATE,
         EXCEPTION_FLAG_UPDATE,
     };
-    auto audioDeviceLock = std::make_shared<AudioDeviceLock>();
-    if (audioDeviceLock == nullptr || testDeviceInfoUpdateCommands.size() == 0) {
+    AudioDeviceLock &audioDeviceLock = AudioDeviceLock::GetInstance();
+    if (testDeviceInfoUpdateCommands.size() == 0) {
         return;
     }
     AudioDeviceDescriptor desc;
     DeviceInfoUpdateCommand command = PickValue(fdp, testDeviceInfoUpdateCommands);
-    audioDeviceLock->OnDeviceInfoUpdated(desc, command);
+    audioDeviceLock.OnDeviceInfoUpdated(desc, command);
     OnStop();
 }
 
 void AudioDeviceLockUpdateAppVolumeFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto audioDeviceLock = std::make_shared<AudioDeviceLock>();
-    if (audioDeviceLock == nullptr) {
-        return;
-    }
+    AudioDeviceLock &audioDeviceLock = AudioDeviceLock::GetInstance();
     int32_t appUid = fdp.ConsumeIntegral<int32_t>();
     int32_t volume = fdp.ConsumeIntegral<int32_t>();
-    audioDeviceLock->UpdateAppVolume(appUid, volume);
+    audioDeviceLock.UpdateAppVolume(appUid, volume);
     OnStop();
 }
 
 void AudioDeviceLockOnDeviceStatusUpdatedFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto audioDeviceLock = std::make_shared<AudioDeviceLock>();
-    if (audioDeviceLock == nullptr) {
-        return;
-    }
-
-    DStatusInfo statusInfo;
+    AudioDeviceLock &audioDeviceLock = AudioDeviceLock::GetInstance();
+        DStatusInfo statusInfo;
     bool isStop = fdp.ConsumeBool();
-    audioDeviceLock->OnDeviceStatusUpdated(statusInfo, isStop);
+    audioDeviceLock.OnDeviceStatusUpdated(statusInfo, isStop);
     OnStop();
 }
 
 void AudioDeviceLockOnPnpDeviceStatusUpdatedFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto audioDeviceLock = std::make_shared<AudioDeviceLock>();
-    if (audioDeviceLock == nullptr) {
-        return;
-    }
-
-    AudioDeviceDescriptor desc;
+    AudioDeviceLock &audioDeviceLock = AudioDeviceLock::GetInstance();
+        AudioDeviceDescriptor desc;
     bool isConnected = fdp.ConsumeBool();
-    audioDeviceLock->OnPnpDeviceStatusUpdated(desc, isConnected);
+    audioDeviceLock.OnPnpDeviceStatusUpdated(desc, isConnected);
     OnStop();
 }
 
 void AudioDeviceLockUpdateSpatializationSupportedFuzzTest(FuzzedDataProvider& fdp)
 {
-    auto audioDeviceLock = std::make_shared<AudioDeviceLock>();
-    if (audioDeviceLock == nullptr) {
-        return;
-    }
-
-    std::string macAddress = "test_mac_address";
+    AudioDeviceLock &audioDeviceLock = AudioDeviceLock::GetInstance();
+        std::string macAddress = "test_mac_address";
     bool support = fdp.ConsumeBool();
-    audioDeviceLock->UpdateSpatializationSupported(macAddress, support);
+    audioDeviceLock.UpdateSpatializationSupported(macAddress, support);
     OnStop();
 }
 
@@ -328,11 +306,8 @@ void Test(FuzzedDataProvider& fdp)
     });
     func(fdp);
 }
-void Init()
-{
-}
 } // namespace AudioStandard
-} // namesapce OHOS
+} // namespace OHOS
 
 /* Fuzzer entry point */
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
@@ -343,10 +318,5 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 
     FuzzedDataProvider fdp(data, size);
     OHOS::AudioStandard::Test(fdp);
-    return 0;
-}
-extern "C" int LLVMFuzzerInitialize(const uint8_t* data, size_t size)
-{
-    OHOS::AudioStandard::Init();
     return 0;
 }
