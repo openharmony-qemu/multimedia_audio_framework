@@ -299,10 +299,17 @@ int32_t OfflineAudioEffectServerChain::Process(uint32_t inSize, uint32_t outSize
     struct AudioEffectBuffer input;
     struct AudioEffectBuffer output;
 
+    // frameCount equals insize when savedEncodingType_ is ENCODING_METADATA
     int32_t frameCount = (savedEncodingType_ == ENCODING_METADATA) ?
-        0 : static_cast<int32_t>(inSize) / GetFormatByteSize(offlineConfig_.inputCfg.format);
+        static_cast<int32_t>(inSize) :
+        static_cast<int32_t>(inSize) / GetFormatByteSize(offlineConfig_.inputCfg.format);
+    
+    //input.rawDataLen equals larger of inSize and outSize when savedEncodingType_ is ENCODING_METADATA
+    int32_t bufferSize = (savedEncodingType_ == ENCODING_METADATA) ?
+        static_cast<int32_t>(inSize > outSize ? inSize : outSize) :
+        static_cast<int32_t>(inSize);
     input = {frameCount, savedEncodingType_,
-        reinterpret_cast<int8_t *>(serverBufferIn_->GetBase()), static_cast<int32_t>(inSize)};
+        reinterpret_cast<int8_t *>(serverBufferIn_->GetBase()), bufferSize};
     output = {};
 
     CHECK_AND_RETURN_RET_LOG(controller_, ERROR, "process failed, controller is nullptr");
