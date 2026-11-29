@@ -24,51 +24,25 @@
 #include "nativetoken_kit.h"
 #include "token_setproc.h"
 #include "access_token.h"
-#include "securec.h"
+#include <fuzzer/FuzzedDataProvider.h>
 using namespace std;
 
 namespace OHOS {
 namespace AudioStandard {
 bool g_hasPermission = false;
-constexpr int32_t OFFSET = 4;
 const int32_t MOD_NUM_TWO = 2;
 const int32_t CONNECTING_NUMBER = 10;
 const std::u16string FORMMGR_INTERFACE_TOKEN = u"IAudioPolicy";
 const int32_t SYSTEM_ABILITY_ID = 3009;
 const bool RUN_ON_CREATE = false;
-const int32_t LIMITSIZE = 4;
-const int32_t SHIFT_LEFT_8 = 8;
-const int32_t SHIFT_LEFT_16 = 16;
-const int32_t SHIFT_LEFT_24 = 24;
 const uint32_t LIMIT_ONE = 0;
 const uint32_t LIMIT_TWO = 30;
+static constexpr int32_t NUM_2 = 2;
+constexpr size_t MAX_STRING_LEN = 128;
 const uint32_t LIMIT_THREE = 60;
 const uint32_t LIMIT_FOUR = static_cast<uint32_t>(AudioPolicyInterfaceCode::AUDIO_POLICY_MANAGER_CODE_MAX);
 bool g_hasServerInit = false;
-typedef void (*TestPtr)(const uint8_t *, size_t);
-
-static const uint8_t* RAW_DATA = nullptr;
-static size_t g_dataSize = 0;
-static size_t g_pos;
-static int32_t NUM_2 = 2;
-
-typedef void (*TestFuncs)();
-
-template<class T>
-T GetData()
-{
-    T object {};
-    size_t objectSize = sizeof(object);
-    if (RAW_DATA == nullptr || objectSize > g_dataSize - g_pos) {
-        return object;
-    }
-    errno_t ret = memcpy_s(&object, objectSize, RAW_DATA + g_pos, objectSize);
-    if (ret != EOK) {
-        return {};
-    }
-    g_pos += objectSize;
-    return object;
-}
+typedef void (*TestPtr)(FuzzedDataProvider&);
 
 class RemoteObjectTestStub : public IRemoteObject {
 public:
@@ -98,16 +72,6 @@ sptr<AudioPolicyServer> GetServerPtr()
         g_hasServerInit = true;
     }
     return server;
-}
-
-uint32_t Convert2Uint32(const uint8_t *ptr)
-{
-    if (ptr == nullptr) {
-        return 0;
-    }
-    /* Move the 0th digit to the left by 24 bits, the 1st digit to the left by 16 bits,
-       the 2nd digit to the left by 8 bits, and the 3rd digit not to the left */
-    return (ptr[0] << SHIFT_LEFT_24) | (ptr[1] << SHIFT_LEFT_16) | (ptr[2] << SHIFT_LEFT_8) | (ptr[3]);
 }
 
 void AudioFuzzTestGetPermission()
@@ -145,16 +109,8 @@ void AudioFuzzTestGetPermission()
     }
 }
 
-void AudioPolicyServiceDumpTest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceDumpTest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
-    uint32_t code = Convert2Uint32(rawData) % (LIMIT_TWO - LIMIT_ONE + 1) + LIMIT_ONE;
-
-    rawData = rawData + OFFSET;
-    size = size - OFFSET;
-
     std::string dumpStr = "";
     GetServerPtr()->audioPolicyDump_.DevicesInfoDump(dumpStr);
     GetServerPtr()->audioPolicyDump_.AudioModeDump(dumpStr);
@@ -180,12 +136,9 @@ void AudioPolicyServiceDumpTest(const uint8_t *rawData, size_t size)
     GetServerPtr()->interruptService_->AudioInterruptZoneDump(dumpStr);
 }
 
-void AudioPolicyServiceDeviceTest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceDeviceTest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
-    uint8_t num = *reinterpret_cast<const uint8_t *>(rawData);
+    uint8_t num = fdp.ConsumeIntegral<uint8_t>();
     DeviceType deviceType = static_cast<DeviceType>(num % DEVICE_TYPE_FILE_SOURCE);
     bool isConnected = static_cast<bool>(num % MOD_NUM_TWO);
     AudioDeviceDescriptor audioDeviceDescriptor;
@@ -198,47 +151,22 @@ void AudioPolicyServiceDeviceTest(const uint8_t *rawData, size_t size)
     GetServerPtr()->audioPolicyService_.audioMicrophoneDescriptor_.UpdateAudioCapturerMicrophoneDescriptor(deviceType);
 }
 
-void AudioPolicyServiceAccountTest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceAccountTest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
-
-    uint8_t num = *reinterpret_cast<const uint8_t *>(rawData);
+    uint8_t num = fdp.ConsumeIntegral<uint8_t>();
     GetServerPtr()->audioPolicyService_.NotifyAccountsChanged(num);
 }
 
-void AudioPolicyServiceSafeVolumeTest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceSafeVolumeTest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
-    uint32_t code = Convert2Uint32(rawData) % (LIMIT_TWO - LIMIT_ONE + 1) + LIMIT_ONE;
-
-    rawData = rawData + OFFSET;
-    size = size - OFFSET;
-
     GetServerPtr()->audioPolicyService_.audioVolumeManager_.SetDeviceSafeVolumeStatus();
 }
 
-void AudioPolicyServiceInterfaceTest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceInterfaceTest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
-
-    bool fuzzBool = *reinterpret_cast<const bool *>(rawData);
-    int32_t fuzzInt32One = *reinterpret_cast<const int8_t *>(rawData);
-    int32_t fuzzInt32Two = *reinterpret_cast<const int8_t *>(rawData);
-    int32_t fuzzInt32Three = *reinterpret_cast<const int8_t *>(rawData);
-    int32_t fuzzFloat = *reinterpret_cast<const float *>(rawData);
-    std::string fuzzNetworkId = "FUZZNETWORKID";
-    std::string fuzzString(reinterpret_cast<const char*>(rawData), size - 1);
-
-    AudioStreamType fuzzAudioStreamType = *reinterpret_cast<const AudioStreamType *>(rawData);
-    DeviceType fuzzDeviceType = *reinterpret_cast<const DeviceType *>(rawData);
-    DeviceRole fuzzDeviceRole = *reinterpret_cast<const DeviceRole *>(rawData);
-    StreamUsage fuzzStreamUsage = *reinterpret_cast<const StreamUsage *>(rawData);
+    bool fuzzBool = fdp.ConsumeBool();
+    int32_t fuzzInt32One = fdp.ConsumeIntegral<int8_t>();
+    DeviceRole fuzzDeviceRole = static_cast<DeviceRole>(fdp.ConsumeIntegral<int32_t>());
 
     AudioDeviceDescriptor fuzzAudioDeviceDescriptor;
     std::shared_ptr<AudioDeviceDescriptor> fuzzAudioDeviceDescriptorSptr = std::make_shared<AudioDeviceDescriptor>();
@@ -256,12 +184,8 @@ void AudioPolicyServiceInterfaceTest(const uint8_t *rawData, size_t size)
     GetServerPtr()->audioPolicyService_.OnPnpDeviceStatusUpdated(fuzzAudioDeviceDescriptor, fuzzBool);
 }
 
-void AudioDeviceConnectTest(const uint8_t *rawData, size_t size)
+void AudioDeviceConnectTest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
-
     // Coverage first
     AudioStreamInfo streamInfo;
     streamInfo.samplingRate = AudioSamplingRate::SAMPLE_RATE_48000;
@@ -296,12 +220,12 @@ void AudioDeviceConnectTest(const uint8_t *rawData, size_t size)
     GetServerPtr()->audioPolicyService_.OnDeviceConfigurationChanged(DeviceType::DEVICE_TYPE_BLUETOOTH_A2DP,
         "08:00:20:0A:8C:6D", "fuzzBtDevice", streamInfo);
 
-    bool fuzzBool = *reinterpret_cast<const bool *>(rawData);
-    std::string fuzzString(reinterpret_cast<const char*>(rawData), size - 1);
-    DeviceType fuzzDeviceType = *reinterpret_cast<const DeviceType *>(rawData);
-    AudioSamplingRate fuzzAudioSamplingRate = *reinterpret_cast<const AudioSamplingRate *>(rawData);
-    AudioChannel fuzzAudioChannel = *reinterpret_cast<const AudioChannel *>(rawData);
-    AudioSampleFormat fuzzAudioSampleFormat = *reinterpret_cast<const AudioSampleFormat *>(rawData);
+    bool fuzzBool = fdp.ConsumeBool();
+    std::string fuzzString = fdp.ConsumeRandomLengthString(MAX_STRING_LEN);
+    DeviceType fuzzDeviceType = static_cast<DeviceType>(fdp.ConsumeIntegral<int32_t>());
+    AudioSamplingRate fuzzAudioSamplingRate = static_cast<AudioSamplingRate>(fdp.ConsumeIntegral<int32_t>());
+    AudioChannel fuzzAudioChannel = static_cast<AudioChannel>(fdp.ConsumeIntegral<int32_t>());
+    AudioSampleFormat fuzzAudioSampleFormat = static_cast<AudioSampleFormat>(fdp.ConsumeIntegral<int32_t>());
     streamInfo.samplingRate = fuzzAudioSamplingRate;
     streamInfo.channels = fuzzAudioChannel;
     streamInfo.format = fuzzAudioSampleFormat;
@@ -310,129 +234,81 @@ void AudioDeviceConnectTest(const uint8_t *rawData, size_t size)
         "fuzzDevice", streamInfo);
 }
 
-void AudioPolicyServiceSubscribeSafeVolumeEventFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceSubscribeSafeVolumeEventFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
-
     OHOS::Singleton<SafeVolumeEventSubscriber>::GetInstance().SubscribeSafeVolumeEvent();
 }
 
-void AudioPolicyServiceSetAppVolumeLevelFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceSetAppVolumeLevelFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
-
-    int32_t appUid = GetData<int32_t>() % NUM_2;
-    int32_t volumeLevel = GetData<int32_t>() % NUM_2;
+    int32_t appUid = fdp.ConsumeIntegral<int32_t>() % NUM_2;
+    int32_t volumeLevel = fdp.ConsumeIntegral<int32_t>() % NUM_2;
     GetServerPtr()->audioPolicyService_.SetAppVolumeLevel(appUid, volumeLevel);
 }
 
-void AudioPolicyServiceSetSourceOutputStreamMuteFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceSetSourceOutputStreamMuteFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
-
-    int32_t uid = GetData<int32_t>() % NUM_2;
+    int32_t uid = fdp.ConsumeIntegral<int32_t>() % NUM_2;
     bool setMute = true;
     GetServerPtr()->audioPolicyService_.SetSourceOutputStreamMute(uid, setMute);
 }
 
-
-void AudioPolicyServiceGetDistributedRoutingRoleInfoFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceGetDistributedRoutingRoleInfoFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
-
     GetServerPtr()->audioPolicyService_.GetDistributedRoutingRoleInfo();
 }
 
-void AudioPolicyServiceNotifyCapturerAddedFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceNotifyCapturerAddedFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
-
-    uint32_t sessionId = GetData<uint32_t>() % NUM_2;
+    uint32_t sessionId = fdp.ConsumeIntegral<uint32_t>() % NUM_2;
     AudioStreamInfo streamInfo;
     AudioCapturerInfo capturerInfo;
     GetServerPtr()->audioPolicyService_.NotifyCapturerAdded(capturerInfo, streamInfo, sessionId);
 }
 
-void AudioPolicyServiceNotifyWakeUpCapturerRemovedFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceNotifyWakeUpCapturerRemovedFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
-
     GetServerPtr()->audioPolicyService_.NotifyWakeUpCapturerRemoved();
 }
 
-void AudioPolicyServiceIsAbsVolumeSupportedFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceIsAbsVolumeSupportedFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
-
     GetServerPtr()->audioPolicyService_.IsAbsVolumeSupported();
 }
 
-
-void AudioPolicyServiceGetDevicesFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceGetDevicesFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
     DeviceFlag deviceFlag = DeviceFlag::ALL_DEVICES_FLAG;
     GetServerPtr()->audioPolicyService_.GetDevices(deviceFlag);
 }
 
-void AudioPolicyServiceGetOutputDeviceFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceGetOutputDeviceFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
     sptr<AudioRendererFilter> fuzzAudioRendererFilter = new AudioRendererFilter();
     GetServerPtr()->audioPolicyService_.GetOutputDevice(fuzzAudioRendererFilter);
 }
 
-void AudioPolicyServiceGetInputDeviceFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceGetInputDeviceFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
     sptr<AudioCapturerFilter> audioCapturerFilter(new AudioCapturerFilter());
     GetServerPtr()->audioPolicyService_.GetInputDevice(audioCapturerFilter);
 }
 
-void AudioPolicyServiceOnUpdateAnahsSupportFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceOnUpdateAnahsSupportFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
     std::string anahsShowType = "anahsShowType";
     GetServerPtr()->audioPolicyService_.OnUpdateAnahsSupport(anahsShowType);
 }
 
-void AudioPolicyServiceOnPnpDeviceStatusUpdatedFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceOnPnpDeviceStatusUpdatedFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
     bool isConnected = true;
     AudioDeviceDescriptor audioDeviceDescriptor;
     GetServerPtr()->audioPolicyService_.OnPnpDeviceStatusUpdated(audioDeviceDescriptor, isConnected);
 }
 
-void AudioPolicyServiceOnDeviceStatusUpdatedFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceOnDeviceStatusUpdatedFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
     bool isConnected = true;
     AudioDeviceDescriptor audioDeviceDescriptor;
     GetServerPtr()->audioPolicyService_.OnDeviceStatusUpdated(audioDeviceDescriptor, isConnected);
@@ -440,123 +316,77 @@ void AudioPolicyServiceOnDeviceStatusUpdatedFuzztest(const uint8_t *rawData, siz
     GetServerPtr()->audioPolicyService_.OnDeviceStatusUpdated(dStatusInfo, isConnected);
 }
 
-void AudioPolicyServiceUpdateA2dpOffloadFlagBySpatialServiceFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceUpdateA2dpOffloadFlagBySpatialServiceFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
     std::string macAddress = "11-22-33-44-55-66";
     GetServerPtr()->audioPolicyService_.UpdateA2dpOffloadFlagBySpatialService(macAddress);
 }
 
-void AudioPolicyServiceRegisterRemoteDevStatusCallbackFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceRegisterRemoteDevStatusCallbackFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
     GetServerPtr()->audioPolicyService_.RegisterRemoteDevStatusCallback();
 }
 
-void AudioPolicyServiceGetAllSinkInputsFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceGetAllSinkInputsFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
-
     std::vector<SinkInput> sinkInputs;
     GetServerPtr()->audioPolicyService_.GetAllSinkInputs(sinkInputs);
 }
 
-void AudioPolicyServiceRegisterAccessibilityMonitorHelperFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceRegisterAccessibilityMonitorHelperFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
-
     GetServerPtr()->audioPolicyService_.RegisterAccessibilityMonitorHelper();
 }
 
-void AudioPolicyServiceOnServiceConnectedFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceOnServiceConnectedFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
-
     AudioServiceIndex serviceIndex = AudioServiceIndex::HDI_SERVICE_INDEX;
     GetServerPtr()->audioPolicyService_.OnServiceConnected(serviceIndex);
 }
 
-void AudioPolicyServiceOnServiceDisconnectedFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceOnServiceDisconnectedFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
-
     AudioServiceIndex serviceIndex = AudioServiceIndex::HDI_SERVICE_INDEX;
     GetServerPtr()->audioPolicyService_.OnServiceDisconnected(serviceIndex);
 }
 
-void AudioPolicyServiceOnForcedDeviceSelectedFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceOnForcedDeviceSelectedFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
-
     DeviceType devType = DeviceType::DEVICE_TYPE_SPEAKER;
     const std::string macAddress = "11-22-33-44-55-66";
     GetServerPtr()->audioPolicyService_.OnForcedDeviceSelected(devType, macAddress);
 }
 
-void AudioPolicyServiceSetAvailableDeviceChangeCallbackFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceSetAvailableDeviceChangeCallbackFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
-
-    int32_t clientId = GetData<uint32_t>() % NUM_2;
+    int32_t clientId = fdp.ConsumeIntegral<uint32_t>() % NUM_2;
     AudioDeviceUsage usage = AudioDeviceUsage::MEDIA_OUTPUT_DEVICES;
     sptr<IRemoteObject> object = nullptr;
     bool hasBTPermission = true;
     GetServerPtr()->audioPolicyService_.SetAvailableDeviceChangeCallback(clientId, usage, object, hasBTPermission);
 }
 
-void AudioPolicyServiceSetQueryClientTypeCallbackFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceSetQueryClientTypeCallbackFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
-
     sptr<IRemoteObject> object = nullptr;
     GetServerPtr()->audioPolicyService_.SetQueryClientTypeCallback(object);
 }
 
-void AudioPolicyServiceSetQueryDeviceVolumeBehaviorCallbackFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceSetQueryDeviceVolumeBehaviorCallbackFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
-
     sptr<IRemoteObject> object = nullptr;
     GetServerPtr()->audioPolicyService_.SetQueryDeviceVolumeBehaviorCallback(object);
 }
 
-void AudioPolicyServiceUpdateCapturerInfoWhenNoPermissionFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceUpdateCapturerInfoWhenNoPermissionFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
-
     auto audioCapturerChangeInfos = std::shared_ptr<AudioCapturerChangeInfo>();
     bool hasSystemPermission = true;
     AudioCoreService::UpdateCapturerInfoWhenNoPermission(audioCapturerChangeInfos, hasSystemPermission);
 }
 
-void AudioPolicyServiceGetCurrentCapturerChangeInfosFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceGetCurrentCapturerChangeInfosFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
-
     vector<shared_ptr<AudioCapturerChangeInfo>> audioCapturerChangeInfos;
     bool hasSystemPermission = true;
     bool hasBTPermission = true;
@@ -564,119 +394,79 @@ void AudioPolicyServiceGetCurrentCapturerChangeInfosFuzztest(const uint8_t *rawD
         hasBTPermission, hasSystemPermission);
 }
 
-void AudioPolicyServiceUpdateDescWhenNoBTPermissionFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceUpdateDescWhenNoBTPermissionFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
-
     std::shared_ptr<AudioDeviceDescriptor> fuzzAudioDeviceDescriptorSptr = std::make_shared<AudioDeviceDescriptor>();
     std::vector<std::shared_ptr<AudioDeviceDescriptor>> fuzzAudioDeviceDescriptorSptrVector;
     fuzzAudioDeviceDescriptorSptrVector.push_back(fuzzAudioDeviceDescriptorSptr);
     GetServerPtr()->audioPolicyService_.UpdateDescWhenNoBTPermission(fuzzAudioDeviceDescriptorSptrVector);
 }
 
-void AudioPolicyServiceGetProcessDeviceInfoFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceGetProcessDeviceInfoFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
-
     AudioProcessConfig config;
     bool lockFlag = true;
     AudioDeviceDescriptor deviceInfo;
     GetServerPtr()->audioPolicyService_.GetProcessDeviceInfo(config, lockFlag, deviceInfo);
 }
 
-void AudioPolicyServiceGetVoipDeviceInfoFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceGetVoipDeviceInfoFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
-
     AudioProcessConfig config;
     bool lockFlag = true;
     AudioDeviceDescriptor deviceInfo;
-    int32_t type = GetData<uint32_t>() % NUM_2;
+    int32_t type = fdp.ConsumeIntegral<uint32_t>() % NUM_2;
     std::shared_ptr<AudioDeviceDescriptor> fuzzAudioDeviceDescriptorSptr = std::make_shared<AudioDeviceDescriptor>();
     std::vector<std::shared_ptr<AudioDeviceDescriptor>> preferredDeviceList;
     preferredDeviceList.push_back(fuzzAudioDeviceDescriptorSptr);
     GetServerPtr()->audioPolicyService_.GetVoipDeviceInfo(config, deviceInfo, type, preferredDeviceList);
 }
 
-void AudioPolicyServiceInitSharedVolumeFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceInitSharedVolumeFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
-
     std::shared_ptr<AudioSharedMemory> buffer;
     GetServerPtr()->audioPolicyService_.InitSharedVolume(buffer);
 }
 
-void AudioPolicyServiceGetMaxRendererInstancesFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceGetMaxRendererInstancesFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
-
     GetServerPtr()->audioPolicyService_.GetMaxRendererInstances();
 }
 
-void AudioPolicyServiceRegisterBluetoothListenerFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceRegisterBluetoothListenerFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
-
     GetServerPtr()->audioPolicyService_.RegisterBluetoothListener();
 }
 
-void AudioPolicyServiceUnregisterBluetoothListenerFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceUnregisterBluetoothListenerFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
-
     GetServerPtr()->audioPolicyService_.UnregisterBluetoothListener();
 }
 
-void AudioPolicyServiceSubscribeAccessibilityConfigObserverFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceSubscribeAccessibilityConfigObserverFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
-
     GetServerPtr()->audioPolicyService_.SubscribeAccessibilityConfigObserver();
 }
 
-void AudioPolicyServiceQueryEffectManagerSceneModeFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceQueryEffectManagerSceneModeFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-    }
     SupportedEffectConfig supportedEffectConfig;
     GetServerPtr()->audioPolicyService_.QueryEffectManagerSceneMode(supportedEffectConfig);
 }
 
-void AudioPolicyServiceRegisterDataObserverFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceRegisterDataObserverFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-    }
     GetServerPtr()->audioPolicyService_.RegisterDataObserver();
 }
 
-void AudioPolicyServiceGetHardwareOutputSamplingRateFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceGetHardwareOutputSamplingRateFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-    }
     std::shared_ptr<AudioDeviceDescriptor> fuzzAudioDeviceDescriptorSptr = std::make_shared<AudioDeviceDescriptor>();
     GetServerPtr()->audioPolicyService_.GetHardwareOutputSamplingRate(fuzzAudioDeviceDescriptorSptr);
 }
 
-void AudioPolicyServiceDeviceFilterByUsageInnerFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceDeviceFilterByUsageInnerFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-    }
     AudioDeviceUsage usage = AudioDeviceUsage::MEDIA_OUTPUT_DEVICES;
     std::shared_ptr<AudioDeviceDescriptor> fuzzAudioDeviceDescriptorSptr = std::make_shared<AudioDeviceDescriptor>();
     std::vector<std::shared_ptr<AudioDeviceDescriptor>> descs;
@@ -684,227 +474,166 @@ void AudioPolicyServiceDeviceFilterByUsageInnerFuzztest(const uint8_t *rawData, 
     GetServerPtr()->audioPolicyService_.DeviceFilterByUsageInner(usage, descs);
 }
 
-void AudioPolicyServiceOffloadGetRenderPositionFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceOffloadGetRenderPositionFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-    }
-    uint32_t delayValue = GetData<uint32_t>() % NUM_2;
-    uint64_t sendDataSize = GetData<uint64_t>() % NUM_2;
-    uint32_t timeStamp = GetData<uint32_t>() % NUM_2;
+    uint32_t delayValue = fdp.ConsumeIntegral<uint32_t>() % NUM_2;
+    uint64_t sendDataSize = fdp.ConsumeIntegral<uint64_t>() % NUM_2;
+    uint32_t timeStamp = fdp.ConsumeIntegral<uint32_t>() % NUM_2;
     GetServerPtr()->audioPolicyService_.OffloadGetRenderPosition(delayValue, sendDataSize, timeStamp);
 }
 
-void AudioPolicyServiceNearlinkGetRenderPositionFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceNearlinkGetRenderPositionFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-    }
-    uint32_t delayValue = GetData<uint32_t>() % NUM_2;
+    uint32_t delayValue = fdp.ConsumeIntegral<uint32_t>() % NUM_2;
     GetServerPtr()->audioPolicyService_.NearlinkGetRenderPosition(delayValue);
 }
 
-void AudioPolicyServiceGetAndSaveClientTypeFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceGetAndSaveClientTypeFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-    }
-    uint32_t uid = GetData<uint32_t>() % NUM_2;
+    uint32_t uid = fdp.ConsumeIntegral<uint32_t>() % NUM_2;
     std::string bundleName = "bundleName";
     GetServerPtr()->audioPolicyService_.GetAndSaveClientType(uid, bundleName);
 }
 
-void AudioPolicyServiceOnDeviceInfoUpdatedFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceOnDeviceInfoUpdatedFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-    }
     AudioDeviceDescriptor desc;
     DeviceInfoUpdateCommand command = ENABLE_UPDATE;
     GetServerPtr()->audioPolicyService_.OnDeviceInfoUpdated(desc, command);
 }
 
-void AudioPolicyServiceNotifyAccountsChangedFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceNotifyAccountsChangedFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-    }
-    int id = GetData<int>() % NUM_2;
+    int32_t id = fdp.ConsumeIntegral<int32_t>() % NUM_2;
     GetServerPtr()->audioPolicyService_.NotifyAccountsChanged(id);
 }
 
-void AudioPolicyServiceLoadHdiEffectModelFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceLoadHdiEffectModelFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-    }
     GetServerPtr()->audioPolicyService_.LoadHdiEffectModel();
 }
 
-void AudioPolicyServiceGetSupportedAudioEffectPropertyFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceGetSupportedAudioEffectPropertyFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-    }
     AudioEffectPropertyArray propertyArray;
     GetServerPtr()->audioPolicyService_.GetSupportedAudioEffectProperty(propertyArray);
 }
 
-void AudioPolicyServiceGetSupportedEffectPropertyFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceGetSupportedEffectPropertyFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-    }
     AudioEffectPropertyArray propertyArray;
     GetServerPtr()->audioPolicyService_.GetSupportedEffectProperty(propertyArray);
 }
 
-void AudioPolicyServiceGetSupportedEnhancePropertyFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceGetSupportedEnhancePropertyFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-    }
     AudioEffectPropertyArray propertyArray;
     GetServerPtr()->audioPolicyService_.GetSupportedEnhanceProperty(propertyArray);
 }
 
-void AudioPolicyServiceCheckSupportedAudioEffectPropertyFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceCheckSupportedAudioEffectPropertyFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-    }
     AudioEffectPropertyArray propertyArray;
     EffectFlag flag = CAPTURE_EFFECT_FLAG;
     GetServerPtr()->audioPolicyService_.CheckSupportedAudioEffectProperty(propertyArray, flag);
 }
 
-void AudioPolicyServiceSetAudioEffectPropertyFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceSetAudioEffectPropertyFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-    }
     AudioEffectPropertyArray propertyArray;
     GetServerPtr()->audioPolicyService_.SetAudioEffectProperty(propertyArray);
 }
 
-void AudioPolicyServiceGetAudioEnhancePropertyFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceGetAudioEnhancePropertyFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-    }
     AudioEffectPropertyArray propertyArray;
     GetServerPtr()->audioPolicyService_.GetAudioEnhanceProperty(propertyArray);
 }
 
-void AudioPolicyServiceGetAudioEffectPropertyFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceGetAudioEffectPropertyFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-    }
     AudioEffectPropertyArray propertyArray;
     GetServerPtr()->audioPolicyService_.GetAudioEffectProperty(propertyArray);
 }
 
-void AudioPolicyServiceGetA2dpOffloadFlagFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceGetA2dpOffloadFlagFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-    }
     GetServerPtr()->audioPolicyService_.GetA2dpOffloadFlag();
 }
 
-void AudioPolicyServiceSetSleAudioOperationCallbackFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceSetSleAudioOperationCallbackFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-    }
     sptr<IRemoteObject> object = nullptr;
     GetServerPtr()->audioPolicyService_.SetSleAudioOperationCallback(object);
 }
 
-void AudioPolicyServiceNotifyCapturerRemovedFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceNotifyCapturerRemovedFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-    }
-    uint64_t sessionId = GetData<uint64_t>() % NUM_2;
+    uint64_t sessionId = fdp.ConsumeIntegral<uint64_t>() % NUM_2;
     GetServerPtr()->audioPolicyService_.NotifyCapturerRemoved(sessionId);
 }
 
-void AudioPolicyServiceUpdateSpatializationSupportedFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceUpdateSpatializationSupportedFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-    }
     std::string macAddress = "11-22-33-44-55-66";
     bool support = true;
     GetServerPtr()->audioPolicyService_.UpdateSpatializationSupported(macAddress, support);
 }
 
-void AudioPolicyServiceIsDevicePlaybackSupportedFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceIsDevicePlaybackSupportedFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-    }
     AudioProcessConfig config;
     AudioDeviceDescriptor deviceInfo;
     GetServerPtr()->audioPolicyService_.IsDevicePlaybackSupported(config, deviceInfo);
 }
 
-void AudioPolicyServiceOnPrivacyDeviceSelectedFuzztest(const uint8_t *rawData, size_t size)
+void AudioPolicyServiceOnPrivacyDeviceSelectedFuzztest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
-
     DeviceType devType = DeviceType::DEVICE_TYPE_SPEAKER;
     const std::string macAddress = "11-22-33-44-55-66";
     GetServerPtr()->audioPolicyService_.OnPrivacyDeviceSelected(devType, macAddress);
 }
 
-void IsSupportInnerCaptureOffloadFuzzTest(const uint8_t *rawData, size_t size)
+void IsSupportInnerCaptureOffloadFuzzTest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
     GetServerPtr()->audioPolicyService_.IsSupportInnerCaptureOffload();
 }
 
-void LoadModernInnerCapSinkFuzzTest(const uint8_t *rawData, size_t size)
+void LoadModernInnerCapSinkFuzzTest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
-    int32_t innerCapId = GetData<int32_t>();
+    int32_t innerCapId = fdp.ConsumeIntegral<int32_t>();
     GetServerPtr()->audioPolicyService_.LoadModernInnerCapSink(innerCapId);
 }
 
-void LoadModernOffloadCapSourceFuzzTest(const uint8_t *rawData, size_t size)
+void LoadModernOffloadCapSourceFuzzTest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
     GetServerPtr()->audioPolicyService_.LoadModernOffloadCapSource();
 }
 
-void UnloadModernInnerCapSinkFuzzTest(const uint8_t *rawData, size_t size)
+void UnloadModernInnerCapSinkFuzzTest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
-    int32_t innerCapId = GetData<int32_t>();
+    int32_t innerCapId = fdp.ConsumeIntegral<int32_t>();
     GetServerPtr()->audioPolicyService_.UnloadModernInnerCapSink(innerCapId);
 }
 
-void UnloadModernOffloadCapSourceFuzzTest(const uint8_t *rawData, size_t size)
+void UnloadModernOffloadCapSourceFuzzTest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
     GetServerPtr()->audioPolicyService_.UnloadModernOffloadCapSource();
 }
 
-void ClearAudioFocusBySessionIDFuzzTest(const uint8_t *rawData, size_t size)
+void ClearAudioFocusBySessionIDFuzzTest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
-    int32_t sessionID = GetData<int32_t>();
+    int32_t sessionID = fdp.ConsumeIntegral<int32_t>();
     GetServerPtr()->audioPolicyService_.ClearAudioFocusBySessionID(sessionID);
 }
 
-void IsIntelligentNoiseReductionEnabledForCurrentDeviceFuzzTest(const uint8_t *rawData, size_t size)
+void IsIntelligentNoiseReductionEnabledForCurrentDeviceFuzzTest(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr || size < LIMITSIZE) {
-        return;
-    }
-    SourceType sourceType = GetData<SourceType>();
+    SourceType sourceType = static_cast<SourceType>(fdp.ConsumeIntegral<int32_t>());
     GetServerPtr()->audioPolicyService_.IsIntelligentNoiseReductionEnabledForCurrentDevice(sourceType);
 }
 } // namespace AudioStandard
-} // namesapce OHOS
+} // namespace OHOS
 
 OHOS::AudioStandard::TestPtr g_testPtrs[] = {
     OHOS::AudioStandard::AudioPolicyServiceDumpTest,
@@ -958,7 +687,7 @@ OHOS::AudioStandard::TestPtr g_testPtrs[] = {
     OHOS::AudioStandard::AudioPolicyServiceLoadHdiEffectModelFuzztest,
     OHOS::AudioStandard::AudioPolicyServiceGetSupportedAudioEffectPropertyFuzztest,
     OHOS::AudioStandard::AudioPolicyServiceGetSupportedEffectPropertyFuzztest,
-    OHOS::AudioStandard::AudioPolicyServiceGetSupportedEffectPropertyFuzztest,
+    OHOS::AudioStandard::AudioPolicyServiceGetSupportedEnhancePropertyFuzztest,
     OHOS::AudioStandard::AudioPolicyServiceCheckSupportedAudioEffectPropertyFuzztest,
     OHOS::AudioStandard::AudioPolicyServiceSetAudioEffectPropertyFuzztest,
     OHOS::AudioStandard::AudioPolicyServiceGetAudioEnhancePropertyFuzztest,
@@ -980,17 +709,11 @@ OHOS::AudioStandard::TestPtr g_testPtrs[] = {
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
-    /* Run your code on data */
     if (data == nullptr || size <= 1) {
         return 0;
     }
+    FuzzedDataProvider fdp(data, size);
     uint32_t funcSize = sizeof(g_testPtrs) / sizeof(g_testPtrs[0]);
-    uint8_t firstByte = *data % funcSize;
-    if (firstByte >= funcSize) {
-        return 0;
-    }
-    data = data + 1;
-    size = size - 1;
-    g_testPtrs[firstByte](data, size);
+    g_testPtrs[fdp.ConsumeIntegralInRange<uint32_t>(0, funcSize - 1)](fdp);
     return 0;
 }

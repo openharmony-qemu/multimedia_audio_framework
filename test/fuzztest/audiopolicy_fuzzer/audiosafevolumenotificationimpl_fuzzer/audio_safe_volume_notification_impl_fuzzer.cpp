@@ -21,48 +21,13 @@
 #include "audio_safe_volume_notification_impl.h"
 #include "../../fuzz_utils.h"
 #include <fuzzer/FuzzedDataProvider.h>
-#include "securec.h"
 
 using namespace std;
 
 namespace OHOS {
 namespace AudioStandard {
 
-static const uint8_t* RAW_DATA = nullptr;
-static size_t g_dataSize = 0;
-static size_t g_pos;
 const size_t THRESHOLD = 10;
-typedef void (*TestPtr)();
-
-
-template<class T>
-uint32_t GetArrLength(T& arr)
-{
-    if (arr == nullptr) {
-        AUDIO_INFO_LOG("%{public}s: The array length is equal to 0", __func__);
-        return 0;
-    }
-    return sizeof(arr) / sizeof(arr[0]);
-}
-
-template<class T>
-T GetData()
-{
-    T object {};
-    size_t objectSize = sizeof(object);
-    if (g_dataSize < g_pos) {
-        return object;
-    }
-    if (RAW_DATA == nullptr || objectSize > g_dataSize - g_pos) {
-        return object;
-    }
-    errno_t ret = memcpy_s(&object, objectSize, RAW_DATA + g_pos, objectSize);
-    if (ret != EOK) {
-        return {};
-    }
-    g_pos += objectSize;
-    return object;
-}
 
 void AudioSafeVolumeNotificationImplGetSystemStringByNameFuzzTest(FuzzedDataProvider& fdp)
 {
@@ -78,7 +43,7 @@ void AudioSafeVolumeNotificationImplSetTitleAndTextFuzzTest(FuzzedDataProvider& 
         INCREASE_VOLUME_NOTIFICATION_ID,
         SAVE_VOLUME_SYS_ABILITY_ID,
     };
-    uint32_t index = GetData<uint32_t>() % uidList.size();
+    uint32_t index = fdp.ConsumeIntegral<uint32_t>() % uidList.size();
     int32_t notificationId = uidList[index];
 
     auto normal = std::make_shared<Notification::NotificationNormalContent>();
@@ -86,7 +51,7 @@ void AudioSafeVolumeNotificationImplSetTitleAndTextFuzzTest(FuzzedDataProvider& 
         normal,
         nullptr,
  	};
-    uint32_t index1 = GetData<uint32_t>() % contentList.size();
+    uint32_t index1 = fdp.ConsumeIntegral<uint32_t>() % contentList.size();
     std::shared_ptr<Notification::NotificationNormalContent> content = contentList[index1];
 
     AudioSafeVolumeNotificationImpl impl;
@@ -101,7 +66,7 @@ void AudioSafeVolumeNotificationImplGetPixelMapFuzzTest(FuzzedDataProvider& fdp)
         iconPixelMap,
         nullptr,
     };
-    uint32_t index = GetData<uint32_t>() % pixeList.size();
+    uint32_t index = fdp.ConsumeIntegral<uint32_t>() % pixeList.size();
     impl.iconPixelMap_ = pixeList[index];
     impl.GetPixelMap();
 }
@@ -110,16 +75,16 @@ void AudioSafeVolumeNotificationImplGetMediaDataByNameFuzzTest(FuzzedDataProvide
 {
     AudioSafeVolumeNotificationImpl impl;
     std::string name = "test";
-    size_t len = GetData<size_t>();
+    size_t len = fdp.ConsumeIntegral<size_t>();
     std::unique_ptr<uint8_t[]> outValue = nullptr;
-    uint32_t density = GetData<uint32_t>();
+    uint32_t density = fdp.ConsumeIntegral<uint32_t>();
     impl.GetMediaDataByName(name, len, outValue, density);
 }
 
 void AudioLoudVolumeNotificationImplGetSystemStringByNameFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioLoudVolumeNotificationImpl impl;
-    int32_t notificationId = GetData<int32_t>();
+    int32_t notificationId = fdp.ConsumeIntegral<int32_t>();
     Notification::NotificationCapsule capsule;
     impl.SetTitleAndText(notificationId, capsule);
 }
@@ -132,7 +97,7 @@ void AudioLoudVolumeNotificationImplGetPixelMapFuzzTest(FuzzedDataProvider& fdp)
         iconPixelMap,
         nullptr,
     };
-    uint32_t index = GetData<uint32_t>() % pixeList.size();
+    uint32_t index = fdp.ConsumeIntegral<uint32_t>() % pixeList.size();
     impl.iconPixelMap_ = pixeList[index];
     impl.GetPixelMap();
 }
@@ -140,7 +105,7 @@ void AudioLoudVolumeNotificationImplGetPixelMapFuzzTest(FuzzedDataProvider& fdp)
 void  AudioLoudVolumeNotificationImplPublishLoudVolumeNotificationFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioLoudVolumeNotificationImpl impl;
-    int32_t notificationId = GetData<int32_t>();
+    int32_t notificationId = fdp.ConsumeIntegral<int32_t>();
     impl.PublishLoudVolumeNotification(notificationId);
 }
 
@@ -148,9 +113,9 @@ void AudioLoudVolumeNotificationImplGetMediaDataByNameFuzzTest(FuzzedDataProvide
 {
     AudioLoudVolumeNotificationImpl impl;
     std::string name = "test";
-    size_t len = GetData<size_t>();
+    size_t len = fdp.ConsumeIntegral<size_t>();
     std::unique_ptr<uint8_t[]> outValue = nullptr;
-    uint32_t density = GetData<uint32_t>();
+    uint32_t density = fdp.ConsumeIntegral<uint32_t>();
     impl.GetMediaDataByName(name, len, outValue, density);
 }
 
@@ -168,21 +133,13 @@ void Test(FuzzedDataProvider& fdp)
     });
     func(fdp);
 };
-void Init()
-{
-}
 } // namespace AudioStandard
-} // namesapce OHOS
+} // namespace OHOS
 
 /* Fuzzer entry point */
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 {
     FuzzedDataProvider fdp(data, size);
     OHOS::AudioStandard::Test(fdp);
-    return 0;
-}
-extern "C" int LLVMFuzzerInitialize(const uint8_t* data, size_t size)
-{
-    OHOS::AudioStandard::Init();
     return 0;
 }

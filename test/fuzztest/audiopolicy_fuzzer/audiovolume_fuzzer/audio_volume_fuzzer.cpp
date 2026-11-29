@@ -83,6 +83,7 @@ void GetDoNotDisturbStatusVolumeFuzzTest(FuzzedDataProvider& fdp)
     audioVolumeTest->isDoNotDisturbStatus_ = fdp.ConsumeIntegral<uint8_t>() % NUM_2;
     bool isSystemApp = fdp.ConsumeIntegral<uint8_t>() % NUM_2;
     VkbMode isVKB = static_cast<VkbMode>(fdp.ConsumeIntegral<uint8_t>() % NUM_2);
+    audioVolumeTest->streamVolume_.clear();
     audioVolumeTest->streamVolume_.insert({sessionId,
         std::make_shared<StreamVolume>(0, 0, 0, 0, 0, isSystemApp, 0, isVKB)});
     audioVolumeTest->GetDoNotDisturbStatusVolume(volumeType, appUid, sessionId);
@@ -258,6 +259,7 @@ void MonitorFuzzTest(FuzzedDataProvider& fdp)
     bool isSystemApp = fdp.ConsumeIntegral<int32_t>() % NUM_2;
     int32_t mode = fdp.ConsumeIntegral<int32_t>();
     VkbMode isVKB = static_cast<VkbMode>(fdp.ConsumeIntegral<uint8_t>() % NUM_2);
+    audioVolume->streamVolume_.clear();
     audioVolume->streamVolume_.insert({sessionId,
         std::make_shared<StreamVolume>(sessionId, streamType, streamUsage, uid, pid, isSystemApp, mode, isVKB)});
     audioVolume->Monitor(sessionId, fdp.ConsumeIntegral<int32_t>() % NUM_2);
@@ -351,6 +353,7 @@ void SetDualStreamVolumeMuteFuzzTest(FuzzedDataProvider& fdp)
     bool isSystemApp = fdp.ConsumeIntegral<uint8_t>() % NUM_2;
     int32_t mode = fdp.ConsumeIntegral<int32_t>();
     VkbMode isVKB = static_cast<VkbMode>(fdp.ConsumeIntegral<uint8_t>() % NUM_2);
+    audioVolumeTest->streamVolume_.clear();
     audioVolumeTest->streamVolume_.insert({sessionId,
         std::make_shared<StreamVolume>(sessionId, streamType, streamUsage, uid, pid, isSystemApp, mode, isVKB)});
     bool isDualMuted = fdp.ConsumeIntegral<uint8_t>() % NUM_2;
@@ -367,6 +370,7 @@ void SetAppRingMutedFuzzTest(FuzzedDataProvider& fdp)
     bool isSystemApp = fdp.ConsumeIntegral<uint8_t>() % NUM_2;
     int32_t mode = fdp.ConsumeIntegral<int32_t>();
     VkbMode isVKB = static_cast<VkbMode>(fdp.ConsumeIntegral<uint8_t>() % NUM_2);
+    audioVolumeTest->streamVolume_.clear();
     audioVolumeTest->streamVolume_.insert({sessionId,
         std::make_shared<StreamVolume>(sessionId, STREAM_RING, streamUsage, appUid, pid, isSystemApp, mode, isVKB)});
     bool isMuted = fdp.ConsumeIntegral<uint8_t>() % NUM_2;
@@ -384,6 +388,7 @@ void GetDurationMsFuzzTest(FuzzedDataProvider& fdp)
     bool isSystemApp = fdp.ConsumeIntegral<uint8_t>() % NUM_2;
     int32_t mode = fdp.ConsumeIntegral<int32_t>();
     VkbMode isVKB = static_cast<VkbMode>(fdp.ConsumeIntegral<uint8_t>() % NUM_2);
+    audioVolumeTest->streamVolume_.clear();
     audioVolumeTest->streamVolume_.insert({sessionId,
         std::make_shared<StreamVolume>(sessionId, streamType, streamUsage, uid, pid, isSystemApp, mode, isVKB)});
     float volume = fdp.ConsumeFloatingPoint<float>();
