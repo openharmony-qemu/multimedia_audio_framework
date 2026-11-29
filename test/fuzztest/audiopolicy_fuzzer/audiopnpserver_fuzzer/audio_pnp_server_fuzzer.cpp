@@ -14,7 +14,6 @@
  */
 
 #include <fstream>
-#include "securec.h"
 #include "audio_input_thread.h"
 #include "audio_log.h"
 #include "audio_pnp_server.h"
@@ -24,9 +23,6 @@ using namespace std;
 
 namespace OHOS {
 namespace AudioStandard {
-static const uint8_t *RAW_DATA = nullptr;
-static size_t g_dataSize = 0;
-static size_t g_pos;
 const size_t FUZZ_INPUT_SIZE_THRESHOLD = 10;
 class TestAudioPnpDeviceChangeCallback : public AudioPnpDeviceChangeCallback {
 public:
@@ -72,30 +68,6 @@ const vector<PnpDeviceType> g_testPnpDeviceTypes = {
     PNP_DEVICE_UNKNOWN,
 };
 
-template<class T>
-uint32_t GetArrLength(T& arr)
-{
-    if (arr == nullptr) {
-        AUDIO_INFO_LOG("%{public}s: The array length is equal to 0", __func__);
-        return 0;
-    }
-    return sizeof(arr) / sizeof(arr[0]);
-}
-template<class T>
-T GetData()
-{
-    T object{};
-    size_t objectSize = sizeof(object);
-    if (RAW_DATA == nullptr || objectSize > g_dataSize - g_pos) {
-        return object;
-    }
-    errno_t ret = memcpy_s(&object, objectSize, RAW_DATA + g_pos, objectSize);
-    if (ret != EOK) {
-    return {};
-    }
-    g_pos += objectSize;
-    return object;
-}
 void AudioPnpServerUnRegisterPnpStatusListenerFuzzTest(FuzzedDataProvider& fdp)
 {
     audioPnpServer_->UnRegisterPnpStatusListener();
@@ -117,7 +89,7 @@ void AudioPnpServerOnMicrophoneBlockedFuzzTest(FuzzedDataProvider& fdp)
 
 void AudioSocketThreadIsUpdatePnpDeviceStateFuzzTest(FuzzedDataProvider& fdp)
 {
-    uint32_t index = GetData<uint32_t>();
+    uint32_t index = fdp.ConsumeIntegral<uint32_t>();
     AudioSocketThread audioSocketThread;
     PnpEventType pnpEventType = g_testPnpEventTypes[index % g_testPnpEventTypes.size()];
     PnpDeviceType pnpDeviceType = g_testPnpDeviceTypes[index % g_testPnpDeviceTypes.size()];
@@ -145,7 +117,7 @@ void AudioSocketThreadSetAudioPnpServerEventValueFuzzTest(FuzzedDataProvider& fd
         "3",
         "4",
     };
-    uint32_t index = GetData<uint32_t>();
+    uint32_t index = fdp.ConsumeIntegral<uint32_t>();
     AudioSocketThread audioSocketThread;
     PnpEventType pnpEventType = g_testPnpEventTypes[index % g_testPnpEventTypes.size()];
     PnpDeviceType pnpDeviceType = g_testPnpDeviceTypes[index % g_testPnpDeviceTypes.size()];
@@ -177,7 +149,7 @@ void AudioSocketThreadSetAudioAnahsEventValueFuzzTest(FuzzedDataProvider& fdp)
         "INSERT",
         "REMOVE",
     };
-    uint32_t index = GetData<uint32_t>();
+    uint32_t index = fdp.ConsumeIntegral<uint32_t>();
     AudioSocketThread audioSocketThread;
     PnpEventType pnpEventType = g_testPnpEventTypes[index % g_testPnpEventTypes.size()];
     PnpDeviceType pnpDeviceType = g_testPnpDeviceTypes[index % g_testPnpDeviceTypes.size()];
@@ -203,7 +175,7 @@ void AudioSocketThreadAudioNnDetectDeviceFuzzTest(FuzzedDataProvider& fdp)
         "send_nn_state2",
         "send_nn_state3",
     };
-    uint32_t index = GetData<uint32_t>();
+    uint32_t index = fdp.ConsumeIntegral<uint32_t>();
     AudioSocketThread audioSocketThread;
     AudioPnpUevent uevent = {
         .action = "change",
@@ -220,7 +192,7 @@ void AudioSocketThreadAudioDpDetectDeviceFuzzTest(FuzzedDataProvider& fdp)
         "1",
         "2",
     };
-    uint32_t index = GetData<uint32_t>();
+    uint32_t index = fdp.ConsumeIntegral<uint32_t>();
     AudioSocketThread audioSocketThread;
     AudioPnpUevent uevent = {
         .subSystem = "switch",
@@ -240,9 +212,10 @@ void AudioSocketThreadAudioMicBlockDeviceFuzzTest(FuzzedDataProvider& fdp)
     };
     auto audioSocketThread = std::make_shared<AudioSocketThread>();
 
-    bool testBool = static_cast<bool>(GetData<uint32_t>()) % NUM_2;
+    bool testBool = static_cast<bool>(fdp.ConsumeIntegral<uint32_t>()) % NUM_2;
     struct AudioPnpUevent audioPnpUevent;
-    audioPnpUevent.name = testAudioPnpUeventName[GetData<uint32_t>() % testAudioPnpUeventName.size()].c_str();
+    audioPnpUevent.name =
+        testAudioPnpUeventName[fdp.ConsumeIntegral<uint32_t>() % testAudioPnpUeventName.size()].c_str();
     struct AudioPnpUevent *audioPnpUeventPtr = &audioPnpUevent;
     if (testBool) {
         audioPnpUeventPtr = nullptr;
@@ -254,8 +227,8 @@ void AudioSocketThreadUpdateDeviceStateFuzzTest(FuzzedDataProvider& fdp)
 {
     auto audioSocketThread = std::make_shared<AudioSocketThread>();
     AudioEvent updateEvent = {
-        GetData<uint32_t>() % NUM_2,
-        GetData<uint32_t>() % NUM_2 + 1,
+        fdp.ConsumeIntegral<uint32_t>() % NUM_2,
+        fdp.ConsumeIntegral<uint32_t>() % NUM_2 + 1,
         "device",
         "address",
         "anahs",
@@ -305,20 +278,8 @@ void Test(FuzzedDataProvider& fdp)
     });
     func(fdp);
 }
-void Init(const uint8_t* data, size_t size)
-{
-    if (data == nullptr) {
-        return;
-    }
-    RAW_DATA = data;
-    g_dataSize = size;
-    g_pos = 0;
-}
-void Init()
-{
-}
 } // namespace AudioStandard
-} // namesapce OHOS
+} // namespace OHOS
 /* Fuzzer entry point */
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
@@ -327,13 +288,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     }
     data = data + 1;
     size = size - 1;
-    OHOS::AudioStandard::Init(data, size);
     FuzzedDataProvider fdp(data, size);
     OHOS::AudioStandard::Test(fdp);
-    return 0;
-}
-extern "C" int LLVMFuzzerInitialize(const uint8_t* data, size_t size)
-{
-    OHOS::AudioStandard::Init();
     return 0;
 }

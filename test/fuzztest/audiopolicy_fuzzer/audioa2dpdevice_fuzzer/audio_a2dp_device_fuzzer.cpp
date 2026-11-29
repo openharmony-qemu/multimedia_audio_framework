@@ -41,16 +41,12 @@
 #include "audio_policy_state_monitor.h"
 #include "audio_device_info.h"
 #include <fuzzer/FuzzedDataProvider.h>
-#include "securec.h"
 namespace OHOS {
 namespace AudioStandard {
 using namespace std;
 
 const size_t THRESHOLD = 10;
-static const uint8_t* RAW_DATA = nullptr;
 static int32_t NUM_2 = 2;
-static size_t g_dataSize = 0;
-static size_t g_pos;
 
 typedef void (*TestFuncs)();
 
@@ -80,49 +76,23 @@ vector<AudioSamplingRate> AudioSamplingRateVec = {
     SAMPLE_RATE_192000,
 };
 
-template<class T>
-T GetData()
-{
-    T object {};
-    size_t objectSize = sizeof(object);
-    if (RAW_DATA == nullptr || objectSize > g_dataSize - g_pos) {
-        return object;
-    }
-    errno_t ret = memcpy_s(&object, objectSize, RAW_DATA + g_pos, objectSize);
-    if (ret != EOK) {
-        return {};
-    }
-    g_pos += objectSize;
-    return object;
-}
-
-template<class T>
-uint32_t GetArrLength(T& arr)
-{
-    if (arr == nullptr) {
-        AUDIO_INFO_LOG("%{public}s: The array length is equal to 0", __func__);
-        return 0;
-    }
-    return sizeof(arr) / sizeof(arr[0]);
-}
-
 void GetA2dpInDeviceInfoFuzzTest(FuzzedDataProvider& fdp)
 {
-    uint32_t samplingRateCount = GetData<uint32_t>() % AudioSamplingRateVec.size();
+    uint32_t samplingRateCount = fdp.ConsumeIntegral<uint32_t>() % AudioSamplingRateVec.size();
     AudioSamplingRate samplingRate = AudioSamplingRateVec[samplingRateCount];
     int32_t encodingCount =
         static_cast<int32_t>(AudioEncodingType::ENCODING_EAC3 - AudioEncodingType::ENCODING_INVALID) + 1;
-    AudioEncodingType encoding = static_cast<AudioEncodingType>(GetData<int32_t>() % encodingCount - 1);
-    uint32_t formatCount = GetData<uint32_t>() % AudioSampleFormatVec.size();
+    AudioEncodingType encoding = static_cast<AudioEncodingType>(fdp.ConsumeIntegral<int32_t>() % encodingCount - 1);
+    uint32_t formatCount = fdp.ConsumeIntegral<uint32_t>() % AudioSampleFormatVec.size();
     AudioSampleFormat format = AudioSampleFormatVec[formatCount];
     int32_t channelsCount = static_cast<int32_t>(AudioChannel::CHANNEL_16) + 1;
-    AudioChannel channels = static_cast<AudioChannel>(GetData<int32_t>() % channelsCount);
+    AudioChannel channels = static_cast<AudioChannel>(fdp.ConsumeIntegral<int32_t>() % channelsCount);
     DeviceStreamInfo streamInfo(samplingRate, encoding, format, channels);
     A2dpDeviceConfigInfo configInfo;
     configInfo.streamInfo = streamInfo;
-    configInfo.absVolumeSupport = GetData<uint32_t>() % NUM_2;
-    configInfo.volumeLevel = GetData<int32_t>();
-    configInfo.mute = GetData<uint32_t>() % NUM_2;
+    configInfo.absVolumeSupport = fdp.ConsumeIntegral<uint32_t>() % NUM_2;
+    configInfo.volumeLevel = fdp.ConsumeIntegral<int32_t>();
+    configInfo.mute = fdp.ConsumeIntegral<uint32_t>() % NUM_2;
     std::string device = "test_device";
     AudioA2dpDevice::GetInstance().AddA2dpInDevice(device, configInfo);
     A2dpDeviceConfigInfo info;
@@ -132,21 +102,21 @@ void GetA2dpInDeviceInfoFuzzTest(FuzzedDataProvider& fdp)
 
 void GetA2dpDeviceInfoFuzzTest(FuzzedDataProvider& fdp)
 {
-    uint32_t samplingRateCount = GetData<uint32_t>() % AudioSamplingRateVec.size();
+    uint32_t samplingRateCount = fdp.ConsumeIntegral<uint32_t>() % AudioSamplingRateVec.size();
     AudioSamplingRate samplingRate = AudioSamplingRateVec[samplingRateCount];
     int32_t encodingCount =
         static_cast<int32_t>(AudioEncodingType::ENCODING_EAC3 - AudioEncodingType::ENCODING_INVALID) + 1;
-    AudioEncodingType encoding = static_cast<AudioEncodingType>(GetData<int32_t>() % encodingCount - 1);
-    uint32_t formatCount = GetData<uint32_t>() % AudioSampleFormatVec.size();
+    AudioEncodingType encoding = static_cast<AudioEncodingType>(fdp.ConsumeIntegral<int32_t>() % encodingCount - 1);
+    uint32_t formatCount = fdp.ConsumeIntegral<uint32_t>() % AudioSampleFormatVec.size();
     AudioSampleFormat format = AudioSampleFormatVec[formatCount];
     int32_t channelsCount = static_cast<int32_t>(AudioChannel::CHANNEL_16) + 1;
-    AudioChannel channels = static_cast<AudioChannel>(GetData<int32_t>() % channelsCount);
+    AudioChannel channels = static_cast<AudioChannel>(fdp.ConsumeIntegral<int32_t>() % channelsCount);
     DeviceStreamInfo streamInfo(samplingRate, encoding, format, channels);
     A2dpDeviceConfigInfo configInfo;
     configInfo.streamInfo = streamInfo;
-    configInfo.absVolumeSupport = GetData<uint32_t>() % NUM_2;
-    configInfo.volumeLevel = GetData<int32_t>();
-    configInfo.mute = GetData<uint32_t>() % NUM_2;
+    configInfo.absVolumeSupport = fdp.ConsumeIntegral<uint32_t>() % NUM_2;
+    configInfo.volumeLevel = fdp.ConsumeIntegral<int32_t>();
+    configInfo.mute = fdp.ConsumeIntegral<uint32_t>() % NUM_2;
     string device = "test_device";
     AudioA2dpDevice::GetInstance().AddA2dpDevice(device, configInfo);
     A2dpDeviceConfigInfo info;
@@ -166,7 +136,7 @@ void CheckA2dpDeviceExistFuzzTest(FuzzedDataProvider& fdp)
 void GetA2dpDeviceVolumeLevelFuzzTest(FuzzedDataProvider& fdp)
 {
     A2dpDeviceConfigInfo configInfo;
-    configInfo.volumeLevel = GetData<int32_t>();
+    configInfo.volumeLevel = fdp.ConsumeIntegral<int32_t>();
     std::string device = "test_device";
     AudioA2dpDevice::GetInstance().AddA2dpDevice(device, configInfo);
     int32_t volumeLevel;
@@ -179,11 +149,11 @@ void GetA2dpDeviceVolumeLevelFuzzTest(FuzzedDataProvider& fdp)
 void GetA2dpDeviceMuteFuzzTest(FuzzedDataProvider& fdp)
 {
     A2dpDeviceConfigInfo configInfo;
-    configInfo.absVolumeSupport = GetData<uint32_t>() % NUM_2;
-    configInfo.mute = GetData<uint32_t>() % NUM_2;
+    configInfo.absVolumeSupport = fdp.ConsumeIntegral<uint32_t>() % NUM_2;
+    configInfo.mute = fdp.ConsumeIntegral<uint32_t>() % NUM_2;
     std::string device = "test_device";
     AudioA2dpDevice::GetInstance().AddA2dpDevice(device, configInfo);
-    bool isMute = GetData<uint32_t>() % NUM_2;
+    bool isMute = fdp.ConsumeIntegral<uint32_t>() % NUM_2;
     AudioA2dpDevice::GetInstance().GetA2dpDeviceMute(device, isMute);
     AudioA2dpDevice::GetInstance().DelA2dpDevice(device);
 }
@@ -191,10 +161,10 @@ void GetA2dpDeviceMuteFuzzTest(FuzzedDataProvider& fdp)
 void SetA2dpDeviceMuteFuzzTest(FuzzedDataProvider& fdp)
 {
     A2dpDeviceConfigInfo configInfo;
-    configInfo.absVolumeSupport = GetData<uint32_t>() % NUM_2;
+    configInfo.absVolumeSupport = fdp.ConsumeIntegral<uint32_t>() % NUM_2;
     std::string device = "test_device";
     AudioA2dpDevice::GetInstance().AddA2dpDevice(device, configInfo);
-    AudioA2dpDevice::GetInstance().SetA2dpDeviceMute(device, GetData<uint32_t>() % NUM_2);
+    AudioA2dpDevice::GetInstance().SetA2dpDeviceMute(device, fdp.ConsumeIntegral<uint32_t>() % NUM_2);
     A2dpDeviceConfigInfo info;
     AudioA2dpDevice::GetInstance().GetA2dpDeviceInfo(device, info);
     AudioA2dpDevice::GetInstance().DelA2dpDevice(device);
@@ -203,10 +173,10 @@ void SetA2dpDeviceMuteFuzzTest(FuzzedDataProvider& fdp)
 void SetA2dpDeviceVolumeLevelFuzzTest(FuzzedDataProvider& fdp)
 {
     A2dpDeviceConfigInfo configInfo;
-    configInfo.absVolumeSupport = GetData<uint32_t>() % NUM_2;
+    configInfo.absVolumeSupport = fdp.ConsumeIntegral<uint32_t>() % NUM_2;
     std::string device = "test_device";
     AudioA2dpDevice::GetInstance().AddA2dpDevice(device, configInfo);
-    int32_t volumeLevel = GetData<int32_t>();
+    int32_t volumeLevel = fdp.ConsumeIntegral<int32_t>();
     VolumeScale volume = volumeLevel;
     bool result = AudioA2dpDevice::GetInstance().SetA2dpDeviceVolume(device, volume);
     A2dpDeviceConfigInfo info;
@@ -217,12 +187,12 @@ void SetA2dpDeviceVolumeLevelFuzzTest(FuzzedDataProvider& fdp)
 void SetA2dpDeviceAbsVolumeSupportFuzzTest(FuzzedDataProvider& fdp)
 {
     A2dpDeviceConfigInfo configInfo;
-    configInfo.absVolumeSupport = GetData<uint32_t>() % NUM_2;
+    configInfo.absVolumeSupport = fdp.ConsumeIntegral<uint32_t>() % NUM_2;
     std::string device = "test_device";
     AudioA2dpDevice::GetInstance().AddA2dpDevice(device, configInfo);
-    bool support = GetData<uint32_t>() % NUM_2;
-    int32_t volume = GetData<int32_t>();
-    bool mute = GetData<uint32_t>() % NUM_2;
+    bool support = fdp.ConsumeIntegral<uint32_t>() % NUM_2;
+    int32_t volume = fdp.ConsumeIntegral<int32_t>();
+    bool mute = fdp.ConsumeIntegral<uint32_t>() % NUM_2;
     AudioA2dpDevice::GetInstance().SetA2dpDeviceAbsVolumeSupport(device, support, volume, mute);
     A2dpDeviceConfigInfo info;
     AudioA2dpDevice::GetInstance().GetA2dpDeviceInfo(device, info);
@@ -243,20 +213,8 @@ void Test(FuzzedDataProvider& fdp)
     });
     func(fdp);
 }
-void Init(const uint8_t* data, size_t size)
-{
-    if (data == nullptr) {
-        return;
-    }
-    RAW_DATA = data;
-    g_dataSize = size;
-    g_pos = 0;
-}
-void Init()
-{
-}
 } // namespace AudioStandard
-} // namesapce OHOS
+} // namespace OHOS
 
 /* Fuzzer entry point */
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
@@ -264,13 +222,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     if (size < OHOS::AudioStandard::THRESHOLD) {
         return 0;
     }
-    OHOS::AudioStandard::Init(data, size);
     FuzzedDataProvider fdp(data, size);
     OHOS::AudioStandard::Test(fdp);
-    return 0;
-}
-extern "C" int LLVMFuzzerInitialize(const uint8_t* data, size_t size)
-{
-    OHOS::AudioStandard::Init();
     return 0;
 }
