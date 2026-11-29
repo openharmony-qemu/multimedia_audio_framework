@@ -31,17 +31,13 @@
 #include "audio_pipe_info.h"
 #include "audio_injector_policy.h"
 #include <fuzzer/FuzzedDataProvider.h>
-#include "securec.h"
 
 namespace OHOS {
 namespace AudioStandard {
 using namespace std;
 
 const size_t THRESHOLD = 10;
-static const uint8_t* RAW_DATA = nullptr;
 static int32_t NUM_2 = 2;
-static size_t g_dataSize = 0;
-static size_t g_pos;
 const int32_t MAX_VALUE_DATA1 = 10000;
 const uint32_t MAX_VALUE_DATA2 = 100000;
 
@@ -52,31 +48,6 @@ vector<VoipType> VoipTypeVec = {
     NORMAL_VOIP,
     FAST_VOIP,
 };
-
-template<class T>
-T GetData()
-{
-    T object {};
-    size_t objectSize = sizeof(object);
-    if (RAW_DATA == nullptr || objectSize > g_dataSize - g_pos) {
-        return object;
-    }
-    if (memcpy_s(&object, objectSize, RAW_DATA + g_pos, objectSize) != EOK) {
-        return {};
-    }
-    g_pos += objectSize;
-    return object;
-}
-
-template<class T>
-uint32_t GetArrLength(T& arr)
-{
-    if (arr == nullptr) {
-        AUDIO_INFO_LOG("%{public}s: The array length is equal to 0", __func__);
-        return 0;
-    }
-    return sizeof(arr) / sizeof(arr[0]);
-}
 
 std::shared_ptr<AudioStreamDescriptor> MakeVoipStream(uint32_t sessionId,
     int32_t uid, bool running, bool recording, uint32_t routeFlag)
@@ -148,7 +119,7 @@ void UpdateAudioInfoFuzzTest(FuzzedDataProvider& fdp)
 void AddStreamDescriptorFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioInjectorPolicy::GetInstance().Init();
-    uint32_t renderId = GetData<uint32_t>();
+    uint32_t renderId = fdp.ConsumeIntegral<uint32_t>();
     std::shared_ptr<AudioStreamDescriptor> desc = std::make_shared<AudioStreamDescriptor>();
     AudioInjectorPolicy::GetInstance().AddStreamDescriptor(renderId, desc);
 }
@@ -156,7 +127,7 @@ void AddStreamDescriptorFuzzTest(FuzzedDataProvider& fdp)
 void RemoveStreamDescriptorFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioInjectorPolicy::GetInstance().Init();
-    uint32_t renderId = GetData<uint32_t>();
+    uint32_t renderId = fdp.ConsumeIntegral<uint32_t>();
     std::shared_ptr<AudioStreamDescriptor> desc = std::make_shared<AudioStreamDescriptor>();
     AudioInjectorPolicy::GetInstance().AddStreamDescriptor(renderId, desc);
     AudioInjectorPolicy::GetInstance().RemoveStreamDescriptor(renderId);
@@ -165,7 +136,7 @@ void RemoveStreamDescriptorFuzzTest(FuzzedDataProvider& fdp)
 void IsContainStreamFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioInjectorPolicy::GetInstance().Init();
-    uint32_t renderId = GetData<uint32_t>();
+    uint32_t renderId = fdp.ConsumeIntegral<uint32_t>();
     if (fdp.ConsumeBool()) {
         std::shared_ptr<AudioStreamDescriptor> desc = std::make_shared<AudioStreamDescriptor>();
         AudioInjectorPolicy::GetInstance().AddStreamDescriptor(renderId, desc);
@@ -188,14 +159,14 @@ void GetRendererStreamCountFuzzTest(FuzzedDataProvider& fdp)
 void SetCapturePortIdxFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioInjectorPolicy::GetInstance().Init();
-    uint32_t idx = GetData<uint32_t>();
+    uint32_t idx = fdp.ConsumeIntegral<uint32_t>();
     AudioInjectorPolicy::GetInstance().SetCapturePortIdx(idx);
 }
 
 void GetCapturePortIdxFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioInjectorPolicy::GetInstance().Init();
-    uint32_t idx = GetData<uint32_t>();
+    uint32_t idx = fdp.ConsumeIntegral<uint32_t>();
     AudioInjectorPolicy::GetInstance().SetCapturePortIdx(idx);
     uint32_t result = AudioInjectorPolicy::GetInstance().GetCapturePortIdx();
 }
@@ -203,14 +174,14 @@ void GetCapturePortIdxFuzzTest(FuzzedDataProvider& fdp)
 void SetRendererPortIdxFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioInjectorPolicy::GetInstance().Init();
-    uint32_t idx = GetData<uint32_t>();
+    uint32_t idx = fdp.ConsumeIntegral<uint32_t>();
     AudioInjectorPolicy::GetInstance().SetRendererPortIdx(idx);
 }
 
 void GetRendererPortIdxFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioInjectorPolicy::GetInstance().Init();
-    uint32_t idx = GetData<uint32_t>();
+    uint32_t idx = fdp.ConsumeIntegral<uint32_t>();
     AudioInjectorPolicy::GetInstance().SetRendererPortIdx(idx);
     uint32_t result = AudioInjectorPolicy::GetInstance().GetRendererPortIdx();
 }
@@ -230,7 +201,7 @@ void GetIsConnectedFuzzTest(FuzzedDataProvider& fdp)
 void SetVoipTypeFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioInjectorPolicy::GetInstance().Init();
-    uint32_t voipTypeCount = GetData<uint32_t>() % VoipTypeVec.size();
+    uint32_t voipTypeCount = fdp.ConsumeIntegral<uint32_t>() % VoipTypeVec.size();
     VoipType type = VoipTypeVec[voipTypeCount];
     AudioInjectorPolicy::GetInstance().SetVoipType(type);
 }
@@ -291,7 +262,8 @@ void AddCaptureInjectorFuzzTest(FuzzedDataProvider& fdp)
         AudioInjectorPolicy::GetInstance().activeTargetStreamId_ =
             fdp.ConsumeIntegralInRange<uint32_t>(1, MAX_VALUE_DATA2);
     } else {
-        AudioInjectorPolicy::GetInstance().voipType_ = VoipTypeVec[GetData<uint32_t>() % VoipTypeVec.size()];
+        AudioInjectorPolicy::GetInstance().voipType_ =
+        VoipTypeVec[fdp.ConsumeIntegral<uint32_t>() % VoipTypeVec.size()];
     }
     AudioInjectorPolicy::GetInstance().AddCaptureInjector();
 }
@@ -305,7 +277,8 @@ void AddCaptureInjectorInnerFuzzTest(FuzzedDataProvider& fdp)
         AudioInjectorPolicy::GetInstance().activeTargetStreamId_ =
             fdp.ConsumeIntegralInRange<uint32_t>(1, MAX_VALUE_DATA2);
     } else {
-        AudioInjectorPolicy::GetInstance().voipType_ = VoipTypeVec[GetData<uint32_t>() % VoipTypeVec.size()];
+        AudioInjectorPolicy::GetInstance().voipType_ =
+        VoipTypeVec[fdp.ConsumeIntegral<uint32_t>() % VoipTypeVec.size()];
     }
     AudioInjectorPolicy::GetInstance().AddCaptureInjectorInner();
 }
@@ -338,9 +311,10 @@ void RemoveCaptureInjectorFuzzTest(FuzzedDataProvider& fdp)
         AudioInjectorPolicy::GetInstance().injectorWorkMode_ = INJECTOR_MODE_STREAM_ID_TARGET;
     } else if (fdp.ConsumeBool()) {
         AudioInjectorPolicy::GetInstance().isConnected_ = true;
-        AudioInjectorPolicy::GetInstance().voipType_ = VoipTypeVec[GetData<uint32_t>() % VoipTypeVec.size()];
+        AudioInjectorPolicy::GetInstance().voipType_ =
+        VoipTypeVec[fdp.ConsumeIntegral<uint32_t>() % VoipTypeVec.size()];
     }
-    bool noCapturer = GetData<uint32_t>() % NUM_2;
+    bool noCapturer = fdp.ConsumeIntegral<uint32_t>() % NUM_2;
     AudioInjectorPolicy::GetInstance().RemoveCaptureInjector(noCapturer);
 }
 
@@ -352,9 +326,10 @@ void RemoveCaptureInjectorInnerFuzzTest(FuzzedDataProvider& fdp)
         AudioInjectorPolicy::GetInstance().injectorWorkMode_ = INJECTOR_MODE_STREAM_ID_TARGET;
     } else if (fdp.ConsumeBool()) {
         AudioInjectorPolicy::GetInstance().isConnected_ = true;
-        AudioInjectorPolicy::GetInstance().voipType_ = VoipTypeVec[GetData<uint32_t>() % VoipTypeVec.size()];
+        AudioInjectorPolicy::GetInstance().voipType_ =
+        VoipTypeVec[fdp.ConsumeIntegral<uint32_t>() % VoipTypeVec.size()];
     }
-    bool noCapturer = GetData<uint32_t>() % NUM_2;
+    bool noCapturer = fdp.ConsumeIntegral<uint32_t>() % NUM_2;
     AudioInjectorPolicy::GetInstance().RemoveCaptureInjectorInner(noCapturer);
 }
 
@@ -366,7 +341,7 @@ void RemoveCaptureInjectorByTargetStreamInnerFuzzTest(FuzzedDataProvider& fdp)
     if (fdp.ConsumeBool()) {
         AudioInjectorPolicy::GetInstance().isConnected_ = true;
     }
-    bool noCapturer = GetData<uint32_t>() % NUM_2;
+    bool noCapturer = fdp.ConsumeIntegral<uint32_t>() % NUM_2;
     AudioInjectorPolicy::GetInstance().RemoveCaptureInjectorByTargetStreamInner(noCapturer);
 }
 
@@ -481,7 +456,7 @@ void FetchCapDeviceInjectPreProcFuzzTest(FuzzedDataProvider& fdp)
     AudioInjectorPolicy::GetInstance().Init();
     ResetInjectorState();
     std::vector<std::shared_ptr<AudioPipeInfo>> pipeInfos;
-    bool removeFlag = GetData<uint32_t>() % NUM_2;
+    bool removeFlag = fdp.ConsumeIntegral<uint32_t>() % NUM_2;
     uint32_t streamId = fdp.ConsumeIntegralInRange<uint32_t>(1, MAX_VALUE_DATA2);
     if (fdp.ConsumeBool()) {
         AudioInjectorPolicy::GetInstance().injectorWorkMode_ = INJECTOR_MODE_STREAM_ID_TARGET;
@@ -508,7 +483,7 @@ void FetchCapDeviceInjectPostProcFuzzTest(FuzzedDataProvider& fdp)
     AudioInjectorPolicy::GetInstance().Init();
     ResetInjectorState();
     std::vector<std::shared_ptr<AudioPipeInfo>> pipeInfos;
-    bool removeFlag = GetData<uint32_t>() % NUM_2;
+    bool removeFlag = fdp.ConsumeIntegral<uint32_t>() % NUM_2;
     uint32_t streamId = fdp.ConsumeIntegralInRange<uint32_t>(1, MAX_VALUE_DATA2);
     if (fdp.ConsumeBool()) {
         AudioInjectorPolicy::GetInstance().injectorWorkMode_ = INJECTOR_MODE_STREAM_ID_TARGET;
@@ -546,7 +521,7 @@ void AddInjectorStreamIdFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioInjectorPolicy::GetInstance().Init();
     ResetInjectorState();
-    uint32_t streamId = GetData<uint32_t>();
+    uint32_t streamId = fdp.ConsumeIntegral<uint32_t>();
     AudioInjectorPolicy::GetInstance().AddInjectorStreamId(streamId);
 }
 
@@ -554,7 +529,7 @@ void DeleteInjectorStreamIdFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioInjectorPolicy::GetInstance().Init();
     ResetInjectorState();
-    uint32_t streamId = GetData<uint32_t>();
+    uint32_t streamId = fdp.ConsumeIntegral<uint32_t>();
     AudioInjectorPolicy::GetInstance().AddInjectorStreamId(streamId);
     AudioInjectorPolicy::GetInstance().DeleteInjectorStreamId(streamId);
 }
@@ -563,7 +538,7 @@ void IsActivateInterruptStreamIdFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioInjectorPolicy::GetInstance().Init();
     ResetInjectorState();
-    uint32_t streamId = GetData<uint32_t>();
+    uint32_t streamId = fdp.ConsumeIntegral<uint32_t>();
     AudioInjectorPolicy::GetInstance().AddInjectorStreamId(streamId);
     bool result = AudioInjectorPolicy::GetInstance().IsActivateInterruptStreamId(streamId);
 }
@@ -583,7 +558,7 @@ void SetInjectStreamsMuteForInjectionFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioInjectorPolicy::GetInstance().Init();
     ResetInjectorState();
-    uint32_t streamId = GetData<uint32_t>();
+    uint32_t streamId = fdp.ConsumeIntegral<uint32_t>();
     AudioInjectorPolicy::GetInstance().isNeedMuteRenderer_ = fdp.ConsumeBool();
     AudioInjectorPolicy::GetInstance().SetInjectStreamsMuteForInjection(streamId);
 }
@@ -592,7 +567,7 @@ void SetInjectStreamsMuteForPlaybackFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioInjectorPolicy::GetInstance().Init();
     ResetInjectorState();
-    uint32_t streamId = GetData<uint32_t>();
+    uint32_t streamId = fdp.ConsumeIntegral<uint32_t>();
     AudioInjectorPolicy::GetInstance().isNeedMuteRenderer_ = true;
     AudioInjectorPolicy::GetInstance().SetInjectStreamsMuteForInjection(streamId);
     AudioInjectorPolicy::GetInstance().SetInjectStreamsMuteForPlayback(streamId);
@@ -606,7 +581,7 @@ void SetInjectorStreamsMuteFuzzTest(FuzzedDataProvider& fdp)
     uint32_t streamId2 = fdp.ConsumeIntegralInRange<uint32_t>(50001, MAX_VALUE_DATA2);
     AudioInjectorPolicy::GetInstance().AddInjectorStreamId(streamId1);
     AudioInjectorPolicy::GetInstance().AddInjectorStreamId(streamId2);
-    bool newMicrophoneMute = GetData<uint32_t>() % NUM_2;
+    bool newMicrophoneMute = fdp.ConsumeIntegral<uint32_t>() % NUM_2;
     AudioInjectorPolicy::GetInstance().SetInjectorStreamsMute(newMicrophoneMute);
 }
 
@@ -658,20 +633,6 @@ void Test(FuzzedDataProvider& fdp)
     func(fdp);
 }
 
-void Init(const uint8_t* data, size_t size)
-{
-    if (data == nullptr) {
-        return;
-    }
-    RAW_DATA = data;
-    g_dataSize = size;
-    g_pos = 0;
-}
-
-void Init()
-{
-}
-
 } // namespace AudioStandard
 } // namespace OHOS
 
@@ -681,14 +642,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     if (size < OHOS::AudioStandard::THRESHOLD) {
         return 0;
     }
-    OHOS::AudioStandard::Init(data, size);
     FuzzedDataProvider fdp(data, size);
     OHOS::AudioStandard::Test(fdp);
-    return 0;
-}
-
-extern "C" int LLVMFuzzerInitialize(const uint8_t* data, size_t size)
-{
-    OHOS::AudioStandard::Init();
     return 0;
 }
