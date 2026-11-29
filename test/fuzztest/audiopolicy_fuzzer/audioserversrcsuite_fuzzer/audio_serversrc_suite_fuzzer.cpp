@@ -26,7 +26,6 @@
 #include <memory>
 #include <string>
 #include <fuzzer/FuzzedDataProvider.h>
-#include "securec.h"
 #include "audio_log.h"
 #include "audio_errors.h"
 #include "audio_info.h"
@@ -40,11 +39,8 @@ using namespace std;
 namespace OHOS {
 namespace AudioStandard {
 
-static const uint8_t *RAW_DATA = nullptr;
-static size_t g_dataSize = 0;
-static size_t g_pos;
 const size_t THRESHOLD = 10;
-typedef void (*TestPtr)();
+typedef void (*TestPtr)(FuzzedDataProvider&);
 
 // ==================== Mock: AudioClientTracker ====================
 
@@ -138,119 +134,99 @@ public:
 
 // ==================== Helpers ====================
 
-template <class T>
-uint32_t GetArrLength(T &arr)
-{
-    if (arr == nullptr) { return 0; }
-    return sizeof(arr) / sizeof(arr[0]);
-}
-
-template <class T>
-T GetData()
-{
-    T object {};
-    size_t objectSize = sizeof(object);
-    if (g_dataSize < g_pos) { return object; }
-    if (RAW_DATA == nullptr || objectSize > g_dataSize - g_pos) { return object; }
-    errno_t ret = memcpy_s(&object, objectSize, RAW_DATA + g_pos, objectSize);
-    if (ret != EOK) { return {}; }
-    g_pos += objectSize;
-    return object;
-}
-
-std::string GetFuzzString()
+std::string GetFuzzString(FuzzedDataProvider &fdp)
 {
     std::string str;
-    uint8_t len = GetData<uint8_t>() % 64;
+    uint8_t len = fdp.ConsumeIntegral<uint8_t>() % 64;
     for (uint8_t i = 0; i < len; ++i) {
-        str.push_back(static_cast<char>(GetData<uint8_t>()));
+        str.push_back(static_cast<char>(fdp.ConsumeIntegral<uint8_t>()));
     }
     return str;
 }
 
-void BuildStreamSetStateEventInternal(StreamSetStateEventInternal &event)
+void BuildStreamSetStateEventInternal(StreamSetStateEventInternal &event, FuzzedDataProvider &fdp)
 {
-    event.streamSetState = static_cast<StreamSetState>(GetData<int32_t>());
-    event.streamUsage = static_cast<StreamUsage>(GetData<int32_t>());
+    event.streamSetState = static_cast<StreamSetState>(fdp.ConsumeIntegral<int32_t>());
+    event.streamUsage = static_cast<StreamUsage>(fdp.ConsumeIntegral<int32_t>());
 }
 
 // ==================== audio_client_tracker_callback_service.cpp ====================
 
-void SvcMuteStreamImplFuzzTest()
+void SvcMuteStreamImplFuzzTest(FuzzedDataProvider &fdp)
 {
     auto callback = new (std::nothrow) AudioClientTrackerCallbackService();
     CHECK_AND_RETURN(callback != nullptr);
     auto tracker = std::make_shared<AudioClientTrackerFuzzMock>();
     callback->SetClientTrackerCallback(tracker);
     StreamSetStateEventInternal event;
-    BuildStreamSetStateEventInternal(event);
+    BuildStreamSetStateEventInternal(event, fdp);
     callback->MuteStreamImpl(event);
     callback->UnsetClientTrackerCallback();
     delete callback;
 }
 
-void SvcUnmuteStreamImplFuzzTest()
+void SvcUnmuteStreamImplFuzzTest(FuzzedDataProvider &fdp)
 {
     auto callback = new (std::nothrow) AudioClientTrackerCallbackService();
     CHECK_AND_RETURN(callback != nullptr);
     auto tracker = std::make_shared<AudioClientTrackerFuzzMock>();
     callback->SetClientTrackerCallback(tracker);
     StreamSetStateEventInternal event;
-    BuildStreamSetStateEventInternal(event);
+    BuildStreamSetStateEventInternal(event, fdp);
     callback->UnmuteStreamImpl(event);
     callback->UnsetClientTrackerCallback();
     delete callback;
 }
 
-void SvcPausedStreamImplFuzzTest()
+void SvcPausedStreamImplFuzzTest(FuzzedDataProvider &fdp)
 {
     auto callback = new (std::nothrow) AudioClientTrackerCallbackService();
     CHECK_AND_RETURN(callback != nullptr);
     auto tracker = std::make_shared<AudioClientTrackerFuzzMock>();
     callback->SetClientTrackerCallback(tracker);
     StreamSetStateEventInternal event;
-    BuildStreamSetStateEventInternal(event);
+    BuildStreamSetStateEventInternal(event, fdp);
     callback->PausedStreamImpl(event);
     callback->UnsetClientTrackerCallback();
     delete callback;
 }
 
-void SvcSetLowPowerVolumeImplFuzzTest()
+void SvcSetLowPowerVolumeImplFuzzTest(FuzzedDataProvider &fdp)
 {
     auto callback = new (std::nothrow) AudioClientTrackerCallbackService();
     CHECK_AND_RETURN(callback != nullptr);
     auto tracker = std::make_shared<AudioClientTrackerFuzzMock>();
     callback->SetClientTrackerCallback(tracker);
-    callback->SetLowPowerVolumeImpl(GetData<float>());
+    callback->SetLowPowerVolumeImpl(fdp.ConsumeFloatingPoint<float>());
     callback->UnsetClientTrackerCallback();
     delete callback;
 }
 
-void SvcResumeStreamImplFuzzTest()
+void SvcResumeStreamImplFuzzTest(FuzzedDataProvider &fdp)
 {
     auto callback = new (std::nothrow) AudioClientTrackerCallbackService();
     CHECK_AND_RETURN(callback != nullptr);
     auto tracker = std::make_shared<AudioClientTrackerFuzzMock>();
     callback->SetClientTrackerCallback(tracker);
     StreamSetStateEventInternal event;
-    BuildStreamSetStateEventInternal(event);
+    BuildStreamSetStateEventInternal(event, fdp);
     callback->ResumeStreamImpl(event);
     callback->UnsetClientTrackerCallback();
     delete callback;
 }
 
-void SvcSetOffloadModeImplFuzzTest()
+void SvcSetOffloadModeImplFuzzTest(FuzzedDataProvider &fdp)
 {
     auto callback = new (std::nothrow) AudioClientTrackerCallbackService();
     CHECK_AND_RETURN(callback != nullptr);
     auto tracker = std::make_shared<AudioClientTrackerFuzzMock>();
     callback->SetClientTrackerCallback(tracker);
-    callback->SetOffloadModeImpl(GetData<int32_t>(), GetData<bool>());
+    callback->SetOffloadModeImpl(fdp.ConsumeIntegral<int32_t>(), fdp.ConsumeBool());
     callback->UnsetClientTrackerCallback();
     delete callback;
 }
 
-void SvcUnsetOffloadModeImplFuzzTest()
+void SvcUnsetOffloadModeImplFuzzTest(FuzzedDataProvider &fdp)
 {
     auto callback = new (std::nothrow) AudioClientTrackerCallbackService();
     CHECK_AND_RETURN(callback != nullptr);
@@ -261,25 +237,25 @@ void SvcUnsetOffloadModeImplFuzzTest()
     delete callback;
 }
 
-void SvcGetLowPowerVolumeImplFuzzTest()
+void SvcGetLowPowerVolumeImplFuzzTest(FuzzedDataProvider &fdp)
 {
     auto callback = new (std::nothrow) AudioClientTrackerCallbackService();
     CHECK_AND_RETURN(callback != nullptr);
     auto tracker = std::make_shared<AudioClientTrackerFuzzMock>();
     callback->SetClientTrackerCallback(tracker);
-    float volume = GetData<float>();
+    float volume = fdp.ConsumeFloatingPoint<float>();
     callback->GetLowPowerVolumeImpl(volume);
     callback->UnsetClientTrackerCallback();
     delete callback;
 }
 
-void SvcGetSingleStreamVolumeImplFuzzTest()
+void SvcGetSingleStreamVolumeImplFuzzTest(FuzzedDataProvider &fdp)
 {
     auto callback = new (std::nothrow) AudioClientTrackerCallbackService();
     CHECK_AND_RETURN(callback != nullptr);
     auto tracker = std::make_shared<AudioClientTrackerFuzzMock>();
     callback->SetClientTrackerCallback(tracker);
-    float volume = GetData<float>();
+    float volume = fdp.ConsumeFloatingPoint<float>();
     callback->GetSingleStreamVolumeImpl(volume);
     callback->UnsetClientTrackerCallback();
     delete callback;
@@ -287,88 +263,88 @@ void SvcGetSingleStreamVolumeImplFuzzTest()
 
 // ==================== audio_policy_manager_listener.cpp ====================
 
-void LstOnInterruptFuzzTest()
+void LstOnInterruptFuzzTest(FuzzedDataProvider &fdp)
 {
     sptr<PolicyManagerListenerFuzzMock> listener = sptr<PolicyManagerListenerFuzzMock>::MakeSptr();
     CHECK_AND_RETURN(listener != nullptr);
     AudioPolicyManagerListenerCallback callback(listener);
     InterruptEventInternal event;
-    event.eventType = static_cast<InterruptType>(GetData<int32_t>());
-    event.forceType = static_cast<InterruptForceType>(GetData<int32_t>());
-    event.hintType = static_cast<InterruptHint>(GetData<int32_t>());
-    event.duckVolume = GetData<float>();
-    event.callbackToApp = GetData<bool>();
-    event.eventTimestamp = GetData<int64_t>();
+    event.eventType = static_cast<InterruptType>(fdp.ConsumeIntegral<int32_t>());
+    event.forceType = static_cast<InterruptForceType>(fdp.ConsumeIntegral<int32_t>());
+    event.hintType = static_cast<InterruptHint>(fdp.ConsumeIntegral<int32_t>());
+    event.duckVolume = fdp.ConsumeFloatingPoint<float>();
+    event.callbackToApp = fdp.ConsumeBool();
+    event.eventTimestamp = fdp.ConsumeIntegral<int64_t>();
     callback.OnInterrupt(event);
 }
 
-void LstOnAvailableDeviceChangeFuzzTest()
+void LstOnAvailableDeviceChangeFuzzTest(FuzzedDataProvider &fdp)
 {
     sptr<PolicyManagerListenerFuzzMock> listener = sptr<PolicyManagerListenerFuzzMock>::MakeSptr();
     CHECK_AND_RETURN(listener != nullptr);
     AudioPolicyManagerListenerCallback callback(listener);
-    AudioDeviceUsage usage = static_cast<AudioDeviceUsage>(GetData<uint32_t>());
+    AudioDeviceUsage usage = static_cast<AudioDeviceUsage>(fdp.ConsumeIntegral<uint32_t>());
     DeviceChangeAction deviceChangeAction;
-    deviceChangeAction.type = static_cast<DeviceChangeType>(GetData<int32_t>());
-    deviceChangeAction.flag = static_cast<DeviceFlag>(GetData<int32_t>());
+    deviceChangeAction.type = static_cast<DeviceChangeType>(fdp.ConsumeIntegral<int32_t>());
+    deviceChangeAction.flag = static_cast<DeviceFlag>(fdp.ConsumeIntegral<int32_t>());
     callback.OnAvailableDeviceChange(usage, deviceChangeAction);
 }
 
-void LstOnQueryClientTypeFuzzTest()
+void LstOnQueryClientTypeFuzzTest(FuzzedDataProvider &fdp)
 {
     sptr<PolicyManagerListenerFuzzMock> listener = sptr<PolicyManagerListenerFuzzMock>::MakeSptr();
     CHECK_AND_RETURN(listener != nullptr);
     AudioPolicyManagerListenerCallback callback(listener);
-    callback.OnQueryClientType(GetFuzzString(), GetData<uint32_t>());
+    callback.OnQueryClientType(GetFuzzString(fdp), fdp.ConsumeIntegral<uint32_t>());
 }
 
-void LstOnCheckClientInfoFuzzTest()
+void LstOnCheckClientInfoFuzzTest(FuzzedDataProvider &fdp)
 {
     sptr<PolicyManagerListenerFuzzMock> listener = sptr<PolicyManagerListenerFuzzMock>::MakeSptr();
     CHECK_AND_RETURN(listener != nullptr);
     AudioPolicyManagerListenerCallback callback(listener);
-    int32_t uid = GetData<int32_t>();
-    callback.OnCheckClientInfo(GetFuzzString(), uid, GetData<int32_t>());
+    int32_t uid = fdp.ConsumeIntegral<int32_t>();
+    callback.OnCheckClientInfo(GetFuzzString(fdp), uid, fdp.ConsumeIntegral<int32_t>());
 }
 
-void LstOnQueryAllowedPlaybackFuzzTest()
+void LstOnQueryAllowedPlaybackFuzzTest(FuzzedDataProvider &fdp)
 {
     sptr<PolicyManagerListenerFuzzMock> listener = sptr<PolicyManagerListenerFuzzMock>::MakeSptr();
     CHECK_AND_RETURN(listener != nullptr);
     AudioPolicyManagerListenerCallback callback(listener);
-    callback.OnQueryAllowedPlayback(GetData<int32_t>(), GetData<int32_t>());
+    callback.OnQueryAllowedPlayback(fdp.ConsumeIntegral<int32_t>(), fdp.ConsumeIntegral<int32_t>());
 }
 
-void LstOnBackgroundMuteFuzzTest()
+void LstOnBackgroundMuteFuzzTest(FuzzedDataProvider &fdp)
 {
     sptr<PolicyManagerListenerFuzzMock> listener = sptr<PolicyManagerListenerFuzzMock>::MakeSptr();
     CHECK_AND_RETURN(listener != nullptr);
     AudioPolicyManagerListenerCallback callback(listener);
-    callback.OnBackgroundMute(GetData<int32_t>());
+    callback.OnBackgroundMute(fdp.ConsumeIntegral<int32_t>());
 }
 
-void LstOnQueryBundleNameIsInListFuzzTest()
+void LstOnQueryBundleNameIsInListFuzzTest(FuzzedDataProvider &fdp)
 {
     sptr<PolicyManagerListenerFuzzMock> listener = sptr<PolicyManagerListenerFuzzMock>::MakeSptr();
     CHECK_AND_RETURN(listener != nullptr);
     AudioPolicyManagerListenerCallback callback(listener);
-    callback.OnQueryBundleNameIsInList(GetFuzzString(), GetFuzzString());
+    callback.OnQueryBundleNameIsInList(GetFuzzString(fdp), GetFuzzString(fdp));
 }
 
-void LstOnQueryIsForceGetDevByVolumeTypeFuzzTest()
+void LstOnQueryIsForceGetDevByVolumeTypeFuzzTest(FuzzedDataProvider &fdp)
 {
     sptr<PolicyManagerListenerFuzzMock> listener = sptr<PolicyManagerListenerFuzzMock>::MakeSptr();
     CHECK_AND_RETURN(listener != nullptr);
     AudioPolicyManagerListenerCallback callback(listener);
-    callback.OnQueryIsForceGetDevByVolumeType(GetFuzzString());
+    callback.OnQueryIsForceGetDevByVolumeType(GetFuzzString(fdp));
 }
 
-void LstOnQueryUseSystemPreferredDeviceForVolumeFuzzTest()
+void LstOnQueryUseSystemPreferredDeviceForVolumeFuzzTest(FuzzedDataProvider &fdp)
 {
     sptr<PolicyManagerListenerFuzzMock> listener = sptr<PolicyManagerListenerFuzzMock>::MakeSptr();
     CHECK_AND_RETURN(listener != nullptr);
     AudioPolicyManagerListenerCallback callback(listener);
-    callback.OnQueryUseSystemPreferredDeviceForVolume(GetFuzzString());
+    callback.OnQueryUseSystemPreferredDeviceForVolume(GetFuzzString(fdp));
 }
 
 // ==================== Dispatch Table ====================
@@ -396,16 +372,11 @@ TestPtr g_testPtrs[] = {
     LstOnQueryUseSystemPreferredDeviceForVolumeFuzzTest,
 };
 
-void FuzzTest(const uint8_t *rawData, size_t size)
+void Test(FuzzedDataProvider &fdp)
 {
-    if (rawData == nullptr) { return; }
-    RAW_DATA = rawData;
-    g_dataSize = size;
-    g_pos = 0;
-    uint32_t code = GetData<uint32_t>();
-    uint32_t len = GetArrLength(g_testPtrs);
+    uint32_t len = sizeof(g_testPtrs) / sizeof(g_testPtrs[0]);
     if (len > 0) {
-        g_testPtrs[code % len]();
+        g_testPtrs[fdp.ConsumeIntegralInRange<uint32_t>(0, len - 1)](fdp);
     }
 }
 
@@ -415,6 +386,7 @@ void FuzzTest(const uint8_t *rawData, size_t size)
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     if (size < OHOS::AudioStandard::THRESHOLD) { return 0; }
-    OHOS::AudioStandard::FuzzTest(data, size);
+    FuzzedDataProvider fdp(data, size);
+    OHOS::AudioStandard::Test(fdp);
     return 0;
 }
