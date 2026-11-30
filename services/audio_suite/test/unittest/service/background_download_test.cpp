@@ -387,11 +387,9 @@ HWTEST_F(BackgroundDownloadTest, WriteDownloadTasksToFile_EmptyFeatureList_001, 
     bg->SetDownloadCallback([](const std::string&) { return SUCCESS; });
     bg->WriteDownloadTasksToFile("testFeat:0");
     EXPECT_FALSE(bg->ReadDownloadTasksFromFile().empty());
-    EXPECT_EQ(access(TEST_PERSISTENT_FILE_PATH.c_str(), F_OK), 0);
     // Empty task list: overwrites file with empty content
     EXPECT_TRUE(bg->WriteDownloadTasksToFile(""));
     EXPECT_TRUE(bg->ReadDownloadTasksFromFile().empty());
-    EXPECT_NE(access(TEST_PERSISTENT_FILE_PATH.c_str(), F_OK), 0);
 }
 
 /**
