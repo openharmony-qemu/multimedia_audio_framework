@@ -234,7 +234,7 @@ HWTEST(AudioInterruptZoneUnitTest, MigrateAudioInterruptZone_001, TestSize.Level
     audioInterruptZoneManager->service_->zonesMap_[1] = std::make_shared<AudioInterruptZone>();
 
     auto getZoneFunc = [](int32_t uid, const std::string &deviceTag,
-        uint32_t streamId, const StreamUsage &usage, DeviceRole deviceRole)->int32_t {
+        uint32_t streamId, const AudioZoneStream &stream, DeviceRole deviceRole)->int32_t {
         uint32_t targetStreamId = 100;
         CHECK_AND_RETURN_RET(streamId != targetStreamId, 1);
         return 0;
@@ -273,7 +273,7 @@ HWTEST(AudioInterruptZoneUnitTest, MigrateAudioInterruptZone_002, TestSize.Level
     audioInterruptZoneManager->service_->zonesMap_[1] = std::make_shared<AudioInterruptZone>();
 
     auto getZoneFunc = [](int32_t uid, const std::string &deviceTag,
-        uint32_t streamId, const StreamUsage &usage, DeviceRole deviceRole)->int32_t {
+        uint32_t streamId, const AudioZoneStream &stream, DeviceRole deviceRole)->int32_t {
         uint32_t nonExistentStreamId = 999;
         CHECK_AND_RETURN_RET(streamId != nonExistentStreamId, 1);
         return 0;
@@ -453,7 +453,7 @@ HWTEST(AudioInterruptZoneUnitTest, MigrateAudioInterruptZone_Standby_001, TestSi
     audioInterruptZoneManager->service_->zonesMap_[1] = std::make_shared<AudioInterruptZone>();
 
     auto getZoneFunc = [](int32_t uid, const std::string &deviceTag,
-        uint32_t streamId, const StreamUsage &usage, DeviceRole deviceRole)->int32_t {
+        uint32_t streamId, const AudioZoneStream &stream, DeviceRole deviceRole)->int32_t {
         return 1;
     };
 
@@ -483,7 +483,7 @@ HWTEST(AudioInterruptZoneUnitTest, MigrateAudioInterruptZone_Placeholder_001, Te
     audioInterruptZoneManager->service_->zonesMap_[1] = std::make_shared<AudioInterruptZone>();
 
     auto getZoneFunc = [](int32_t uid, const std::string &deviceTag,
-        uint32_t streamId, const StreamUsage &usage, DeviceRole deviceRole)->int32_t {
+        uint32_t streamId, const AudioZoneStream &stream, DeviceRole deviceRole)->int32_t {
         return 1;
     };
 
@@ -515,7 +515,7 @@ HWTEST(AudioInterruptZoneUnitTest, MigrateAudioInterruptZone_Mixed_001, TestSize
     audioInterruptZoneManager->service_->zonesMap_[1] = std::make_shared<AudioInterruptZone>();
 
     auto getZoneFunc = [](int32_t uid, const std::string &deviceTag,
-        uint32_t streamId, const StreamUsage &usage, DeviceRole deviceRole)->int32_t {
+        uint32_t streamId, const AudioZoneStream &stream, DeviceRole deviceRole)->int32_t {
         return 1;
     };
 

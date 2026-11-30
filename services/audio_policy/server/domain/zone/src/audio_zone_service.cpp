@@ -32,6 +32,7 @@
 #include "audio_volume_manager.h"
 #include "stream_dfx_manager.h"
 #include "os_account_manager.h"
+#include "audio_remote_call_zone_service.h"
 
 #undef LOG_DOMAIN
 #define LOG_DOMAIN 0xD002B87
@@ -114,8 +115,8 @@ int32_t AudioZoneService::CreateAudioZone(const std::string &name, const AudioZo
         zoneClientManager_, AudioZoneInterruptReason::BIND_APP_TO_ZONE);
     tmp->MigrateAudioInterruptZone(ZONEID_DEFAULT,
         [this](int32_t uid, const std::string &deviceTag, uint32_t streamId,
-            const StreamUsage &usage, DeviceRole deviceRole)->int32_t {
-            return this->FindAudioZoneByKey(uid, deviceTag, streamId, usage, deviceRole);
+            const AudioZoneStream &stream, DeviceRole deviceRole)->int32_t {
+            return this->FindAudioZoneByKey(uid, deviceTag, streamId, stream, deviceRole);
     }, isInternal);
     for (auto &report : reporters) {
         report->ReportInterrupt();
@@ -173,8 +174,8 @@ void AudioZoneService::ReleaseAudioZone(int32_t zoneId, bool isInternal)
         zoneClientManager_, AudioZoneInterruptReason::RELEASE_AUDIO_ZONE);
     tmp->ReleaseAudioInterruptZone(zoneId,
         [this](int32_t uid, const std::string &deviceTag, uint32_t streamId,
-            const StreamUsage &usage, DeviceRole deviceRole)->int32_t {
-            return this->FindAudioZoneByKey(uid, deviceTag, streamId, usage, deviceRole);
+            const AudioZoneStream &stream, DeviceRole deviceRole)->int32_t {
+            return this->FindAudioZoneByKey(uid, deviceTag, streamId, stream, deviceRole);
     }, isInternal);
     for (auto &report : reporters) {
         report->ReportInterrupt();
@@ -418,7 +419,7 @@ int32_t AudioZoneService::EnableAudioZoneChangeReport(pid_t clientPid,
 
 int32_t AudioZoneService::AddStreamToAudioZone(int32_t zoneId, AudioZoneStream stream)
 {
-    return AddKeyToAudioZone(zoneId, INVALID_UID, "", INVALID_STREAM_ID, stream.streamUsage);
+    return AddKeyToAudioZone(zoneId, INVALID_UID, "", INVALID_STREAM_ID, stream);
 }
 
 int32_t AudioZoneService::AddStreamsToAudioZone(int32_t zoneId, std::vector<AudioZoneStream> streams)
@@ -431,7 +432,8 @@ int32_t AudioZoneService::AddStreamsToAudioZone(int32_t zoneId, std::vector<Audi
 
 int32_t AudioZoneService::RemoveStreamFromAudioZone(int32_t zoneId, AudioZoneStream stream)
 {
-    return RemoveKeysFromAudioZone(zoneId, {AudioZoneBindKey(INVALID_UID, "", INVALID_STREAM_ID, stream.streamUsage)});
+    return RemoveKeysFromAudioZone(zoneId,
+        {AudioZoneBindKey(INVALID_UID, "", INVALID_STREAM_ID, stream)});
 }
 
 int32_t AudioZoneService::RemoveStreamsFromAudioZone(int32_t zoneId, std::vector<AudioZoneStream> streams)
@@ -442,9 +444,9 @@ int32_t AudioZoneService::RemoveStreamsFromAudioZone(int32_t zoneId, std::vector
         auto zone = FindZone(zoneId);
         CHECK_AND_RETURN_RET_LOG(zone != nullptr, ERROR, "zone id %{public}d is not found", zoneId);
         for (auto stream : streams) {
-            zone->RemoveKey(AudioZoneBindKey(INVALID_UID, "", INVALID_STREAM_ID, stream.streamUsage));
+            zone->RemoveKey(AudioZoneBindKey(INVALID_UID, "", INVALID_STREAM_ID, stream));
             WriteZoneKeyChange(zone->GetName(), false,
-                AudioZoneBindKey(INVALID_UID, "", INVALID_STREAM_ID, stream.streamUsage));
+                AudioZoneBindKey(INVALID_UID, "", INVALID_STREAM_ID, stream));
         }
         tmp = interruptService_;
     }
@@ -456,8 +458,8 @@ int32_t AudioZoneService::RemoveStreamsFromAudioZone(int32_t zoneId, std::vector
         zoneClientManager_, AudioZoneInterruptReason::UNBIND_APP_FROM_ZONE);
     tmp->MigrateAudioInterruptZone(zoneId,
         [this](int32_t uid, const std::string &deviceTag, uint32_t streamId,
-            const StreamUsage &usage, DeviceRole deviceRole)->int32_t {
-            return this->FindAudioZoneByKey(uid, deviceTag, streamId, usage, deviceRole);
+            const AudioZoneStream &stream, DeviceRole deviceRole)->int32_t {
+            return this->FindAudioZoneByKey(uid, deviceTag, streamId, stream, deviceRole);
     });
     for (auto &report : reporter) {
         report->ReportInterrupt();
@@ -467,7 +469,8 @@ int32_t AudioZoneService::RemoveStreamsFromAudioZone(int32_t zoneId, std::vector
 
 int32_t AudioZoneService::AddUidToAudioZone(int32_t zoneId, int32_t uid)
 {
-    return AddKeyToAudioZone(zoneId, uid, "", INVALID_STREAM_ID, StreamUsage::STREAM_USAGE_INVALID);
+    return AddKeyToAudioZone(zoneId, uid, "", INVALID_STREAM_ID,
+        AudioZoneStream(StreamUsage::STREAM_USAGE_INVALID));
 }
 
 int32_t AudioZoneService::GetActiveAudioInterruptZone(int32_t &zoneId, AudioStreamType &streamType)
@@ -489,25 +492,26 @@ bool AudioZoneService::IsZoneDeviceVisible()
 }
 
 int32_t AudioZoneService::AddKeyToAudioZone(int32_t zoneId, int32_t uid, const std::string &deviceTag,
-    uint32_t streamId, const StreamUsage &usage, bool isInternal)
+    uint32_t streamId, const AudioZoneStream &stream, bool isInternal)
 {
     std::shared_ptr<AudioInterruptService> tmp = nullptr;
     int32_t srcZoneId;
     {
-        AUDIO_DEBUG_LOG("add key %{public}d,%{public}s,%{public}u,%{public}d to zone %{public}d",
-            uid, deviceTag.c_str(), streamId, usage, zoneId);
+        AUDIO_DEBUG_LOG("add key %{public}d,%{public}s,%{public}u,%{public}d,%{public}d to zone %{public}d",
+            uid, deviceTag.c_str(), streamId, stream.streamUsage, stream.sourceType, zoneId);
         std::lock_guard<std::mutex> lock(zoneMutex_);
-        srcZoneId = FindAudioZoneByKey(uid, deviceTag, streamId, usage, DEVICE_ROLE_NONE);
+        srcZoneId = FindAudioZoneByKey(uid, deviceTag, streamId, stream, DEVICE_ROLE_NONE);
         auto zone = FindZone(zoneId);
         CHECK_AND_RETURN_RET_LOG(zone != nullptr, ERROR, "zone id %{public}d is not found", zoneId);
 
         for (const auto &it : zoneMaps_) {
             CHECK_AND_CONTINUE_LOG(it.first != zoneId && it.second != nullptr,
                 "zoneId is duplicate or zone is nullptr");
-            it.second->RemoveKey(AudioZoneBindKey(uid, deviceTag, streamId, usage));
+            it.second->RemoveKey(AudioZoneBindKey(uid, deviceTag, streamId, stream));
         }
-        zone->BindByKey(AudioZoneBindKey(uid, deviceTag, streamId, usage));
-        WriteZoneKeyChange(zone->GetName(), true, AudioZoneBindKey(uid, deviceTag, streamId, usage));
+        zone->BindByKey(AudioZoneBindKey(uid, deviceTag, streamId, stream));
+        WriteZoneKeyChange(zone->GetName(), true,
+            AudioZoneBindKey(uid, deviceTag, streamId, stream));
         tmp = interruptService_;
     }
 
@@ -518,8 +522,8 @@ int32_t AudioZoneService::AddKeyToAudioZone(int32_t zoneId, int32_t uid, const s
         zoneClientManager_, AudioZoneInterruptReason::BIND_APP_TO_ZONE);
     int32_t result = tmp->MigrateAudioInterruptZone(srcZoneId,
         [this](int32_t uid, const std::string &deviceTag, uint32_t streamId,
-            const StreamUsage &usage, DeviceRole deviceRole)->int32_t {
-            return this->FindAudioZoneByKey(uid, deviceTag, streamId, usage, deviceRole);
+            const AudioZoneStream &stream, DeviceRole deviceRole)->int32_t {
+            return this->FindAudioZoneByKey(uid, deviceTag, streamId, stream, deviceRole);
     }, isInternal);
     for (auto &report : reporter) {
         report->ReportInterrupt();
@@ -530,13 +534,15 @@ int32_t AudioZoneService::AddKeyToAudioZone(int32_t zoneId, int32_t uid, const s
 int32_t AudioZoneService::FindAudioZoneByUid(int32_t uid, DeviceRole deviceRole)
 {
     std::lock_guard<std::mutex> lock(zoneMutex_);
-    return FindAudioZoneByKey(uid, "", INVALID_STREAM_ID, StreamUsage::STREAM_USAGE_INVALID, deviceRole);
+    return FindAudioZoneByKey(uid, "", INVALID_STREAM_ID,
+        AudioZoneStream(StreamUsage::STREAM_USAGE_INVALID, SOURCE_TYPE_INVALID), deviceRole);
 }
 
 std::string AudioZoneService::FindAudioZoneNameByUid(int32_t uid, DeviceRole deviceRole, uint32_t streamId)
 {
     std::lock_guard<std::mutex> lock(zoneMutex_);
-    int32_t zoneId = FindAudioZoneByKey(uid, "", streamId, StreamUsage::STREAM_USAGE_INVALID, deviceRole);
+    int32_t zoneId = FindAudioZoneByKey(uid, "", streamId,
+        AudioZoneStream(StreamUsage::STREAM_USAGE_INVALID, SOURCE_TYPE_INVALID), deviceRole);
     auto zone = FindZone(zoneId);
     CHECK_AND_RETURN_RET_LOG(zone != nullptr, "", "zone id %{public}d is not found for uid %{public}d", zoneId, uid);
     return zone->GetName();
@@ -609,16 +615,18 @@ int32_t AudioZoneService::FindAudioZoneByUserId(int32_t userId)
 }
 #endif
 
-int32_t AudioZoneService::FindAudioZone(int32_t uid, StreamUsage usage, DeviceRole deviceRole, uint32_t streamId)
+int32_t AudioZoneService::FindAudioZone(int32_t uid, StreamUsage usage, DeviceRole deviceRole,
+    uint32_t streamId, SourceType sourceType)
 {
     std::lock_guard<std::mutex> lock(zoneMutex_);
-    return FindAudioZoneByKey(uid, "", streamId, usage, deviceRole);
+    return FindAudioZoneByKey(uid, "", streamId,
+        AudioZoneStream(usage, sourceType, sourceType == SOURCE_TYPE_INVALID), deviceRole);
 }
 
 int32_t AudioZoneService::FindAudioZoneByKey(int32_t uid, const std::string &deviceTag,
-    uint32_t streamId, const StreamUsage &usage, DeviceRole deviceRole)
+    uint32_t streamId, const AudioZoneStream &stream, DeviceRole deviceRole)
 {
-    auto keyList = AudioZoneBindKey::GetSupportKeys(uid, deviceTag, streamId, usage);
+    auto keyList = AudioZoneBindKey::GetSupportKeys(uid, deviceTag, streamId, stream);
     for (const auto &key : keyList) {
         for (const auto &it : zoneMaps_) {
             CHECK_AND_CONTINUE(it.second != nullptr && it.second->IsContainKey(key));
@@ -656,30 +664,26 @@ int32_t AudioZoneService::RemoveUidFromAudioZone(int32_t zoneId, int32_t uid, bo
         {AudioZoneBindKey(uid, "", INVALID_STREAM_ID, StreamUsage::STREAM_USAGE_INVALID)}, isInternal);
 }
 
-int32_t AudioZoneService::AddUidUsagesToAudioZone(int32_t zoneId, int32_t uid, const std::set<StreamUsage> &usages)
-{
-    return AddUidUsagesToAudioZone(zoneId, uid, usages, false);
-}
-
-int32_t AudioZoneService::AddUidUsagesToAudioZone(int32_t zoneId, int32_t uid, const std::set<StreamUsage> &usages,
-    bool isInternal)
+int32_t AudioZoneService::AddUidStreamsToAudioZone(int32_t zoneId, int32_t uid,
+    const std::set<AudioZoneStream> &streams, bool isInternal)
 {
     int32_t ret = SUCCESS;
-    for (const auto usage : usages) {
-        const int32_t r = AddKeyToAudioZone(zoneId, uid, "", INVALID_STREAM_ID, usage, isInternal);
+    for (const auto &stream : streams) {
+        const int32_t r = AddKeyToAudioZone(zoneId, uid, "", INVALID_STREAM_ID, stream, isInternal);
         if (r != SUCCESS) {
-            AUDIO_WARNING_LOG("AddKeyToAudioZone failed, uid %{public}d, usage %{public}d: %{public}d", uid, usage, r);
+            AUDIO_WARNING_LOG("AddKeyToAudioZone failed, uid %{public}d: %{public}d", uid, r);
             ret = r;
         }
     }
     return ret;
 }
 
-int32_t AudioZoneService::RemoveUidUsagesFromAudioZone(int32_t zoneId, int32_t uid, const std::set<StreamUsage> &usages)
+int32_t AudioZoneService::RemoveUidStreamsFromAudioZone(int32_t zoneId, int32_t uid,
+    const std::set<AudioZoneStream> &streams)
 {
     std::vector<AudioZoneBindKey> bindKeys;
-    for (const auto &usage : usages) {
-        bindKeys.push_back(AudioZoneBindKey(uid, usage));
+    for (const auto &stream : streams) {
+        bindKeys.push_back(AudioZoneBindKey(uid, "", INVALID_STREAM_ID, stream));
     }
     return RemoveKeysFromAudioZone(zoneId, bindKeys);
 }
@@ -707,8 +711,8 @@ int32_t AudioZoneService::RemoveKeysFromAudioZone(int32_t zoneId, const std::vec
         zoneClientManager_, AudioZoneInterruptReason::UNBIND_APP_FROM_ZONE);
     tmp->MigrateAudioInterruptZone(zoneId,
         [this](int32_t uid, const std::string &deviceTag, uint32_t streamId,
-            const StreamUsage &usage, DeviceRole deviceRole)->int32_t {
-            return this->FindAudioZoneByKey(uid, deviceTag, streamId, usage, deviceRole);
+            const AudioZoneStream &stream, DeviceRole deviceRole)->int32_t {
+            return this->FindAudioZoneByKey(uid, deviceTag, streamId, stream, deviceRole);
     }, isInternal);
     for (auto &report : reporter) {
         report->ReportInterrupt();
@@ -718,17 +722,52 @@ int32_t AudioZoneService::RemoveKeysFromAudioZone(int32_t zoneId, const std::vec
 
 int32_t AudioZoneService::AddStreamIdToAudioZone(int32_t zoneId, uint32_t streamId)
 {
-    return AddKeyToAudioZone(zoneId, INVALID_UID, "", streamId, StreamUsage::STREAM_USAGE_INVALID);
+    return AddKeyToAudioZone(zoneId, INVALID_UID, "", streamId, AudioZoneStream(StreamUsage::STREAM_USAGE_INVALID));
 }
 
 int32_t AudioZoneService::AddDeviceTagToAudioZone(int32_t zoneId, const std::string &deviceTag)
 {
-    return AddKeyToAudioZone(zoneId, INVALID_UID, deviceTag, INVALID_STREAM_ID, StreamUsage::STREAM_USAGE_INVALID);
+    return AddKeyToAudioZone(zoneId, INVALID_UID, deviceTag, INVALID_STREAM_ID,
+        AudioZoneStream(StreamUsage::STREAM_USAGE_INVALID));
 }
 
 int32_t AudioZoneService::RemoveStreamIdFromAudioZone(int32_t zoneId, uint32_t streamId)
 {
     return RemoveKeysFromAudioZone(zoneId, {AudioZoneBindKey(streamId)});
+}
+
+void AudioZoneService::RemoveStreamKeyFromZone(int32_t uid, uint32_t streamId, StreamUsage usage,
+    SourceType sourceType)
+{
+    int32_t zoneId = FindAudioZone(INVALID_UID, STREAM_USAGE_INVALID, DEVICE_ROLE_NONE, streamId);
+    if (zoneId != 0) {
+        AudioZoneBindKey streamIdKey(streamId);
+        RemoveKeysFromAudioZone(zoneId, { streamIdKey });
+        AUDIO_INFO_LOG("remove streamId %{public}u from zone %{public}d", streamId, zoneId);
+    }
+
+    AudioRemoteCallZoneService::GetInstance().RemoveStreamKeyFromZone(uid, usage, sourceType);
+}
+
+bool AudioZoneService::HasActiveStreamsInZone(int32_t zoneId)
+{
+    auto descriptor = GetAudioZone(zoneId);
+    CHECK_AND_RETURN_RET_LOG(descriptor != nullptr, false, "zone %{public}d is not found", zoneId);
+    return !descriptor->uids_.empty() || !descriptor->streamIds_.empty();
+}
+
+void AudioZoneService::ClearAllKeysFromAudioZone(int32_t zoneId)
+{
+    std::vector<AudioZoneBindKey> keys;
+    {
+        std::lock_guard<std::mutex> lock(zoneMutex_);
+        auto zone = FindZone(zoneId);
+        CHECK_AND_RETURN_LOG(zone != nullptr, "zone %{public}d is not found", zoneId);
+        keys = zone->GetAllKeys();
+    }
+    AUDIO_INFO_LOG("zone %{public}d, key count: %{public}zu", zoneId, keys.size());
+    CHECK_AND_RETURN(!keys.empty());
+    RemoveKeysFromAudioZone(zoneId, keys);
 }
 
 int32_t AudioZoneService::EnableSystemVolumeProxy(pid_t clientPid, int32_t zoneId, DeviceType deviceType, bool enable)
@@ -1280,6 +1319,14 @@ std::vector<std::shared_ptr<AudioDeviceDescriptor>> AudioZoneService::GetZoneDev
     return {};
 }
 
+std::vector<std::shared_ptr<AudioDeviceDescriptor>> AudioZoneService::GetDevicesFromZone(int32_t zoneId)
+{
+    std::lock_guard<std::mutex> lock(zoneMutex_);
+    auto zone = FindZone(zoneId);
+    CHECK_AND_RETURN_RET_LOG(zone != nullptr, {}, "zone id %{public}d is not found", zoneId);
+    return zone->GetDevices();
+}
+
 std::shared_ptr<AudioDeviceDescriptor> AudioZoneService::GetDeviceDescriptor(DeviceType type, std::string networkId)
 {
     std::lock_guard<std::mutex> lock(zoneMutex_);
@@ -1506,7 +1553,7 @@ void AudioZoneService::WriteZoneDeviceChange(const std::string &zoneName, bool i
 void AudioZoneService::WriteZoneKeyChange(const std::string &zoneName, bool isBind, const AudioZoneBindKey &key)
 {
     AudioStreamType streamType = AudioStreamCollector::GetAudioStreamCollector()
-        .GetStreamTypeFromUsageContent(key.GetUsage());
+        .GetStreamTypeFromUsageContent(key.GetStream().streamUsage);
     std::shared_ptr<Media::MediaMonitor::EventBean> bean = std::make_shared<Media::MediaMonitor::EventBean>(
         Media::MediaMonitor::AUDIO, Media::MediaMonitor::STREAM_CHANGE,
         Media::MediaMonitor::BEHAVIOR_EVENT);

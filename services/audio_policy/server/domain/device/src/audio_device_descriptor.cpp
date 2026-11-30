@@ -232,7 +232,7 @@ AudioDeviceDescriptor::AudioDeviceDescriptor(DeviceType type, DeviceRole role)
     sinkLatencyMs_ = 0;
     sinkLatencyValid_ = false;
     isSupportReload_ = true;
-    isSupportCommunicationSharing_ = 0;
+    isSupportCommunicationSharing_ = false;
 }
 
 AudioDeviceDescriptor::~AudioDeviceDescriptor()
@@ -282,7 +282,7 @@ AudioDeviceDescriptor::AudioDeviceDescriptor(DeviceType type, DeviceRole role, i
     sinkLatencyMs_ = 0;
     sinkLatencyValid_ = false;
     isSupportReload_ = true;
-    isSupportCommunicationSharing_ = 0;
+    isSupportCommunicationSharing_ = false;
 }
 
 void AudioDeviceDescriptor::CopyBaseFields(const AudioDeviceDescriptor &deviceDescriptor)
@@ -685,7 +685,7 @@ bool AudioDeviceDescriptor::MarshallingExt(Parcel &parcel, bool includeSplitDevi
         parcel.WriteBool(isSilent_) && parcel.WriteBool(isSupportMultiZone_) &&
         parcel.WriteInt32(static_cast<int32_t>(visibleMode_)) && parcel.WriteUint32(sinkLatencyMs_) &&
         parcel.WriteBool(sinkLatencyValid_) && parcel.WriteBool(isSupportReload_) &&
-        parcel.WriteBool(isPriorityReduced_) && parcel.WriteInt32(isSupportCommunicationSharing_) &&
+        parcel.WriteBool(isPriorityReduced_) && parcel.WriteBool(isSupportCommunicationSharing_) &&
         // Derived from the fields above and therefore recomputed on the way out: several
         // stores hold their own descriptor instance for the same device (connected list,
         // zone, pipe), and a cached copy goes stale as soon as the category is updated.
@@ -750,7 +750,7 @@ void AudioDeviceDescriptor::UnmarshallingSelfExt(Parcel &parcel)
     sinkLatencyValid_ = parcel.ReadBool();
     isSupportReload_ = parcel.ReadBool();
     isPriorityReduced_ = parcel.ReadBool();
-    isSupportCommunicationSharing_ = parcel.ReadInt32();
+    isSupportCommunicationSharing_ = parcel.ReadBool();
     isSupportSplit_ = parcel.ReadBool();
     // Absent in data produced before the split feature, where ReadBool yields false.
     isSplitDevice_ = parcel.ReadBool();

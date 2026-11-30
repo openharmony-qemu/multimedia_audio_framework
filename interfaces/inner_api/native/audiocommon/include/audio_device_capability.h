@@ -37,6 +37,7 @@ public:
     int32_t hdPlaybackMode_ = 0;
     uint32_t deviceTokenId_ = 0;
     uint32_t supportDynamicPipes_ = AUDIO_FLAG_NONE;
+    bool isSupportCommunicationSharing_ = false;
 
     void SetSupportDynamicPipes(const std::vector<uint32_t> &flags);
     bool IsSupportDynamicPipe(uint32_t flag) const;

@@ -42,6 +42,7 @@
 #endif
 
 #include "audio_zone_service.h"
+#include "audio_remote_call_zone_service.h"
 #include "audio_bluetooth_manager.h"
 #include "istandard_audio_zone_client.h"
 #include "audio_bundle_manager.h"
@@ -2190,6 +2191,13 @@ int32_t AudioPolicyServer::SelectOutputDevice(const sptr<AudioRendererFilter> &a
         targetOutputDevice.push_back(newDeviceDescriptor);
     }
 
+    int32_t ret = AudioRemoteCallZoneService::GetInstance().HandleDeviceSelection(
+        audioRendererFilter, targetOutputDevice[0]);
+    if (ret == SUCCESS_BUT_NOT_CONTINUE) {
+        AUDIO_INFO_LOG("remote call zone bind success, directly return");
+        return SUCCESS;
+    }
+    CHECK_AND_RETURN_RET(ret == SUCCESS, ret);
     return eventEntry_->SelectOutputDevice(audioRendererFilter, targetOutputDevice, audioDeviceSelectMode);
 }
 
@@ -3459,7 +3467,7 @@ int32_t AudioPolicyServer::ActivateAudioInterrupt(
     DeviceRole deviceRole = interruptService_->IsAudioSessionActivated(audioInterrupt.pid) ? OUTPUT_DEVICE :
         audioInterrupt.audioFocusType.isPlay ? OUTPUT_DEVICE : INPUT_DEVICE;
     int32_t zoneId = AudioZoneService::GetInstance().FindAudioZone(audioInterrupt.uid, streamUsage, deviceRole,
-        audioInterrupt.streamId);
+        audioInterrupt.streamId, audioInterrupt.audioFocusType.sourceType);
     int32_t ret = -1;
     if (StandaloneModeManager::GetInstance().CheckAndRecordStandaloneApp(audioInterrupt.uid,
         audioInterrupt.pid, false, audioInterrupt.streamId)) {
@@ -5414,38 +5422,24 @@ int32_t AudioPolicyServer::RemoveUidFromAudioZone(int32_t zoneId, int32_t uid)
     return ret;
 }
 
-int32_t AudioPolicyServer::AddUidUsagesToAudioZone(int32_t zoneId, int32_t uid, const std::set<int32_t> &usages)
+int32_t AudioPolicyServer::AddUidStreamsToAudioZone(int32_t zoneId, int32_t uid,
+    const std::set<AudioZoneStream> &streams)
 {
     CHECK_AND_RETURN_RET_LOG(zoneId > 0, ERR_INVALID_PARAM, "audio zone id is invalid");
     CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifySystemPermission(), ERR_PERMISSION_DENIED, "no system permission");
-
-    const size_t size = usages.size();
+    const size_t size = streams.size();
     CHECK_AND_RETURN_RET_LOG(size > 0 && size <= MAX_STREAM_USAGE_COUNT, ERR_INVALID_PARAM, "size upper limit");
-    std::set<StreamUsage> streamUsages;
-    for (const auto &usage : usages) {
-        CHECK_AND_RETURN_RET_LOG(usage > STREAM_USAGE_UNKNOWN && usage <= STREAM_USAGE_MAX, ERR_INVALID_PARAM,
-            "invalid stream usage: %{public}d", usage);
-        streamUsages.insert(static_cast<StreamUsage>(usage));
-    }
-
-    return AudioZoneService::GetInstance().AddUidUsagesToAudioZone(zoneId, uid, streamUsages);
+    return AudioZoneService::GetInstance().AddUidStreamsToAudioZone(zoneId, uid, streams);
 }
 
-int32_t AudioPolicyServer::RemoveUidUsagesFromAudioZone(int32_t zoneId, int32_t uid, const std::set<int32_t> &usages)
+int32_t AudioPolicyServer::RemoveUidStreamsFromAudioZone(int32_t zoneId, int32_t uid,
+    const std::set<AudioZoneStream> &streams)
 {
     CHECK_AND_RETURN_RET_LOG(zoneId > 0, ERR_INVALID_PARAM, "audio zone id is invalid");
     CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifySystemPermission(), ERR_PERMISSION_DENIED, "no system permission");
-
-    const size_t size = usages.size();
+    const size_t size = streams.size();
     CHECK_AND_RETURN_RET_LOG(size > 0 && size <= MAX_STREAM_USAGE_COUNT, ERR_INVALID_PARAM, "size upper limit");
-    std::set<StreamUsage> streamUsages;
-    for (const auto &usage : usages) {
-        CHECK_AND_RETURN_RET_LOG(usage > STREAM_USAGE_UNKNOWN && usage <= STREAM_USAGE_MAX, ERR_INVALID_PARAM,
-            "invalid stream usage: %{public}d", usage);
-        streamUsages.insert(static_cast<StreamUsage>(usage));
-    }
-
-    return AudioZoneService::GetInstance().RemoveUidUsagesFromAudioZone(zoneId, uid, streamUsages);
+    return AudioZoneService::GetInstance().RemoveUidStreamsFromAudioZone(zoneId, uid, streams);
 }
 
 int32_t AudioPolicyServer::AddStreamToAudioZone(int32_t zoneId, const AudioZoneStream &stream)

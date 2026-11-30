@@ -463,5 +463,43 @@ HWTEST_F(RemoteAudioRenderSinkUnitTest, RenderFrame_NoSwitchDeviceMute_001, Test
     EXPECT_EQ(ret, SUCCESS);
     EXPECT_NE(data[0], 0);
 }
+
+/**
+ * @tc.name   : Test RemoteSink InitAudioSampleAttr
+ * @tc.number : InitAudioSampleAttr_VOIP_001
+ * @tc.desc   : Verify param.type is AUDIO_IN_COMMUNICATION when routeFlag contains AUDIO_OUTPUT_FLAG_VOIP
+ */
+HWTEST_F(RemoteAudioRenderSinkUnitTest, InitAudioSampleAttr_VOIP_001, TestSize.Level1)
+{
+    auto remoteSink = std::make_shared<RemoteAudioRenderSink>("test");
+    ASSERT_NE(remoteSink, nullptr);
+    remoteSink->attr_.routeFlag = AUDIO_OUTPUT_FLAG_VOIP;
+    remoteSink->attr_.channel = STEREO;
+    remoteSink->attr_.format = AudioSampleFormat::SAMPLE_S16LE;
+
+    AudioSampleAttributes param = {};
+    AudioCategory type = AUDIO_IN_MEDIA;
+    remoteSink->InitAudioSampleAttr(param, type);
+    EXPECT_EQ(param.type, AUDIO_IN_COMMUNICATION);
+}
+
+/**
+ * @tc.name   : Test RemoteSink InitAudioSampleAttr
+ * @tc.number : InitAudioSampleAttr_NoVOIP_001
+ * @tc.desc   : Verify param.type keeps the input type when routeFlag does not contain AUDIO_OUTPUT_FLAG_VOIP
+ */
+HWTEST_F(RemoteAudioRenderSinkUnitTest, InitAudioSampleAttr_NoVOIP_001, TestSize.Level1)
+{
+    auto remoteSink = std::make_shared<RemoteAudioRenderSink>("test");
+    ASSERT_NE(remoteSink, nullptr);
+    remoteSink->attr_.routeFlag = AUDIO_OUTPUT_FLAG_NORMAL;
+    remoteSink->attr_.channel = STEREO;
+    remoteSink->attr_.format = AudioSampleFormat::SAMPLE_S16LE;
+
+    AudioSampleAttributes param = {};
+    AudioCategory type = AUDIO_IN_MEDIA;
+    remoteSink->InitAudioSampleAttr(param, type);
+    EXPECT_EQ(param.type, AUDIO_IN_MEDIA);
+}
 } // namespace AudioStandard
 } // namespace OHOS

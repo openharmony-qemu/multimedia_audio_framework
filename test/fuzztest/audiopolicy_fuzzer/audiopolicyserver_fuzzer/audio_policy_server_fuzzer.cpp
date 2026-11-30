@@ -1992,12 +1992,12 @@ void AudioPolicyServerAddRemoveUidUsagesToAudioZoneFuzzTest()
 
     int32_t uid = GetData<int32_t>();
     const auto count = GetData<uint32_t>();
-    std::set<int32_t> usages;
+    std::set<AudioZoneStream> streams;
     for (uint32_t i = 0; i < count; ++i) {
-        usages.insert(GetData<int32_t>());
+        streams.insert(AudioZoneStream(static_cast<StreamUsage>(GetData<int32_t>())));
     }
-    server->AddUidUsagesToAudioZone(zoneId, uid, usages);
-    server->RemoveUidUsagesFromAudioZone(zoneId, uid, usages);
+    server->AddUidStreamsToAudioZone(zoneId, uid, streams);
+    server->RemoveUidStreamsFromAudioZone(zoneId, uid, streams);
     server->ReleaseAudioZone(zoneId);
 }
 

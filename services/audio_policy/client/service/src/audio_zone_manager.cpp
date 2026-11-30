@@ -63,9 +63,10 @@ public:
 
     int32_t RemoveUidFromAudioZone(int32_t zoneId, int32_t uid) override;
 
-    int32_t AddUidUsagesToAudioZone(int32_t zoneId, int32_t uid, const std::set<StreamUsage> &usages) override;
+    int32_t AddUidStreamsToAudioZone(int32_t zoneId, int32_t uid, const std::set<AudioZoneStream> &streams) override;
 
-    int32_t RemoveUidUsagesFromAudioZone(int32_t zoneId, int32_t uid, const std::set<StreamUsage> &usages) override;
+    int32_t RemoveUidStreamsFromAudioZone(int32_t zoneId, int32_t uid,
+        const std::set<AudioZoneStream> &streams) override;
 
     int32_t AddStreamToAudioZone(int32_t zoneId, AudioZoneStream stream) override;
 
@@ -332,28 +333,29 @@ int32_t AudioZoneManagerInner::RemoveUidFromAudioZone(int32_t zoneId, int32_t ui
     return result;
 }
 
-int32_t AudioZoneManagerInner::AddUidUsagesToAudioZone(int32_t zoneId, int32_t uid, const std::set<StreamUsage> &usages)
+int32_t AudioZoneManagerInner::AddUidStreamsToAudioZone(int32_t zoneId, int32_t uid,
+    const std::set<AudioZoneStream> &streams)
 {
     AUDIO_INFO_LOG("in");
     CHECK_AND_RETURN_RET_LOG(zoneId > 0, ERR_INVALID_PARAM, "zoneId is invalid");
-    CHECK_AND_RETURN_RET_LOG(usages.size() > 0, ERR_INVALID_PARAM, "usages is empty");
+    CHECK_AND_RETURN_RET_LOG(streams.size() > 0, ERR_INVALID_PARAM, "streams is empty");
 
-    int32_t result = AudioPolicyManager::GetInstance().AddUidUsagesToAudioZone(zoneId, uid, usages);
+    int32_t result = AudioPolicyManager::GetInstance().AddUidStreamsToAudioZone(zoneId, uid, streams);
     CHECK_AND_RETURN_RET_LOG(result == SUCCESS, ERR_OPERATION_FAILED,
-        "AddUidUsagesToAudioZone result:%{public}d", result);
+        "AddUidStreamsToAudioZone result:%{public}d", result);
     return result;
 }
 
-int32_t AudioZoneManagerInner::RemoveUidUsagesFromAudioZone(int32_t zoneId, int32_t uid,
-    const std::set<StreamUsage> &usages)
+int32_t AudioZoneManagerInner::RemoveUidStreamsFromAudioZone(int32_t zoneId, int32_t uid,
+    const std::set<AudioZoneStream> &streams)
 {
     AUDIO_INFO_LOG("in");
     CHECK_AND_RETURN_RET_LOG(zoneId > 0, ERR_INVALID_PARAM, "zoneId is invalid");
-    CHECK_AND_RETURN_RET_LOG(usages.size() > 0, ERR_INVALID_PARAM, "usages is empty");
+    CHECK_AND_RETURN_RET_LOG(streams.size() > 0, ERR_INVALID_PARAM, "streams is empty");
 
-    int32_t result = AudioPolicyManager::GetInstance().RemoveUidUsagesFromAudioZone(zoneId, uid, usages);
+    int32_t result = AudioPolicyManager::GetInstance().RemoveUidStreamsFromAudioZone(zoneId, uid, streams);
     CHECK_AND_RETURN_RET_LOG(result == SUCCESS, ERR_OPERATION_FAILED,
-        "RemoveUidUsagesFromAudioZone result:%{public}d", result);
+        "RemoveUidStreamsFromAudioZone result:%{public}d", result);
     return result;
 }
 

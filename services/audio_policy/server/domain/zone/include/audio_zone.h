@@ -35,9 +35,9 @@ class AudioZoneBindKey {
 public:
     explicit AudioZoneBindKey(int32_t uid);
     explicit AudioZoneBindKey(uint32_t streamId);
-    AudioZoneBindKey(int32_t uid, StreamUsage streamUsage);
+    AudioZoneBindKey(int32_t uid, const AudioZoneStream &stream);
     AudioZoneBindKey(int32_t uid, const std::string &deviceTag);
-    AudioZoneBindKey(int32_t uid, const std::string &deviceTag, uint32_t streamId, const StreamUsage &usage);
+    AudioZoneBindKey(int32_t uid, const std::string &deviceTag, uint32_t streamId, const AudioZoneStream &stream);
     AudioZoneBindKey(const AudioZoneBindKey &other);
     AudioZoneBindKey(AudioZoneBindKey &&other);
     AudioZoneBindKey &operator=(const AudioZoneBindKey &other);
@@ -48,18 +48,18 @@ public:
 
     int32_t GetUid() const;
     uint32_t GetStreamId() const;
-    StreamUsage GetUsage() const;
+    const AudioZoneStream &GetStream() const;
     const std::string GetString() const;
     bool IsContain(const AudioZoneBindKey &other) const;
     const static std::vector<AudioZoneBindKey> GetSupportKeys(int32_t uid, const std::string &deviceTag,
-        uint32_t streamId, const StreamUsage &usage);
+        uint32_t streamId, const AudioZoneStream &stream);
     const static std::vector<AudioZoneBindKey> GetSupportKeys(const AudioZoneBindKey &key);
 
 private:
     int32_t uid_ = INVALID_UID;
     std::string deviceTag_ = "";
     uint32_t streamId_ = INVALID_STREAM_ID;
-    StreamUsage usage_ = StreamUsage::STREAM_USAGE_INVALID;
+    AudioZoneStream stream_;
 
     void Assign(const AudioZoneBindKey &other);
     void Swap(AudioZoneBindKey &&other);
@@ -84,6 +84,7 @@ public:
     void BindByKey(const AudioZoneBindKey &key);
     void RemoveKey(const AudioZoneBindKey &key);
     bool IsContainKey(const AudioZoneBindKey &key);
+    std::vector<AudioZoneBindKey> GetAllKeys();
     
     int32_t AddDeviceDescriptor(const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices);
     int32_t RemoveDeviceDescriptor(const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices);

@@ -48,9 +48,9 @@ AudioZoneBindKey::AudioZoneBindKey(uint32_t streamId)
 {
 }
 
-AudioZoneBindKey::AudioZoneBindKey(int32_t uid, StreamUsage streamUsage)
+AudioZoneBindKey::AudioZoneBindKey(int32_t uid, const AudioZoneStream &stream)
     : uid_(uid),
-      usage_(streamUsage)
+      stream_(stream)
 {
 }
 
@@ -61,11 +61,11 @@ AudioZoneBindKey::AudioZoneBindKey(int32_t uid, const std::string &deviceTag)
 }
 
 AudioZoneBindKey::AudioZoneBindKey(int32_t uid, const std::string &deviceTag, uint32_t streamId,
-    const StreamUsage &usage)
+    const AudioZoneStream &stream)
     : uid_(uid),
       deviceTag_(deviceTag),
       streamId_(streamId),
-      usage_(usage)
+      stream_(stream)
 {
 }
 
@@ -96,7 +96,7 @@ bool AudioZoneBindKey::operator==(const AudioZoneBindKey &other) const
     return this->uid_ == other.uid_ &&
         this->deviceTag_ == other.deviceTag_ &&
         this->streamId_ == other.streamId_ &&
-        this->usage_ == other.usage_;
+        this->stream_ == other.stream_;
 }
 
 bool AudioZoneBindKey::operator!=(const AudioZoneBindKey &other) const
@@ -109,7 +109,7 @@ void AudioZoneBindKey::Assign(const AudioZoneBindKey &other)
     this->uid_ = other.uid_;
     this->deviceTag_ = other.deviceTag_;
     this->streamId_ = other.streamId_;
-    this->usage_ = other.usage_;
+    this->stream_ = other.stream_;
 }
 
 void AudioZoneBindKey::Swap(AudioZoneBindKey &&other)
@@ -117,7 +117,7 @@ void AudioZoneBindKey::Swap(AudioZoneBindKey &&other)
     this->uid_ = other.uid_;
     this->deviceTag_ = other.deviceTag_;
     this->streamId_ = other.streamId_;
-    this->usage_ = other.usage_;
+    this->stream_ = other.stream_;
 }
 
 int32_t AudioZoneBindKey::GetUid() const
@@ -130,9 +130,9 @@ uint32_t AudioZoneBindKey::GetStreamId() const
     return streamId_;
 }
 
-StreamUsage AudioZoneBindKey::GetUsage() const
+const AudioZoneStream &AudioZoneBindKey::GetStream() const
 {
-    return usage_;
+    return stream_;
 }
 
 const std::string AudioZoneBindKey::GetString() const
@@ -144,7 +144,9 @@ const std::string AudioZoneBindKey::GetString() const
     str += ",streamId=";
     str += std::to_string(streamId_);
     str += ",usage_=";
-    str += std::to_string(usage_);
+    str += std::to_string(stream_.streamUsage);
+    str += ",sourceType_=";
+    str += std::to_string(stream_.sourceType);
     return str;
 }
 
@@ -167,10 +169,10 @@ bool AudioZoneBindKey::IsContain(const AudioZoneBindKey &other) const
 }
 
 const std::vector<AudioZoneBindKey> AudioZoneBindKey::GetSupportKeys(int32_t uid, const std::string &deviceTag,
-    uint32_t streamId, const StreamUsage &usage)
+    uint32_t streamId, const AudioZoneStream &stream)
 {
     std::vector<AudioZoneBindKey> keys;
-    keys.push_back(AudioZoneBindKey(uid, deviceTag, streamId, StreamUsage::STREAM_USAGE_INVALID));
+    keys.push_back(AudioZoneBindKey(uid, deviceTag, streamId, AudioZoneStream(StreamUsage::STREAM_USAGE_INVALID)));
     auto pushBack = [&keys](const AudioZoneBindKey &temp) {
         for (auto &key : keys) {
             CHECK_AND_RETURN(key != temp);
@@ -181,10 +183,10 @@ const std::vector<AudioZoneBindKey> AudioZoneBindKey::GetSupportKeys(int32_t uid
         pushBack(AudioZoneBindKey(streamId));
     }
     pushBack(AudioZoneBindKey(uid, ""));
-    pushBack(AudioZoneBindKey(uid, usage));
+    pushBack(AudioZoneBindKey(uid, stream));
     pushBack(AudioZoneBindKey(uid));
     pushBack(AudioZoneBindKey(uid, deviceTag));
-    pushBack(AudioZoneBindKey(INVALID_UID, "", INVALID_STREAM_ID, usage));
+    pushBack(AudioZoneBindKey(INVALID_UID, "", INVALID_STREAM_ID, stream));
     return keys;
 }
 
@@ -193,8 +195,8 @@ const std::vector<AudioZoneBindKey> AudioZoneBindKey::GetSupportKeys(const Audio
     int32_t uid = key.uid_;
     std::string deviceTag = key.deviceTag_;
     uint32_t streamId = key.streamId_;
-    StreamUsage usage = key.usage_;
-    return GetSupportKeys(uid, deviceTag, streamId, usage);
+    const AudioZoneStream &stream = key.GetStream();
+    return GetSupportKeys(uid, deviceTag, streamId, stream);
 }
 
 AudioZone::AudioZone(std::shared_ptr<AudioZoneClientManager> manager,
@@ -353,6 +355,13 @@ bool AudioZone::IsContainKey(const AudioZoneBindKey &key)
         }
     }
     return false;
+}
+
+std::vector<AudioZoneBindKey> AudioZone::GetAllKeys()
+{
+    std::lock_guard<std::mutex> lock(zoneMutex_);
+    std::vector<AudioZoneBindKey> keys(keys_.begin(), keys_.end());
+    return keys;
 }
 
 int32_t AudioZone::AddDeviceDescriptor(const std::vector<std::shared_ptr<AudioDeviceDescriptor>> &devices)

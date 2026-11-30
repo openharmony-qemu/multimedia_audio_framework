@@ -22,6 +22,7 @@
 #include "source/remote_audio_capture_source.h"
 
 using namespace testing::ext;
+using namespace OHOS::HDI::DistributedAudio::Audio::V2_0;
 
 namespace OHOS {
 namespace AudioStandard {
@@ -285,5 +286,40 @@ HWTEST_F(RemoteAudioCaptureSourceUnitTest, RemoteSourceUnitTest_013, TestSize.Le
     EXPECT_TRUE(source->startUpdate_);
 }
 
+/**
+ * @tc.name   : Test RemoteSource InitAudioSampleAttr
+ * @tc.number : InitAudioSampleAttr_VOIP_001
+ * @tc.desc   : Verify param.type is AUDIO_IN_COMMUNICATION when routeFlag contains AUDIO_INPUT_FLAG_VOIP
+ */
+HWTEST_F(RemoteAudioCaptureSourceUnitTest, InitAudioSampleAttr_VOIP_001, TestSize.Level1)
+{
+    auto source = std::make_shared<RemoteAudioCaptureSource>(0, "test");
+    ASSERT_NE(source, nullptr);
+    source->attr_.routeFlag = AUDIO_INPUT_FLAG_VOIP;
+    source->attr_.channel = 2; // 2: channel
+    source->attr_.format = AudioSampleFormat::SAMPLE_S16LE;
+
+    AudioSampleAttributes param = {};
+    source->InitAudioSampleAttr(param);
+    EXPECT_EQ(param.type, AUDIO_IN_COMMUNICATION);
+}
+
+/**
+ * @tc.name   : Test RemoteSource InitAudioSampleAttr
+ * @tc.number : InitAudioSampleAttr_NoVOIP_001
+ * @tc.desc   : Verify param.type is AUDIO_IN_MEDIA when routeFlag does not contain AUDIO_INPUT_FLAG_VOIP
+ */
+HWTEST_F(RemoteAudioCaptureSourceUnitTest, InitAudioSampleAttr_NoVOIP_001, TestSize.Level1)
+{
+    auto source = std::make_shared<RemoteAudioCaptureSource>(0, "test");
+    ASSERT_NE(source, nullptr);
+    source->attr_.routeFlag = AUDIO_OUTPUT_FLAG_NORMAL;
+    source->attr_.channel = 2; // 2: channel
+    source->attr_.format = AudioSampleFormat::SAMPLE_S16LE;
+
+    AudioSampleAttributes param = {};
+    source->InitAudioSampleAttr(param);
+    EXPECT_EQ(param.type, AUDIO_IN_MEDIA);
+}
 } // namespace AudioStandard
 } // namespace OHOS

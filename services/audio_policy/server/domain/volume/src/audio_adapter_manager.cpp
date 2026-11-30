@@ -1692,6 +1692,25 @@ void AudioAdapterManager::ConvergeTo3daSink(const AudioModuleInfo &audioModuleIn
         deviceClass.c_str(), idInfo.c_str());
 }
 
+void AudioAdapterManager::UpdateRemoteAttrRouteFlag(std::shared_ptr<AudioPipeInfo> pipeInfo, uint32_t &routeFlag)
+{
+    CHECK_AND_RETURN(pipeInfo != nullptr);
+    for (auto &desc : pipeInfo->streamDescriptors_) {
+        CHECK_AND_CONTINUE(desc != nullptr);
+        auto deviceDesc = desc->GetMainNewDeviceDesc();
+        CHECK_AND_CONTINUE(deviceDesc != nullptr && deviceDesc->isSupportCommunicationSharing_);
+        if (pipeInfo->pipeRole_ == PIPE_ROLE_OUTPUT) {
+            CHECK_AND_CONTINUE(desc->rendererInfo_.streamUsage == STREAM_USAGE_VOICE_COMMUNICATION ||
+                desc->rendererInfo_.streamUsage == STREAM_USAGE_VIDEO_COMMUNICATION);
+            routeFlag |= AUDIO_OUTPUT_FLAG_VOIP;
+            return;
+        }
+        CHECK_AND_CONTINUE(desc->capturerInfo_.sourceType == SOURCE_TYPE_VOICE_COMMUNICATION);
+        routeFlag |= AUDIO_INPUT_FLAG_VOIP;
+        return;
+    }
+}
+
 int32_t AudioAdapterManager::CreateHdiPort(std::shared_ptr<AudioPipeInfo> pipeInfo, AudioIOHandle & ioHandle)
 {
     std::string identity = IPCSkeleton::ResetCallingIdentity();
@@ -1699,6 +1718,7 @@ int32_t AudioAdapterManager::CreateHdiPort(std::shared_ptr<AudioPipeInfo> pipeIn
     if (pipeInfo->pipeRole_ == PIPE_ROLE_OUTPUT) {
         IAudioSinkAttr attr = GetAudioSinkAttr(pipeInfo->moduleInfo_);
         attr.routeFlag = pipeInfo->routeFlag_;
+        UpdateRemoteAttrRouteFlag(pipeInfo, attr.routeFlag);
         pipeInfo->moduleInfo_.routeFlag = pipeInfo->routeFlag_;
         std::string idInfo = HDI_ID_INFO_DEFAULT;
         HdiIdType idType = HDI_ID_TYPE_PRIMARY;
@@ -1747,6 +1767,7 @@ int32_t AudioAdapterManager::CreateHdiPort(std::shared_ptr<AudioPipeInfo> pipeIn
             }
         }
         attr.routeFlag = pipeInfo->routeFlag_;
+        UpdateRemoteAttrRouteFlag(pipeInfo, attr.routeFlag);
         pipeInfo->moduleInfo_.routeFlag = pipeInfo->routeFlag_;
         attr.sourceName = pipeInfo->moduleInfo_.name;
         result = audioServerProxy_->CreateHdiSourcePort(pipeInfo->moduleInfo_.className, idInfo, attr, true, ioHandle);

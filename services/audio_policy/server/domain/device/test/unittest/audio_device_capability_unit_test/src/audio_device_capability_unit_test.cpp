@@ -129,5 +129,35 @@ HWTEST_F(AudioDeviceCapabilityUnitTest, FromJsonString_SupportDynamicPipes_002, 
     EXPECT_EQ(capability.supportDynamicPipes_, AUDIO_OUTPUT_FLAG_MULTICHANNEL);
 }
 
+/**
+ * @tc.name  : FromJsonString_SupportCommunicationSharing_001
+ * @tc.number: FromJsonString_SupportCommunicationSharing_001
+ * @tc.desc  : Test FromJsonString when is_support_communication_sharing is not a number type.
+ */
+HWTEST_F(AudioDeviceCapabilityUnitTest, FromJsonString_SupportCommunicationSharing_001, TestSize.Level1)
+{
+    RemoteDeviceCapability capability;
+    std::string json = R"({
+        "is_support_communication_sharing": "invalid_string"
+    })";
+    capability.FromJsonString(json);
+    EXPECT_FALSE(capability.isSupportCommunicationSharing_);
+}
+
+/**
+ * @tc.name  : FromJsonString_SupportCommunicationSharing_002
+ * @tc.number: FromJsonString_SupportCommunicationSharing_002
+ * @tc.desc  : Test FromJsonString when is_support_communication_sharing is a valid number (1).
+ */
+HWTEST_F(AudioDeviceCapabilityUnitTest, FromJsonString_SupportCommunicationSharing_002, TestSize.Level1)
+{
+    RemoteDeviceCapability capability;
+    std::string json = R"({
+        "is_support_communication_sharing": 1
+    })";
+    capability.FromJsonString(json);
+    EXPECT_TRUE(capability.isSupportCommunicationSharing_);
+}
+
 }
 }

@@ -316,7 +316,7 @@ public:
     bool isSplitDevice_ = false;
     bool isSupportReload_ = true;
     VisibleMode visibleMode_ = GLOBAL_VISIBLE;
-    int32_t isSupportCommunicationSharing_ = 0;
+    bool isSupportCommunicationSharing_ = false;
     // only used in server-end, no need marshalling/unmarshalling
     DeviceVisibility deviceVisibility_ = PUBLIC_VISIBILITY;
 

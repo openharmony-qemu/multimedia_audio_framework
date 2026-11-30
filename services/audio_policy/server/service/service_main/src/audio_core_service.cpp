@@ -1930,6 +1930,11 @@ void NotifyDataTransSilentStateAction::Exec()
     eventEntry->NotifyDataTransSilentStateChange(sessionId_, isDataTransSilent_);
 }
 
+void RemoveStreamKeyFromZoneAction::Exec()
+{
+    AudioZoneService::GetInstance().RemoveStreamKeyFromZone(uid_, streamId_, usage_, sourceType_);
+}
+
 int32_t AudioCoreService::StopClient(uint32_t sessionId)
 {
     std::shared_ptr<AudioStreamDescriptor> streamDesc = pipeManager_->GetStreamDescById(sessionId);
@@ -1965,9 +1970,10 @@ int32_t AudioCoreService::ReleaseClient(uint32_t sessionId, SessionOperationMsg 
 {
     if (pipeManager_->IsModemCommunicationIdExist(sessionId)) {
         AUDIO_INFO_LOG("Call communication, sessionId %{public}u", sessionId);
-        sleAudioDeviceManager_.UpdateSleStreamTypeCount(pipeManager_->GetModemCommunicationStreamDescById(sessionId),
-            true);
+        auto modemStreamDesc = pipeManager_->GetModemCommunicationStreamDescById(sessionId);
+        sleAudioDeviceManager_.UpdateSleStreamTypeCount(modemStreamDesc, true);
         pipeManager_->RemoveModemCommunicationId(sessionId);
+        PostRemoveStreamKeyAction(modemStreamDesc);
         return SUCCESS;
     }
 
@@ -1976,6 +1982,7 @@ int32_t AudioCoreService::ReleaseClient(uint32_t sessionId, SessionOperationMsg 
     ForceRemoveSleStreamType(streamDesc);
     pipeManager_->RemoveClient(sessionId);
     audioOffloadStream_.UnsetOffloadStatus(sessionId);
+    PostRemoveStreamKeyAction(streamDesc);
 
     CheckScoState(streamDesc, false);
     if (streamDesc != nullptr && streamDesc->audioMode_ == AUDIO_MODE_PLAYBACK) {
