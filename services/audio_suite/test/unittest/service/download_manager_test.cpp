@@ -73,14 +73,19 @@ public:
 
 /**
  * @tc.name  InitDownloadManager_SysParaFail_001
- * @tc.desc  Test InitDownloadManager when the download system parameter is not set,
- *           verifying persisted data is cleared and background download is not initialized.
+ * @tc.desc  Test InitDownloadManager with download syspara not set:
+ *           leftover pending file is not loaded and left untouched.
  */
 HWTEST_F(DownloadManagerTest, InitDownloadManager_SysParaFail_001, TestSize.Level0)
 {
     auto& dm = Singleton<DownloadManager>::GetInstance();
+    dm.backgroundDownload_.ClearDownloadRestoreMark();
+    ASSERT_TRUE(dm.backgroundDownload_.WriteDownloadTasksToFile("initFeat:0"));
     dm.InitDownloadManager(true);
-    dm.backgroundDownload_.AddDownloadTask("initFeat");
+    EXPECT_TRUE(dm.backgroundDownload_.downloadTaskMap_.empty());
+    int32_t paraValue = -1;
+    EXPECT_TRUE(GetSysPara("persist.multimedia.audiosuite.download", paraValue));
+    EXPECT_EQ(paraValue, 0);
 }
 
 /**
@@ -375,18 +380,23 @@ HWTEST_F(DownloadManagerTest, IsFeatureReady_IPCFail_001, TestSize.Level0)
 
 /**
  * @tc.name  InitDownloadManager_SysParaSet_BgExists_001
- * @tc.desc  Test InitDownloadManager when the download system parameter is set and
- *           background download already exists, verifying the existing instance is reused.
+ * @tc.desc  Test idempotent re-init: a second InitDownloadManager with an
+ *           already-loaded queue neither duplicates tasks nor pollutes the file.
  */
 HWTEST_F(DownloadManagerTest, InitDownloadManager_SysParaSet_BgExists_001, TestSize.Level0)
 {
+    auto& dm = Singleton<DownloadManager>::GetInstance();
+    dm.backgroundDownload_.ClearDownloadRestoreMark();
+    ASSERT_TRUE(dm.backgroundDownload_.WriteDownloadTasksToFile("bgExistsFeat:0"));
     SetSysPara("persist.multimedia.audiosuite.download", 1);
 
-    auto& dm = Singleton<DownloadManager>::GetInstance();
-    dm.InitDownloadManager(true);
+    dm.InitDownloadManager(false);
+    ASSERT_EQ(dm.backgroundDownload_.downloadTaskMap_.size(), 1);
+    EXPECT_EQ(dm.backgroundDownload_.downloadTaskMap_["bgExistsFeat"].retryCount, 0);
 
-    // Value member always exists, just verify no crash
-    SUCCEED();
+    dm.InitDownloadManager(false);
+    EXPECT_EQ(dm.backgroundDownload_.downloadTaskMap_.size(), 1);
+    EXPECT_EQ(dm.backgroundDownload_.ReadDownloadTasksFromFile(), "bgExistsFeat:0");
 }
 
 /**
