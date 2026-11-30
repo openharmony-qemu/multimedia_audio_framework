@@ -7487,6 +7487,71 @@ HWTEST(AudioEffectChainManagerUnitTest, UpdatePersonalizedHRTFBinToHdi_001, Test
 }
 
 /**
+* @tc.name   : Test UpdateAudioEffectFile invalid fd
+* @tc.number : UpdateAudioEffectFile_001
+* @tc.desc   : Invalid fd returns ERR_SAVE_HRTF_FAIL.
+*/
+HWTEST(AudioEffectChainManagerUnitTest, UpdateAudioEffectFile_001, TestSize.Level1)
+{
+    EXPECT_EQ(ERR_SAVE_HRTF_FAIL, AudioEffectChainManager::GetInstance()->UpdateAudioEffectFile(-1, 10,
+        PERSONALIZED_HRTF_FILE));
+    AudioEffectChainManager::GetInstance()->ResetInfo();
+}
+
+/**
+* @tc.name   : Test UpdateAudioEffectFile invalid params
+* @tc.number : UpdateAudioEffectFile_002
+* @tc.desc   : Invalid fd or length returns ERR_SAVE_HRTF_FAIL.
+*/
+HWTEST(AudioEffectChainManagerUnitTest, UpdateAudioEffectFile_002, TestSize.Level1)
+{
+    int32_t fd = -1;
+    long length = 0;
+    int32_t ret = AudioEffectChainManager::GetInstance()->UpdateAudioEffectFile(fd, length,
+        PERSONALIZED_XML_FILE);
+    EXPECT_EQ(ret, ERR_SAVE_HRTF_FAIL);
+    length = 1;
+    ret = AudioEffectChainManager::GetInstance()->UpdateAudioEffectFile(fd, length, PERSONALIZED_XML_FILE);
+    EXPECT_EQ(ret, ERR_SAVE_HRTF_FAIL);
+    fd = 0;
+    length = 0;
+    ret = AudioEffectChainManager::GetInstance()->UpdateAudioEffectFile(fd, length, PERSONALIZED_XML_FILE);
+    EXPECT_EQ(ret, ERR_SAVE_HRTF_FAIL);
+    length = MAX_HRTF_LENGTH + 1;
+    ret = AudioEffectChainManager::GetInstance()->UpdateAudioEffectFile(fd, length, PERSONALIZED_XML_FILE);
+    EXPECT_EQ(ret, ERR_SAVE_HRTF_FAIL);
+
+    AudioEffectChainManager::GetInstance()->ResetInfo();
+}
+
+/**
+* @tc.name   : Test UpdateAudioEffectFile invalid fileType
+* @tc.number : UpdateAudioEffectFileType_001
+* @tc.desc   : Invalid fileType returns ERR_INVALID_PARAM.
+*/
+HWTEST(AudioEffectChainManagerUnitTest, UpdateAudioEffectFileType_001, TestSize.Level1)
+{
+    EXPECT_EQ(ERR_INVALID_PARAM, AudioEffectChainManager::GetInstance()->UpdateAudioEffectFile(1, 10,
+        static_cast<AudioEffectFileType>(-1)));
+    AudioEffectChainManager::GetInstance()->ResetInfo();
+}
+
+/**
+* @tc.name   : Test UpdateAudioEffectFileToHdi null hdi param
+* @tc.number : UpdateAudioEffectFileToHdi_001
+* @tc.desc   : Null hdi param returns ERROR.
+*/
+HWTEST(AudioEffectChainManagerUnitTest, UpdateAudioEffectFileToHdi_001, TestSize.Level1)
+{
+    auto hdiParamBak = AudioEffectChainManager::GetInstance()->audioEffectHdiParam_;
+    AudioEffectChainManager::GetInstance()->audioEffectHdiParam_ = nullptr;
+    EXPECT_EQ(ERROR, AudioEffectChainManager::GetInstance()->UpdateAudioEffectFileToHdi(1, 10,
+        PERSONALIZED_HRTF_FILE));
+    AudioEffectChainManager::GetInstance()->audioEffectHdiParam_ = hdiParamBak;
+    AudioEffectChainManager::GetInstance()->ResetInfo();
+}
+
+/**
 * @tc.name   : Test IsEffectChainStop branches
 * @tc.number : IsEffectChainStop_002
 * @tc.desc   : Missing chain of self or other session returns false, single session returns true.

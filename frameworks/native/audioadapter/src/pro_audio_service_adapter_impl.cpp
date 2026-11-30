@@ -707,6 +707,22 @@ int32_t ProAudioServiceAdapterImpl::UpdatePersonalizedHRTFBin(const int32_t &fd,
     return personalizedHRTFBinUpdateResult_;
 }
 
+int32_t ProAudioServiceAdapterImpl::UpdateAudioEffectFile(const int32_t &fd, const long &length,
+    const AudioEffectFileType &fileType)
+{
+    lock_guard<mutex> lock(lock_);
+    std::unique_lock<std::mutex> waitLock(callbackMutex_);
+    IHpaeManager::GetHpaeManager().UpdateAudioEffectFile(fd, length, fileType);
+    audioEffectFileUpdateResult_ = ERROR;
+    isFinishAudioEffectFileUpdate_ = false;
+    bool stopWaiting = callbackCV_.wait_for(waitLock, std::chrono::milliseconds(OPERATION_TIMEOUT_IN_MS), [this] {
+        return isFinishAudioEffectFileUpdate_;
+    });
+
+    CHECK_AND_RETURN_RET_LOG(stopWaiting, ERR_SAVE_HRTF_TIMEOUT, "TimeOut");
+    return audioEffectFileUpdateResult_;
+}
+
 void ProAudioServiceAdapterImpl::LoadCollaborationConfig()
 {
     lock_guard<mutex> lock(lock_);
@@ -728,6 +744,15 @@ void ProAudioServiceAdapterImpl::OnUpdatePersonalizedHRTFBinCb(int32_t result)
     AUDIO_INFO_LOG("Result: %{public}d", result);
     isFinishPersonalizedHRTFBinUpdate_ = true;
     personalizedHRTFBinUpdateResult_ = result;
+    callbackCV_.notify_all();
+}
+
+void ProAudioServiceAdapterImpl::OnUpdateAudioEffectFileCb(int32_t result)
+{
+    std::unique_lock<std::mutex> waitLock(callbackMutex_);
+    AUDIO_INFO_LOG("Result: %{public}d", result);
+    isFinishAudioEffectFileUpdate_ = true;
+    audioEffectFileUpdateResult_ = result;
     callbackCV_.notify_all();
 }
 

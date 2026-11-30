@@ -3356,6 +3356,19 @@ int32_t HpaeManager::UpdatePersonalizedHRTFBin(const int32_t &fd, const long &le
     return SUCCESS;
 }
 
+int32_t HpaeManager::UpdateAudioEffectFile(const int32_t &fd, const long &length,
+    const AudioEffectFileType &fileType)
+{
+    auto request = [this, fd, length, fileType]() {
+        int32_t result = HpaePolicyManager::GetInstance().UpdateAudioEffectFile(fd, length, fileType);
+        auto serviceCallback = serviceCallback_.lock();
+        CHECK_AND_RETURN_LOG(serviceCallback != nullptr, "serviceCallback is nullptr");
+        serviceCallback->OnUpdateAudioEffectFileCb(result);
+    };
+    SendRequest(request, __func__);
+    return SUCCESS;
+}
+
 void HpaeManager::LoadCollaborationConfig()
 {
     auto request = []() {

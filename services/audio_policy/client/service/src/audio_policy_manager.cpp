@@ -2307,6 +2307,14 @@ int32_t AudioPolicyManager::DownloadPersonalizedHRTF(const int32_t fd, const int
     return gsp->DownloadPersonalizedHRTF(fd, length);
 }
 
+int32_t AudioPolicyManager::DownloadAudioEffectFile(const int32_t fd, const int64_t length,
+    const AudioEffectFileType fileType)
+{
+    const sptr<IAudioPolicy> gsp = GetAudioPolicyManagerProxy();
+    CHECK_AND_RETURN_RET(gsp != nullptr, ERROR);
+    return gsp->DownloadAudioEffectFile(fd, length, static_cast<int32_t>(fileType));
+}
+
 bool AudioPolicyManager::IsHeadTrackingEnabled()
 {
     const sptr<IAudioPolicy> gsp = GetAudioPolicyManagerProxy();

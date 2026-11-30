@@ -50,6 +50,9 @@ struct AudioSpatializationManagerAsyncContext : public ContextBase {
     int32_t intValue;
     AudioSpatialDeviceState spatialDeviceState;
     AudioHRTFAnonymousDescriptor audioHRTFAnonymousDescriptor;
+    int32_t audioEffectFileFd;
+    int64_t audioEffectFileLength;
+    int32_t audioEffectFileType;
 };
 
     static bool CheckContextStatus(std::shared_ptr<AudioSpatializationManagerAsyncContext> context);
@@ -124,6 +127,17 @@ struct AudioSpatializationManagerAsyncContext : public ContextBase {
     static napi_value DownloadPersonalizedHRTF(napi_env env, napi_callback_info info);
     static napi_value executeDownloadPersonalizedHRTF(napi_env env,
         std::shared_ptr<AudioSpatializationManagerAsyncContext> &context);
+    static napi_value DownloadAudioEffectFile(napi_env env, napi_callback_info info);
+    static napi_value executeDownloadAudioEffectFile(napi_env env,
+        std::shared_ptr<AudioSpatializationManagerAsyncContext> &context);
+    static void ParseAudioEffectFileArgs(napi_env env,
+        std::shared_ptr<AudioSpatializationManagerAsyncContext> &context, size_t argc, napi_value *argv);
+    static void ParseAudioEffectFileFd(napi_env env,
+        std::shared_ptr<AudioSpatializationManagerAsyncContext> &context, napi_value arg);
+    static void ParseAudioEffectFileLength(napi_env env,
+        std::shared_ptr<AudioSpatializationManagerAsyncContext> &context, napi_value arg);
+    static void ParseAudioEffectFileType(napi_env env,
+        std::shared_ptr<AudioSpatializationManagerAsyncContext> &context, napi_value arg);
 
     AudioSpatializationManager *audioSpatializationMngr_;
     std::shared_ptr<AudioSpatializationEnabledChangeCallback> spatializationEnabledChangeCallbackNapi_ = nullptr;

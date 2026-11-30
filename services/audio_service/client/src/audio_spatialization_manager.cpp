@@ -259,5 +259,11 @@ int32_t AudioSpatializationManager::DownloadPersonalizedHRTF(const int32_t fd, c
 {
     return AudioPolicyManager::GetInstance().DownloadPersonalizedHRTF(fd, length);
 }
+
+int32_t AudioSpatializationManager::DownloadAudioEffectFile(const int32_t fd, const int64_t length,
+    const AudioEffectFileType fileType)
+{
+    return AudioPolicyManager::GetInstance().DownloadAudioEffectFile(fd, length, fileType);
+}
 } // namespace AudioStandard
 } // namespace OHOS

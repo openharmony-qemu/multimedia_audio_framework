@@ -109,6 +109,7 @@
     *NotifyAudioPathActiveChanged*;
     *IsSpatializationEnabledForChains*;
     *UpdatePersonalizedHRTFBin*;
+    *UpdateAudioEffectFile*;
     *UpdatePersonalizedSpatializationState*;
     *SetPersonalizedSpatializationStateResultCallback*;
     *IsStreamUsageSupported*;

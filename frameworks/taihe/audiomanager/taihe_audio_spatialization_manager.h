@@ -45,6 +45,7 @@ public:
     void SetPersonalizedSpatializationEnabledSync(AudioDeviceDescriptor deviceDescriptor, bool enabled);
     bool IsPersonalizedSpatializationEnabled(AudioDeviceDescriptor deviceDescriptor);
     void DownloadPersonalizedHRTFSync(AudioHRTFAnonymousDescriptor hrtfDescriptor);
+    void DownloadAudioEffectFileSync(int32_t fd, int64_t length, AudioEffectFileType fileType);
     void UpdateSpatialDeviceState(AudioSpatialDeviceState spatialDeviceState);
     void SetSpatializationSceneType(AudioSpatializationSceneType spatializationSceneType);
     AudioSpatializationSceneType GetSpatializationSceneType();

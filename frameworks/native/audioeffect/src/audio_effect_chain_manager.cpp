@@ -51,6 +51,7 @@ const std::string DEFAULT_DEVICE_SINK = "Speaker";
 const std::string DEFAULT_SCENE_TYPE = "SCENE_DEFAULT";
 const std::string DEFAULT_PRESET_SCENE = "SCENE_MUSIC";
 const std::string PERSONALIZED_HRTF_BIN_PATH = "/data/data/hvs/arm/personalized_hrtf.bin";
+const std::string PERSONALIZED_XML_FILE_PATH = "/data/data/hvs/arm/audio_hvs_config_personalized.xml";
 
 const std::unordered_map<std::string, std::string> AUDIO_PERSISTENCE_EFFECT_KEY {
     {"voip_down", "settings.sound_ai_voip_down_selection"},
@@ -3278,7 +3279,7 @@ static int32_t CopyFdToFile(const int32_t &fd, const long &length, const char *o
                 AUDIO_WARNING_LOG("fclose outFile failed, errno: %{public}d", errno);
             }
             unlink(outPath);
-            AUDIO_ERR_LOG("failed to open file for writing, errno: %{public}d, %{public}s",
+            AUDIO_ERR_LOG("failed to read form source fd, errno: %{public}d, %{public}s",
                 readErrno, strerror(readErrno));
             return ERR_SAVE_HRTF_FAIL;
         }
@@ -3298,14 +3299,14 @@ static int32_t CopyFdToFile(const int32_t &fd, const long &length, const char *o
     return SUCCESS;
 }
 
-int32_t AudioEffectChainManager::UpdatePersonalizedHRTFBinToArm(const int32_t &fd, const long &length)
+static int32_t SaveFdToFile(const int32_t &fd, const long &length, const std::string &filePath)
 {
     if (fd < 0 || length <= 0 || length > MAX_HRTF_LENGTH) {
-        AUDIO_INFO_LOG("fd < 0 or length invalid, UpdatePersonalizedHRTFBinToArm failed");
+        AUDIO_INFO_LOG("fd < 0 or length invalid, SaveFdToFile failed");
         return ERR_SAVE_HRTF_FAIL;
     }
 
-    const char *outPath = PERSONALIZED_HRTF_BIN_PATH.c_str();
+    const char *outPath = filePath.c_str();
     CHECK_AND_RETURN_RET_LOG(CreateDirRecursively(outPath) == SUCCESS, ERR_SAVE_HRTF_FAIL,
         "create dir recursively failed");
 
@@ -3326,7 +3327,65 @@ int32_t AudioEffectChainManager::UpdatePersonalizedHRTFBinToArm(const int32_t &f
     if (chmodRet != 0) {
         AUDIO_WARNING_LOG("fchmod outPath failed, errno: %{public}d", errno);
     }
+    return SUCCESS;
+}
+
+int32_t AudioEffectChainManager::UpdatePersonalizedHRTFBinToArm(const int32_t &fd, const long &length)
+{
+    int32_t ret = SaveFdToFile(fd, length, PERSONALIZED_HRTF_BIN_PATH);
+    CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, ret, "personHrtf write in arm failed");
     AUDIO_INFO_LOG("personHrtf finish write in arm");
+    return SUCCESS;
+}
+
+int32_t AudioEffectChainManager::UpdateAudioEffectFile(const int32_t &fd, const long &length,
+    const AudioEffectFileType &fileType)
+{
+    std::lock_guard<std::mutex> lock(dynamicMutex_);
+    AUDIO_INFO_LOG("UpdateAudioEffectFile, fd: %{public}d, length: %{public}ld, fileType: %{public}d",
+        fd, length, fileType);
+    std::string filePath;
+    switch (fileType) {
+        case PERSONALIZED_HRTF_FILE:
+            filePath = PERSONALIZED_HRTF_BIN_PATH;
+            break;
+        case PERSONALIZED_XML_FILE:
+            filePath = PERSONALIZED_XML_FILE_PATH;
+            break;
+        default:
+            AUDIO_ERR_LOG("invalid audio effect fileType: %{public}d", fileType);
+            return ERR_INVALID_PARAM;
+    }
+    int32_t ret = SaveFdToFile(fd, length, filePath);
+    CHECK_AND_RETURN_RET_LOG(ret == SUCCESS, ERR_SAVE_HRTF_FAIL, "save audio effect file failed");
+    lseek(fd, 0, SEEK_SET);
+    int32_t retHdi = UpdateAudioEffectFileToHdi(fd, length, fileType);
+    if (retHdi != ERR_DEVICE_UNAVAILABLE) {
+        ret += retHdi;
+    }
+    AUDIO_INFO_LOG("UpdateAudioEffectFile ret: %{public}d", ret);
+    return ret;
+}
+
+int32_t AudioEffectChainManager::UpdateAudioEffectFileToHdi(const int32_t &fd, const long &length,
+    const AudioEffectFileType &fileType)
+{
+    effectHdiInput_[0] = HDI_AUDIO_EFFECT_FILE_INFO;
+    int32_t offset = 1;
+    CHECK_AND_RETURN_RET_LOG(memcpy_s(effectHdiInput_ + offset, sizeof(fd), &fd, sizeof(fd)) == 0, ERROR,
+        "copy fd failed");
+    offset += sizeof(fd);
+    CHECK_AND_RETURN_RET_LOG(memcpy_s(effectHdiInput_ + offset, sizeof(length), &length, sizeof(length)) == 0, ERROR,
+        "copy length failed");
+    offset += sizeof(length);
+    int32_t fileTypeValue = static_cast<int32_t>(fileType);
+    CHECK_AND_RETURN_RET_LOG(memcpy_s(effectHdiInput_ + offset, sizeof(fileTypeValue), &fileTypeValue,
+        sizeof(fileTypeValue)) == 0, ERROR, "copy fileType failed");
+
+    CHECK_AND_RETURN_RET_LOG(audioEffectHdiParam_ != nullptr, ERROR, "audioEffectHdiParam_ is nullptr");
+    int32_t ret = audioEffectHdiParam_->UpdateHdiState(effectHdiInput_, DEVICE_TYPE_BLUETOOTH_A2DP);
+    CHECK_AND_RETURN_RET_LOG(ret == SUCCESS || ret == ERR_DEVICE_UNAVAILABLE, ERR_SAVE_HRTF_FAIL,
+        "set hdi audioEffectFile failed");
     return SUCCESS;
 }
 

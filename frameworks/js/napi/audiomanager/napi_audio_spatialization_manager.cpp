@@ -187,9 +187,9 @@ napi_value NapiAudioSpatializationManager::Init(napi_env env, napi_value exports
         DECLARE_NAPI_FUNCTION("getCurrentSpatialAudioSourceType", GetCurrentSpatialAudioSourceType),
         DECLARE_NAPI_FUNCTION("onSpatialAudioSourceTypeChange", OnSpatialAudioSourceTypeChange),
         DECLARE_NAPI_FUNCTION("offSpatialAudioSourceTypeChange", OffSpatialAudioSourceTypeChange),
-        DECLARE_NAPI_FUNCTION("on", On),
-        DECLARE_NAPI_FUNCTION("off", Off),
+        DECLARE_NAPI_FUNCTION("on", On), DECLARE_NAPI_FUNCTION("off", Off),
         DECLARE_NAPI_FUNCTION("downloadPersonalizedHRTF", DownloadPersonalizedHRTF),
+        DECLARE_NAPI_FUNCTION("downloadAudioEffectFile", DownloadAudioEffectFile),
     };
 
     status = napi_define_class(env, AUDIO_SPATIALIZATION_MANAGER_NAPI_CLASS_NAME.c_str(), NAPI_AUTO_LENGTH, Construct,
@@ -1743,6 +1743,134 @@ napi_value NapiAudioSpatializationManager::executeDownloadPersonalizedHRTF(
         output = NapiParamUtils::GetUndefinedValue(env);
     };
     return NapiAsyncWork::Enqueue(env, context, "DownloadPersonalizedHRTF", executor, complete);
+}
+
+napi_value NapiAudioSpatializationManager::DownloadAudioEffectFile(napi_env env, napi_callback_info info)
+{
+    AUDIO_INFO_LOG("DownloadAudioEffectFile");
+    CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifySelfPermission(),
+        NapiAudioError::ThrowErrorAndReturn(env, "No system permission", NAPI_ERR_PERMISSION_DENIED),
+        "No system permission");
+
+    auto context = std::make_shared<AudioSpatializationManagerAsyncContext>();
+    if (context == nullptr) {
+        AUDIO_ERR_LOG("DownloadAudioEffectFile failed : no memory");
+        NapiAudioError::ThrowError(env, "DownloadAudioEffectFile failed : no memory", NAPI_ERR_NO_MEMORY);
+        return NapiParamUtils::GetUndefinedValue(env);
+    }
+
+    auto inputParser = [env, &context](size_t argc, napi_value *argv) {
+        ParseAudioEffectFileArgs(env, context, argc, argv);
+    };
+
+    context->GetCbInfo(env, info, inputParser);
+    if (context->status != napi_ok) {
+        NapiAudioError::ThrowError(env, "incorrect parameter for audio effect file", context->errCode);
+        return NapiParamUtils::GetUndefinedValue(env);
+    }
+
+    return executeDownloadAudioEffectFile(env, context);
+}
+
+void NapiAudioSpatializationManager::ParseAudioEffectFileArgs(napi_env env,
+    std::shared_ptr<AudioSpatializationManagerAsyncContext> &context, size_t argc, napi_value *argv)
+{
+    NAPI_CHECK_ARGS_RETURN_VOID(context, argc == ARGS_THREE,
+        "mandatory parameters are left unspecified", NAPI_ERR_INPUT_INVALID);
+    ParseAudioEffectFileFd(env, context, argv[PARAM0]);
+    ParseAudioEffectFileLength(env, context, argv[PARAM1]);
+    ParseAudioEffectFileType(env, context, argv[PARAM2]);
+}
+
+void NapiAudioSpatializationManager::ParseAudioEffectFileFd(napi_env env,
+    std::shared_ptr<AudioSpatializationManagerAsyncContext> &context, napi_value arg)
+{
+    napi_valuetype valueType = napi_undefined;
+    NAPI_CHECK_ARGS_RETURN_VOID(context, napi_typeof(env, arg, &valueType) == napi_ok &&
+        valueType == napi_number, "incorrect parameter types: The type of fd must be number",
+        NAPI_ERR_INVALID_PARAM);
+    int32_t fd = -1;
+    napi_status status = napi_get_value_int32(env, arg, &fd);
+    NAPI_CHECK_ARGS_RETURN_VOID(context, status == napi_ok && fd >= 0,
+        "parameter verification failed: fd wrong", NAPI_ERR_INVALID_PARAM);
+    NAPI_CHECK_ARGS_RETURN_VOID(context, fcntl(fd, F_GETFL) != -1,
+        "parameter verification failed: fd no permission", NAPI_ERR_INVALID_PARAM);
+    context->audioEffectFileFd = fd;
+}
+
+void NapiAudioSpatializationManager::ParseAudioEffectFileLength(napi_env env,
+    std::shared_ptr<AudioSpatializationManagerAsyncContext> &context, napi_value arg)
+{
+    napi_valuetype valueType = napi_undefined;
+    NAPI_CHECK_ARGS_RETURN_VOID(context, napi_typeof(env, arg, &valueType) == napi_ok &&
+        valueType == napi_number, "incorrect parameter types: The type of length must be number",
+        NAPI_ERR_INVALID_PARAM);
+    int64_t length = 0;
+    napi_status status = napi_get_value_int64(env, arg, &length);
+    NAPI_CHECK_ARGS_RETURN_VOID(context, status == napi_ok && length > 0 && length <= MAX_HRTF_LENGTH,
+        "parameter verification failed: length wrong", NAPI_ERR_INVALID_PARAM);
+    context->audioEffectFileLength = length;
+}
+
+void NapiAudioSpatializationManager::ParseAudioEffectFileType(napi_env env,
+    std::shared_ptr<AudioSpatializationManagerAsyncContext> &context, napi_value arg)
+{
+    napi_valuetype valueType = napi_undefined;
+    NAPI_CHECK_ARGS_RETURN_VOID(context, napi_typeof(env, arg, &valueType) == napi_ok &&
+        valueType == napi_number, "incorrect parameter types: The type of fileType must be number",
+        NAPI_ERR_INVALID_PARAM);
+    int32_t fileType = -1;
+    napi_status status = napi_get_value_int32(env, arg, &fileType);
+    NAPI_CHECK_ARGS_RETURN_VOID(context,
+        status == napi_ok && NapiAudioEnum::IsLegalInputArgumentAudioEffectFileType(fileType),
+        "parameter verification failed: The param of fileType must be enum AudioEffectFileType",
+        NAPI_ERR_INVALID_PARAM);
+    context->audioEffectFileType = fileType;
+}
+
+napi_value NapiAudioSpatializationManager::executeDownloadAudioEffectFile(
+    napi_env env, std::shared_ptr<AudioSpatializationManagerAsyncContext> &context)
+{
+    auto executor = [context]() {
+        CHECK_AND_RETURN_LOG(CheckContextStatus(context), "context object state is error.");
+        auto obj = reinterpret_cast<NapiAudioSpatializationManager*>(context->native);
+        ObjectRefMap objectGuard(obj);
+        auto *napiAudioSpatializationManager = objectGuard.GetPtr();
+        CHECK_AND_RETURN_LOG(CheckAudioSpatializationManagerStatus(napiAudioSpatializationManager, context),
+            "audio spatialization manager state is error.");
+
+        bool isPersonalizedSpatializationSupported = napiAudioSpatializationManager->audioSpatializationMngr_->
+            IsPersonalizedSpatializationSupported();
+        int32_t ret = isPersonalizedSpatializationSupported ?
+            napiAudioSpatializationManager->audioSpatializationMngr_->DownloadAudioEffectFile(
+                context->audioEffectFileFd,
+                context->audioEffectFileLength,
+                static_cast<AudioEffectFileType>(context->audioEffectFileType)) : ERR_DEVICE_NOT_SUPPORTED;
+
+        switch (ret) {
+            case SUCCESS:
+                break;
+            case ERR_DEVICE_NOT_SUPPORTED:
+                context->SignError(NAPI_ERR_UNAVAILABLE_ON_DEVICE);
+                break;
+            case ERR_SAVE_HRTF_TIMEOUT:
+                context->SignError(NAPI_ERR_TIMEOUT);
+                break;
+            case ERR_SAVE_HRTF_FAIL:
+                context->SignError(NAPI_ERR_SYSTEM);
+                break;
+            case ERR_PERMISSION_DENIED:
+                context->SignError(NAPI_ERR_NO_PERMISSION);
+                break;
+            default:
+                context->SignError(NAPI_ERR_SYSTEM);
+                break;
+        }
+    };
+    auto complete = [env](napi_value &output) {
+        output = NapiParamUtils::GetUndefinedValue(env);
+    };
+    return NapiAsyncWork::Enqueue(env, context, "DownloadAudioEffectFile", executor, complete);
 }
 } // namespace AudioStandard
 } // namespace OHOS

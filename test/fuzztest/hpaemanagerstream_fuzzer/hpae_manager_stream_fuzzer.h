@@ -106,6 +106,11 @@ public:
         updatePersonalizedHRTFBinResult_ = result;
     }
 
+    void OnUpdateAudioEffectFileCb(int32_t result) override
+    {
+        updateAudioEffectFileResult_ = result;
+    }
+
     void OnUpdatePersonalizedSpatializationStateCb(int32_t result) override
     {
         updatePersonalizedSpatializationStateResult_ = result;
@@ -188,6 +193,7 @@ private:
     int32_t getCollaborativeUpdateResult_ = -1;
     int32_t updateSpatializationStateResult_ = -1;
     int32_t updatePersonalizedHRTFBinResult_ = -1;
+    int32_t updateAudioEffectFileResult_ = -1;
     int32_t updatePersonalizedSpatializationStateResult_ = -1;
 };
 

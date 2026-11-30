@@ -2767,6 +2767,8 @@ HWTEST_F(HpaeManagerUnitTest, CoverageForwardingApis_001, TestSize.Level1)
     hpaeManager_->UpdatePersonalizedSpatializationState(true);
     EXPECT_EQ(hpaeManager_->UpdateCollaborativeProductId("test_product"), SUCCESS);
     EXPECT_EQ(hpaeManager_->UpdatePersonalizedHRTFBin(-1, 0), SUCCESS);
+    EXPECT_EQ(hpaeManager_->UpdateAudioEffectFile(-1, 0, PERSONALIZED_HRTF_FILE), SUCCESS);
+    EXPECT_EQ(hpaeManager_->UpdateAudioEffectFile(-1, 0, PERSONALIZED_XML_FILE), SUCCESS);
     hpaeManager_->LoadCollaborationConfig();
     EXPECT_EQ(hpaeManager_->SetAuxiliarySinkEnable(true), SUCCESS);
     hpaeManager_->HandleBypassSpatializationForStereo(true);

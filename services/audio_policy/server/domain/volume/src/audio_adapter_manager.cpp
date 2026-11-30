@@ -4814,6 +4814,13 @@ int32_t AudioAdapterManager::UpdatePersonalizedHRTFBin(const int32_t &fd, const 
     return audioServiceAdapter_->UpdatePersonalizedHRTFBin(fd, length);
 }
 
+int32_t AudioAdapterManager::UpdateAudioEffectFile(const int32_t &fd, const long &length,
+    const AudioEffectFileType &fileType)
+{
+    CHECK_AND_RETURN_RET_LOG(audioServiceAdapter_, ERROR, "ServiceAdapter is null");
+    return audioServiceAdapter_->UpdateAudioEffectFile(fd, length, fileType);
+}
+
 std::string AudioAdapterManager::GetModuleArgsLog(const AudioModuleInfo &audioModuleInfo)
 {
     AudioModuleInfo tempModuleInfo = audioModuleInfo;

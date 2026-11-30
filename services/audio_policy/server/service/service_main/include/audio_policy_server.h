@@ -560,6 +560,8 @@ public:
 
     int32_t DownloadPersonalizedHRTF(int32_t fd, int64_t length) override;
 
+    int32_t DownloadAudioEffectFile(int32_t fd, int64_t length, int32_t fileType) override;
+
     int32_t GetCurrentSpatialAudioSourceType(int32_t &ret) override;
 
     int32_t GetSpatializationState(int32_t streamUsage, AudioSpatializationState &state) override;

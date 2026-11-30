@@ -20,8 +20,10 @@
 #include "taihe_audio_error.h"
 #include "taihe_param_utils.h"
 #include "taihe_audio_enum.h"
+#include <fcntl.h>
 
 namespace ANI::Audio {
+static const int64_t MAX_HRTF_LENGTH = 10 * 1024 * 1024; // 10MB
 AudioSpatializationManagerImpl::AudioSpatializationManagerImpl() : audioSpatializationMngr_(nullptr) {}
 
 AudioSpatializationManagerImpl::AudioSpatializationManagerImpl(std::shared_ptr<AudioSpatializationManagerImpl> obj)
@@ -760,6 +762,56 @@ void AudioSpatializationManagerImpl::DownloadPersonalizedHRTFSync(AudioHRTFAnony
         return;
     }
     ret = audioSpatializationMngr_->DownloadPersonalizedHRTF(fd, length);
+    if (ret == OHOS::AudioStandard::ERR_PERMISSION_DENIED) {
+        TaiheAudioError::ThrowErrorAndReturn(TAIHE_ERR_NO_PERMISSION);
+        return;
+    } else if (ret == OHOS::AudioStandard::ERR_DEVICE_NOT_SUPPORTED) {
+        TaiheAudioError::ThrowErrorAndReturn(TAIHE_ERR_UNAVAILABLE_ON_DEVICE);
+        return;
+    } else if (ret == OHOS::AudioStandard::ERR_SAVE_HRTF_TIMEOUT) {
+        TaiheAudioError::ThrowErrorAndReturn(TAIHE_ERR_TIMEOUT);
+        return;
+    } else if (ret != OHOS::AudioStandard::SUCCESS) {
+        TaiheAudioError::ThrowErrorAndReturn(TAIHE_ERR_SYSTEM);
+        return;
+    }
+}
+
+void AudioSpatializationManagerImpl::DownloadAudioEffectFileSync(int32_t fd, int64_t length,
+    AudioEffectFileType fileType)
+{
+    AUDIO_INFO_LOG("DownloadAudioEffectFile");
+    if (!OHOS::AudioStandard::PermissionUtil::VerifySelfPermission()) {
+        TaiheAudioError::ThrowErrorAndReturn(TAIHE_ERR_PERMISSION_DENIED, "No system permission");
+        return;
+    }
+    if (audioSpatializationMngr_ == nullptr) {
+        TaiheAudioError::ThrowErrorAndReturn(TAIHE_ERR_SYSTEM, "audioSpatializationMngr_ is nullptr");
+        return;
+    }
+    bool isPersonalizedSpatializationSupported = audioSpatializationMngr_->IsPersonalizedSpatializationSupported();
+    if (!isPersonalizedSpatializationSupported) {
+        TaiheAudioError::ThrowErrorAndReturn(TAIHE_ERR_UNAVAILABLE_ON_DEVICE);
+        return;
+    }
+    int32_t fileTypeValue = fileType.get_value();
+    if (!TaiheAudioEnum::IsLegalInputArgumentAudioEffectFileType(fileTypeValue)) {
+        TaiheAudioError::ThrowErrorAndReturn(TAIHE_ERROR_INVALID_PARAM,
+            "parameter verification failed: The param of fileType must be enum AudioEffectFileType");
+        return;
+    }
+    if (fcntl(fd, F_GETFL) == -1) {
+        TaiheAudioError::ThrowErrorAndReturn(TAIHE_ERROR_INVALID_PARAM,
+            "parameter verification failed: fd is invalid");
+        return;
+    }
+    if (length <= 0 || length > MAX_HRTF_LENGTH) {
+        TaiheAudioError::ThrowErrorAndReturn(TAIHE_ERROR_INVALID_PARAM,
+            "parameter verification failed: length is invalid");
+        return;
+    }
+    int32_t ret = audioSpatializationMngr_->DownloadAudioEffectFile(fd, length,
+        static_cast<OHOS::AudioStandard::AudioEffectFileType>(fileTypeValue));
     if (ret == OHOS::AudioStandard::ERR_PERMISSION_DENIED) {
         TaiheAudioError::ThrowErrorAndReturn(TAIHE_ERR_NO_PERMISSION);
         return;

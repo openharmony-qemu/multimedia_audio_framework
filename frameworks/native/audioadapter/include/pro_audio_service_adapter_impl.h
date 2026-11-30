@@ -99,9 +99,12 @@ public:
     int32_t UpdatePersonalizedSpatializationState(const bool personalizedSpatializationEnabled) override;
     bool IsCollaborationSupportedForStreamUsage(DeviceType deviceType, StreamUsage streamUsage) override;
     int32_t UpdatePersonalizedHRTFBin(const int32_t &fd, const long &length) override;
+    int32_t UpdateAudioEffectFile(const int32_t &fd, const long &length,
+        const AudioEffectFileType &fileType) override;
     void LoadCollaborationConfig() override;
     virtual void OnGetCollaborativeUpdateCb(int32_t result) override;
     virtual void OnUpdatePersonalizedHRTFBinCb(int32_t result) override;
+    virtual void OnUpdateAudioEffectFileCb(int32_t result) override;
     virtual void OnUpdateSpatializationStateCb(int32_t result) override;
     virtual void OnUpdatePersonalizedSpatializationStateCb(int32_t result) override;
 
@@ -136,6 +139,8 @@ private:
     bool isFinishUpdateSpatializationState_ = false;
     bool isFinishPersonalizedHRTFBinUpdate_ = false;
     int32_t personalizedHRTFBinUpdateResult_ = -1;
+    bool isFinishAudioEffectFileUpdate_ = false;
+    int32_t audioEffectFileUpdateResult_ = -1;
     int32_t personalizedSpatializationStateUpdateResult_ = -1;
     bool isFinishUpdatePersonalizedSpatializationState_ = false;
 };

@@ -404,4 +404,5 @@ interface IAudioPolicy {
         [out] List<sharedptr<AudioDeviceDescriptor>> devices, [out] boolean isInSplitCastMode,
         [out] int splitCastUid);
     void GetSelfAppVolumePercentage([out] int volumePercentage);
+    void DownloadAudioEffectFile([in] FileDescriptor fd, [in] long length, [in] int fileType);
 }

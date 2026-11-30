@@ -271,6 +271,19 @@ int32_t HpaePolicyManager::UpdatePersonalizedHRTFBin(const int32_t &fd, const lo
     return audioEffectChainManager->UpdatePersonalizedHRTFBin(fd, length);
 }
 
+int32_t HpaePolicyManager::UpdateAudioEffectFile(const int32_t &fd, const long &length,
+    const AudioEffectFileType &fileType)
+{
+    AudioEffectChainManager *audioEffectChainManager = AudioEffectChainManager::GetInstance();
+    CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioEffectChainManager != nullptr, ERR_ILLEGAL_STATE,
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
+        BusinessScenario::QUERY, ERR_SERVICE_UNAVAILABLE),
+            "null audioEffectChainManager", false),
+        "null audioEffectChainManager");
+    return audioEffectChainManager->UpdateAudioEffectFile(fd, length, fileType);
+}
+
 int32_t HpaePolicyManager::UpdateCollaborativeProductId(const std::string &productId)
 {
     AudioCollaborationManager *audioCollaborationManager = AudioCollaborationManager::GetInstance();

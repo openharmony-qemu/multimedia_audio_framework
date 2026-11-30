@@ -462,6 +462,14 @@ public:
     int32_t DownloadPersonalizedHRTF(const int32_t fd, const int64_t length);
 
     /**
+     * @brief Downloads audio effect file and save on disk, according to the file type.
+     *
+     * @return Returns success or not
+     * @since 26
+     */
+    int32_t DownloadAudioEffectFile(const int32_t fd, const int64_t length, const AudioEffectFileType fileType);
+
+    /**
      * @brief Get current spatial audio source type.
      *
      * @return Returns stereo, audio vivid or multichannel
