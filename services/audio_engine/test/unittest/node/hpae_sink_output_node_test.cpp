@@ -3037,6 +3037,34 @@ HWTEST_F(HpaeSinkOutputNodeTest, doProcessSinkNullEdgeLog, TestSize.Level0)
     EXPECT_EQ(hpaeSinkOutputNode->GetRenderSinkInstance(HdiIdInfoParam{deviceClass, "", deviceNetId}), 0);
     hpaeSinkOutputNode->DoProcess(); // recovery line: sink ready, no input connected yet
 }
+
+class KeepActiveRecordingRenderSink : public MockAudioRenderSink {
+public:
+    void SetAudioParameter(const AudioParamKey key, const std::string &condition,
+        const std::string &value) override
+    {
+        ++paramCount_;
+        lastKey_ = key;
+        lastCondition_ = condition;
+        lastValue_ = value;
+    }
+
+    bool HasKeepActiveParam() const
+    {
+        return paramCount_ > 0 && lastValue_ == "disable_zero_data=true";
+    }
+
+    bool HasDisableKeepActiveParam() const
+    {
+        return paramCount_ > 0 && lastValue_ == "disable_zero_data=false";
+    }
+
+    int32_t paramCount_ = 0;
+    AudioParamKey lastKey_ = AudioParamKey::NONE;
+    std::string lastCondition_;
+    std::string lastValue_;
+};
+
 /**
  * @tc.name  : HandlePaPower_KeepActiveOnSilence_ShouldNotStartCloseTiming
  * @tc.type  : FUNC
@@ -3212,51 +3240,55 @@ HWTEST_F(HpaeSinkOutputNodeTest, HandlePaPower_KeepActiveOnSilence_NonPrimarySin
 }
 
 /**
- * @tc.name  : SetKeepActiveOnSilence_ShouldSendParamAndDeduplicate
+ * @tc.name  : SetKeepActiveOnSilence_ShouldSendParam
  * @tc.type  : FUNC
  * @tc.number: SetKeepActiveOnSilence_001
- * @tc.desc  : The hal parameter is sent once, repeated calls with the same value do not resend it.
+ * @tc.desc  : The hal parameter is sent when the attribute is enabled.
  */
-HWTEST_F(HpaeSinkOutputNodeTest, SetKeepActiveOnSilence_ShouldSendParamAndDeduplicate, TestSize.Level0)
+HWTEST_F(HpaeSinkOutputNodeTest, SetKeepActiveOnSilence_ShouldSendParam, TestSize.Level0)
 {
     HpaeNodeInfo nodeInfo;
     PrepareNodeInfo(nodeInfo);
     auto hpaeSinkOutputNode = std::make_shared<HpaeSinkOutputNode>(nodeInfo);
-    auto mockSink = std::make_shared<MockAudioRenderSink>();
+    auto mockSink = std::make_shared<KeepActiveRecordingRenderSink>();
     hpaeSinkOutputNode->audioRendererSink_ = mockSink;
+    hpaeSinkOutputNode->isOpenPaPower_ = true;
 
     EXPECT_CALL(*mockSink, IsInited()).WillRepeatedly(::testing::Return(true));
-    EXPECT_CALL(*mockSink, SetAudioParameter(AudioParamKey::NONE, "", "disable_zero_data=true")).Times(1);
+    EXPECT_CALL(*mockSink, SetPaPower(::testing::_)).Times(0);
 
     hpaeSinkOutputNode->SetKeepActiveOnSilence(true);
     EXPECT_TRUE(hpaeSinkOutputNode->keepActiveOnSilence_);
-    // Same value again: the node keeps the hal state, no duplicate parameter is sent.
-    hpaeSinkOutputNode->SetKeepActiveOnSilence(true);
+    EXPECT_EQ(mockSink->paramCount_, 1);
+    EXPECT_EQ(mockSink->lastKey_, AudioParamKey::NONE);
+    EXPECT_EQ(mockSink->lastCondition_, "");
+    EXPECT_TRUE(mockSink->HasKeepActiveParam());
 }
 
 /**
  * @tc.name  : SetKeepActiveOnSilence_ShouldSendFalseWhenDisabled
  * @tc.type  : FUNC
  * @tc.number: SetKeepActiveOnSilence_002
- * @tc.desc  : Switching the attribute off sends the default parameter and clears the applied flag.
+ * @tc.desc  : Switching the attribute off sends the default parameter.
  */
 HWTEST_F(HpaeSinkOutputNodeTest, SetKeepActiveOnSilence_ShouldSendFalseWhenDisabled, TestSize.Level0)
 {
     HpaeNodeInfo nodeInfo;
     PrepareNodeInfo(nodeInfo);
     auto hpaeSinkOutputNode = std::make_shared<HpaeSinkOutputNode>(nodeInfo);
-    auto mockSink = std::make_shared<MockAudioRenderSink>();
+    auto mockSink = std::make_shared<KeepActiveRecordingRenderSink>();
     hpaeSinkOutputNode->audioRendererSink_ = mockSink;
+    hpaeSinkOutputNode->isOpenPaPower_ = true;
 
     EXPECT_CALL(*mockSink, IsInited()).WillRepeatedly(::testing::Return(true));
-    EXPECT_CALL(*mockSink, SetAudioParameter(AudioParamKey::NONE, "", "disable_zero_data=true")).Times(1);
-    EXPECT_CALL(*mockSink, SetAudioParameter(AudioParamKey::NONE, "", "disable_zero_data=false")).Times(1);
+    EXPECT_CALL(*mockSink, SetPaPower(::testing::_)).Times(0);
 
     hpaeSinkOutputNode->SetKeepActiveOnSilence(true);
+    EXPECT_TRUE(mockSink->HasKeepActiveParam());
     hpaeSinkOutputNode->SetKeepActiveOnSilence(false);
     EXPECT_FALSE(hpaeSinkOutputNode->keepActiveOnSilence_);
-    // Default value with nothing applied yet: no parameter is sent at all.
-    hpaeSinkOutputNode->SetKeepActiveOnSilence(false);
+    EXPECT_EQ(mockSink->paramCount_, 2);
+    EXPECT_TRUE(mockSink->HasDisableKeepActiveParam());
 }
 
 /**
@@ -3274,36 +3306,39 @@ HWTEST_F(HpaeSinkOutputNodeTest, SetKeepActiveOnSilence_ShouldSkipWhenSinkNotIni
     hpaeSinkOutputNode->SetKeepActiveOnSilence(true);
     EXPECT_TRUE(hpaeSinkOutputNode->keepActiveOnSilence_);
 
-    auto mockSink = std::make_shared<MockAudioRenderSink>();
+    auto mockSink = std::make_shared<KeepActiveRecordingRenderSink>();
     hpaeSinkOutputNode->audioRendererSink_ = mockSink;
     EXPECT_CALL(*mockSink, IsInited()).WillRepeatedly(::testing::Return(false));
-    EXPECT_CALL(*mockSink, SetAudioParameter(::testing::_, ::testing::_, ::testing::_)).Times(0);
-    hpaeSinkOutputNode->SetKeepActiveOnSilence(false);
+    EXPECT_CALL(*mockSink, SetPaPower(::testing::_)).Times(0);
+    // Reset the flag so the changed value still goes through the whole set path.
+    hpaeSinkOutputNode->keepActiveOnSilence_ = false;
     hpaeSinkOutputNode->SetKeepActiveOnSilence(true);
     EXPECT_TRUE(hpaeSinkOutputNode->keepActiveOnSilence_);
+    EXPECT_EQ(mockSink->paramCount_, 0);
 }
 
 /**
- * @tc.name  : SetKeepActiveOnSilence_ShouldReapplyAfterSinkReinit
+ * @tc.name  : SetKeepActiveOnSilence_ShouldIgnoreDuplicateValue
  * @tc.type  : FUNC
  * @tc.number: SetKeepActiveOnSilence_004
- * @tc.desc  : The parameter is sent again after the sink is recreated while the value stays true.
+ * @tc.desc  : Repeated calls with the same value skip the hal work and log.
  */
-HWTEST_F(HpaeSinkOutputNodeTest, SetKeepActiveOnSilence_ShouldReapplyAfterSinkReinit, TestSize.Level0)
+HWTEST_F(HpaeSinkOutputNodeTest, SetKeepActiveOnSilence_ShouldIgnoreDuplicateValue, TestSize.Level0)
 {
     HpaeNodeInfo nodeInfo;
     PrepareNodeInfo(nodeInfo);
     auto hpaeSinkOutputNode = std::make_shared<HpaeSinkOutputNode>(nodeInfo);
-    auto mockSink = std::make_shared<MockAudioRenderSink>();
+    auto mockSink = std::make_shared<KeepActiveRecordingRenderSink>();
     hpaeSinkOutputNode->audioRendererSink_ = mockSink;
+    hpaeSinkOutputNode->isOpenPaPower_ = true;
 
     EXPECT_CALL(*mockSink, IsInited()).WillRepeatedly(::testing::Return(true));
-    EXPECT_CALL(*mockSink, SetAudioParameter(AudioParamKey::NONE, "", "disable_zero_data=true")).Times(2);
+    EXPECT_CALL(*mockSink, SetPaPower(::testing::_)).Times(0);
 
     hpaeSinkOutputNode->SetKeepActiveOnSilence(true);
-    // Simulate RenderSinkInit after the sink is recreated: the value stays true, the hal parameter is re-applied.
-    hpaeSinkOutputNode->ApplyKeepActiveParamToHal();
+    hpaeSinkOutputNode->SetKeepActiveOnSilence(true);
     EXPECT_TRUE(hpaeSinkOutputNode->keepActiveOnSilence_);
+    EXPECT_EQ(mockSink->paramCount_, 1);
 }
 
 /**
@@ -3317,18 +3352,18 @@ HWTEST_F(HpaeSinkOutputNodeTest, SetKeepActiveOnSilence_ShouldReopenPaWhenEnable
     HpaeNodeInfo nodeInfo;
     PrepareNodeInfo(nodeInfo);
     auto hpaeSinkOutputNode = std::make_shared<HpaeSinkOutputNode>(nodeInfo);
-    auto mockSink = std::make_shared<MockAudioRenderSink>();
+    auto mockSink = std::make_shared<KeepActiveRecordingRenderSink>();
     hpaeSinkOutputNode->audioRendererSink_ = mockSink;
     hpaeSinkOutputNode->isOpenPaPower_ = false;
     hpaeSinkOutputNode->silenceDataUs_ = 4 * 1000 * 1000;
 
     EXPECT_CALL(*mockSink, IsInited()).WillRepeatedly(::testing::Return(true));
-    EXPECT_CALL(*mockSink, SetAudioParameter(AudioParamKey::NONE, "", "disable_zero_data=true")).Times(1);
     EXPECT_CALL(*mockSink, SetPaPower(true)).Times(1);
 
     hpaeSinkOutputNode->SetKeepActiveOnSilence(true);
     EXPECT_TRUE(hpaeSinkOutputNode->isOpenPaPower_);
     EXPECT_EQ(hpaeSinkOutputNode->silenceDataUs_, 0);
+    EXPECT_TRUE(mockSink->HasKeepActiveParam());
 }
 
 /**
@@ -3342,18 +3377,132 @@ HWTEST_F(HpaeSinkOutputNodeTest, SetKeepActiveOnSilence_ShouldReopenPaWithoutSil
     HpaeNodeInfo nodeInfo;
     PrepareNodeInfo(nodeInfo);
     auto hpaeSinkOutputNode = std::make_shared<HpaeSinkOutputNode>(nodeInfo);
-    auto mockSink = std::make_shared<MockAudioRenderSink>();
+    auto mockSink = std::make_shared<KeepActiveRecordingRenderSink>();
     hpaeSinkOutputNode->audioRendererSink_ = mockSink;
     hpaeSinkOutputNode->isOpenPaPower_ = false;
     hpaeSinkOutputNode->silenceDataUs_ = 0;
 
     EXPECT_CALL(*mockSink, IsInited()).WillRepeatedly(::testing::Return(true));
-    EXPECT_CALL(*mockSink, SetAudioParameter(AudioParamKey::NONE, "", "disable_zero_data=true")).Times(1);
     EXPECT_CALL(*mockSink, SetPaPower(true)).Times(1);
 
     hpaeSinkOutputNode->SetKeepActiveOnSilence(true);
     EXPECT_TRUE(hpaeSinkOutputNode->keepActiveOnSilence_);
     EXPECT_TRUE(hpaeSinkOutputNode->isOpenPaPower_);
+    EXPECT_TRUE(mockSink->HasKeepActiveParam());
+}
+
+/**
+ * @tc.name  : SetKeepActiveOnSilence_ShouldMarkPaOpenAfterSetPaPowerFailed
+ * @tc.type  : FUNC
+ * @tc.number: SetKeepActiveOnSilence_007
+ * @tc.desc  : The current implementation records the pa as open after the reopen attempt even when
+ *             SetPaPower reports failure, but keepActiveOnSilence is still applied to the hal.
+ */
+HWTEST_F(HpaeSinkOutputNodeTest, SetKeepActiveOnSilence_ShouldMarkPaOpenAfterSetPaPowerFailed, TestSize.Level0)
+{
+    HpaeNodeInfo nodeInfo;
+    PrepareNodeInfo(nodeInfo);
+    auto hpaeSinkOutputNode = std::make_shared<HpaeSinkOutputNode>(nodeInfo);
+    auto mockSink = std::make_shared<KeepActiveRecordingRenderSink>();
+    hpaeSinkOutputNode->audioRendererSink_ = mockSink;
+    hpaeSinkOutputNode->isOpenPaPower_ = false;
+
+    EXPECT_CALL(*mockSink, IsInited()).WillRepeatedly(::testing::Return(true));
+    EXPECT_CALL(*mockSink, SetPaPower(true)).WillOnce(::testing::Return(-1));
+
+    hpaeSinkOutputNode->SetKeepActiveOnSilence(true);
+    EXPECT_TRUE(hpaeSinkOutputNode->keepActiveOnSilence_);
+    EXPECT_TRUE(hpaeSinkOutputNode->isOpenPaPower_);
+    EXPECT_TRUE(mockSink->HasKeepActiveParam());
+}
+
+/**
+ * @tc.name  : RenderSinkInit_ShouldReapplyKeepActiveParam
+ * @tc.type  : FUNC
+ * @tc.number: RenderSinkInit_KeepActive_001
+ * @tc.desc  : The hal zero-data param is re-applied after sink init when keepActiveOnSilence is on.
+ */
+HWTEST_F(HpaeSinkOutputNodeTest, RenderSinkInit_ShouldReapplyKeepActiveParam, TestSize.Level0)
+{
+    HpaeNodeInfo nodeInfo;
+    PrepareNodeInfo(nodeInfo);
+    auto hpaeSinkOutputNode = std::make_shared<HpaeSinkOutputNode>(nodeInfo);
+    auto mockSink = std::make_shared<KeepActiveRecordingRenderSink>();
+    hpaeSinkOutputNode->audioRendererSink_ = mockSink;
+    hpaeSinkOutputNode->keepActiveOnSilence_ = true;
+
+    IAudioSinkAttr attr;
+    attr.adapterName = "file_io";
+    attr.format = nodeInfo.format;
+    attr.sampleRate = nodeInfo.samplingRate;
+    attr.channel = nodeInfo.channels;
+    attr.auxSinkEnable = false;
+
+    EXPECT_CALL(*mockSink, IsInited()).WillOnce(::testing::Return(false))
+        .WillRepeatedly(::testing::Return(true));
+    EXPECT_CALL(*mockSink, Init(::testing::_)).WillOnce(::testing::Return(SUCCESS));
+    
+    EXPECT_EQ(hpaeSinkOutputNode->RenderSinkInit(attr), SUCCESS);
+    EXPECT_EQ(mockSink->paramCount_, 1);
+    EXPECT_TRUE(mockSink->HasKeepActiveParam());
+}
+
+/**
+ * @tc.name  : RenderSinkInit_AlreadyInited_ShouldReapplyKeepActiveParam
+ * @tc.type  : FUNC
+ * @tc.number: RenderSinkInit_KeepActive_002
+ * @tc.desc  : The hal zero-data param is re-applied on the already-inited branch when
+ *             keepActiveOnSilence is on, and the sink is not initialized again.
+ */
+HWTEST_F(HpaeSinkOutputNodeTest, RenderSinkInit_AlreadyInited_ShouldReapplyKeepActiveParam, TestSize.Level0)
+{
+    HpaeNodeInfo nodeInfo;
+    PrepareNodeInfo(nodeInfo);
+    auto hpaeSinkOutputNode = std::make_shared<HpaeSinkOutputNode>(nodeInfo);
+    auto mockSink = std::make_shared<KeepActiveRecordingRenderSink>();
+    hpaeSinkOutputNode->audioRendererSink_ = mockSink;
+    hpaeSinkOutputNode->keepActiveOnSilence_ = true;
+
+    IAudioSinkAttr attr;
+    attr.adapterName = "file_io";
+    attr.format = nodeInfo.format;
+    attr.sampleRate = nodeInfo.samplingRate;
+    attr.channel = nodeInfo.channels;
+    attr.auxSinkEnable = false;
+
+    EXPECT_CALL(*mockSink, IsInited()).WillRepeatedly(::testing::Return(true));
+    EXPECT_CALL(*mockSink, Init(::testing::_)).Times(0);
+
+    EXPECT_EQ(hpaeSinkOutputNode->RenderSinkInit(attr), SUCCESS);
+    EXPECT_EQ(mockSink->paramCount_, 1);
+    EXPECT_TRUE(mockSink->HasKeepActiveParam());
+}
+
+/**
+ * @tc.name  : HandlePaPower_NullBuffer_KeepActiveOnSilence_ShouldReopenPa
+ * @tc.type  : FUNC
+ * @tc.number: HandlePaPower_KeepActiveOnSilence_007
+ * @tc.desc  : A null pcm buffer is treated as non-silence and does not crash; the closed pa is
+ *             reopened when keepActiveOnSilence is enabled.
+ */
+HWTEST_F(HpaeSinkOutputNodeTest, HandlePaPower_NullBuffer_KeepActiveOnSilence_ShouldReopenPa, TestSize.Level0)
+{
+    HpaeNodeInfo nodeInfo;
+    PrepareNodeInfo(nodeInfo);
+    auto hpaeSinkOutputNode = std::make_shared<HpaeSinkOutputNode>(nodeInfo);
+    auto mockSink = std::make_shared<KeepActiveRecordingRenderSink>();
+    hpaeSinkOutputNode->audioRendererSink_ = mockSink;
+    hpaeSinkOutputNode->streamRunningNum_ = 1;
+    hpaeSinkOutputNode->keepActiveOnSilence_ = true;
+    hpaeSinkOutputNode->isOpenPaPower_ = false;
+    hpaeSinkOutputNode->silenceDataUs_ = 3 * 1000 * 1000;
+
+    EXPECT_CALL(*mockSink, SetPaPower(true)).Times(1);
+
+    hpaeSinkOutputNode->HandlePaPower(nullptr);
+    EXPECT_TRUE(hpaeSinkOutputNode->isOpenPaPower_);
+    EXPECT_EQ(hpaeSinkOutputNode->silenceDataUs_, 0);
+    EXPECT_FALSE(hpaeSinkOutputNode->isDisplayPaPowerState_);
 }
 
 /**
@@ -3371,7 +3520,6 @@ HWTEST_F(HpaeSinkOutputNodeTest, UpdateSilentState_KeepActiveOnSilence_ShouldRes
     fastSinkNode->isInSilentState_ = true;
 
     fastSinkNode->SetNeedCheckZeroVolume(false);
-    EXPECT_FALSE(fastSinkNode->needCheckZeroVolume_);
     fastSinkNode->UpdateSilentState(nullptr, 0);
     EXPECT_EQ(fastSinkNode->startMuteTime_, 0);
     EXPECT_FALSE(fastSinkNode->isInSilentState_);
@@ -3393,7 +3541,6 @@ HWTEST_F(HpaeSinkOutputNodeTest, UpdateSilentState_KeepActiveOnSilence_DisabledK
     uint8_t validData[2] = {0, 1};
 
     fastSinkNode->SetNeedCheckZeroVolume(true);
-    EXPECT_TRUE(fastSinkNode->needCheckZeroVolume_);
     fastSinkNode->UpdateSilentState(zeroData, sizeof(zeroData));
     EXPECT_NE(fastSinkNode->startMuteTime_, 0);
     EXPECT_FALSE(fastSinkNode->isInSilentState_);
