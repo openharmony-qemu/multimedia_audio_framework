@@ -27,7 +27,7 @@ class AudioInterruptService;
 class DeactivateInterruptTimeoutMonitor : public AudioPolicyStateMonitorCallback {
 public:
     explicit DeactivateInterruptTimeoutMonitor(uint32_t streamId, std::weak_ptr<AudioInterruptService> service);
-    ~DeactivateInterruptTimeoutMonitor() override;
+    ~DeactivateInterruptTimeoutMonitor() override = default;
 
     void OnTimeOut() override;
     void StartMonitor(int32_t duration, std::shared_ptr<DeactivateInterruptTimeoutMonitor> cb);
