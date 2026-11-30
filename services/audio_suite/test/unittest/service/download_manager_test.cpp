@@ -74,7 +74,8 @@ public:
 /**
  * @tc.name  InitDownloadManager_SysParaFail_001
  * @tc.desc  Test InitDownloadManager with download syspara not set:
- *           leftover pending file is not loaded and left untouched.
+ *           leftover pending file is not loaded; a later AddDownloadTask
+ *           overwrites it so only the new feature is persisted.
  */
 HWTEST_F(DownloadManagerTest, InitDownloadManager_SysParaFail_001, TestSize.Level0)
 {
@@ -86,6 +87,9 @@ HWTEST_F(DownloadManagerTest, InitDownloadManager_SysParaFail_001, TestSize.Leve
     int32_t paraValue = -1;
     EXPECT_TRUE(GetSysPara("persist.multimedia.audiosuite.download", paraValue));
     EXPECT_EQ(paraValue, 0);
+
+    dm.backgroundDownload_.AddDownloadTask("newFeat");
+    EXPECT_EQ(dm.backgroundDownload_.ReadDownloadTasksFromFile(), "newFeat:0");
 }
 
 /**
