@@ -3492,7 +3492,7 @@ HWTEST_F(HpaeSinkOutputNodeTest, HandlePaPower_NullBuffer_KeepActiveOnSilence_Sh
     auto hpaeSinkOutputNode = std::make_shared<HpaeSinkOutputNode>(nodeInfo);
     auto mockSink = std::make_shared<KeepActiveRecordingRenderSink>();
     hpaeSinkOutputNode->audioRendererSink_ = mockSink;
-    hpaeSinkOutputNode->streamRunningSink_ = 1;
+    hpaeSinkOutputNode->streamRunningNum_ = 1;
     hpaeSinkOutputNode->keepActiveOnSilence_ = true;
     hpaeSinkOutputNode->isOpenPaPower_ = false;
     hpaeSinkOutputNode->silenceDataUs_ = 3 * 1000 * 1000;
