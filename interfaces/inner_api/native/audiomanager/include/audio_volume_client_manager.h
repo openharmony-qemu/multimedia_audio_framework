@@ -94,6 +94,8 @@ public:
      */
     int32_t GetSelfAppVolume(int32_t &volumeLevel) const;
 
+    int32_t GetSelfAppVolumePercentage(int32_t &volumePercentage) const;
+
     /**
      * @brief Set self app volume change callback.
      *

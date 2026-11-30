@@ -151,6 +151,8 @@ public:
 
     int32_t GetSelfAppVolumeLevel(int32_t &volumeLevel) override;
 
+    int32_t GetSelfAppVolumePercentage(int32_t &volumePercentage) override;
+
     int32_t SetLowPowerVolume(int32_t streamId, float volume) override;
 
     int32_t GetLowPowerVolume(int32_t streamId, float &outVolume) override;

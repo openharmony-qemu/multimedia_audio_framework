@@ -621,6 +621,13 @@ int32_t AudioPolicyManager::GetSelfAppVolumeLevel(int32_t &volumeLevel)
     return gsp->GetSelfAppVolumeLevel(volumeLevel);
 }
 
+int32_t AudioPolicyManager::GetSelfAppVolumePercentage(int32_t &volumePercentage)
+{
+    const sptr<IAudioPolicy> gsp = GetAudioPolicyManagerProxy();
+    CHECK_AND_RETURN_RET(gsp != nullptr, -1);
+    return gsp->GetSelfAppVolumePercentage(volumePercentage);
+}
+
 int32_t AudioPolicyManager::GetSystemAppVolumePercentageForUid(int32_t appUid, int32_t &volumePercentage)
 {
     const sptr<IAudioPolicy> gsp = GetAudioPolicyManagerProxy();
