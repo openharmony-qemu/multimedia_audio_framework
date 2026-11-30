@@ -43,19 +43,15 @@
 #include "audio_router_center.h"
 #include "wireless_conflict_handler.h"
 #include <fuzzer/FuzzedDataProvider.h>
-#include "securec.h"
 namespace OHOS {
 namespace AudioStandard {
 using namespace std;
 
 const size_t THRESHOLD = 10;
-static const uint8_t* RAW_DATA = nullptr;
 static int32_t NUM_2 = 2;
 static constexpr size_t MAX_STRING_SIZE = 64;
 static constexpr size_t MAX_STREAM_DEVICE_COUNT = 5;
 static const std::string DEFAULT_MAC_ADDRESS = "00:11:22:33:44:55";
-static size_t g_dataSize = 0;
-static size_t g_pos;
 
 typedef void (*TestFuncs)();
 
@@ -185,32 +181,6 @@ vector<DeviceCategory> DeviceCategoryVec = {
     BT_UNWEAR_HEADPHONE,
 };
 
-template<class T>
-T GetData()
-{
-    T object {};
-    size_t objectSize = sizeof(object);
-    if (RAW_DATA == nullptr || objectSize > g_dataSize - g_pos) {
-        return object;
-    }
-    errno_t ret = memcpy_s(&object, objectSize, RAW_DATA + g_pos, objectSize);
-    if (ret != EOK) {
-        return {};
-    }
-    g_pos += objectSize;
-    return object;
-}
-
-template<class T>
-uint32_t GetArrLength(T& arr)
-{
-    if (arr == nullptr) {
-        AUDIO_INFO_LOG("%{public}s: The array length is equal to 0", __func__);
-        return 0;
-    }
-    return sizeof(arr) / sizeof(arr[0]);
-}
-
 std::string ConsumeString(FuzzedDataProvider& fdp, const std::string& defaultValue)
 {
     std::string value = fdp.ConsumeRandomLengthString(MAX_STRING_SIZE);
@@ -269,13 +239,13 @@ FetchDeviceInfo MakeFetchDeviceInfo(FuzzedDataProvider& fdp)
 
 void FetchOutputDevicesFuzzTest(FuzzedDataProvider& fdp)
 {
-    uint32_t streamUsageCount = GetData<uint32_t>() % StreamUsageVec.size();
+    uint32_t streamUsageCount = fdp.ConsumeIntegral<uint32_t>() % StreamUsageVec.size();
     StreamUsage streamUsage = StreamUsageVec[streamUsageCount];
-    int32_t clientUID = GetData<int32_t>();
+    int32_t clientUID = fdp.ConsumeIntegral<int32_t>();
     std::string caller = "fuzzer_test";
-    uint32_t routerTypeCount = GetData<uint32_t>() % RouterTypeVec.size();
+    uint32_t routerTypeCount = fdp.ConsumeIntegral<uint32_t>() % RouterTypeVec.size();
     RouterType bypassType = RouterTypeVec[routerTypeCount];
-    uint32_t privacyTypeCount = GetData<uint32_t>() % PrivacyTypeVec.size();
+    uint32_t privacyTypeCount = fdp.ConsumeIntegral<uint32_t>() % PrivacyTypeVec.size();
     AudioPrivacyType privacyType = PrivacyTypeVec[privacyTypeCount];
 
     FetchDeviceInfo fetchDeviceInfo;
@@ -290,12 +260,12 @@ void FetchOutputDevicesFuzzTest(FuzzedDataProvider& fdp)
 void FetchDupDevicesFuzzTest(FuzzedDataProvider& fdp)
 {
     FetchDeviceInfo fetchDeviceInfo;
-    fetchDeviceInfo.streamUsage = StreamUsageVec[GetData<uint32_t>() % StreamUsageVec.size()];
-    fetchDeviceInfo.preStreamUsage = StreamUsageVec[GetData<uint32_t>() % StreamUsageVec.size()];
-    fetchDeviceInfo.clientUID = GetData<int32_t>();
-    fetchDeviceInfo.routerType = RouterTypeVec[GetData<uint32_t>() % RouterTypeVec.size()];
-    fetchDeviceInfo.audioPipeType = GetData<AudioPipeType>();
-    fetchDeviceInfo.privacyType = PrivacyTypeVec[GetData<uint32_t>() % PrivacyTypeVec.size()];
+    fetchDeviceInfo.streamUsage = StreamUsageVec[fdp.ConsumeIntegral<uint32_t>() % StreamUsageVec.size()];
+    fetchDeviceInfo.preStreamUsage = StreamUsageVec[fdp.ConsumeIntegral<uint32_t>() % StreamUsageVec.size()];
+    fetchDeviceInfo.clientUID = fdp.ConsumeIntegral<int32_t>();
+    fetchDeviceInfo.routerType = RouterTypeVec[fdp.ConsumeIntegral<uint32_t>() % RouterTypeVec.size()];
+    fetchDeviceInfo.audioPipeType = static_cast<AudioPipeType>(fdp.ConsumeIntegral<int32_t>());
+    fetchDeviceInfo.privacyType = PrivacyTypeVec[fdp.ConsumeIntegral<uint32_t>() % PrivacyTypeVec.size()];
     fetchDeviceInfo.caller = "fuzzer_test";
 
     AudioRouterCenter::GetAudioRouterCenter().FetchDupDevices(fetchDeviceInfo);
@@ -303,10 +273,10 @@ void FetchDupDevicesFuzzTest(FuzzedDataProvider& fdp)
 
 void FetchInputDeviceFuzzTest(FuzzedDataProvider& fdp)
 {
-    uint32_t sourceTypeCount = GetData<uint32_t>() % SourceTypeVec.size();
+    uint32_t sourceTypeCount = fdp.ConsumeIntegral<uint32_t>() % SourceTypeVec.size();
     SourceType sourceType = SourceTypeVec[sourceTypeCount];
-    int32_t clientUID = GetData<int32_t>();
-    uint32_t sessionID = GetData<uint32_t>();
+    int32_t clientUID = fdp.ConsumeIntegral<int32_t>();
+    uint32_t sessionID = fdp.ConsumeIntegral<uint32_t>();
 
     FetchDeviceInfo info;
     info.sourceType = sourceType;
@@ -328,7 +298,7 @@ void UnsetAudioDeviceRefinerCallbackFuzzTest(FuzzedDataProvider& fdp)
 
 void IsCallRenderRouterFuzzTest(FuzzedDataProvider& fdp)
 {
-    uint32_t streamUsageCount = GetData<uint32_t>() % StreamUsageVec.size();
+    uint32_t streamUsageCount = fdp.ConsumeIntegral<uint32_t>() % StreamUsageVec.size();
     StreamUsage streamUsage = StreamUsageVec[streamUsageCount];
 
     AudioRouterCenter::GetAudioRouterCenter().IsCallRenderRouter(streamUsage);
@@ -342,13 +312,13 @@ void GetSplitInfoFuzzTest(FuzzedDataProvider& fdp)
 
 void NotifyDistributedOutputChangeFuzzTest(FuzzedDataProvider& fdp)
 {
-    bool isRemote = GetData<uint32_t>() % NUM_2;
+    bool isRemote = fdp.ConsumeIntegral<uint32_t>() % NUM_2;
     AudioRouterCenter::GetAudioRouterCenter().NotifyDistributedOutputChange(isRemote);
 }
 
 void IsConfigRouterStrategyFuzzTest(FuzzedDataProvider& fdp)
 {
-    uint32_t sourceTypeCount = GetData<uint32_t>() % SourceTypeVec.size();
+    uint32_t sourceTypeCount = fdp.ConsumeIntegral<uint32_t>() % SourceTypeVec.size();
     SourceType sourceType = SourceTypeVec[sourceTypeCount];
 
     AudioRouterCenter::GetAudioRouterCenter().IsConfigRouterStrategy(sourceType);
@@ -438,7 +408,7 @@ void SetSplitModeReadyFuzzTest(FuzzedDataProvider& fdp)
 
 void UpdateVehiclePriorityFuzzTest(FuzzedDataProvider& fdp)
 {
-    bool enable = GetData<uint32_t>() % NUM_2;
+    bool enable = fdp.ConsumeIntegral<uint32_t>() % NUM_2;
     AudioRouterCenter::GetAudioRouterCenter().UpdateVehiclePriority(enable);
 }
 
@@ -535,18 +505,6 @@ void Test(FuzzedDataProvider& fdp)
     });
     func(fdp);
 }
-void Init(const uint8_t* data, size_t size)
-{
-    if (data == nullptr) {
-        return;
-    }
-    RAW_DATA = data;
-    g_dataSize = size;
-    g_pos = 0;
-}
-void Init()
-{
-}
 } // namespace AudioStandard
 } // namespace OHOS
 
@@ -556,13 +514,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     if (size < OHOS::AudioStandard::THRESHOLD) {
         return 0;
     }
-    OHOS::AudioStandard::Init(data, size);
     FuzzedDataProvider fdp(data, size);
     OHOS::AudioStandard::Test(fdp);
-    return 0;
-}
-extern "C" int LLVMFuzzerInitialize(const uint8_t* data, size_t size)
-{
-    OHOS::AudioStandard::Init();
     return 0;
 }

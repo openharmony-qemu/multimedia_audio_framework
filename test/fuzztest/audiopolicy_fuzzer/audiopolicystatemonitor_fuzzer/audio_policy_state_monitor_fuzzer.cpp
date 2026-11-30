@@ -40,14 +40,10 @@
 #include "hpae_policy_manager.h"
 #include "audio_policy_state_monitor.h"
 #include <fuzzer/FuzzedDataProvider.h>
-#include "securec.h"
 namespace OHOS {
 namespace AudioStandard {
 using namespace std;
 
-static const uint8_t* RAW_DATA = nullptr;
-static size_t g_dataSize = 0;
-static size_t g_pos;
 const size_t THRESHOLD = 10;
 static const std::time_t AUDIO_SESSION_TIME_OUT_DURATION_TEST_S = 3;
 
@@ -58,39 +54,13 @@ public:
     void OnTimeOut() override {}
 };
 
-template<class T>
-T GetData()
-{
-    T object {};
-    size_t objectSize = sizeof(object);
-    if (RAW_DATA == nullptr || objectSize > g_dataSize - g_pos) {
-        return object;
-    }
-    errno_t ret = memcpy_s(&object, objectSize, RAW_DATA + g_pos, objectSize);
-    if (ret != EOK) {
-        return {};
-    }
-    g_pos += objectSize;
-    return object;
-}
-
-template<class T>
-uint32_t GetArrLength(T& arr)
-{
-    if (arr == nullptr) {
-        AUDIO_INFO_LOG("%{public}s: The array length is equal to 0", __func__);
-        return 0;
-    }
-    return sizeof(arr) / sizeof(arr[0]);
-}
-
 void UnRegisterCallbackFuzzTest(FuzzedDataProvider& fdp)
 {
     const shared_ptr<AudioPolicyStateMonitor> g_audioPolicyStateMonitor =
         DelayedSingleton<AudioPolicyStateMonitor>::GetInstance();
     auto cb = std::make_shared<AudioPolicyStateMonitorCallbackMocker>();
     int32_t callbackTypeCount = static_cast<int32_t>(CallbackType::REPEAT) + 1;
-    CallbackType callbackType = static_cast<CallbackType>(GetData<uint8_t>() % callbackTypeCount);
+    CallbackType callbackType = static_cast<CallbackType>(fdp.ConsumeIntegral<uint8_t>() % callbackTypeCount);
     int32_t cbId = g_audioPolicyStateMonitor->RegisterCallback(
         cb,
         AUDIO_SESSION_TIME_OUT_DURATION_TEST_S,
@@ -101,7 +71,7 @@ void UnRegisterCallbackFuzzTest(FuzzedDataProvider& fdp)
 void FreeCbIdFuzzTest(FuzzedDataProvider& fdp)
 {
     auto audioPolicyStateMonitor = std::make_shared<AudioPolicyStateMonitor>();
-    int32_t cbId = GetData<int32_t>();
+    int32_t cbId = fdp.ConsumeIntegral<int32_t>();
     audioPolicyStateMonitor->FreeCbId(cbId);
 }
 
@@ -113,20 +83,8 @@ void Test(FuzzedDataProvider& fdp)
     });
     func(fdp);
 }
-void Init(const uint8_t* data, size_t size)
-{
-    if (data == nullptr) {
-        return;
-    }
-    RAW_DATA = data;
-    g_dataSize = size;
-    g_pos = 0;
-}
-void Init()
-{
-}
 } // namespace AudioStandard
-} // namesapce OHOS
+} // namespace OHOS
 
 /* Fuzzer entry point */
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
@@ -134,13 +92,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     if (size < OHOS::AudioStandard::THRESHOLD) {
         return 0;
     }
-    OHOS::AudioStandard::Init(data, size);
     FuzzedDataProvider fdp(data, size);
     OHOS::AudioStandard::Test(fdp);
-    return 0;
-}
-extern "C" int LLVMFuzzerInitialize(const uint8_t* data, size_t size)
-{
-    OHOS::AudioStandard::Init();
     return 0;
 }
