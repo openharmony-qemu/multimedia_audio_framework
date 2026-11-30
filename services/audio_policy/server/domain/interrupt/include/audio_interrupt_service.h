@@ -93,7 +93,7 @@ public:
         const bool stateChangeCallbackFlag = false, int32_t callerUid = INVALID_UID,
         bool isMediaPrivacyDevice = false);
     int32_t DeactivateAudioSession(const int32_t zoneId, const int32_t callerPid,
-        std::function<void()> onFakeInterruptDeactivate = nullptr, bool isMediaPrivacyDevice = false);
+        std::function<void()> onFakeInterruptDeactivate = nullptr, bool isMediaPrivacyDevice = true);
     bool IsAudioSessionActivated(const int32_t callerPid);
 
     bool IsOtherMediaPlaying();
@@ -122,7 +122,7 @@ public:
         const int32_t zoneId, const AudioInterrupt &audioInterrupt, const bool isUpdatedAudioStrategy = false,
         bool isMediaPrivacyDevice = false);
     AudioInterruptResult DeactivateAudioInterrupt(const int32_t zoneId, const AudioInterrupt &audioInterrupt,
-        bool isRemoveFocusHis = false, bool isMediaPrivacyDevice = false);
+        bool isRemoveFocusHis = false, bool isMediaPrivacyDevice = true);
     bool IsCapturerFocusAvailable(int32_t zoneId, const AudioCapturerInfo &capturerInfo);
     int32_t ClearAudioFocusBySessionID(const int32_t &sessionID);
 
@@ -329,24 +329,24 @@ private:
         AudioFocuState activeState);
     std::list<std::pair<AudioInterrupt, AudioFocuState>> GetAudioFocusInfoList(const int32_t zoneId);
     void ResumeAudioFocusList(const int32_t zoneId, bool isSessionTimeout = false, bool isDeferredCheck = false,
-        bool isMediaPrivacyDevice = false);
+        bool isMediaPrivacyDevice = true);
     bool EvaluateWhetherContinue(const AudioInterrupt &incoming, const AudioInterrupt
         &inprocessing, AudioFocusEntry &focusEntry, bool bConcurrency);
     std::list<std::pair<AudioInterrupt, AudioFocuState>> SimulateFocusEntry(const int32_t zoneId);
     void SendActiveInterruptEvent(const uint32_t activeStreamId, const InterruptEventInternal &interruptEvent,
         const AudioInterrupt &incomingInterrupt, const AudioInterrupt &activeInterrupt);
     void DeactivateAudioInterruptInternal(const int32_t zoneId, const AudioInterrupt &audioInterrupt,
-        bool isSessionTimeout = false, bool isMediaPrivacyDevice = false);
+        bool isSessionTimeout = false, bool isMediaPrivacyDevice = true);
     void HandleInterruptDfxEvent(const AudioInterrupt &audioInterrupt, bool isSessionTimeout = false);
     bool CheckNeedPlaceHolder(const AudioInterrupt &audioInterrupt,
         const std::list<std::pair<AudioInterrupt, AudioFocuState>> &audioFocusInfoList);
     void DeactivateAudioInterruptInternalContinue(const int32_t zoneId, bool isSessionTimeout = false,
-        bool isMediaPrivacyDevice = false);
+        bool isMediaPrivacyDevice = true);
     void SendInterruptEvent(AudioFocuState oldState, AudioFocuState newState,
         std::list<std::pair<AudioInterrupt, AudioFocuState>>::iterator &iterActive, bool &removeFocusInfo,
-        bool isMediaPrivacyDevice = false);
+        bool isMediaPrivacyDevice = true);
     void SendInterruptEventByState(AudioFocuState oldState, AudioFocuState newState,
-        const AudioInterrupt &audioInterrupt, bool &removeFocusInfo, bool isMediaPrivacyDevice = false);
+        const AudioInterrupt &audioInterrupt, bool &removeFocusInfo, bool isMediaPrivacyDevice = true);
     void SendInterruptEventCallback(const InterruptEventInternal &interruptEvent,
         const uint32_t &streamId, const AudioInterrupt &audioInterrupt);
     void CollectInterruptDfx(const InterruptEventInternal &interruptEvent, const AudioInterrupt &audioInterrupt);
@@ -377,7 +377,7 @@ private:
     // interfaces about audio session.
     void AddActiveInterruptToSession(const int32_t callerPid);
     void RemovePlaceholderInterruptForSession(const int32_t callerPid, bool isSessionTimeout = false,
-        bool isMediaPrivacyDevice = false);
+        bool isMediaPrivacyDevice = true);
     bool CanMixForSession(const AudioInterrupt &incomingInterrupt, const AudioInterrupt &activeInterrupt,
         const AudioFocusEntry &focusEntry);
     bool CanMixForIncomingSession(const AudioInterrupt &incomingInterrupt, const AudioInterrupt &activeInterrupt,
@@ -436,7 +436,7 @@ private:
     bool ProcessFocusListIteration(const int32_t zoneId, bool isSessionTimeout,
         std::list<std::pair<AudioInterrupt, AudioFocuState>> &audioFocusInfoList,
         std::list<std::pair<AudioInterrupt, AudioFocuState>> &newAudioFocuInfoList,
-        bool isExistActiveInjectFocus, bool isDeferredCheck, bool isMediaPrivacyDevice = false);
+        bool isExistActiveInjectFocus, bool isDeferredCheck, bool isMediaPrivacyDevice = true);
 
     void HandleAppStreamType(const int32_t zoneId, AudioInterrupt &audioInterrupt);
     bool IsGameAvoidCallbackCase(const AudioInterrupt &audioInterrupt);
@@ -447,10 +447,10 @@ private:
         bool isMediaPrivacyDevice = false);
     bool ShouldBypassAudioSessionFocus(const int32_t zoneId, const AudioInterrupt &incomingInterrupt);
     void DeactivateAudioSessionFakeInterrupt(const int32_t zoneId, const int32_t callerPid,
-        bool isMediaPrivacyDevice = false);
+        bool isMediaPrivacyDevice = true);
     void DeactivateAudioSessionFakeInterruptInternal(
         const int32_t zoneId, const int32_t callerPid, bool isSessionTimeout = false,
-        bool isMediaPrivacyDevice = false);
+        bool isMediaPrivacyDevice = true);
     void DispatchInterruptEventForAudioSession(
         InterruptEventInternal &interruptEvent, const AudioInterrupt &audioInterrupt) override;
     void DeactivateAudioSessionInFakeFocusMode(const int32_t pid, InterruptHint hintType);
@@ -466,7 +466,7 @@ private:
         const AudioInterrupt &audioInterrupt, const AudioScene &audioScene) const;
     void DelayToDeactivateStreamsInAudioSession(
         const int32_t zoneId, const int32_t callerPid, const std::vector<AudioInterrupt> &streamsInSession,
-        std::function<void()> onFakeInterruptDeactivate = nullptr, bool isMediaPrivacyDevice = false);
+        std::function<void()> onFakeInterruptDeactivate = nullptr, bool isMediaPrivacyDevice = true);
     int32_t DeactivateStreamsInAudioSession(
         const int32_t zoneId, const int32_t callerPid, const std::vector<AudioInterrupt> &streamsInSession);
     int32_t ProcessActiveStreamFocus(std::list<std::pair<AudioInterrupt, AudioFocuState>> &audioFocusInfoList,
