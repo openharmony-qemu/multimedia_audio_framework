@@ -159,6 +159,7 @@ napi_value NapiAudioVolumeManager::Init(napi_env env, napi_value exports)
         DECLARE_NAPI_FUNCTION("setAppVolumePercentage", SetAppVolumePercentage),
         DECLARE_NAPI_FUNCTION("setAppVolumePercentageForUid", SetSystemAppVolumePercentageForUid),
         DECLARE_NAPI_FUNCTION("getAppVolumePercentage", GetAppVolumePercentage),
+        DECLARE_NAPI_FUNCTION("getAppVolumePercentageSetByUser", GetAppVolumePercentageSetByUser),
         DECLARE_NAPI_FUNCTION("getAppVolumePercentageForUid", GetSystemAppVolumePercentageForUid),
         DECLARE_NAPI_FUNCTION("setAppVolumeMutedForUid", SetAppVolumeMutedForUid),
         DECLARE_NAPI_FUNCTION("isAppVolumeMutedForUid", IsAppVolumeMutedForUid),
@@ -238,6 +239,26 @@ napi_value NapiAudioVolumeManager::GetAppVolumePercentage(napi_env env, napi_cal
         NapiParamUtils::SetValueInt32(env, context->volLevel, output);
     };
     return NapiAsyncWork::Enqueue(env, context, "GetAppVolumePercentage", executor, complete);
+}
+
+napi_value NapiAudioVolumeManager::GetAppVolumePercentageSetByUser(napi_env env, napi_callback_info info)
+{
+    napi_value result = nullptr;
+    size_t argc = ARGS_ZERO;
+    auto *napiAudioVolumeManager = GetParamWithSync(env, info, argc, nullptr);
+
+    if (napiAudioVolumeManager == nullptr || napiAudioVolumeManager->audioSystemMngr_ == nullptr) {
+        AUDIO_ERR_LOG("napiAudioVolumeManager or audioSystemMngr is nullptr!");
+        return NapiAudioError::ThrowErrorAndReturn(env,
+            "napiAudioVolumeManager or audioSystemMngr is nullptr!", NAPI_ERR_SYSTEM);
+    }
+    int32_t volumePercentage = 0;
+    int32_t ret = napiAudioVolumeManager->audioSystemMngr_->GetSelfAppVolumePercentage(volumePercentage);
+    CHECK_AND_RETURN_RET_LOG(ret == SUCCESS,
+        NapiAudioError::ThrowErrorAndReturn(env, "GetAppVolumePercentageSetByUser failure!", NAPI_ERR_SYSTEM),
+        "GetAppVolumePercentageSetByUser failure!");
+    NapiParamUtils::SetValueInt32(env, volumePercentage, result);
+    return result;
 }
 
 napi_value NapiAudioVolumeManager::GetSystemAppVolumePercentageForUid(napi_env env, napi_callback_info info)

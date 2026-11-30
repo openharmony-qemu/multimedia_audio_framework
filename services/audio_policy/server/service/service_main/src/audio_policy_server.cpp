@@ -1729,6 +1729,12 @@ int32_t AudioPolicyServer::GetSelfAppVolumeLevel(int32_t &volumeLevel)
     return audioPolicyManager_.GetAppVolumeLevel(appUid, volumeLevel);
 }
 
+int32_t AudioPolicyServer::GetSelfAppVolumePercentage(int32_t &volumePercentage)
+{
+    int32_t appUid = IPCSkeleton::GetCallingUid();
+    return audioVolumeManager_.GetSystemAppVolumePercentage(appUid, volumePercentage);
+}
+
 int32_t AudioPolicyServer::GetSystemVolumeLevel(int32_t streamType, int32_t uid, int32_t &volumeLevel,
     int32_t zoneId)
 {

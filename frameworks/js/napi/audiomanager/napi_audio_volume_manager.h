@@ -70,6 +70,7 @@ private:
     static napi_value SetAppVolumePercentage(napi_env env, napi_callback_info info);
     static napi_value SetSystemAppVolumePercentageForUid(napi_env env, napi_callback_info info);
     static napi_value GetAppVolumePercentage(napi_env env, napi_callback_info info);
+    static napi_value GetAppVolumePercentageSetByUser(napi_env env, napi_callback_info info);
     static napi_value GetSystemAppVolumePercentageForUid(napi_env env, napi_callback_info info);
     static napi_value GetVolumeGroupInfosSync(napi_env env, napi_callback_info info);
     static napi_value GetVolumeGroupManager(napi_env env, napi_callback_info info);

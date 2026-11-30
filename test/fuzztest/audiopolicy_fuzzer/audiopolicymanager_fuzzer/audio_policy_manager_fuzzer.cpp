@@ -162,6 +162,7 @@ void AudioPolicyManagerTwoFuzzTest(FuzzedDataProvider& fdp)
     std::shared_ptr<AudioFocusInfoChangeCallback> callback;
 
     AudioPolicyManager::GetInstance().GetSelfAppVolumeLevel(volumeLevel);
+    AudioPolicyManager::GetInstance().GetSelfAppVolumePercentage(volumePercentage);
     AudioPolicyManager::GetInstance().GetSystemAppVolumePercentageForUid(appUid, volumePercentage);
     AudioPolicyManager::GetInstance().GetSystemVolumeLevel(volumeType, uid);
     AudioPolicyManager::GetInstance().SetStreamMute(volumeType, mute, isLegacy, deviceType);
