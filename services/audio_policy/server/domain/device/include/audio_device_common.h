@@ -155,6 +155,10 @@ private:
 
 private:
     std::unordered_map<std::string, DeviceType> spatialDeviceMap_;
+    // Protects spatialDeviceMap_. Writers enter from different lock domains (EventEntry::eventMutex_,
+    // AudioDeviceLock, and a lock-free remote render state callback path) and the reader runs on a
+    // detached thread, so no caller-side lock covers all accesses.
+    std::mutex spatialDeviceMapMutex_;
     bool isCurrentRemoteRenderer = false;
     bool enableDualHalToneState_ = false;
     int32_t enableDualHalToneSessionId_ = -1;
