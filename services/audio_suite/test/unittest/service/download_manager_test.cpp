@@ -14,6 +14,7 @@
  */
 #include <gtest/gtest.h>
 #include <gmock/gmock.h>
+#include <sys/stat.h>
 #include "download_manager.h"
 #include "audio_errors.h"
 #include "audio_utils.h"
@@ -55,8 +56,15 @@ public:
     bool RemoveDeathRecipient(const sptr<DeathRecipient>&) override { return true; }
 };
 
+static const std::string TEST_PERSISTENT_DIR_PATH = "/data/service/el2/public/audio_suite/";
+static constexpr mode_t TEST_DIR_PERMISSION = 0750;
+
 class DownloadManagerTest : public Test {
 public:
+    void SetUp() override
+    {
+        mkdir(TEST_PERSISTENT_DIR_PATH.c_str(), TEST_DIR_PERMISSION);
+    }
     void TearDown() override
     {
         auto& dm = Singleton<DownloadManager>::GetInstance();
