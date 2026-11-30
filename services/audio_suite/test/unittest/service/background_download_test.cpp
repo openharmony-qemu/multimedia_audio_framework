@@ -373,8 +373,7 @@ HWTEST_F(BackgroundDownloadTest, WriteDownloadTasksToFile_Success_001, TestSize.
     bg->SetDownloadCallback([](const std::string&) { return SUCCESS; });
     bg->WriteDownloadTasksToFile("testFeat:0");
     std::string content = bg->ReadDownloadTasksFromFile();
-    EXPECT_FALSE(content.empty());
-    EXPECT_NE(content.find("testFeat"), std::string::npos);
+    EXPECT_EQ(content, "testFeat:0");
 }
 
 /**
@@ -388,9 +387,11 @@ HWTEST_F(BackgroundDownloadTest, WriteDownloadTasksToFile_EmptyFeatureList_001, 
     bg->SetDownloadCallback([](const std::string&) { return SUCCESS; });
     bg->WriteDownloadTasksToFile("testFeat:0");
     EXPECT_FALSE(bg->ReadDownloadTasksFromFile().empty());
+    EXPECT_EQ(access(TEST_PERSISTENT_FILE_PATH.c_str(), F_OK), 0);
     // Empty task list: overwrites file with empty content
     EXPECT_TRUE(bg->WriteDownloadTasksToFile(""));
     EXPECT_TRUE(bg->ReadDownloadTasksFromFile().empty());
+    EXPECT_NE(access(TEST_PERSISTENT_FILE_PATH.c_str(), F_OK), 0);
 }
 
 /**
@@ -420,10 +421,7 @@ HWTEST_F(BackgroundDownloadTest, WriteDownloadTasksToFile_MultiFeature_001, Test
     bg->SetDownloadCallback([](const std::string&) { return SUCCESS; });
     bg->WriteDownloadTasksToFile("featA:0;featB:1");
     std::string content = bg->ReadDownloadTasksFromFile();
-    EXPECT_FALSE(content.empty());
-    EXPECT_NE(content.find("featA"), std::string::npos);
-    EXPECT_NE(content.find("featB"), std::string::npos);
-    EXPECT_NE(content.find(";"), std::string::npos);
+    EXPECT_EQ(content, "featA:0;featB:1");
 }
 
 } // namespace AudioSuite
