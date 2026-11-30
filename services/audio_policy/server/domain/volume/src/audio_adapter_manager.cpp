@@ -17,6 +17,7 @@
 #endif
 
 #include "audio_adapter_manager.h"
+#include "async_action_handler.h"
 
 
 #include "parameter.h"
@@ -44,6 +45,26 @@ using namespace std;
 
 namespace OHOS {
 namespace AudioStandard {
+class SaveVolumeToDbAction : public AsyncActionHandler::AsyncAction {
+public:
+    SaveVolumeToDbAction(AudioAdapterManager &manager, std::shared_ptr<AudioDeviceDescriptor> desc,
+        AudioStreamType streamType, const VolumeScale &volume, int32_t zoneId)
+        : manager_(manager), desc_(desc), streamType_(streamType), volume_(volume), zoneId_(zoneId)
+    {}
+
+    void Exec() override
+    {
+        manager_.SaveVolumeToDbInner(desc_, streamType_, volume_, zoneId_);
+    }
+
+private:
+    AudioAdapterManager &manager_;
+    std::shared_ptr<AudioDeviceDescriptor> desc_;
+    AudioStreamType streamType_;
+    VolumeScale volume_;
+    int32_t zoneId_;
+};
+
 static const char* DO_NOT_DISTURB_STATUS = "focus_mode_enable";
 static const char* DO_NOT_DISTURB_STATUS_WHITE_LIST = "intelligent_scene_notification_white_list";
 
@@ -144,6 +165,7 @@ bool AudioAdapterManager::Init()
     RegisterMdmMuteSwitchCallback();
 
     handler_ = std::make_shared<AudioAdapterManagerHandler>();
+    asyncHandler_ = std::make_shared<AsyncActionHandler>("OS_APAdapterAsyncActionHandler");
     return true;
 }
 
@@ -364,6 +386,11 @@ void AudioAdapterManager::Deinit(void)
         AUDIO_INFO_LOG("release handler");
         handler_->ReleaseEventRunner();
         handler_ = nullptr;
+    }
+
+    if (asyncHandler_ != nullptr) {
+        AUDIO_INFO_LOG("release asyncHandler");
+        asyncHandler_ = nullptr;
     }
 
     return audioServiceAdapter_->Disconnect();
@@ -4303,15 +4330,29 @@ void AudioAdapterManager::UpdateVolumeWhenDeviceDisconnect(std::shared_ptr<Audio
     AUDIO_INFO_LOG("update ok");
 }
 
+void AudioAdapterManager::SaveVolumeToDbInner(std::shared_ptr<AudioDeviceDescriptor> desc,
+    AudioStreamType streamType, const VolumeScale &volume, int32_t zoneId)
+{
+    CHECK_AND_RETURN_LOG(desc != nullptr, "desc is nullptr");
+    VolumeScale buffedVolume = {volume.VolumeLevel(), volume.VolumeDegree(),
+        GetMaxVolumeLevel(streamType, desc->deviceType_, zoneId)};
+    volumeDataMaintainer_.SaveVolumeToDb(desc, streamType, buffedVolume, zoneId);
+}
+
 void AudioAdapterManager::SaveVolumeToDbAsync(std::shared_ptr<AudioDeviceDescriptor> desc,
     AudioStreamType streamType, const VolumeScale &volume, int32_t zoneId)
 {
     CHECK_AND_RETURN_LOG(desc != nullptr, "desc is nullptr");
-    std::thread([this, desc, streamType, volume, zoneId]() {
-        VolumeScale buffedVolume = {volume.VolumeLevel(), volume.VolumeDegree(),
-            GetMaxVolumeLevel(streamType, desc->deviceType_, zoneId)};
-        volumeDataMaintainer_.SaveVolumeToDb(desc, streamType, buffedVolume, zoneId);
-    }).detach();
+    CHECK_AND_RETURN_LOG(asyncHandler_ != nullptr, "asyncHandler_ is nullptr");
+    std::shared_ptr<SaveVolumeToDbAction> action =
+        std::make_shared<SaveVolumeToDbAction>(*this, desc, streamType, volume, zoneId);
+    CHECK_AND_RETURN_LOG(action != nullptr, "action is nullptr");
+    AsyncActionHandler::AsyncActionDesc actionDesc;
+    actionDesc.action = std::static_pointer_cast<AsyncActionHandler::AsyncAction>(action);
+    actionDesc.priority = AsyncActionHandler::ActionPriority::IMMEDIATE;
+    if (!asyncHandler_->PostAsyncAction(actionDesc)) {
+        AUDIO_WARNING_LOG("PostAsyncAction SaveVolumeToDbAsync failed");
+    }
 }
 
 int32_t AudioAdapterManager::FactoryResetAllDeviceVolumes()
