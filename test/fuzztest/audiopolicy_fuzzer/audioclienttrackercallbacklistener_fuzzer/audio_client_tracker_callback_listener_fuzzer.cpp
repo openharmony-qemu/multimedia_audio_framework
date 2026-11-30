@@ -13,18 +13,13 @@
 * limitations under the License.
 */
 
-#include <securec.h>
-
 #include "audio_log.h"
 #include "audio_client_tracker_callback_listener.h"
 #include "audio_client_tracker_callback_service.h"
-#include "../../fuzz_utils.h"
 #include <fuzzer/FuzzedDataProvider.h>
 namespace OHOS {
 namespace AudioStandard {
 using namespace std;
-
-FuzzUtils &g_fuzzUtils = FuzzUtils::GetInstance();
 
 typedef void (*TestFuncs)();
 
@@ -34,7 +29,7 @@ void ClientTrackerCallbackListenerGetSingleStreamVolumeImplFuzzTest(FuzzedDataPr
     sptr<IStandardClientTracker> listener = iface_cast<IStandardClientTracker>(object);
     std::shared_ptr<ClientTrackerCallbackListener> callback = std::make_shared<ClientTrackerCallbackListener>(listener);
     CHECK_AND_RETURN(callback != nullptr);
-    float volume = g_fuzzUtils.GetData<float>();
+    float volume = fdp.ConsumeFloatingPoint<float>();
     callback->SetLowPowerVolumeImpl(volume);
     callback->GetLowPowerVolumeImpl(volume);
     callback->GetSingleStreamVolumeImpl(volume);
@@ -65,8 +60,8 @@ void ClientTrackerCallbackListenerSetOffloadModeImplFuzzTest(FuzzedDataProvider&
     sptr<IStandardClientTracker> listener = iface_cast<IStandardClientTracker>(object);
     std::shared_ptr<ClientTrackerCallbackListener> callback = std::make_shared<ClientTrackerCallbackListener>(listener);
     CHECK_AND_RETURN(callback != nullptr);
-    int32_t state = g_fuzzUtils.GetData<int32_t>();
-    bool isAppBack = g_fuzzUtils.GetData<bool>();
+    int32_t state = fdp.ConsumeIntegral<int32_t>();
+    bool isAppBack = fdp.ConsumeBool();
     callback->SetOffloadModeImpl(state, isAppBack);
 }
 
@@ -88,7 +83,7 @@ void AudioClientTrackerCallbackServiceMuteStreamImplFuzzTest(FuzzedDataProvider&
 void AudioClientTrackerCallbackServiceSetLowPowerVolumeImplFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioClientTrackerCallbackService service;
-    float volume = g_fuzzUtils.GetData<float>();
+    float volume = fdp.ConsumeFloatingPoint<float>();
     service.SetLowPowerVolumeImpl(volume);
 }
 
@@ -102,7 +97,7 @@ void AudioClientTrackerCallbackServiceResumeStreamImplFuzzTest(FuzzedDataProvide
 void AudioClientTrackerCallbackServiceGetSingleStreamVolumeImplFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioClientTrackerCallbackService service;
-    float volume = g_fuzzUtils.GetData<float>();
+    float volume = fdp.ConsumeFloatingPoint<float>();
     service.UnsetOffloadModeImpl();
     service.GetLowPowerVolumeImpl(volume);
     service.GetSingleStreamVolumeImpl(volume);
@@ -111,8 +106,8 @@ void AudioClientTrackerCallbackServiceGetSingleStreamVolumeImplFuzzTest(FuzzedDa
 void AudioClientTrackerCallbackServiceSetOffloadModeImplFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioClientTrackerCallbackService service;
-    int32_t state = g_fuzzUtils.GetData<int32_t>();
-    bool isAppBack = g_fuzzUtils.GetData<bool>();
+    int32_t state = fdp.ConsumeIntegral<int32_t>();
+    bool isAppBack = fdp.ConsumeBool();
     service.SetOffloadModeImpl(state, isAppBack);
 }
 
@@ -131,20 +126,12 @@ void Test(FuzzedDataProvider& fdp)
     });
     func(fdp);
 }
-void Init()
-{
-}
 } // namespace AudioStandard
-} // namesapce OHOS
+} // namespace OHOS
 /* Fuzzer entry point */
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 {
     FuzzedDataProvider fdp(data, size);
     OHOS::AudioStandard::Test(fdp);
-    return 0;
-}
-extern "C" int LLVMFuzzerInitialize(const uint8_t* data, size_t size)
-{
-    OHOS::AudioStandard::Init();
     return 0;
 }

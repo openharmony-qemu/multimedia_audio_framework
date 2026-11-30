@@ -14,18 +14,15 @@
 */
 
 #include <fstream>
-#include <securec.h>
 
 #include "audio_log.h"
 #include "audio_collaborative_service.h"
-#include "../../fuzz_utils.h"
 #include <fuzzer/FuzzedDataProvider.h>
 using namespace std;
 
 namespace OHOS {
 namespace AudioStandard {
 
-FuzzUtils &g_fuzzUtils = FuzzUtils::GetInstance();
 const size_t FUZZ_INPUT_SIZE_THRESHOLD = 10;
 static const std::string AUDIO_COLLABORATIVE_SERVICE_LABEL = "COLLABORATIVE";
 static const std::string BLUETOOTH_EFFECT_CHAIN_NAME = "EFFECTCHAIN_COLLABORATIVE";
@@ -37,16 +34,17 @@ void AudioCollaborativeServiceUpdateCurrentDeviceFuzzTest(FuzzedDataProvider& fd
     AudioDeviceDescriptor selectedAudioDevice;
     selectedAudioDevice.macAddress_ = "8C-32-23-23-6C-12";
     audioCollaborativeService.curDeviceAddress_ = "test_address";
-    selectedAudioDevice.deviceType_ = g_fuzzUtils.GetData<DeviceType>();
-    bool isEnabled = g_fuzzUtils.GetData<bool>();
+    selectedAudioDevice.deviceType_ = static_cast<DeviceType>(fdp.ConsumeIntegral<int32_t>());
+    bool isEnabled = fdp.ConsumeBool();
     if (isEnabled) {
         audioCollaborativeService.addressToCollaborativeEnabledMap_.insert(
-            std::make_pair(selectedAudioDevice.macAddress_, g_fuzzUtils.GetData<CollaborativeState>()));
+            std::make_pair(selectedAudioDevice.macAddress_,
+            static_cast<CollaborativeState>(fdp.ConsumeIntegral<int32_t>())));
     } else {
         audioCollaborativeService.addressToCollaborativeEnabledMap_.clear();
     }
     audioCollaborativeService.UpdateCurrentDevice(selectedAudioDevice);
-    selectedAudioDevice.deviceType_ = g_fuzzUtils.GetData<DeviceType>();
+    selectedAudioDevice.deviceType_ = static_cast<DeviceType>(fdp.ConsumeIntegral<int32_t>());
     audioCollaborativeService.UpdateCurrentDevice(selectedAudioDevice);
 }
 
@@ -57,7 +55,7 @@ void AudioCollaborativeServiceIsCollaborativePlaybackSupportedFuzzTest(FuzzedDat
     EffectChain effectChain(BLUETOOTH_EFFECT_CHAIN_NAME, applyVec, AUDIO_COLLABORATIVE_SERVICE_LABEL);
     std::vector<EffectChain> effectChains;
     effectChains.push_back(effectChain);
-    audioCollaborativeService.isCollaborativePlaybackSupported_ = g_fuzzUtils.GetData<bool>();
+    audioCollaborativeService.isCollaborativePlaybackSupported_ = fdp.ConsumeBool();
     audioCollaborativeService.Init(effectChains);
     audioCollaborativeService.IsCollaborativePlaybackSupported();
 }
@@ -70,15 +68,15 @@ void AudioCollaborativeServiceIsCollaborativePlaybackSupportedForDeviceFuzzTest(
         AUDIO_ERR_LOG("selectedAudioDevice is nullptr");
         return;
     }
-    selectedAudioDevice->macAddress_ = g_fuzzUtils.GetData<std::string>();
-    audioCollaborativeService.isCollaborativePlaybackSupported_ = g_fuzzUtils.GetData<bool>();
+    selectedAudioDevice->macAddress_ = static_cast<std::string>(fdp.ConsumeIntegral<int32_t>());
+    audioCollaborativeService.isCollaborativePlaybackSupported_ = fdp.ConsumeBool();
     audioCollaborativeService.IsCollaborativePlaybackSupportedForDevice(selectedAudioDevice);
 }
 
 void AudioCollaborativeServiceUpdateCollaborativeProductIdFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioCollaborativeService &audioCollaborativeService = AudioCollaborativeService::GetAudioCollaborativeService();
-    std::string prodcutId = g_fuzzUtils.GetData<std::string>();
+    std::string prodcutId = static_cast<std::string>(fdp.ConsumeIntegral<int32_t>());
     audioCollaborativeService.UpdateCollaborativeProductId(prodcutId);
 }
 
@@ -91,10 +89,11 @@ void AudioCollaborativeServiceIsCollaborativePlaybackEnabledForDeviceFuzzTest(Fu
         return;
     }
     selectedAudioDevice->macAddress_ = "8C-32-23-23-6C-12";
-    bool isEnabled = g_fuzzUtils.GetData<bool>();
+    bool isEnabled = fdp.ConsumeBool();
     if (isEnabled) {
         audioCollaborativeService.addressToCollaborativeEnabledMap_.insert(
-            std::make_pair(selectedAudioDevice->macAddress_, g_fuzzUtils.GetData<CollaborativeState>()));
+            std::make_pair(selectedAudioDevice->macAddress_,
+            static_cast<CollaborativeState>(fdp.ConsumeIntegral<int32_t>())));
     } else {
         audioCollaborativeService.addressToCollaborativeEnabledMap_.clear();
     }
@@ -105,27 +104,29 @@ void AudioCollaborativeServiceSetCollaborativePlaybackEnabledForDeviceFuzzTest(F
 {
     AudioCollaborativeService &audioCollaborativeService = AudioCollaborativeService::GetAudioCollaborativeService();
     std::shared_ptr<AudioDeviceDescriptor> selectedAudioDevice = std::make_shared<AudioDeviceDescriptor>();
-    bool enabled = g_fuzzUtils.GetData<bool>();
+    bool enabled = fdp.ConsumeBool();
     audioCollaborativeService.SetCollaborativePlaybackEnabledForDevice(selectedAudioDevice, enabled);
 }
 
 void AudioCollaborativeServiceIsCollaborativePlaybackSupportedSimpleFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioCollaborativeService &audioCollaborativeService = AudioCollaborativeService::GetAudioCollaborativeService();
-    audioCollaborativeService.isCollaborativePlaybackSupported_ = g_fuzzUtils.GetData<bool>();
+    audioCollaborativeService.isCollaborativePlaybackSupported_ = fdp.ConsumeBool();
     bool result = audioCollaborativeService.IsCollaborativePlaybackSupported();
 }
 
 void AudioCollaborativeServiceUpdateCollaborativeStateRealFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioCollaborativeService &audioCollaborativeService = AudioCollaborativeService::GetAudioCollaborativeService();
-    audioCollaborativeService.isCollaborativePlaybackSupported_ = g_fuzzUtils.GetData<bool>();
-    audioCollaborativeService.isCollaborativeStateEnabled_ = g_fuzzUtils.GetData<CollaborationState>();
+    audioCollaborativeService.isCollaborativePlaybackSupported_ = fdp.ConsumeBool();
+    audioCollaborativeService.isCollaborativeStateEnabled_ =
+        static_cast<CollaborationState>(fdp.ConsumeIntegral<int32_t>());
     audioCollaborativeService.curDeviceAddress_ = "8C-32-23-23-6C-12";
-    bool isEnabled = g_fuzzUtils.GetData<bool>();
+    bool isEnabled = fdp.ConsumeBool();
     if (isEnabled) {
         audioCollaborativeService.addressToCollaborativeEnabledMap_.insert(
-            std::make_pair(audioCollaborativeService.curDeviceAddress_, g_fuzzUtils.GetData<CollaborativeState>()));
+            std::make_pair(audioCollaborativeService.curDeviceAddress_,
+            static_cast<CollaborativeState>(fdp.ConsumeIntegral<int32_t>())));
     } else {
         audioCollaborativeService.addressToCollaborativeEnabledMap_.clear();
     }
@@ -146,11 +147,8 @@ void Test(FuzzedDataProvider& fdp)
     });
     func(fdp);
 }
-void Init()
-{
-}
 } // namespace AudioStandard
-} // namesapce OHOS
+} // namespace OHOS
 
 /* Fuzzer entry point */
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
@@ -160,10 +158,5 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     }
     FuzzedDataProvider fdp(data, size);
     OHOS::AudioStandard::Test(fdp);
-    return 0;
-}
-extern "C" int LLVMFuzzerInitialize(const uint8_t* data, size_t size)
-{
-    OHOS::AudioStandard::Init();
     return 0;
 }

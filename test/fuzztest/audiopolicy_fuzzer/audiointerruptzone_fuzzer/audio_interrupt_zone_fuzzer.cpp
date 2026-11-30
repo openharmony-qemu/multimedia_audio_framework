@@ -41,13 +41,11 @@
 #include "audio_policy_state_monitor.h"
 #include "audio_device_info.h"
 #include "audio_spatialization_service.h"
-#include "../../fuzz_utils.h"
 #include <fuzzer/FuzzedDataProvider.h>
 namespace OHOS {
 namespace AudioStandard {
 using namespace std;
 
-FuzzUtils &g_fuzzUtils = FuzzUtils::GetInstance();
 const size_t FUZZ_INPUT_SIZE_THRESHOLD = 10;
 typedef void (*TestFuncs)();
 
@@ -63,7 +61,7 @@ void AudioInterruptZoneManagerGetAudioFocusInfoListFuzzTest(FuzzedDataProvider& 
         return;
     }
     std::shared_ptr<AudioInterruptZone> audioInterruptZone = make_shared<AudioInterruptZone>();
-    int32_t zoneId = g_fuzzUtils.GetData<int32_t>();
+    int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
     audioInterruptZoneManager->service_->zonesMap_.insert({zoneId, audioInterruptZone});
     std::string deviceTag = "0";
     AudioFocusList focusInfoList;
@@ -83,10 +81,10 @@ void AudioInterruptZoneManagerForceStopAudioFocusInZoneFuzzTest(FuzzedDataProvid
     }
 
     audioInterruptZoneManager->service_->handler_ = std::make_shared<AudioPolicyServerHandler>();
-    int32_t zoneId = g_fuzzUtils.GetData<int32_t>();
+    int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
     AudioInterrupt interrupt;
-    interrupt.streamId = g_fuzzUtils.GetData<uint32_t>();
-    interrupt.pid = g_fuzzUtils.GetData<int32_t>();
+    interrupt.streamId = fdp.ConsumeIntegral<uint32_t>();
+    interrupt.pid = fdp.ConsumeIntegral<int32_t>();
     audioInterruptZoneManager->ForceStopAudioFocusInZone(zoneId, interrupt);
 }
 
@@ -101,11 +99,11 @@ void AudioInterruptZoneManagerInjectInterruptToAudioZoneFuzzTest(FuzzedDataProvi
     if (audioInterruptZoneManager->service_ == nullptr) {
         return;
     }
-    int32_t zoneId = g_fuzzUtils.GetData<int32_t>();
+    int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
     audioInterruptZoneManager->service_->zonesMap_.insert({zoneId, std::make_shared<AudioInterruptZone>()});
     std::string deviceTag = "test_device_tag";
     AudioInterrupt interrupt;
-    AudioFocuState stateByGetData = g_fuzzUtils.GetData<AudioFocuState>();
+    AudioFocuState stateByGetData = static_cast<AudioFocuState>(fdp.ConsumeIntegral<int32_t>());
     AudioFocusList interrupts;
     interrupts.push_back(std::make_pair(interrupt, stateByGetData));
     audioInterruptZoneManager->InjectInterruptToAudioZone(zoneId, deviceTag, interrupts);
@@ -122,7 +120,7 @@ void AudioInterruptZoneManagerForceStopAllAudioFocusInZoneFuzzTest(FuzzedDataPro
     audioInterruptZoneManager->service_ = &service;
     AudioInterrupt interrupt;
     AudioFocuState state = ACTIVE;
-    AudioFocuState stateByGetData = g_fuzzUtils.GetData<AudioFocuState>();
+    AudioFocuState stateByGetData = static_cast<AudioFocuState>(fdp.ConsumeIntegral<int32_t>());
     zone->audioFocusInfoList.push_back(std::make_pair(interrupt, state));
     zone->audioFocusInfoList.push_back(std::make_pair(interrupt, stateByGetData));
 
@@ -141,11 +139,11 @@ void AudioInterruptZoneManagerQueryAudioFocusFromZoneFuzzTest(FuzzedDataProvider
     if (audioInterruptZoneManager->service_ == nullptr) {
         return;
     }
-    int32_t zoneId = g_fuzzUtils.GetData<int32_t>();
+    int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
     std::string deviceTag = "test_device_tag";
     AudioInterrupt interrupt;
     interrupt.deviceTag = deviceTag;
-    AudioFocuState stateByGetData = g_fuzzUtils.GetData<AudioFocuState>();
+    AudioFocuState stateByGetData = static_cast<AudioFocuState>(fdp.ConsumeIntegral<int32_t>());
     audioInterruptZone->audioFocusInfoList.push_back(std::make_pair(interrupt, stateByGetData));
     audioInterruptZoneManager->service_->zonesMap_.insert({zoneId, audioInterruptZone});
 
@@ -164,14 +162,14 @@ void AudioInterruptZoneManagerTryActiveAudioFocusForZoneFuzzTest(FuzzedDataProvi
     if (audioInterruptZoneManager->service_ == nullptr) {
         return;
     }
-    int32_t zoneId = g_fuzzUtils.GetData<int32_t>();
+    int32_t zoneId = fdp.ConsumeIntegral<int32_t>();
     AudioInterrupt interrupt;
-    AudioFocuState stateByGetData = g_fuzzUtils.GetData<AudioFocuState>();
+    AudioFocuState stateByGetData = static_cast<AudioFocuState>(fdp.ConsumeIntegral<int32_t>());
     audioInterruptZone->audioFocusInfoList.push_back(std::make_pair(interrupt, stateByGetData));
     audioInterruptZoneManager->service_->zonesMap_.insert({zoneId, audioInterruptZone});
     AudioFocusList activeFocusList;
     activeFocusList.push_back(std::make_pair(interrupt, stateByGetData));
-    bool isClear = g_fuzzUtils.GetData<bool>();
+    bool isClear = fdp.ConsumeBool();
     if (isClear) {
         activeFocusList.clear();
     }
@@ -191,11 +189,8 @@ void Test(FuzzedDataProvider& fdp)
 });
     func(fdp);
 }
-void Init()
-{
-}
 } // namespace AudioStandard
-} // namesapce OHOS
+} // namespace OHOS
 
 /* Fuzzer entry point */
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
@@ -205,10 +200,5 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
     }
     FuzzedDataProvider fdp(data, size);
     OHOS::AudioStandard::Test(fdp);
-    return 0;
-}
-extern "C" int LLVMFuzzerInitialize(const uint8_t* data, size_t size)
-{
-    OHOS::AudioStandard::Init();
     return 0;
 }
