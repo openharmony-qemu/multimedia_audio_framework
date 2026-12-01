@@ -60,6 +60,7 @@ public:
     {
         BackgroundDownload bg;
         bg.ClearDownloadRestoreMark();
+        rmdir(TEST_PERSISTENT_DIR_PATH.c_str());
     }
 };
 
@@ -73,7 +74,11 @@ HWTEST_F(BackgroundDownloadTest, AddDownloadTaskAndRemove_001, TestSize.Level0)
     auto bg = std::make_shared<BackgroundDownload>();
     bg->SetDownloadCallback([](const std::string&) { return SUCCESS; });
     bg->AddDownloadTask("feat1");
+    EXPECT_EQ(access(TEST_PERSISTENT_FILE_PATH.c_str(), F_OK), 0);
+    EXPECT_EQ(bg->ReadDownloadTasksFromFile(), "feat1:0");
     bg->RemoveDownloadTask("feat1");
+    EXPECT_NE(access(TEST_PERSISTENT_FILE_PATH.c_str(), F_OK), 0);
+    EXPECT_TRUE(bg->ReadDownloadTasksFromFile().empty());
 }
 
 /**
@@ -85,7 +90,9 @@ HWTEST_F(BackgroundDownloadTest, AddDownloadTaskDuplicate_001, TestSize.Level0)
     auto bg = std::make_shared<BackgroundDownload>();
     bg->SetDownloadCallback([](const std::string&) { return SUCCESS; });
     bg->AddDownloadTask("feat2");
+    EXPECT_EQ(bg->ReadDownloadTasksFromFile(), "feat2:0");
     bg->AddDownloadTask("feat2");
+    EXPECT_EQ(bg->ReadDownloadTasksFromFile(), "feat2:0");
 }
 
 /**
@@ -119,15 +126,17 @@ HWTEST_F(BackgroundDownloadTest, ParseTasks_001, TestSize.Level0)
     auto bg = std::make_shared<BackgroundDownload>();
     bg->SetDownloadCallback([](const std::string&) { return SUCCESS; });
     bg->ParseTasks("");
+    EXPECT_TRUE(bg->downloadTaskMap_.empty());
     bg->ParseTasks("featA:0;featB:1");
-    // featA already exists, third call should not overwrite retryCount
+    EXPECT_EQ(bg->downloadTaskMap_.size(), 2);
+    EXPECT_EQ(bg->downloadTaskMap_["featA"].retryCount, 0);
+    EXPECT_EQ(bg->downloadTaskMap_["featB"].retryCount, 1);
     bg->ParseTasks("featA:5");
-    // Empty token from leading ";" is skipped, featC is restored
+    EXPECT_EQ(bg->downloadTaskMap_["featA"].retryCount, 0);
+    EXPECT_EQ(bg->downloadTaskMap_.size(), 2);
     bg->ParseTasks(";featC:0");
-    // Verify: RemoveDownloadTask works for restored features
-    bg->RemoveDownloadTask("featA");
-    bg->RemoveDownloadTask("featB");
-    bg->RemoveDownloadTask("featC");
+    EXPECT_EQ(bg->downloadTaskMap_.size(), 3);
+    EXPECT_EQ(bg->downloadTaskMap_["featC"].retryCount, 0);
 }
 
 /**
@@ -373,8 +382,7 @@ HWTEST_F(BackgroundDownloadTest, WriteDownloadTasksToFile_Success_001, TestSize.
     bg->SetDownloadCallback([](const std::string&) { return SUCCESS; });
     bg->WriteDownloadTasksToFile("testFeat:0");
     std::string content = bg->ReadDownloadTasksFromFile();
-    EXPECT_FALSE(content.empty());
-    EXPECT_NE(content.find("testFeat"), std::string::npos);
+    EXPECT_EQ(content, "testFeat:0");
 }
 
 /**
@@ -420,10 +428,7 @@ HWTEST_F(BackgroundDownloadTest, WriteDownloadTasksToFile_MultiFeature_001, Test
     bg->SetDownloadCallback([](const std::string&) { return SUCCESS; });
     bg->WriteDownloadTasksToFile("featA:0;featB:1");
     std::string content = bg->ReadDownloadTasksFromFile();
-    EXPECT_FALSE(content.empty());
-    EXPECT_NE(content.find("featA"), std::string::npos);
-    EXPECT_NE(content.find("featB"), std::string::npos);
-    EXPECT_NE(content.find(";"), std::string::npos);
+    EXPECT_EQ(content, "featA:0;featB:1");
 }
 
 } // namespace AudioSuite
