@@ -207,9 +207,9 @@ OH_AudioCommon_Result OH_AudioStreamManager_IsUltraFastRecordingSupported(
     }
     AudioStreamInfo info = convertStreamInfo(streamInfo);
     bool isSupported = false;
-    int32_t ret = manager->IsUltraFastRecordingSupported(info, static_cast<SourceType>(source), isSupported);
+    manager->IsUltraFastRecordingSupported(info, static_cast<SourceType>(source), isSupported);
     *supported = isSupported;
-    return ret == SUCCESS ? AUDIOCOMMON_RESULT_SUCCESS : AUDIOCOMMON_RESULT_ERROR_SERVICE_DIED;
+    return AUDIOCOMMON_RESULT_SUCCESS;
 }
 
 bool OH_AudioStreamManager_IsMultichannelPlaybackSupported(
@@ -309,7 +309,8 @@ bool OHAudioStreamManager::IsFastPlaybackSupported(AudioStreamInfo &streamInfo, 
 int32_t OHAudioStreamManager::IsUltraFastPlaybackSupported(AudioStreamInfo &streamInfo, StreamUsage usage,
     bool &supported)
 {
-    CHECK_AND_RETURN_RET_LOG(audioStreamManager_ != nullptr, ERR_OPERATION_FAILED, "audioStreamManager_ is null");
+    CHECK_AND_RETURN_RET_LOG(audioStreamManager_ != nullptr, AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM,
+        "audioStreamManager_ is null");
     return audioStreamManager_->IsUltraFastPlaybackSupported(streamInfo, usage, supported);
 }
 
@@ -322,7 +323,8 @@ bool OHAudioStreamManager::IsFastRecordingSupported(AudioStreamInfo &streamInfo,
 int32_t OHAudioStreamManager::IsUltraFastRecordingSupported(AudioStreamInfo &streamInfo, SourceType source,
     bool &supported)
 {
-    CHECK_AND_RETURN_RET_LOG(audioStreamManager_ != nullptr, ERR_OPERATION_FAILED, "audioStreamManager_ is null");
+    CHECK_AND_RETURN_RET_LOG(audioStreamManager_ != nullptr, AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM,
+        "audioStreamManager_ is null");
     return audioStreamManager_->IsUltraFastRecordingSupported(streamInfo, source, supported);
 }
 
