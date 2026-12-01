@@ -18,6 +18,7 @@
 #include <cstdint>
 #include <map>
 #include <list>
+#include <unistd.h>
 #if defined(ANDROID_PLATFORM) || defined(IOS_PLATFORM)
 #include <securec.h>
 #else
@@ -35,6 +36,13 @@
 #include "audio_device_descriptor.h"
 #include "audio_device_enhance_manager.h"
 
+//getappuid is only available on OpenHarmony, fallback to getuid() on other platfroms.
+#if defined(ANDROID_PLATFORM) || defined(IOS_PLATFORM)
+static inline uid_t getappuid()
+{
+    return getuid();
+}
+#endif
 namespace OHOS {
 namespace AudioStandard {
 const int ARGS_ZERO = 0;
