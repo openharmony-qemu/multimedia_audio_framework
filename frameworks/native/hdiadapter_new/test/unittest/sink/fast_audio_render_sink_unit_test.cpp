@@ -405,5 +405,57 @@ HWTEST_F(FastAudioRenderSinkUnitTest, FastSinkUnitTest_014, TestSize.Level1)
         fastAudioRenderSink->DeInit();
     }
 }
+
+/**
+ * @tc.name  : GetRenderOffset_UltraFast_001
+ * @tc.type  : FUNC
+ * @tc.number: GetRenderOffset_UltraFast_001
+ * @tc.desc  : Test FastAudioRenderSink::GetRenderOffset with isSinkUltraMode_=true.
+ *             Should return HDI_RENDER_OFFSET_ULTRA_FAST.
+ */
+HWTEST(FastAudioRenderSinkUnitTest, GetRenderOffset_UltraFast_001, TestSize.Level1)
+{
+    auto sink = std::make_shared<FastAudioRenderSink>();
+    ASSERT_NE(nullptr, sink);
+ 
+    sink->isSinkUltraMode_ = true;
+    EXPECT_EQ(sink->GetRenderOffset(), HDI_RENDER_OFFSET_ULTRA_FAST);
+}
+ 
+/**
+ * @tc.name  : GetRenderOffset_VoipFast_001
+ * @tc.type  : FUNC
+ * @tc.number: GetRenderOffset_VoipFast_001
+ * @tc.desc  : Test FastAudioRenderSink::GetRenderOffset with audioStreamFlag=AUDIO_FLAG_VOIP_FAST
+ *             and isSinkUltraMode_=false.
+ *             Should return HDI_RENDER_OFFSET_VOIP_FAST.
+ */
+HWTEST(FastAudioRenderSinkUnitTest, GetRenderOffset_VoipFast_001, TestSize.Level1)
+{
+    auto sink = std::make_shared<FastAudioRenderSink>();
+    ASSERT_NE(nullptr, sink);
+ 
+    sink->isSinkUltraMode_ = false;
+    sink->attr_.audioStreamFlag = AUDIO_FLAG_VOIP_FAST;
+    EXPECT_EQ(sink->GetRenderOffset(), HDI_RENDER_OFFSET_VOIP_FAST);
+}
+ 
+/**
+ * @tc.name  : GetRenderOffset_Fast_001
+ * @tc.type  : FUNC
+ * @tc.number: GetRenderOffset_Fast_001
+ * @tc.desc  : Test FastAudioRenderSink::GetRenderOffset with default state
+ *             (isSinkUltraMode_=false, audioStreamFlag=0).
+ *             Should return HDI_RENDER_OFFSET_FAST.
+ */
+HWTEST(FastAudioRenderSinkUnitTest, GetRenderOffset_Fast_001, TestSize.Level1)
+{
+    auto sink = std::make_shared<FastAudioRenderSink>();
+    ASSERT_NE(nullptr, sink);
+ 
+    sink->isSinkUltraMode_ = false;
+    sink->attr_.audioStreamFlag = 0;
+    EXPECT_EQ(sink->GetRenderOffset(), HDI_RENDER_OFFSET_FAST);
+}
 } // namespace AudioStandard
 } // namespace OHOS

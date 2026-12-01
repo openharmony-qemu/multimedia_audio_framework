@@ -25,6 +25,7 @@
 #include "audio_errors.h"
 #include "audio_scope_exit.h"
 #include "audio_safe_block_queue.h"
+#include "audio_performance_monitor.h"
 #include "parameters.h"
 
 using namespace testing::ext;
@@ -3801,6 +3802,142 @@ HWTEST(AudioUtilsUnitTest, AudioUtils_IsRecordChannelRelatedInfoValid_001, TestS
     audioChannel = 2;
     channelLayout = 3;
     EXPECT_TRUE(Util::IsRecordChannelRelatedInfoValid(audioChannel, channelLayout));
+}
+
+/**
+ * @tc.name  : JudgeNoise_UltraFastPipeType_001
+ * @tc.type  : FUNC
+ * @tc.number: JudgeNoise_UltraFastPipeType_001
+ * @tc.desc  : Test JudgeNoise with PIPE_TYPE_OUT_ULTRA_FAST and silenceStateCount=2.
+ *             periodMs should be 2*2.5=5ms (static_cast<int32_t> -> 5).
+ */
+HWTEST(AudioUtilsUnitTest, JudgeNoise_UltraFastPipeType_001, TestSize.Level3)
+{
+    uint32_t sessionId = 222001;
+    AudioPerformanceMonitor::GetInstance().silenceDetectMap_ = {};
+    AudioPerformanceMonitor::GetInstance().StartSilenceMonitor(sessionId, 0, 100001);
+ 
+    AudioPerformanceMonitor::GetInstance().RecordSilenceState(sessionId, false,
+        PIPE_TYPE_OUT_ULTRA_FAST, 0);
+ 
+    for (uint32_t i = 0; i < 2; i++) {
+        AudioPerformanceMonitor::GetInstance().RecordSilenceState(sessionId, true,
+            PIPE_TYPE_OUT_ULTRA_FAST, 0);
+    }
+    EXPECT_EQ(AudioPerformanceMonitor::GetInstance().silenceDetectMap_[sessionId].silenceStateCount,
+        static_cast<uint32_t>(2));
+    EXPECT_EQ(AudioPerformanceMonitor::GetInstance().silenceDetectMap_[sessionId].pipeType,
+        PIPE_TYPE_OUT_ULTRA_FAST);
+ 
+    AudioPerformanceMonitor::GetInstance().RecordSilenceState(sessionId, false,
+        PIPE_TYPE_OUT_ULTRA_FAST, 0);
+ 
+    EXPECT_GT(AudioPerformanceMonitor::GetInstance().silenceDetectMap_[sessionId].silenceStateCount,
+        MAX_SILENCE_FRAME_COUNT);
+    EXPECT_EQ(AudioPerformanceMonitor::GetInstance().silenceDetectMap_[sessionId].historyStateDeque.size(),
+        static_cast<size_t>(0));
+ 
+    AudioPerformanceMonitor::GetInstance().DeleteSilenceMonitor(sessionId);
+}
+ 
+/**
+ * @tc.name  : JudgeNoise_UltraFastPipeType_SingleFrame_001
+ * @tc.type  : FUNC
+ * @tc.number: JudgeNoise_UltraFastPipeType_SingleFrame_001
+ * @tc.desc  : Test JudgeNoise with PIPE_TYPE_OUT_ULTRA_FAST and silenceStateCount=1.
+ *             periodMs should be 1*2.5=2.5 -> static_cast<int32_t> -> 2.
+ */
+HWTEST(AudioUtilsUnitTest, JudgeNoise_UltraFastPipeType_SingleFrame_001, TestSize.Level3)
+{
+    uint32_t sessionId = 222002;
+    AudioPerformanceMonitor::GetInstance().silenceDetectMap_ = {};
+    AudioPerformanceMonitor::GetInstance().StartSilenceMonitor(sessionId, 0, 100001);
+ 
+    AudioPerformanceMonitor::GetInstance().RecordSilenceState(sessionId, false,
+        PIPE_TYPE_OUT_ULTRA_FAST, 0);
+ 
+    AudioPerformanceMonitor::GetInstance().RecordSilenceState(sessionId, true,
+        PIPE_TYPE_OUT_ULTRA_FAST, 0);
+    EXPECT_EQ(AudioPerformanceMonitor::GetInstance().silenceDetectMap_[sessionId].silenceStateCount,
+        static_cast<uint32_t>(1));
+ 
+    AudioPerformanceMonitor::GetInstance().RecordSilenceState(sessionId, false,
+        PIPE_TYPE_OUT_ULTRA_FAST, 0);
+ 
+    EXPECT_GT(AudioPerformanceMonitor::GetInstance().silenceDetectMap_[sessionId].silenceStateCount,
+        MAX_SILENCE_FRAME_COUNT);
+    EXPECT_EQ(AudioPerformanceMonitor::GetInstance().silenceDetectMap_[sessionId].historyStateDeque.size(),
+        static_cast<size_t>(0));
+ 
+    AudioPerformanceMonitor::GetInstance().DeleteSilenceMonitor(sessionId);
+}
+ 
+/**
+ * @tc.name  : JudgeNoise_FastPipeType_001
+ * @tc.type  : FUNC
+ * @tc.number: JudgeNoise_FastPipeType_001
+ * @tc.desc  : Test JudgeNoise with PIPE_TYPE_OUT_LOWLATENCY and silenceStateCount=1.
+ *             periodMs should be 1*5.0=5ms (static_cast<int32_t> -> 5).
+ */
+HWTEST(AudioUtilsUnitTest, JudgeNoise_FastPipeType_001, TestSize.Level3)
+{
+    uint32_t sessionId = 222003;
+    AudioPerformanceMonitor::GetInstance().silenceDetectMap_ = {};
+    AudioPerformanceMonitor::GetInstance().StartSilenceMonitor(sessionId, 0, 100001);
+ 
+    AudioPerformanceMonitor::GetInstance().RecordSilenceState(sessionId, false,
+        PIPE_TYPE_OUT_LOWLATENCY, 0);
+ 
+    AudioPerformanceMonitor::GetInstance().RecordSilenceState(sessionId, true,
+        PIPE_TYPE_OUT_LOWLATENCY, 0);
+    EXPECT_EQ(AudioPerformanceMonitor::GetInstance().silenceDetectMap_[sessionId].silenceStateCount,
+        static_cast<uint32_t>(1));
+    EXPECT_EQ(AudioPerformanceMonitor::GetInstance().silenceDetectMap_[sessionId].pipeType,
+        PIPE_TYPE_OUT_LOWLATENCY);
+ 
+    AudioPerformanceMonitor::GetInstance().RecordSilenceState(sessionId, false,
+        PIPE_TYPE_OUT_LOWLATENCY, 0);
+ 
+    EXPECT_GT(AudioPerformanceMonitor::GetInstance().silenceDetectMap_[sessionId].silenceStateCount,
+        MAX_SILENCE_FRAME_COUNT);
+    EXPECT_EQ(AudioPerformanceMonitor::GetInstance().silenceDetectMap_[sessionId].historyStateDeque.size(),
+        static_cast<size_t>(0));
+ 
+    AudioPerformanceMonitor::GetInstance().DeleteSilenceMonitor(sessionId);
+}
+ 
+/**
+ * @tc.name  : JudgeNoise_NormalPipeType_001
+ * @tc.type  : FUNC
+ * @tc.number: JudgeNoise_NormalPipeType_001
+ * @tc.desc  : Test JudgeNoise with PIPE_TYPE_OUT_NORMAL and silenceStateCount=1.
+ *             periodMs should be 1*20.0=20ms (static_cast<int32_t> -> 20).
+ */
+HWTEST(AudioUtilsUnitTest, JudgeNoise_NormalPipeType_001, TestSize.Level3)
+{
+    uint32_t sessionId = 222004;
+    AudioPerformanceMonitor::GetInstance().silenceDetectMap_ = {};
+    AudioPerformanceMonitor::GetInstance().StartSilenceMonitor(sessionId, 0, 100001);
+ 
+    AudioPerformanceMonitor::GetInstance().RecordSilenceState(sessionId, false,
+        PIPE_TYPE_OUT_NORMAL, 0);
+ 
+    AudioPerformanceMonitor::GetInstance().RecordSilenceState(sessionId, true,
+        PIPE_TYPE_OUT_NORMAL, 0);
+    EXPECT_EQ(AudioPerformanceMonitor::GetInstance().silenceDetectMap_[sessionId].silenceStateCount,
+        static_cast<uint32_t>(1));
+    EXPECT_EQ(AudioPerformanceMonitor::GetInstance().silenceDetectMap_[sessionId].pipeType,
+        PIPE_TYPE_OUT_NORMAL);
+ 
+    AudioPerformanceMonitor::GetInstance().RecordSilenceState(sessionId, false,
+        PIPE_TYPE_OUT_NORMAL, 0);
+ 
+    EXPECT_GT(AudioPerformanceMonitor::GetInstance().silenceDetectMap_[sessionId].silenceStateCount,
+        MAX_SILENCE_FRAME_COUNT);
+    EXPECT_EQ(AudioPerformanceMonitor::GetInstance().silenceDetectMap_[sessionId].historyStateDeque.size(),
+        static_cast<size_t>(0));
+ 
+    AudioPerformanceMonitor::GetInstance().DeleteSilenceMonitor(sessionId);
 }
 } // namespace AudioStandard
 } // namespace OHOS

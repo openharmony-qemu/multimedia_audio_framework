@@ -3933,5 +3933,95 @@ HWTEST_F(AudioPipeManagerUnitTest, RemoveModemCommunicationId_CountNotBelowZero,
     audioPipeManager->modemCommunicationIdMap_.clear();
     audioPipeManager->transferCallOrRingtoneCount_.store(0);
 }
+
+/**
+ * @tc.name  : IsTrueUltraFastSupportedDevice_Speaker_001
+ * @tc.type  : FUNC
+ * @tc.number: IsTrueUltraFastSupportedDevice_Speaker_001
+ * @tc.desc  : Test IsTrueUltraFastSupportedDevice with DEVICE_TYPE_SPEAKER.
+ *             Should return true (speaker is in g_trueUltraFastDeviceToAdapter).
+ */
+HWTEST(AudioPipeManagerUltraFastTest, IsTrueUltraFastSupportedDevice_Speaker_001, TestSize.Level1)
+{
+    auto audioPipeManager = AudioPipeManager::GetPipeManager();
+    ASSERT_NE(nullptr, audioPipeManager);
+ 
+    EXPECT_TRUE(audioPipeManager->IsTrueUltraFastSupportedDevice(DEVICE_TYPE_SPEAKER));
+}
+ 
+/**
+ * @tc.name  : IsTrueUltraFastSupportedDevice_UsbHeadset_001
+ * @tc.type  : FUNC
+ * @tc.number: IsTrueUltraFastSupportedDevice_UsbHeadset_001
+ * @tc.desc  : Test IsTrueUltraFastSupportedDevice with DEVICE_TYPE_USB_HEADSET.
+ *             Should return true (usb_headset is in g_trueUltraFastDeviceToAdapter).
+ */
+HWTEST(AudioPipeManagerUltraFastTest, IsTrueUltraFastSupportedDevice_UsbHeadset_001, TestSize.Level1)
+{
+    auto audioPipeManager = AudioPipeManager::GetPipeManager();
+    ASSERT_NE(nullptr, audioPipeManager);
+ 
+    EXPECT_TRUE(audioPipeManager->IsTrueUltraFastSupportedDevice(DEVICE_TYPE_USB_HEADSET));
+}
+ 
+/**
+ * @tc.name  : IsTrueUltraFastSupportedDevice_UsbArmHeadset_001
+ * @tc.type  : FUNC
+ * @tc.number: IsTrueUltraFastSupportedDevice_UsbArmHeadset_001
+ * @tc.desc  : Test IsTrueUltraFastSupportedDevice with DEVICE_TYPE_USB_ARM_HEADSET.
+ *             Should return true (usb_arm_headset is in g_trueUltraFastDeviceToAdapter).
+ */
+HWTEST(AudioPipeManagerUltraFastTest, IsTrueUltraFastSupportedDevice_UsbArmHeadset_001, TestSize.Level1)
+{
+    auto audioPipeManager = AudioPipeManager::GetPipeManager();
+    ASSERT_NE(nullptr, audioPipeManager);
+ 
+    EXPECT_TRUE(audioPipeManager->IsTrueUltraFastSupportedDevice(DEVICE_TYPE_USB_ARM_HEADSET));
+}
+ 
+/**
+ * @tc.name  : IsTrueUltraFastSupportedDevice_Other_001
+ * @tc.type  : FUNC
+ * @tc.number: IsTrueUltraFastSupportedDevice_Other_001
+ * @tc.desc  : Test IsTrueUltraFastSupportedDevice with DEVICE_TYPE_WIRED_HEADSET.
+ *             Should return false (wired_headset is not in g_trueUltraFastDeviceToAdapter).
+ */
+HWTEST(AudioPipeManagerUltraFastTest, IsTrueUltraFastSupportedDevice_Other_001, TestSize.Level1)
+{
+    auto audioPipeManager = AudioPipeManager::GetPipeManager();
+    ASSERT_NE(nullptr, audioPipeManager);
+ 
+    EXPECT_FALSE(audioPipeManager->IsTrueUltraFastSupportedDevice(DEVICE_TYPE_WIRED_HEADSET));
+}
+ 
+/**
+ * @tc.name  : IsUltraFastSupportedDevice_Speaker_001
+ * @tc.type  : FUNC
+ * @tc.number: IsUltraFastSupportedDevice_Speaker_001
+ * @tc.desc  : Test IsUltraFastSupportedDevice with DEVICE_TYPE_SPEAKER.
+ *             Should return true (speaker is in g_ultraFastDevicesSet).
+ */
+HWTEST(AudioPipeManagerUltraFastTest, IsUltraFastSupportedDevice_Speaker_001, TestSize.Level1)
+{
+    auto audioPipeManager = AudioPipeManager::GetPipeManager();
+    ASSERT_NE(nullptr, audioPipeManager);
+ 
+    EXPECT_TRUE(audioPipeManager->IsUltraFastSupportedDevice(DEVICE_TYPE_SPEAKER));
+}
+ 
+/**
+ * @tc.name  : IsUltraFastSupportedDevice_UsbHeadset_001
+ * @tc.type  : FUNC
+ * @tc.number: IsUltraFastSupportedDevice_UsbHeadset_001
+ * @tc.desc  : Test IsUltraFastSupportedDevice with DEVICE_TYPE_USB_HEADSET.
+ *             Should return false (usb_headset is not in g_ultraFastDevicesSet).
+ */
+HWTEST(AudioPipeManagerUltraFastTest, IsUltraFastSupportedDevice_UsbHeadset_001, TestSize.Level1)
+{
+    auto audioPipeManager = AudioPipeManager::GetPipeManager();
+    ASSERT_NE(nullptr, audioPipeManager);
+ 
+    EXPECT_FALSE(audioPipeManager->IsUltraFastSupportedDevice(DEVICE_TYPE_USB_HEADSET));
+}
 } // namespace AudioStandard
 } // namespace OHOS
