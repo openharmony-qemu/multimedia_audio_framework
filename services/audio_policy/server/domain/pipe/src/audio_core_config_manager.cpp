@@ -1358,7 +1358,7 @@ bool AudioCoreConfigManager::SupportImplicitConversion(std::shared_ptr<AudioStre
     uint32_t routeFlag = desc->routeFlag_;
     bool isOutput = desc->IsPlayback();
     // arm device fast router support implicit conversion
-    if (isOutput && (routeFlag & AUDIO_OUTPUT_FLAG_FAST || routeFlag & AUDIO_OUTPUT_FLAG_ULTRA_FAST) &&
+    if (isOutput && ((routeFlag & AUDIO_OUTPUT_FLAG_FAST) || (routeFlag & AUDIO_OUTPUT_FLAG_ULTRA_FAST)) &&
         desc->GetMainNewDeviceType() == DEVICE_TYPE_USB_ARM_HEADSET) {
         AUDIO_INFO_LOG("Arm usb fast playback support, sessionId:%{public}d", desc->GetSessionId());
         return true;

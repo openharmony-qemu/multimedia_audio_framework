@@ -263,7 +263,6 @@ void GetDynamicStreamPropInfoFromPipeFuzzTest(FuzzedDataProvider& fdp)
     AudioSampleFormat format = ConsumeEnum<AudioSampleFormat>(fdp);
     uint32_t sampleRate = fdp.ConsumeIntegral<uint32_t>();
     AudioChannel channels = ConsumeEnum<AudioChannel>(fdp);
-    AudioCoreConfigManager::GetInstance().SupportImplicitConversion(fdp.ConsumeIntegral<uint32_t>(), fdp.ConsumeBool());
     AudioStreamInfo streamInfo(static_cast<AudioSamplingRate>(sampleRate), AudioEncodingType::ENCODING_PCM, format,
         channels);
     std::shared_ptr<PipeStreamPropInfo> ret =

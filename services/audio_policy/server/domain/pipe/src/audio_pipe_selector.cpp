@@ -2718,7 +2718,7 @@ void AudioPipeSelector::SyncArmUsbSiblingFastPipe(std::shared_ptr<AudioStreamDes
     std::string targetRate = std::to_string(streamPropInfo->sampleRate_);
     for (auto &pipe : pipeInfos) {
         if (pipe == nullptr || pipe->name_ != "usb_arm_output" ||
-                pipe->moduleInfo_.macAddress != deviceDesc->macAddress || pipe->moduleInfo_.rate.empty()) {
+                pipe->moduleInfo_.macAddress != deviceDesc->macAddress_ || pipe->moduleInfo_.rate.empty()) {
             continue;
         }
         targetRate = pipe->moduleInfo_.rate;
