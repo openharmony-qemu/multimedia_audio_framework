@@ -575,6 +575,9 @@ void FastAudioRenderSink::InitAudioSampleAttr(struct AudioSampleAttributes &para
     param.interleaved = true;
     param.streamId = static_cast<int32_t>(GenerateUniqueID(AUDIO_HDI_RENDER_ID_BASE, GetRenderOffset()));
     param.period = attr_.period == 0 ? DEEP_BUFFER_RENDER_PERIOD_SIZE : attr_.period;
+    if (attr_.deviceType == DEVICE_TYPE_USB_ARM_HEADSET && attr_.period == 0) {
+        param.period = DEFAULT_FAST_SPAN_SIZE_INT_IN_MS * attr_.sampleRate / AUDIO_MS_PER_SECOND;
+    }
     param.isBigEndian = false;
     param.isSignedData = true;
     param.stopThreshold = INT_MAX;

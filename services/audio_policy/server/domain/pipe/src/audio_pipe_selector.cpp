@@ -44,6 +44,7 @@ namespace OHOS {
 namespace AudioStandard {
 
 namespace {
+    constexpr int32_t DECIMAL = 10;
     constexpr uint32_t MS_PER_S = 1000;
     constexpr uint32_t ARM_USB_BUFF_CALC_MS = 20;
     void UpdateArmUsbPipeRateOnly(AudioModuleInfo &moduleInfo, uint32_t newRate)
@@ -824,6 +825,15 @@ void AudioPipeSelector::UpdateDeviceStreamInfo(std::shared_ptr<AudioStreamDescri
         bool isVoip = false;
         bool hasVoip = false;
         auto selected = SelectArmUsbFormat(streamDesc, temp, isVoip, hasVoip);
+        // fast should use same rate with normal on arm
+        if (streamDesc->routeFlag_ & AUDIO_OUTPUT_FLAG_FAST) {
+            uint32_t normalPipeRate = GetArmUsbNormalPipeRate(temp->macAddress_);
+            if (normalPipeRate != 0 && normalPipeRate != static_cast<uint32_t>(selected.rate)) {
+                AUDIO_INFO_LOG("Arm usb fast format align to normal pipe rate :%{public}u --> %{public}u",
+                    static_cast<uint32_t>(selected.rate), normalPipeRate);
+                selected.rate = static_cast<AudioSamplingRate>(normalPipeRate);
+            }
+        }
         streamPropInfo->format_ = selected.format;
         streamPropInfo->sampleRate_ = static_cast<uint32_t>(selected.rate);
         streamPropInfo->channelLayout_ = selected.channelLayout;
@@ -1185,7 +1195,7 @@ void AudioPipeSelector::ProcessNewPipeList(std::vector<std::shared_ptr<AudioPipe
             MatchSpecialRemotePipe(streamPropInfo, *newPipeIter, streamDesc);
             MatchCollaborativePipe(streamPropInfo, *newPipeIter, streamDesc);
             MatchUltraFastPipe(*newPipeIter, streamDesc);
-            MatchFastArmusbPipe(*newPipeIter, streamPropInfo, streamDesc);
+            MatchFastArmusbPipe(*newPipeIter, streamDesc);
             MatchArmusbInputPipe(*newPipeIter, streamDesc);
             MatchArmUsbFormatPipe(streamPropInfo, *newPipeIter, streamDesc);
             (*newPipeIter)->streamDescriptors_.push_back(streamDesc);
@@ -2588,7 +2598,7 @@ bool AudioPipeSelector::FindExistingPipe(std::vector<std::shared_ptr<AudioPipeIn
         MatchCollaborativePipe(streamPropInfo, pipeInfo, streamDesc);
 
         MatchUltraFastPipe(pipeInfo, streamDesc);
-        MatchFastArmusbPipe(pipeInfo, streamPropInfo, streamDesc);
+        MatchFastArmusbPipe(pipeInfo, streamDesc);
         MatchArmusbInputPipe(pipeInfo, streamDesc);
         MatchArmUsbFormatPipe(streamPropInfo, pipeInfo, streamDesc);
 
@@ -2634,26 +2644,15 @@ void AudioPipeSelector::MatchUltraFastPipe(const std::shared_ptr<AudioPipeInfo> 
 }
 
 void AudioPipeSelector::MatchFastArmusbPipe(const std::shared_ptr<AudioPipeInfo> &pipeInfo,
-    const std::shared_ptr<PipeStreamPropInfo> &streamPropInfo,
     std::shared_ptr<AudioStreamDescriptor> &streamDesc)
 {
-    CHECK_AND_RETURN(streamDesc && !streamDesc->newDeviceDescs_.empty() && pipeInfo && streamPropInfo &&
-        pipeInfo->name_ == "fast_usb_arm_output");
+    CHECK_AND_RETURN(streamDesc && !streamDesc->newDeviceDescs_.empty() &&
+        pipeInfo && pipeInfo->name_ == "fast_usb_arm_output");
     auto deviceDesc = streamDesc->GetMainNewDeviceDesc();
-    CHECK_AND_RETURN(deviceDesc != nullptr);
+    CHECK_AND_RETURN(deviceDesc && deviceDesc->macAddress_ != pipeInfo->moduleInfo_.macAddress);
 
-    bool needReload = false;
-    if (deviceDesc->macAddress_ != pipeInfo->moduleInfo_.macAddress) {
-        AUDIO_INFO_LOG("FastArmUsb pipe device changed, update moduleInfo with new device info");
-        UpdateModuleInfoWithDevice(deviceDesc, pipeInfo->moduleInfo_);
-        needReload = true;
-    } else if (pipeInfo->moduleInfo_.rate != std::to_string(streamPropInfo->sampleRate_)) {
-        AUDIO_INFO_LOG("FastArmUsb pipe rate sync: %{public}s -> %{public}u",
-            pipeInfo->moduleInfo_.rate.c_str(), streamPropInfo->sampleRate_);
-        UpdateArmUsbPipeRateOnly(pipeInfo->moduleInfo_, streamPropInfo->sampleRate_);
-        needReload = true;
-    }
-    CHECK_AND_RETURN(needReload);
+    AUDIO_INFO_LOG("FastArmUsb pipe device changed, update moduleInfo with new device info");
+    UpdateModuleInfoWithDevice(deviceDesc, pipeInfo->moduleInfo_);
     pipeInfo->InitAudioStreamInfo();
     pipeInfo->pipeAction_ = PIPE_ACTION_RELOAD;
 }
@@ -2679,7 +2678,6 @@ void AudioPipeSelector::MatchArmUsbFormatPipe(const std::shared_ptr<PipeStreamPr
     CHECK_AND_RETURN(streamDesc->IsPlayback() && !streamDesc->newDeviceDescs_.empty());
     auto deviceDesc = streamDesc->GetMainNewDeviceDesc();
     CHECK_AND_RETURN(deviceDesc != nullptr && deviceDesc->deviceType_ == DEVICE_TYPE_USB_ARM_HEADSET);
-    CHECK_AND_RETURN(pipeInfo->name_ != "fast_usb_arm_output");
 
     if (IsPipeFormatMatch(streamPropInfo, pipeInfo)) {
         return;
@@ -2689,11 +2687,11 @@ void AudioPipeSelector::MatchArmUsbFormatPipe(const std::shared_ptr<PipeStreamPr
     bool inCallScene = AudioSceneManager::GetInstance().GetAudioScene() != AUDIO_SCENE_DEFAULT;
     bool shouldReload = false;
 
+    uint32_t pipeRate = static_cast<uint32_t>(strtoul(pipeInfo->moduleInfo_.rate.c_str(), nullptr, DECIMAL));
     if (isVoip || inCallScene) {
-        shouldReload = true;
+        shouldReload = pipeRate == static_cast<uint32_t>(AudioSamplingRate::SAMPLE_RATE_48000) ? false : true;
     } else {
         uint32_t streamRate = streamPropInfo->sampleRate_;
-        uint32_t pipeRate = static_cast<uint32_t>(strtoul(pipeInfo->moduleInfo_.rate.c_str(), nullptr, 10));
         shouldReload = streamRate > static_cast<uint32_t>(AudioSamplingRate::SAMPLE_RATE_48000) &&
             streamRate > pipeRate;
     }
@@ -2716,7 +2714,16 @@ void AudioPipeSelector::SyncArmUsbSiblingFastPipe(std::shared_ptr<AudioStreamDes
     auto deviceDesc = streamDesc->GetMainNewDeviceDesc();
     CHECK_AND_RETURN(deviceDesc != nullptr && deviceDesc->deviceType_ == DEVICE_TYPE_USB_ARM_HEADSET);
 
-    const std::string targetRate = std::to_string(streamPropInfo->sampleRate_);
+    // fast pipe rate must keep consistent with the normal pipe on the same usb device.
+    std::string targetRate = std::to_string(streamPropInfo->sampleRate_);
+    for (auto &pipe : pipeInfos) {
+        if (pipe == nullptr || pipe->name_ != "usb_arm_output" ||
+                pipe->moduleInfo_.macAddress != deviceDesc->macAddress || pipe->moduleInfo_.rate.empty()) {
+            continue;
+        }
+        targetRate = pipe->moduleInfo_.rate;
+        break;
+    }
     for (auto &pipe : pipeInfos) {
         if (pipe == nullptr || pipe->name_ != "fast_usb_arm_output") {
             continue;
@@ -2729,11 +2736,24 @@ void AudioPipeSelector::SyncArmUsbSiblingFastPipe(std::shared_ptr<AudioStreamDes
         }
         AUDIO_INFO_LOG("ArmUsb sibling fast pipe rate sync: %{public}s -> %{public}s",
             pipe->moduleInfo_.rate.c_str(), targetRate.c_str());
-        UpdateArmUsbPipeRateOnly(pipe->moduleInfo_, streamPropInfo->sampleRate_);
+        uint32_t targetRateValue = static_cast<uint32_t>(strtoul(targetRate.c_str(), nullptr, DECIMAL));
+        UpdateArmUsbPipeRateOnly(pipe->moduleInfo_, targetRateValue);
         pipe->InitAudioStreamInfo();
         pipe->pipeAction_ = PIPE_ACTION_RELOAD;
         break;
     }
+}
+
+uint32_t AudioPipeSelector::GetArmUsbNormalPipeRate(const std::string &macAddress)
+{
+    for (auto &pipe : pipeManager_->GetPipeList()) {
+        CHECK_AND_CONTINUE(pipe != nullptr && pipe->name_ == "usb_arm_output" &&
+            pipe->moduleInfo_.macAddress == macAddress && !pipe->moduleInfo_.rate.empty());
+        uint32_t rate = static_cast<uint32_t>(strtoul(pipe->moduleInfo_.rate.c_str(), nullptr, DECIMAL));
+        CHECK_AND_RETURN_RET_LOG(rate != 0, 0, "Invalid arm usb normal pipe rate:0");
+        return rate;
+    }
+    return 0;
 }
 
 bool AudioPipeSelector::IsPipeFormatMatch(const std::shared_ptr<PipeStreamPropInfo> &streamPropInfo,

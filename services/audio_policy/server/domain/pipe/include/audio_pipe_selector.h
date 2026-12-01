@@ -139,7 +139,6 @@ private:
     void MatchUltraFastPipe(const std::shared_ptr<AudioPipeInfo> &pipeInfo,
         std::shared_ptr<AudioStreamDescriptor> &streamDesc);
     void MatchFastArmusbPipe(const std::shared_ptr<AudioPipeInfo> &pipeInfo,
-        const std::shared_ptr<PipeStreamPropInfo> &streamPropInfo,
         std::shared_ptr<AudioStreamDescriptor> &streamDesc);
     void MatchArmusbInputPipe(const std::shared_ptr<AudioPipeInfo> &pipeInfo,
         std::shared_ptr<AudioStreamDescriptor> &streamDesc);
@@ -148,6 +147,7 @@ private:
     void SyncArmUsbSiblingFastPipe(std::shared_ptr<AudioStreamDescriptor> &streamDesc,
         std::shared_ptr<PipeStreamPropInfo> &streamPropInfo,
         std::vector<std::shared_ptr<AudioPipeInfo>> &pipeInfos);
+    uint32_t GetArmUsbNormalPipeRate(const std::string &macAddress);
     SelectedDeviceFormat SelectArmUsbFormat(
         const std::shared_ptr<AudioStreamDescriptor> &streamDesc,
         const std::shared_ptr<AudioDeviceDescriptor> &deviceDesc,

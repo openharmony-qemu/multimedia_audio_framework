@@ -58,7 +58,7 @@ const size_t MILLISECOND_PER_SECOND = 1000;
 const uint32_t AUDIO_ID = 1041;
 constexpr int32_t ROOT_UID = 0;
 constexpr uint32_t BASE_HEX = 16;
-static constexpr int32_t DEFAULT_FAST_SPAN_SIZE_INT_IN_MS = 5;
+static constexpr uint32_t DEFAULT_FAST_SPAN_SIZE_INT_IN_MS = 5;
 static constexpr float DEFAULT_FAST_SPAN_SIZE_FLOAT_IN_MS = 5.0;
 static constexpr float ULTRA_FAST_PERIOD_TIME_IN_MS = 2.5;
 
