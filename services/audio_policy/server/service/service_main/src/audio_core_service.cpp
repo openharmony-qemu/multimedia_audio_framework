@@ -1426,15 +1426,18 @@ void AudioCoreService::CheckScoState(std::shared_ptr<AudioStreamDescriptor> &str
         bool hasScoPlay = HasRunningScoOutputStream(outputStreamDescs);
         bool hasRecognition = HasRunningScoRecognitionCapturerStream(inputStreamDescs);
         bool isScoSelected = hasScoPlay || hasScoRecord || hasRecognition ||
-            (audioSceneManager_.IsVoiceCallRelatedScene() &&
-                streamDesc->newDeviceDescs_[0]->deviceType_ == DEVICE_TYPE_BLUETOOTH_SCO);
+            (streamDesc != nullptr && audioSceneManager_.IsVoiceCallRelatedScene() &&
+                streamDesc->GetMainNewDeviceType() == DEVICE_TYPE_BLUETOOTH_SCO);
         auto scene = !isScoSelected ? AUDIO_SCENE_DEFAULT : audioSceneManager_.GetAudioScene(true);
 
         Bluetooth::AudioHfpManager::UpdateAudioScene(scene, hasRecognition, isScoSelected);
     }
 
     CHECK_AND_RETURN_LOG(streamDesc != nullptr, "streamDesc is nullptr");
-    if (streamDesc->audioMode_ == AUDIO_MODE_RECORD && streamDesc->streamStatus_ != STREAM_STATUS_STARTED) {
+    // pause/stop/release capturer
+    bool isStopCapturerAction = !forceUpdate && streamDesc->audioMode_ == AUDIO_MODE_RECORD &&
+        streamDesc->streamStatus_ != STREAM_STATUS_STARTED;
+    if (isStopCapturerAction) {
         auto sourceType = streamDesc->capturerInfo_.sourceType;
         auto sessionId = streamDesc->sessionId_;
         if (Util::IsScoSupportSource(sourceType)) {

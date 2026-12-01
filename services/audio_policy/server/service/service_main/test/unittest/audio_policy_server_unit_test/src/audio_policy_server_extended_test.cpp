@@ -927,8 +927,9 @@ HWTEST_F(AudioPolicyServerUnitTest, CheckScoState_005, TestSize.Level1)
 /**
  * @tc.name  : Test AudioPolicyServer.
  * @tc.number: CheckScoState_006
- * @tc.desc  : Test CheckScoState cleanup path for record mode stream that is not started with
- *             SCO-supporting source type (VOICE_RECOGNITION).
+ * @tc.desc  : Test CheckScoState skips cleanup path for record mode stream that is not started
+ *             with SCO-supporting source type (VOICE_RECOGNITION) when forceUpdate=true
+ *             (device activation path, not a pause/stop/release action).
  */
 HWTEST_F(AudioPolicyServerUnitTest, CheckScoState_006, TestSize.Level1)
 {
@@ -1002,6 +1003,113 @@ HWTEST_F(AudioPolicyServerUnitTest, CheckScoState_008, TestSize.Level1)
 
     EXPECT_NO_THROW(audioPolicyServer_->coreService_->CheckScoState(streamDesc, true));
 
+    sm.audioScene_ = backupScene;
+}
+
+constexpr int32_t TEST_SCO_DEVICE_ID = 2001;
+constexpr int32_t TEST_CAPTURER_CLEANUP_SESSION_ID = 9876;
+
+/**
+ * @tc.name  : Test AudioPolicyServer.
+ * @tc.number: CheckScoState_009
+ * @tc.desc  : Test CheckScoState triggers cleanup for record mode stream that is not started
+ *             with SCO-supporting source type when forceUpdate=false (pause/stop/release path):
+ *             recognition input device is cleared and microphone descriptor is removed.
+ */
+HWTEST_F(AudioPolicyServerUnitTest, CheckScoState_009, TestSize.Level1)
+{
+    audioPolicyServer_->coreService_ = AudioCoreService::GetCoreService();
+    audioPolicyServer_->coreService_->Init();
+
+    auto &sm = AudioSceneManager::GetInstance();
+    auto backupScene = sm.audioScene_;
+    sm.audioScene_ = AUDIO_SCENE_DEFAULT;
+
+    auto &dm = AudioDeviceManager::GetAudioDeviceManager();
+    auto backupDevices = dm.connectedDevices_;
+    auto scoDev = std::make_shared<AudioDeviceDescriptor>(DEVICE_TYPE_BLUETOOTH_SCO, INPUT_DEVICE);
+    scoDev->connectState_ = CONNECTED;
+    scoDev->deviceId_ = TEST_SCO_DEVICE_ID;
+    dm.connectedDevices_ = {scoDev};
+
+    auto &strategy = AudioRouterSelectStrategy::GetInstance();
+    strategy.SetRecognitionInputDevice(scoDev);
+    auto &micDesc = audioPolicyServer_->coreService_->audioMicrophoneDescriptor_;
+    micDesc.AddAudioCapturerMicrophoneDescriptor(TEST_CAPTURER_CLEANUP_SESSION_ID, DEVICE_TYPE_NONE);
+
+    auto streamDesc = std::make_shared<AudioStreamDescriptor>();
+    streamDesc->streamStatus_ = STREAM_STATUS_NEW;
+    streamDesc->audioMode_ = AUDIO_MODE_RECORD;
+    streamDesc->capturerInfo_.sourceType = SOURCE_TYPE_VOICE_RECOGNITION;
+    streamDesc->sessionId_ = TEST_CAPTURER_CLEANUP_SESSION_ID;
+    auto device = std::make_shared<AudioDeviceDescriptor>(DEVICE_TYPE_SPEAKER, OUTPUT_DEVICE);
+    streamDesc->newDeviceDescs_.push_back(device);
+
+    EXPECT_EQ(strategy.GetRecognitionInputDevice()->deviceType_, DEVICE_TYPE_BLUETOOTH_SCO);
+    EXPECT_FALSE(micDesc.GetAudioCapturerMicrophoneDescriptors(
+        TEST_CAPTURER_CLEANUP_SESSION_ID).empty());
+
+    audioPolicyServer_->coreService_->CheckScoState(streamDesc, false);
+
+    EXPECT_NE(strategy.GetRecognitionInputDevice()->deviceType_, DEVICE_TYPE_BLUETOOTH_SCO);
+    EXPECT_TRUE(micDesc.GetAudioCapturerMicrophoneDescriptors(
+        TEST_CAPTURER_CLEANUP_SESSION_ID).empty());
+
+    strategy.SetRecognitionInputDevice(nullptr);
+    micDesc.RemoveAudioCapturerMicrophoneDescriptorBySessionID(TEST_CAPTURER_CLEANUP_SESSION_ID);
+    dm.connectedDevices_ = backupDevices;
+    sm.audioScene_ = backupScene;
+}
+
+/**
+ * @tc.name  : Test AudioPolicyServer.
+ * @tc.number: CheckScoState_010
+ * @tc.desc  : Test CheckScoState skips cleanup for record mode stream that is not started
+ *             with SCO-supporting source type when forceUpdate=true (device activation path):
+ *             recognition input device and microphone descriptor are both kept.
+ */
+HWTEST_F(AudioPolicyServerUnitTest, CheckScoState_010, TestSize.Level1)
+{
+    audioPolicyServer_->coreService_ = AudioCoreService::GetCoreService();
+    audioPolicyServer_->coreService_->Init();
+
+    auto &sm = AudioSceneManager::GetInstance();
+    auto backupScene = sm.audioScene_;
+    sm.audioScene_ = AUDIO_SCENE_DEFAULT;
+
+    auto &dm = AudioDeviceManager::GetAudioDeviceManager();
+    auto backupDevices = dm.connectedDevices_;
+    auto scoDev = std::make_shared<AudioDeviceDescriptor>(DEVICE_TYPE_BLUETOOTH_SCO, INPUT_DEVICE);
+    scoDev->connectState_ = CONNECTED;
+    scoDev->deviceId_ = TEST_SCO_DEVICE_ID;
+    dm.connectedDevices_ = {scoDev};
+
+    auto &strategy = AudioRouterSelectStrategy::GetInstance();
+    strategy.SetRecognitionInputDevice(scoDev);
+    auto &micDesc = audioPolicyServer_->coreService_->audioMicrophoneDescriptor_;
+    micDesc.AddAudioCapturerMicrophoneDescriptor(TEST_CAPTURER_CLEANUP_SESSION_ID, DEVICE_TYPE_NONE);
+
+    auto streamDesc = std::make_shared<AudioStreamDescriptor>();
+    streamDesc->streamStatus_ = STREAM_STATUS_NEW;
+    streamDesc->audioMode_ = AUDIO_MODE_RECORD;
+    streamDesc->capturerInfo_.sourceType = SOURCE_TYPE_VOICE_RECOGNITION;
+    streamDesc->sessionId_ = TEST_CAPTURER_CLEANUP_SESSION_ID;
+    auto device = std::make_shared<AudioDeviceDescriptor>(DEVICE_TYPE_SPEAKER, OUTPUT_DEVICE);
+    streamDesc->newDeviceDescs_.push_back(device);
+
+    EXPECT_EQ(strategy.GetRecognitionInputDevice()->deviceType_, DEVICE_TYPE_BLUETOOTH_SCO);
+    EXPECT_FALSE(micDesc.GetAudioCapturerMicrophoneDescriptors(
+        TEST_CAPTURER_CLEANUP_SESSION_ID).empty());
+
+    audioPolicyServer_->coreService_->CheckScoState(streamDesc, true);
+
+    EXPECT_EQ(strategy.GetRecognitionInputDevice()->deviceType_, DEVICE_TYPE_BLUETOOTH_SCO);
+    EXPECT_FALSE(micDesc.GetAudioCapturerMicrophoneDescriptors(
+        TEST_CAPTURER_CLEANUP_SESSION_ID).empty());
+
+    strategy.SetRecognitionInputDevice(nullptr);
+    micDesc.RemoveAudioCapturerMicrophoneDescriptorBySessionID(TEST_CAPTURER_CLEANUP_SESSION_ID);
+    dm.connectedDevices_ = backupDevices;
     sm.audioScene_ = backupScene;
 }
 } // AudioStandard
