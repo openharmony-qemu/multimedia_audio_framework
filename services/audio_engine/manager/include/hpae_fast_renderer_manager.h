@@ -146,6 +146,7 @@ private:
     void SetStreamSilentMode(uint32_t sessionId, bool silentMode) override;
     void TriggerStreamState(uint32_t sessionId, const std::shared_ptr<HpaeSinkInputNode> &inputNode);
     bool IsVoipFastSink() const;
+    bool IsUltraFastRoute() const;
 
     std::unordered_map<uint32_t, std::shared_ptr<HpaeSinkInputNode>> sinkInputNodeMap_;
 

@@ -17,6 +17,7 @@
 #include "parameter.h"
 #include "audio_engine_log.h"
 #include "audio_schedule.h"
+#include "audio_utils.h"
 
 namespace OHOS {
 namespace AudioStandard {
@@ -53,6 +54,11 @@ void HpaeSignalProcessThread::SetFastThread(bool isFast)
     isFastThread_ = isFast;
 }
 
+void HpaeSignalProcessThread::SetRouteFlag(uint32_t routeFlag)
+{
+    routeFlag_ = routeFlag;
+}
+
 void HpaeSignalProcessThread::BindCore()
 {
     if (coreBinded_) {
@@ -87,6 +93,10 @@ void HpaeSignalProcessThread::Run()
         bool setPriorityResult = SetHpaeDataThreadPriority();
         if (!setPriorityResult) {
             SetThreadQosLevel();
+        }
+        // Only true ultra fast route needs to be set min util.
+        if (routeFlag_ & AUDIO_OUTPUT_FLAG_ULTRA_FAST) {
+            SetMinUtil();
         }
     } else {
         int32_t setPriority = GetIntParameter("const.multimedia.audio_setPriority", 1);

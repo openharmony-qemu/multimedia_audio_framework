@@ -23,6 +23,8 @@
 #include <fstream>
 #include <ostream>
 #include <climits>
+#include <fcntl.h>
+#include <sys/ioctl.h>
 #include <thread>
 #include <string>
 #include "audio_utils_c.h"
@@ -97,6 +99,7 @@ const int32_t MAX_VOLUME_DEGREE = 100;
 const int32_t VOLUME_DEGREE_ZERO = 0;
 const int32_t VOLUME_LEVEL_ZERO = 0;
 const int32_t MID_CORE_START = 4;
+const int32_t ULTRA_FAST_MIN_UTIL = 300;
 
 const char* DUMP_PULSE_DIR = "/data/data/.pulse_dir/";
 const char* DUMP_SERVICE_DIR = "/data/local/tmp/";
@@ -2768,6 +2771,21 @@ void BindBigAndMidCore()
     CHECK_AND_CALL_FUNC_RETURN(result == 0,
         HILOG_COMM_ERROR("[BindBigAndMidCore] Set target cpu failed, ret: %{public}d", result));
     AUDIO_INFO_LOG("Bind pid: %{public}d, tid: %{public}d to big and mid cores success", getpid(), gettid());
+}
+
+struct MinUtilsTaskConfig {
+    pid_t pid;
+    unsigned int value;
+};
+
+#define AUDIO_SERVER_SET_TASK_MIN_UTIL 28
+#define AUDIO_SERVER_PERF_CTRL_MAGIC 'x'
+#define AUDIO_SERVER_PERF_CTRL_SET_TASK_MIN_UTIL \
+    _IOW(AUDIO_SERVER_PERF_CTRL_MAGIC, AUDIO_SERVER_SET_TASK_MIN_UTIL, struct MinUtilsTaskConfig)
+
+void SetMinUtil()
+{
+    AUDIO_ERR_LOG("Not support");
 }
 
 bool IsUltraFastStreamAndRoute(uint8_t ultraFastFlag)

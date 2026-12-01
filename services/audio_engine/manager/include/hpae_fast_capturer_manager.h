@@ -92,6 +92,7 @@ public:
 
 private:
     void SendRequest(Request &&request, const std::string &funcName, bool isInit = false);
+    bool IsUltraFastRoute() const;
     int32_t InitCapturerManager();
     void WarmUpCapturer();
     void CreateSourceAttr(IAudioSourceAttr &attr);

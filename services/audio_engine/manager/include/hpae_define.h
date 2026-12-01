@@ -24,6 +24,8 @@ namespace HPAE {
 namespace ThreadName {
 inline constexpr char FAST_AUDIO_OUT[] = "FastAudioOut";
 inline constexpr char FAST_AUDIO_IN[] = "FastAudioIn";
+inline constexpr char ULTRA_FAST_AUDIO_OUT[] = "UltraFastAudioOut";
+inline constexpr char ULTRA_FAST_AUDIO_IN[] = "UltraFastAudioIn";
 inline constexpr char FAST_AUDIO_OUT_POSITION[] = "FastAudioOutPos";
 inline constexpr char FAST_AUDIO_IN_POSITION[] = "FastAudioInPos";
 }  // namespace ThreadName

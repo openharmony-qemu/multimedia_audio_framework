@@ -875,6 +875,62 @@ HWTEST_F(HpaeFastCapturerManagerTest, MoveAllStream_PreferNonMatchingId, TestSiz
     manager->HandleMsg();
     EXPECT_EQ(manager->sourceOutputNodeMap_.count(FAST_SESSION_ID), 1);
 }
+
+/**
+ * @tc.name  : isUltraFastRoute_True_001
+ * @tc.type  : FUNC
+ * @tc.number: HpaeFastCapturerManagerTest_002
+ * @tc.desc  : routeFlag has INPUT_ULTRA_FAST bit -> true
+ */
+HWTEST_F(HpaeFastCapturerManagerTest, isUltraFastRoute_True_001, TestSize.Level0)
+{
+    HpaeSourceInfo sourceInfo = CreateFastSourceInfo(AUDIO_INPUT_FLAG_ULTRA_FAST);
+    auto manager = std::make_shared<HpaeFastCapturerManager>(sourceInfo);
+    ASSERT_NE(manager, nullptr);
+    EXPECT_TRUE(manager->IsUltraFastRoute());
+}
+
+/**
+ * @tc.name  : isUltraFastRoute_False_001
+ * @tc.type  : FUNC
+ * @tc.number: HpaeFastCapturerManagerTest_003
+ * @tc.desc  : routeFlag has no INPUT_ULTRA_FAST bit -> false
+ */
+HWTEST_F(HpaeFastCapturerManagerTest, isUltraFastRoute_False_001, TestSize.Level0)
+{
+    HpaeSourceInfo sourceInfo = CreateFastSourceInfo(AUDIO_INPUT_FLAG_FAST);
+    auto manager = std::make_shared<HpaeFastCapturerManager>(sourceInfo);
+    ASSERT_NE(manager, nullptr);
+    EXPECT_FALSE(manager->IsUltraFastRoute());
+}
+
+/**
+ * @tc.name  : getThreadName_UltraFast_001
+ * @tc.type  : FUNC
+ * @tc.number: HpaeFastCapturerManagerTest_004
+ * @tc.desc  : IsUltraFastRoute=true -> UltraFastAudioIn
+ */
+HWTEST_F(HpaeFastCapturerManagerTest, getThreadName_UltraFast_001, TestSize.Level0)
+{
+    HpaeSourceInfo sourceInfo = CreateFastSourceInfo(AUDIO_INPUT_FLAG_ULTRA_FAST);
+    auto manager = std::make_shared<HpaeFastCapturerManager>(sourceInfo);
+    ASSERT_NE(manager, nullptr);
+    EXPECT_EQ(manager->GetThreadName(), ThreadName::ULTRA_FAST_AUDIO_IN);
+}
+
+/**
+ * @tc.name  : getThreadName_Fast_001
+ * @tc.type  : FUNC
+ * @tc.number: HpaeFastCapturerManagerTest_005
+ * @tc.desc  : IsUltraFastRoute=false -> FastAudioIn
+ */
+HWTEST_F(HpaeFastCapturerManagerTest, getThreadName_Fast_001, TestSize.Level0)
+{
+    HpaeSourceInfo sourceInfo = CreateFastSourceInfo(AUDIO_INPUT_FLAG_FAST);
+    auto manager = std::make_shared<HpaeFastCapturerManager>(sourceInfo);
+    ASSERT_NE(manager, nullptr);
+    EXPECT_EQ(manager->GetThreadName(), ThreadName::FAST_AUDIO_IN);
+}
 } // namespace HPAE
 } // namespace AudioStandard
 } // namespace OHOS

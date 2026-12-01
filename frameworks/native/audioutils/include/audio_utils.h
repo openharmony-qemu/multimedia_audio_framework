@@ -731,6 +731,8 @@ uint64_t HexStrToNum(const std::string &str);
 
 void BindBigAndMidCore();
 
+void SetMinUtil();
+
 bool IsUltraFastStreamAndRoute(uint8_t ultraFastFlag);
 
 inline bool IsOverTenChannels(int32_t channels)

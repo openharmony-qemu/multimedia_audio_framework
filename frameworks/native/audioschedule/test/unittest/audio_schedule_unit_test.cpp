@@ -23,6 +23,7 @@
 
 #include <gtest/gtest.h>
 #include "parameter.h"
+#include "audio_info.h"
 
 using namespace testing::ext;
 using namespace std;
@@ -81,6 +82,32 @@ HWTEST_F(AudioScheduleUnitTest, ResetProcessDataThreadPriorityTest_001, TestSize
 HWTEST_F(AudioScheduleUnitTest, ResetHpaeDataThreadPriorityTest_002, TestSize.Level1)
 {
     EXPECT_TRUE(ResetHpaeDataThreadPriority());
+}
+
+/**
+ * @tc.name   : Test AudioScheduleGuard UltraFast priority
+ * @tc.number : AudioScheduleGuard_UltraFast_001
+ * @tc.desc   : AudioScheduleGuard with THREAD_PRIORITY_ULTRA_FAST_4 should not crash
+ */
+HWTEST_F(AudioScheduleUnitTest, AudioScheduleGuard_UltraFast_001, TestSize.Level1)
+{
+    pid_t pid = getpid();
+    pid_t tid = gettid();
+    AudioScheduleGuard guard(pid, tid, THREAD_PRIORITY_ULTRA_FAST_4, "");
+    EXPECT_TRUE(SetHpaeDataThreadPriority());
+}
+
+/**
+ * @tc.name   : Test AudioScheduleGuard normal priority
+ * @tc.number : AudioScheduleGuard_Normal_001
+ * @tc.desc   : AudioScheduleGuard with THREAD_PRIORITY_VIP_10 should not crash
+ */
+HWTEST_F(AudioScheduleUnitTest, AudioScheduleGuard_Normal_001, TestSize.Level1)
+{
+    pid_t pid = getpid();
+    pid_t tid = gettid();
+    AudioScheduleGuard guard(pid, tid, THREAD_PRIORITY_VIP_10, "");
+    EXPECT_TRUE(SetHpaeDataThreadPriority());
 }
 } // namespace AudioStandard
 } // namespace OHOS

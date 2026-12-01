@@ -53,6 +53,11 @@ bool HpaeFastRendererManager::IsVoipFastSink() const
     return sinkInfo_.deviceClass == VOIP_FAST_DEVICE_CLASS;
 }
 
+bool HpaeFastRendererManager::IsUltraFastRoute() const
+{
+    return sinkInfo_.isUltraFast || (sinkInfo_.routeFlag & AUDIO_OUTPUT_FLAG_ULTRA_FAST);
+}
+
 std::shared_ptr<HpaeSinkInputNode> HpaeFastRendererManager::CreateInputSession(const HpaeStreamInfo &streamInfo)
 {
     Trace trace("HpaeFastRendererManager::CreateInputSession id[" + std::to_string(streamInfo.sessionId) + "]");
@@ -475,6 +480,9 @@ int32_t HpaeFastRendererManager::Init(bool isReload)
 {
     hpaeSignalProcessThread_ = std::make_unique<HpaeSignalProcessThread>();
     hpaeSignalProcessThread_->SetFastThread(true);
+    hpaeSignalProcessThread_->SetRouteFlag(sinkInfo_.routeFlag);
+    AUDIO_INFO_LOG("Init routeFlag:%{public}u isUltraFast:%{public}d deviceClass:%{public}s",
+        sinkInfo_.routeFlag, sinkInfo_.isUltraFast, sinkInfo_.deviceClass.c_str());
     auto request = [this, isReload] {
         Trace trace("HpaeFastRendererManager::Init[" + std::to_string(isReload) + "]");
         InitSinkInner(isReload);
@@ -1005,6 +1013,9 @@ HpaeSinkInfo HpaeFastRendererManager::GetSinkInfo()
 
 std::string HpaeFastRendererManager::GetThreadName()
 {
+    if (IsUltraFastRoute()) {
+        return ThreadName::ULTRA_FAST_AUDIO_OUT;
+    }
     return ThreadName::FAST_AUDIO_OUT;
 }
 
@@ -1036,6 +1047,7 @@ int32_t HpaeFastRendererManager::ReloadRenderManager(const HpaeSinkInfo &sinkInf
     if (!IsInit()) {
         hpaeSignalProcessThread_ = std::make_unique<HpaeSignalProcessThread>();
         hpaeSignalProcessThread_->SetFastThread(true);
+        hpaeSignalProcessThread_->SetRouteFlag(sinkInfo_.routeFlag);
     }
     auto request = [this, sinkInfo, isReload]() {
         Trace trace("HpaeFastRendererManager::ReloadRenderManager[" + std::to_string(isReload) + "]");

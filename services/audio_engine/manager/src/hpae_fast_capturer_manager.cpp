@@ -59,6 +59,11 @@ void HpaeFastCapturerManager::SendRequest(Request &&request, const std::string &
     hpaeSignalProcessThread_->Notify();
 }
 
+bool HpaeFastCapturerManager::IsUltraFastRoute() const
+{
+    return sourceInfo_.routeFlag & AUDIO_INPUT_FLAG_ULTRA_FAST;
+}
+
 int32_t HpaeFastCapturerManager::CreateSessionNodes(const HpaeStreamInfo &streamInfo)
 {
     HpaeNodeInfo nodeInfo;
@@ -241,6 +246,9 @@ int32_t HpaeFastCapturerManager::Init(bool isReload)
 {
     hpaeSignalProcessThread_ = std::make_unique<HpaeSignalProcessThread>();
     hpaeSignalProcessThread_->SetFastThread(true);
+    hpaeSignalProcessThread_->SetRouteFlag(sourceInfo_.routeFlag);
+    AUDIO_INFO_LOG("Init routeFlag:%{public}u isUltraFast:%{public}d deviceClass:%{public}s",
+        sourceInfo_.routeFlag, sourceInfo_.isUltraFast, sourceInfo_.deviceClass.c_str());
     auto request = [this, isReload] {
         int32_t ret = InitCapturerManager();
         TriggerCallback(isReload ? RELOAD_AUDIO_SINK_RESULT : INIT_DEVICE_RESULT, sourceInfo_.deviceName, ret);
@@ -636,6 +644,9 @@ void HpaeFastCapturerManager::AddSingleNodeToSource(const HpaeCaptureMoveInfo &m
 
 std::string HpaeFastCapturerManager::GetThreadName()
 {
+    if (IsUltraFastRoute()) {
+        return ThreadName::ULTRA_FAST_AUDIO_IN;
+    }
     return ThreadName::FAST_AUDIO_IN;
 }
 
@@ -644,6 +655,7 @@ int32_t HpaeFastCapturerManager::ReloadCaptureManager(const HpaeSourceInfo &sour
     if (!IsInit()) {
         hpaeSignalProcessThread_ = std::make_unique<HpaeSignalProcessThread>();
         hpaeSignalProcessThread_->SetFastThread(true);
+        hpaeSignalProcessThread_->SetRouteFlag(sourceInfo_.routeFlag);
     }
     auto request = [this, sourceInfo, isReload] {
         for (const auto &[sessionId, node] : sourceOutputNodeMap_) {

@@ -41,6 +41,7 @@ public:
     }
     void SleepUntilNotify(int64_t sleepInUs);
     void SetFastThread(bool isFast);
+    void SetRouteFlag(uint32_t routeFlag);
 private:
     void BindCore();
 private:
@@ -53,6 +54,7 @@ private:
     std::mutex mutex_;
     bool coreBinded_ = false;
     bool isFastThread_ = false;
+    uint32_t routeFlag_ = 0;
 };
 }  // namespace HPAE
 }  // namespace AudioStandard

@@ -2453,6 +2453,100 @@ HWTEST_F(HpaeFastRendererManagerTest, suspendStreamManager_NullSinkOutput_001, T
 }
 
 /**
+ * @tc.name  : isUltraFastRoute_TrueUltraFast_001
+ * @tc.type  : FUNC
+ * @tc.number: HpaeFastRendererManagerTest_030
+ * @tc.desc  : isUltraFast=true, routeFlag has ULTRA_FAST bit -> true
+ */
+HWTEST_F(HpaeFastRendererManagerTest, isUltraFastRoute_TrueUltraFast_001, TestSize.Level0)
+{
+    HpaeSinkInfo sinkInfo = GetFastSinkInfo("true_ultra_fast");
+    sinkInfo.isUltraFast = true;
+    sinkInfo.routeFlag = AUDIO_OUTPUT_FLAG_ULTRA_FAST;
+    auto manager = std::make_shared<HpaeFastRendererManager>(sinkInfo);
+    ASSERT_NE(manager, nullptr);
+    EXPECT_TRUE(manager->IsUltraFastRoute());
+}
+
+/**
+ * @tc.name  : isUltraFastRoute_FakeUltraFast_001
+ * @tc.type  : FUNC
+ * @tc.number: HpaeFastRendererManagerTest_031
+ * @tc.desc  : isUltraFast=true, routeFlag has no ULTRA_FAST bit -> true (fake ultra fast)
+ */
+HWTEST_F(HpaeFastRendererManagerTest, isUltraFastRoute_FakeUltraFast_001, TestSize.Level0)
+{
+    HpaeSinkInfo sinkInfo = GetFastSinkInfo("ultra_fast");
+    sinkInfo.isUltraFast = true;
+    sinkInfo.routeFlag = AUDIO_OUTPUT_FLAG_FAST;
+    auto manager = std::make_shared<HpaeFastRendererManager>(sinkInfo);
+    ASSERT_NE(manager, nullptr);
+    EXPECT_TRUE(manager->IsUltraFastRoute());
+}
+
+/**
+ * @tc.name  : isUltraFastRoute_NormalFast_001
+ * @tc.type  : FUNC
+ * @tc.number: HpaeFastRendererManagerTest_032
+ * @tc.desc  : isUltraFast=false, routeFlag has no ULTRA_FAST bit -> false
+ */
+HWTEST_F(HpaeFastRendererManagerTest, isUltraFastRoute_NormalFast_001, TestSize.Level0)
+{
+    HpaeSinkInfo sinkInfo = GetFastSinkInfo("primary_mmap");
+    sinkInfo.isUltraFast = false;
+    sinkInfo.routeFlag = AUDIO_OUTPUT_FLAG_FAST;
+    auto manager = std::make_shared<HpaeFastRendererManager>(sinkInfo);
+    ASSERT_NE(manager, nullptr);
+    EXPECT_FALSE(manager->IsUltraFastRoute());
+}
+
+/**
+ * @tc.name  : isUltraFastRoute_OnlyRouteFlag_001
+ * @tc.type  : FUNC
+ * @tc.number: HpaeFastRendererManagerTest_033
+ * @tc.desc  : isUltraFast=false, routeFlag has ULTRA_FAST bit -> true (route flag alone triggers)
+ */
+HWTEST_F(HpaeFastRendererManagerTest, isUltraFastRoute_OnlyRouteFlag_001, TestSize.Level0)
+{
+    HpaeSinkInfo sinkInfo = GetFastSinkInfo("primary_mmap");
+    sinkInfo.isUltraFast = false;
+    sinkInfo.routeFlag = AUDIO_OUTPUT_FLAG_ULTRA_FAST;
+    auto manager = std::make_shared<HpaeFastRendererManager>(sinkInfo);
+    ASSERT_NE(manager, nullptr);
+    EXPECT_TRUE(manager->IsUltraFastRoute());
+}
+
+/**
+ * @tc.name  : getThreadName_UltraFast_001
+ * @tc.type  : FUNC
+ * @tc.number: HpaeFastRendererManagerTest_034
+ * @tc.desc  : IsUltraFastRoute=true -> UltraFastAudioOut
+ */
+HWTEST_F(HpaeFastRendererManagerTest, getThreadName_UltraFast_001, TestSize.Level0)
+{
+    HpaeSinkInfo sinkInfo = GetFastSinkInfo("true_ultra_fast");
+    sinkInfo.isUltraFast = true;
+    sinkInfo.routeFlag = AUDIO_OUTPUT_FLAG_ULTRA_FAST;
+    auto manager = std::make_shared<HpaeFastRendererManager>(sinkInfo);
+    EXPECT_EQ(manager->GetThreadName(), ThreadName::ULTRA_FAST_AUDIO_OUT);
+}
+
+/**
+ * @tc.name  : getThreadName_Fast_001
+ * @tc.type  : FUNC
+ * @tc.number: HpaeFastRendererManagerTest_035
+ * @tc.desc  : IsUltraFastRoute=false -> FastAudioOut
+ */
+HWTEST_F(HpaeFastRendererManagerTest, getThreadName_Fast_001, TestSize.Level0)
+{
+    HpaeSinkInfo sinkInfo = GetFastSinkInfo("primary_mmap");
+    sinkInfo.isUltraFast = false;
+    sinkInfo.routeFlag = AUDIO_OUTPUT_FLAG_FAST;
+    auto manager = std::make_shared<HpaeFastRendererManager>(sinkInfo);
+    EXPECT_EQ(manager->GetThreadName(), ThreadName::FAST_AUDIO_OUT);
+}
+
+/**
  * @tc.name  : suspendStreamManager_ResumeSinkRunning_001
  * @tc.type  : FUNC
  * @tc.number: HpaeFastRendererManagerTest_115
