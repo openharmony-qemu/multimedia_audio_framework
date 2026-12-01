@@ -2912,7 +2912,7 @@ int32_t AudioInterruptService::ProcessFocusEntryForAudioSession(
         updateScene = true;
     }
     if (ret == SUCCESS) {
-        ResumeAudioFocusList(zoneId, false);
+        ResumeAudioFocusList(zoneId, false, false, isMediaPrivacyDevice);
     } else {
         StreamDfxManager::GetInstance().SendAudioErrorEvent(IPCSkeleton::GetCallingAppUid(),
             SESSION_FOCUS_EVENT_OPERATION_FAILED, "ActivateAudioInterruptCoreProcedure failed", false);
@@ -3037,7 +3037,7 @@ void AudioInterruptService::ReactivateAudioInterrupts(
 
     if (updateScene) {
         // resume if other session was forced paused or ducked
-        ResumeAudioFocusList(zoneId, false);
+        ResumeAudioFocusList(zoneId, false, false, isMediaPrivacyDevice);
     }
 }
 
