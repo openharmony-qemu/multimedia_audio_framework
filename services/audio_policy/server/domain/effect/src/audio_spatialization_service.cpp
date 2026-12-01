@@ -30,6 +30,7 @@
 #undef LOG_DOMAIN
 #define LOG_DOMAIN 0xD002B87
 #define FDSAN_TAG_PHRTF 10
+#define FDSAN_TAG_AEFF 11
 namespace OHOS {
 namespace AudioStandard {
 using namespace std;
@@ -730,6 +731,16 @@ int32_t AudioSpatializationService::DownloadPersonalizedHRTF(const int32_t fd, c
     uint64_t new_tag = MakeFdsanTag(FDSAN_TAG_PHRTF);
     fdsan_exchange_owner_tag(fd, 0, new_tag);
     int32_t ret = audioPolicyManager_.UpdatePersonalizedHRTFBin(fd, length);
+    fdsan_close_with_tag(fd, new_tag);
+    return ret;
+}
+
+int32_t AudioSpatializationService::DownloadAudioEffectFile(const int32_t fd, const int64_t length,
+    const AudioEffectFileType fileType)
+{
+    uint64_t new_tag = MakeFdsanTag(FDSAN_TAG_AEFF);
+    fdsan_exchange_owner_tag(fd, 0, new_tag);
+    int32_t ret = audioPolicyManager_.UpdateAudioEffectFile(fd, length, fileType);
     fdsan_close_with_tag(fd, new_tag);
     return ret;
 }

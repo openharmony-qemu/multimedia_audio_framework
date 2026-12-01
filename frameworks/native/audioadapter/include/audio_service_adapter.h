@@ -313,6 +313,14 @@ public:
     virtual int32_t UpdatePersonalizedHRTFBin(const int32_t &fd, const long &length) = 0;
 
     /**
+     * @brief update Update AudioEffectFile
+     *
+     * @return {@link true} if support, {@link false} otherwise
+     */
+    virtual int32_t UpdateAudioEffectFile(const int32_t &fd, const long &length,
+        const AudioEffectFileType &fileType) = 0;
+
+    /**
      * @brief IsStreamUsage Supported for given DeviceType
      *
      * @return {@link true} if support, {@link false} otherwise

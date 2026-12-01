@@ -139,6 +139,7 @@ public:
     static bool IsLegalBluetoothAndNearlinkPreferredRecordCategory(uint32_t category);
     static bool IsLegalDeviceUsage(int32_t usage);
     static bool IsLegalInputArgumentSpatializationSceneType(int32_t spatializationSceneType);
+    static bool IsLegalInputArgumentAudioEffectFileType(int32_t audioEffectFileType);
     static bool IsLegalInputArgumentSessionScene(int32_t scene);
     static bool IsLegalInputArgumentAudioLoopbackMode(int32_t inputMode);
     static bool IsLegalInputArgumentAudioLoopbackReverbPreset(int32_t preset);

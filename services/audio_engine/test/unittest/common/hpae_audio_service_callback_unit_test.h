@@ -52,6 +52,8 @@ public:
 
     void OnUpdatePersonalizedHRTFBinCb(int32_t result) override;
 
+    void OnUpdateAudioEffectFileCb(int32_t result) override;
+
     void OnUpdatePersonalizedSpatializationStateCb(int32_t result) override;
 
     void HandleSourceAudioStreamRemoved(uint32_t sessionId) override;
@@ -101,6 +103,7 @@ private:
     int32_t getCollaborativeUpdateResult_ = -1;
     int32_t updateSpatializationStateResult_ = -1;
     int32_t updatePersonalizedHRTFBinResult_ = -1;
+    int32_t updateAudioEffectFileResult_ = -1;
     int32_t updatePersonalizedSpatializationStateResult_ = -1;
     std::vector<SinkInput> sinkInputs_;
     std::vector<SourceOutput> sourceOutputs_;

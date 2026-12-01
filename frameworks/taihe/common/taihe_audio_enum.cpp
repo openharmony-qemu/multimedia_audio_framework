@@ -1240,6 +1240,21 @@ bool TaiheAudioEnum::IsLegalInputArgumentSpatializationSceneType(int32_t spatial
     return result;
 }
 
+bool TaiheAudioEnum::IsLegalInputArgumentAudioEffectFileType(int32_t audioEffectFileType)
+{
+    bool result = false;
+    switch (audioEffectFileType) {
+        case OHOS::AudioStandard::AudioEffectFileType::PERSONALIZED_HRTF_FILE:
+        case OHOS::AudioStandard::AudioEffectFileType::PERSONALIZED_XML_FILE:
+            result = true;
+            break;
+        default:
+            result = false;
+            break;
+    }
+    return result;
+}
+
 bool TaiheAudioEnum::IsLegalInputArgumentSessionScene(int32_t scene)
 {
     bool result = false;

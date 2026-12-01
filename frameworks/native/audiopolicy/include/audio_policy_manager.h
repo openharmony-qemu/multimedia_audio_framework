@@ -553,6 +553,8 @@ public:
 
     int32_t DownloadPersonalizedHRTF(const int32_t fd, const int64_t length);
 
+    int32_t DownloadAudioEffectFile(const int32_t fd, const int64_t length, const AudioEffectFileType fileType);
+
     int32_t GetCurrentSpatialAudioSourceType();
 
     int32_t RegisterSpatializationEnabledEventListener(

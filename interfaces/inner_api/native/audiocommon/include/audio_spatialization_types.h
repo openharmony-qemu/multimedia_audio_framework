@@ -38,6 +38,11 @@ enum AudioSpatializationSceneType {
     SPATIALIZATION_SCENE_TYPE_MAX = SPATIALIZATION_SCENE_TYPE_AUDIOBOOK,
 };
 
+enum AudioEffectFileType {
+    PERSONALIZED_HRTF_FILE = 0,
+    PERSONALIZED_XML_FILE = 1,
+};
+
 struct AudioRendererInfoForSpatialization {
     RendererState rendererState;
     std::string deviceMacAddress;

@@ -1490,6 +1490,11 @@ struct AudioHRTFAnonymousDescriptor {
   length: i64;
 }
 
+enum AudioEffectFileType: i32 {
+  PERSONALIZED_HRTF_FILE = 0,
+  PERSONALIZED_XML_FILE = 1,
+}
+
 interface AudioSpatializationManager {
   IsSpatializationSupported(): bool;
   IsSpatializationSupportedForDevice(deviceDescriptor: AudioDeviceDescriptor): bool;
@@ -1517,6 +1522,9 @@ interface AudioSpatializationManager {
 
   @gen_promise("downloadPersonalizedHRTF")
   DownloadPersonalizedHRTFSync(hrtfDescriptor: AudioHRTFAnonymousDescriptor): void;
+
+  @gen_promise("downloadAudioEffectFile")
+  DownloadAudioEffectFileSync(fd: i32, length: i64, fileType: AudioEffectFileType): void;
 
   UpdateSpatialDeviceState(spatialDeviceState: AudioSpatialDeviceState): void;
 

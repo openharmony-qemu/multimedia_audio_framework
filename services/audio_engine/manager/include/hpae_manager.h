@@ -224,6 +224,8 @@ public:
     void UpdatePersonalizedSpatializationState(const bool personalizedSpatializationEnabled) override;
     bool IsCollaborationSupportedForStreamUsage(DeviceType deviceType, StreamUsage streamUsage) override;
     int32_t UpdatePersonalizedHRTFBin(const int32_t &fd, const long &length) override;
+    int32_t UpdateAudioEffectFile(const int32_t &fd, const long &length,
+        const AudioEffectFileType &fileType) override;
     void LoadCollaborationConfig() override;
     void HandleBypassSpatializationForStereo(bool bypass) override;
     int32_t SetAppsEnhanceMuteState(const uint32_t &sessionId, bool isMute) override;

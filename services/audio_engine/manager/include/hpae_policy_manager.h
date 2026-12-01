@@ -84,6 +84,8 @@ public:
     int32_t UpdatePersonalizedSpatializationState(const bool personalizedSpatializationEnabled);
     bool IsCollaborationSupportedForStreamUsage(DeviceType deviceType, StreamUsage streamUsage);
     int32_t UpdatePersonalizedHRTFBin(const int32_t &fd, const long &length);
+    int32_t UpdateAudioEffectFile(const int32_t &fd, const long &length,
+        const AudioEffectFileType &fileType);
     void LoadCollaborationConfig();
     void SetBypassSpatializationForStereo(bool bypass);
     void NotifyAudioPathActiveChanged(bool active);

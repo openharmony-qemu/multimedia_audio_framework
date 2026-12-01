@@ -24,6 +24,7 @@
 #include <mutex>
 #include <shared_mutex>
 #include "audio_group_handle.h"
+#include "audio_spatialization_types.h"
 #include "audio_device_descriptor.h"
 #include "audio_policy_manager_factory.h"
 #include "audio_secure_hash.h"
@@ -65,6 +66,7 @@ public:
     int32_t SetPersonalizedSpatializationEnabled(
         const std::shared_ptr<AudioDeviceDescriptor> &selectedAudioDevice, const bool enable);
     int32_t DownloadPersonalizedHRTF(const int32_t fd, const int64_t length);
+    int32_t DownloadAudioEffectFile(const int32_t fd, const int64_t length, const AudioEffectFileType fileType);
     void HandleAdaptiveSpatialRenderingEnabledChange(const bool &enabled);
     void HandleAdaptiveSpatialRenderingEnabledChange(
         const std::shared_ptr<AudioDeviceDescriptor> &selectedAudioDevice, const bool &enabled);

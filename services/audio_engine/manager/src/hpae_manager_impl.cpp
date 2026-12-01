@@ -1058,6 +1058,18 @@ int32_t HpaeManagerImpl::UpdatePersonalizedHRTFBin(const int32_t &fd, const long
     return manager_->UpdatePersonalizedHRTFBin(fd, length);
 }
 
+int32_t HpaeManagerImpl::UpdateAudioEffectFile(const int32_t &fd, const long &length,
+    const AudioEffectFileType &fileType)
+{
+    CHECK_AND_CALL_FUNC_RETURN_RET_LOG(manager_ != nullptr, ERR_ILLEGAL_STATE,
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            BuildErrorCode(ProblemCategory::FAULT_STATE_INCONSISTENT, OperationType::CONTROL,
+                BusinessScenario::CONFIG, ERR_SERVICE_UNAVAILABLE),
+            "manager is nullptr", false),
+        "manager is nullptr");
+    return manager_->UpdateAudioEffectFile(fd, length, fileType);
+}
+
 void HpaeManagerImpl::LoadCollaborationConfig()
 {
     CHECK_AND_RETURN_LOG(manager_, "manager is nullptr");

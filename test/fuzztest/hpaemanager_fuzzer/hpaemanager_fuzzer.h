@@ -59,6 +59,7 @@ public:
     void OnGetCollaborativeUpdateCb(int32_t result) override {}
     void OnUpdateSpatializationStateCb(int32_t result) override {}
     void OnUpdatePersonalizedHRTFBinCb(int32_t result) override {}
+    void OnUpdateAudioEffectFileCb(int32_t result) override {}
     void OnUpdatePersonalizedSpatializationStateCb(int32_t result) override {}
 };
 

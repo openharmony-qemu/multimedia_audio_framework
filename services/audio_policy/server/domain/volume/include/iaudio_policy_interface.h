@@ -18,6 +18,7 @@
 #define HDI_INVALID_ID 0xFFFFFFFF
 
 #include "audio_adapter_info.h"
+#include "audio_spatialization_types.h"
 #include "audio_policy_manager.h"
 #include "audio_policy_ipc_interface_code.h"
 #include "audio_stream_removed_callback.h"
@@ -366,6 +367,8 @@ public:
     virtual int32_t UpdateCollaborativeProductId(const std::string &productId) = 0;
     virtual int32_t UpdatePersonalizedSpatializationState(const bool personalizedSpatializationEnabled) = 0;
     virtual int32_t UpdatePersonalizedHRTFBin(const int32_t &fd, const long &length) = 0;
+    virtual int32_t UpdateAudioEffectFile(const int32_t &fd, const long &length,
+        const AudioEffectFileType &fileType) = 0;
     virtual void LoadCollaborationConfig() = 0;
     virtual void SetDualStreamVolumeMute(int32_t sessionId, bool isDualMute) = 0;
     virtual void SetVolumeFromRemote(std::string networkId, int32_t volumeDegress) = 0;

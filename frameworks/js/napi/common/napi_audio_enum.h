@@ -211,6 +211,7 @@ public:
     static AudioStandard::FocusType GetNativeFocusType(int32_t focusType);
     static AudioStandard::InterruptMode GetNativeInterruptMode(int32_t interruptMode);
     static bool IsLegalInputArgumentSpatializationSceneType(int32_t spatializationSceneType);
+    static bool IsLegalInputArgumentAudioEffectFileType(int32_t audioEffectFileType);
     static AudioScene GetJsAudioScene(AudioScene audioScene);
     static bool IsLegalCapturerState(int32_t state);
     static bool IsLegalInputArgumentAudioLoopbackMode(int32_t inputMode);
@@ -379,6 +380,7 @@ private:
     static const std::map<std::string, int32_t> audioSuiteFeatureTypeMap;
     static const std::map<std::string, int32_t> audioSuiteFeatureStatusMap;
     static const std::map<std::string, int32_t> audioSeparationVolumeTypeMap;
+    static const std::map<std::string, int32_t> audioEffectFileTypeMap;
     static const std::map<std::string, int32_t> soundCardTypeMap;
     static std::unique_ptr<AudioParameters> sAudioParameters_;
 

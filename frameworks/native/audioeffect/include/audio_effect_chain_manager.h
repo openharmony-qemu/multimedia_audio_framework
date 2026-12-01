@@ -192,6 +192,8 @@ public:
     int32_t UpdatePersonalizedHRTFBin(const int32_t &fd, const long &length);
     int32_t UpdatePersonalizedHRTFBinToArm(const int32_t &fd, const long &length);
     int32_t UpdatePersonalizedHRTFBinToHdi(const int32_t &fd, const long &length);
+    int32_t UpdateAudioEffectFile(const int32_t &fd, const long &length, const AudioEffectFileType &fileType);
+    int32_t UpdateAudioEffectFileToHdi(const int32_t &fd, const long &length, const AudioEffectFileType &fileType);
     int32_t QueryEffectChannelInfo(const std::string &sceneType,
         DeviceType deviceType, uint32_t renderId, uint32_t &channels, uint64_t &channelLayout);
     ProcessClusterOperation CheckProcessClusterInstances(const std::string &sceneType,

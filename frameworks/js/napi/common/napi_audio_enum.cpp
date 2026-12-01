@@ -673,6 +673,11 @@ const std::map<std::string, int32_t> NapiAudioEnum::audioSeparationVolumeTypeMap
     {"VOLUME_TYPE_VOCAL", 0},
 };
 
+const std::map<std::string, int32_t> NapiAudioEnum::audioEffectFileTypeMap = {
+    {"PERSONALIZED_HRTF_FILE", PERSONALIZED_HRTF_FILE},
+    {"PERSONALIZED_XML_FILE", PERSONALIZED_XML_FILE},
+};
+
 const std::map<std::string, int32_t> NapiAudioEnum::soundCardTypeMap = {
     {"ONBOARD", static_cast<int32_t>(SoundCardType::ONBOARD)},
     {"USB", static_cast<int32_t>(SoundCardType::USB)},
@@ -777,6 +782,7 @@ napi_status NapiAudioEnum::InitAudioExternEnum(napi_env env, napi_value exports)
             asrVoiceControlModeMap)),
         DECLARE_NAPI_PROPERTY("AsrVoiceMuteMode", CreateEnumObject(env, asrVoiceMuteModeMap)),
         DECLARE_NAPI_PROPERTY("AudioSeparationVolumeType", CreateEnumObject(env, audioSeparationVolumeTypeMap)),
+        DECLARE_NAPI_PROPERTY("AudioEffectFileType", CreateEnumObject(env, audioEffectFileTypeMap)),
     };
     napi_status status =
         napi_define_properties(env, exports, sizeof(static_prop) / sizeof(static_prop[0]), static_prop);
@@ -2082,6 +2088,21 @@ bool NapiAudioEnum::IsLegalInputArgumentSpatializationSceneType(int32_t spatiali
         case AudioSpatializationSceneType::SPATIALIZATION_SCENE_TYPE_MUSIC:
         case AudioSpatializationSceneType::SPATIALIZATION_SCENE_TYPE_MOVIE:
         case AudioSpatializationSceneType::SPATIALIZATION_SCENE_TYPE_AUDIOBOOK:
+            result = true;
+            break;
+        default:
+            result = false;
+            break;
+    }
+    return result;
+}
+
+bool NapiAudioEnum::IsLegalInputArgumentAudioEffectFileType(int32_t audioEffectFileType)
+{
+    bool result = false;
+    switch (audioEffectFileType) {
+        case AudioEffectFileType::PERSONALIZED_HRTF_FILE:
+        case AudioEffectFileType::PERSONALIZED_XML_FILE:
             result = true;
             break;
         default:

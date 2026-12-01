@@ -155,6 +155,17 @@ const char RINGTONE_PARAMETER_SCANNER_FIRST_TRUE[] = "true";
 const int32_t RINGTONEPARA_SIZE = 64;
 static const int64_t MAX_HRTF_LENGTH = 10 * 1024 * 1024; // 10MB
 
+static bool IsValidAudioEffectFileType(const AudioEffectFileType &fileType)
+{
+    switch (fileType) {
+        case PERSONALIZED_HRTF_FILE:
+        case PERSONALIZED_XML_FILE:
+            return true;
+        default:
+            return false;
+    }
+}
+
 REGISTER_SYSTEM_ABILITY_BY_ID(AudioPolicyServer, AUDIO_POLICY_SERVICE_ID, true)
 
 std::map<PolicyType, uint32_t> POLICY_TYPE_MAP = {
@@ -5172,6 +5183,23 @@ int32_t AudioPolicyServer::DownloadPersonalizedHRTF(int32_t fd, int64_t length)
     CHECK_AND_RETURN_RET_LOG(fd >= 0, ERR_INVALID_PARAM, "invalid fd");
     CHECK_AND_RETURN_RET_LOG(length > 0 && length <= MAX_HRTF_LENGTH, ERR_INVALID_PARAM, "invalid length");
     return audioSpatializationService_.DownloadPersonalizedHRTF(fd, length);
+}
+
+int32_t AudioPolicyServer::DownloadAudioEffectFile(int32_t fd, int64_t length, int32_t fileType)
+{
+    if (!VerifyPermission(MANAGE_SYSTEM_AUDIO_EFFECTS)) {
+        AUDIO_ERR_LOG("MANAGE_SYSTEM_AUDIO_EFFECTS permission check failed");
+        return ERR_PERMISSION_DENIED;
+    }
+    bool hasSystemPermission = PermissionUtil::VerifySystemPermission();
+    if (!hasSystemPermission) {
+        return ERR_PERMISSION_DENIED;
+    }
+    CHECK_AND_RETURN_RET_LOG(fd >= 0, ERR_INVALID_PARAM, "invalid fd");
+    CHECK_AND_RETURN_RET_LOG(length > 0 && length <= MAX_HRTF_LENGTH, ERR_INVALID_PARAM, "invalid length");
+    AudioEffectFileType effectFileType = static_cast<AudioEffectFileType>(fileType);
+    CHECK_AND_RETURN_RET_LOG(IsValidAudioEffectFileType(effectFileType), ERR_INVALID_PARAM, "invalid fileType");
+    return audioSpatializationService_.DownloadAudioEffectFile(fd, length, effectFileType);
 }
 
 int32_t AudioPolicyServer::GetSpatializationState(int32_t streamUsage,
