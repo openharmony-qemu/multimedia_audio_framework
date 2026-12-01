@@ -60,6 +60,7 @@ public:
     {
         BackgroundDownload bg;
         bg.ClearDownloadRestoreMark();
+        rmdir(TEST_PERSISTENT_DIR_PATH.c_str());
     }
 };
 

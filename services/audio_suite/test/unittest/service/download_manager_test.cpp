@@ -76,6 +76,7 @@ public:
             dm.backgroundDownload_.UnsubscribeDownloadConditionEvent();
         }
         dm.backgroundDownload_.ClearDownloadRestoreMark();
+        rmdir(TEST_PERSISTENT_DIR_PATH.c_str());
     }
 };
 
