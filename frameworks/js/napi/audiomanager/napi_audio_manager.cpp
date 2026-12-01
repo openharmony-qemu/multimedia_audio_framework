@@ -395,7 +395,7 @@ napi_value NapiAudioManager::SetVolume(napi_env env, napi_callback_info info)
         CHECK_AND_RETURN_LOG(CheckAudioManagerStatus(napiAudioManager, context),
             "audio manager state is error.");
 
-        NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+        NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
             "setVolume", context->volType);
 
         context->intValue = napiAudioManager->audioMngr_->SetVolume(
@@ -439,7 +439,7 @@ napi_value NapiAudioManager::GetVolume(napi_env env, napi_callback_info info)
         CHECK_AND_RETURN_LOG(CheckAudioManagerStatus(napiAudioManager, context),
             "audio manager state is error.");
 
-        NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+        NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
             "getVolume", context->volType);
 
         context->volLevel = napiAudioManager->audioMngr_->GetVolume(
@@ -480,7 +480,7 @@ napi_value NapiAudioManager::GetMaxVolume(napi_env env, napi_callback_info info)
         CHECK_AND_RETURN_LOG(CheckAudioManagerStatus(napiAudioManager, context),
             "audio manager state is error.");
 
-        NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+        NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
             "getMaxVolume", context->volType);
 
         context->intValue = napiAudioManager->audioMngr_->GetMaxVolume(
@@ -521,7 +521,7 @@ napi_value NapiAudioManager::GetMinVolume(napi_env env, napi_callback_info info)
         CHECK_AND_RETURN_LOG(CheckAudioManagerStatus(napiAudioManager, context),
             "audio manager state is error.");
 
-        NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+        NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
             "getMinVolume", context->volType);
 
         context->intValue = napiAudioManager->audioMngr_->GetMinVolume(
@@ -602,7 +602,7 @@ napi_value NapiAudioManager::SetStreamMute(napi_env env, napi_callback_info info
         CHECK_AND_RETURN_LOG(CheckAudioManagerStatus(napiAudioManager, context),
             "audio manager state is error.");
 
-        NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+        NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
             "mute", context->volType);
 
         context->intValue = napiAudioManager->audioMngr_->SetMute(
@@ -645,7 +645,7 @@ napi_value NapiAudioManager::IsStreamMute(napi_env env, napi_callback_info info)
         CHECK_AND_RETURN_LOG(CheckAudioManagerStatus(napiAudioManager, context),
             "audio manager state is error.");
 
-        NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+        NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
             "isMute", context->volType);
 
         context->isMute = napiAudioManager->audioMngr_->IsStreamMute(
@@ -686,7 +686,7 @@ napi_value NapiAudioManager::IsStreamActive(napi_env env, napi_callback_info inf
         CHECK_AND_RETURN_LOG(CheckAudioManagerStatus(napiAudioManager, context),
             "audio manager state is error.");
 
-        NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+        NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
             "isActive", context->volType);
 
         context->isActive = napiAudioManager->audioMngr_->IsStreamActive(

@@ -232,7 +232,7 @@ int32_t PlaybackTest::InitSatelliteProcess(bool satellite)
     rendererOptions.rendererInfo.isSatellite = satellite;
     rendererOptions.rendererInfo.streamUsage = STREAM_USAGE_VOICE_MODEM_COMMUNICATION;
     setuid(UID_CALL_MANAGER_SA);
-    AUDIO_ERR_LOG("Satellite process uid: %{public}d", static_cast<int32_t>(getuid()));
+    AUDIO_ERR_LOG("Satellite process uid: %{public}d", static_cast<int32_t>(getappuid()));
     audioRenderer_ = AudioStandard::AudioRenderer::Create(rendererOptions);
     if (audioRenderer_ == nullptr) {
         AUDIO_ERR_LOG("Satellite process create failed.");
@@ -290,7 +290,7 @@ int32_t PlaybackTest::SwitchOutputDevice()
     int32_t ret = -1;
 
     sptr<AudioRendererFilter> filter = new AudioRendererFilter();
-    filter->uid = getuid();
+    filter->uid = getappuid();
     if (isSpkFast_) {
         filter->rendererInfo.rendererFlags = STREAM_FLAG_FAST;
     }
@@ -329,7 +329,7 @@ int32_t PlaybackTest::SwitchInputDevice()
     int32_t ret = -1;
 
     sptr<AudioCapturerFilter> filter = new AudioCapturerFilter();
-    filter->uid = getuid();
+    filter->uid = getappuid();
     if (isMicFast_) {
         filter->capturerInfo.sourceType = SOURCE_TYPE_MIC;
         filter->capturerInfo.capturerFlags = STREAM_FLAG_FAST;

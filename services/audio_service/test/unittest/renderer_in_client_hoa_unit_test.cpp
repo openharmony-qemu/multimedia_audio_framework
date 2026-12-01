@@ -120,7 +120,7 @@ static bool IsMcrAlgoLoadedOnThisImage()
  */
 HWTEST(RendererInClientHoaUnitTest, SetAudioStreamInfo_HoaD1Reject_001, TestSize.Level1)
 {
-    auto rendererInClient = RendererInClient::GetInstance(AudioStreamType::STREAM_MUSIC, getuid());
+    auto rendererInClient = RendererInClient::GetInstance(AudioStreamType::STREAM_MUSIC, getappuid());
     ASSERT_TRUE(rendererInClient != nullptr);
 
     AudioStreamParams info = BuildAudioVividParams(AudioChannelLayout::CH_LAYOUT_HOA_ORDER2_ACN_N3D,
@@ -139,7 +139,7 @@ HWTEST(RendererInClientHoaUnitTest, SetAudioStreamInfo_HoaD1Reject_001, TestSize
  */
 HWTEST(RendererInClientHoaUnitTest, SetAudioStreamInfo_HoaD1Reject_002, TestSize.Level1)
 {
-    auto rendererInClient = RendererInClient::GetInstance(AudioStreamType::STREAM_MUSIC, getuid());
+    auto rendererInClient = RendererInClient::GetInstance(AudioStreamType::STREAM_MUSIC, getappuid());
     ASSERT_TRUE(rendererInClient != nullptr);
 
     std::shared_ptr<AudioClientTracker> proxyObj;
@@ -167,7 +167,7 @@ HWTEST(RendererInClientHoaUnitTest, SetAudioStreamInfo_HoaD4HardFail_001, TestSi
         GTEST_SKIP() << "MCR algo deployed on this image; D4 hard-fail case not valid here";
         return;
     }
-    auto rendererInClient = RendererInClient::GetInstance(AudioStreamType::STREAM_MUSIC, getuid());
+    auto rendererInClient = RendererInClient::GetInstance(AudioStreamType::STREAM_MUSIC, getappuid());
     ASSERT_TRUE(rendererInClient != nullptr);
 
     AudioStreamParams info = BuildAudioVividParams(AudioChannelLayout::CH_LAYOUT_HOA_ORDER2_ACN_N3D,
@@ -190,7 +190,7 @@ HWTEST(RendererInClientHoaUnitTest, SetAudioStreamInfo_HoaD4HardFail_002, TestSi
         GTEST_SKIP() << "MCR algo deployed on this image; D4 hard-fail case not valid here";
         return;
     }
-    auto rendererInClient = RendererInClient::GetInstance(AudioStreamType::STREAM_MUSIC, getuid());
+    auto rendererInClient = RendererInClient::GetInstance(AudioStreamType::STREAM_MUSIC, getappuid());
     ASSERT_TRUE(rendererInClient != nullptr);
 
     std::shared_ptr<AudioClientTracker> proxyObj;
@@ -215,7 +215,7 @@ HWTEST(RendererInClientHoaUnitTest, SetAudioStreamInfo_HoaD4HardFail_002, TestSi
  */
 HWTEST(RendererInClientHoaUnitTest, SetAudioStreamInfo_NonHoaAudioVivid_001, TestSize.Level1)
 {
-    auto rendererInClient = RendererInClient::GetInstance(AudioStreamType::STREAM_MUSIC, getuid());
+    auto rendererInClient = RendererInClient::GetInstance(AudioStreamType::STREAM_MUSIC, getappuid());
     ASSERT_TRUE(rendererInClient != nullptr);
 
     AudioStreamParams info = BuildAudioVividParams(AudioChannelLayout::CH_LAYOUT_STEREO, AudioChannel::STEREO);

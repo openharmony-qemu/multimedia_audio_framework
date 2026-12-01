@@ -67,7 +67,7 @@ int32_t AudioSessionClientManager::ActivateAudioSession(const AudioSessionStrate
     }
     int32_t ret = AudioPolicyManager::GetInstance().ActivateAudioSession(strategy, stateChangeCallbackFlag_);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == SUCCESS, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_START_OPERATION_FAILED, "ActivateAudioSession failed", true),
         "ActivateAudioSession failed, ret:%{public}d", ret);
 
@@ -88,7 +88,7 @@ int32_t AudioSessionClientManager::DeactivateAudioSession()
     AUDIO_INFO_LOG("in");
     int32_t ret = AudioPolicyManager::GetInstance().DeactivateAudioSession();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == SUCCESS, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_STOP_OPERATION_FAILED, "DeactivateAudioSession failed", true),
         "DeactivateAudioSession failed, ret:%{public}d", ret);
 
@@ -112,13 +112,13 @@ int32_t AudioSessionClientManager::SetAudioSessionCallback(
 {
     AUDIO_INFO_LOG("in");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioSessionCallback != nullptr, ERR_INVALID_PARAM,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_CALLBACK_INVALID_PARAM, "audioSessionCallback is null", true),
         "audioSessionCallback is null");
 
     int32_t result = AudioPolicyManager::GetInstance().SetAudioSessionCallback(audioSessionCallback);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(result == SUCCESS, ERR_OPERATION_FAILED,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_CALLBACK_REGISTER_FAILED, "SetAudioSessionCallback failed", true),
         "SetAudioSessionCallback result:%{public}d", result);
     return result;
@@ -129,7 +129,7 @@ int32_t AudioSessionClientManager::UnsetAudioSessionCallback()
     AUDIO_INFO_LOG("Unset all audio session callbacks");
     int32_t result = AudioPolicyManager::GetInstance().UnsetAudioSessionCallback();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(result == SUCCESS, ERR_OPERATION_FAILED,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_CALLBACK_UNREGISTER_FAILED, "UnsetAudioSessionCallback(all) failed", true),
         "UnsetAudioSessionCallback(all) result:%{public}d", result);
     return result;
@@ -140,13 +140,13 @@ int32_t AudioSessionClientManager::UnsetAudioSessionCallback(
 {
     AUDIO_INFO_LOG("Unset one audio session callback");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioSessionCallback != nullptr, ERR_INVALID_PARAM,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_CALLBACK_INVALID_PARAM, "audioSessionCallback is null", true),
         "audioSessionCallback is null");
 
     int32_t result = AudioPolicyManager::GetInstance().UnsetAudioSessionCallback(audioSessionCallback);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(result == SUCCESS, ERR_OPERATION_FAILED,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_CALLBACK_UNREGISTER_FAILED, "UnsetAudioSessionCallback failed", true),
         "UnsetAudioSessionCallback result:%{public}d", result);
     return result;
@@ -159,7 +159,7 @@ int32_t AudioSessionClientManager::SetAudioSessionScene(const AudioSessionScene 
     audioSessionSceneFlag_ = true;
     int32_t result = AudioPolicyManager::GetInstance().SetAudioSessionScene(audioSessionScene);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(result == SUCCESS, result,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_CONFIG_OPERATION_FAILED, "SetAudioSessionScene failed", true),
         "SetAudioSessionScene failed, result:%{public}d", result);
 
@@ -208,13 +208,13 @@ int32_t AudioSessionClientManager::SetAudioSessionStateChangeCallback(
 {
     AUDIO_INFO_LOG("in");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(stateChangedCallback != nullptr, ERR_INVALID_PARAM,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_CALLBACK_INVALID_PARAM, "stateChangedCallback is null", true),
         "stateChangedCallback is null");
 
     int32_t result = AudioPolicyManager::GetInstance().SetAudioSessionStateChangeCallback(stateChangedCallback);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(result == SUCCESS, ERR_OPERATION_FAILED,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_CALLBACK_REGISTER_FAILED, "SetAudioSessionStateChangeCallback failed", true),
         "SetAudioSessionStateChangeCallback result:%{public}d", result);
     return result;
@@ -225,7 +225,7 @@ int32_t AudioSessionClientManager::UnsetAudioSessionStateChangeCallback()
     AUDIO_INFO_LOG("Unset all audio session state callbacks");
     int32_t result = AudioPolicyManager::GetInstance().UnsetAudioSessionStateChangeCallback();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(result == SUCCESS, ERR_OPERATION_FAILED,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_CALLBACK_UNREGISTER_FAILED, "UnsetAudioSessionStateChangeCallback(all) failed", true),
         "UnsetAudioSessionStateChangeCallback(all) result:%{public}d", result);
     return result;
@@ -236,13 +236,13 @@ int32_t AudioSessionClientManager::UnsetAudioSessionStateChangeCallback(
 {
     AUDIO_INFO_LOG("Unset one audio session state callback");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(stateChangedCallback != nullptr, ERR_INVALID_PARAM,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_CALLBACK_INVALID_PARAM, "stateChangedCallback is null", true),
         "stateChangedCallback is null");
 
     int32_t result = AudioPolicyManager::GetInstance().UnsetAudioSessionStateChangeCallback(stateChangedCallback);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(result == SUCCESS, ERR_OPERATION_FAILED,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_CALLBACK_UNREGISTER_FAILED, "UnsetAudioSessionStateChangeCallback failed", true),
         "UnsetAudioSessionStateChangeCallback result:%{public}d", result);
     return result;
@@ -344,7 +344,7 @@ int32_t AudioSessionClientManager::EnableMuteSuggestionWhenMixWithOthers(bool en
 
     int32_t result = AudioPolicyManager::GetInstance().EnableMuteSuggestionWhenMixWithOthers(enable);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(result == SUCCESS, result,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_CONFIG_OPERATION_FAILED, "EnableMuteSuggestionWhenMixWithOthers failed", true),
         "EnableMuteSuggestionWhenMixWithOthers failed, result:%{public}d", result);
 
@@ -398,7 +398,7 @@ int32_t AudioSessionClientManager::SetAudioSessionBehavior(const uint32_t behavi
 {
     int32_t result = AudioPolicyManager::GetInstance().SetAudioSessionBehavior(behavior);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(result == SUCCESS, result,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             SESSION_CONFIG_OPERATION_FAILED, "SetAudioSessionBehavior failed", true),
         "SetAudioSessionBehavior failed, result:%{public}d", result);
 

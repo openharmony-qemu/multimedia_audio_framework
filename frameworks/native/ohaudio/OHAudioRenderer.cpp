@@ -57,13 +57,13 @@ OH_AudioStream_Result OH_AudioRenderer_Start(OH_AudioRenderer *renderer)
     AUDIO_INFO_LOG("in");
     OHOS::AudioStandard::OHAudioRenderer *audioRenderer = convertRenderer(renderer);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioRenderer != nullptr, AUDIOSTREAM_ERROR_INVALID_PARAM,
-        OHOS::AudioStandard::StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        OHOS::AudioStandard::StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             OHOS::AudioStandard::PLAY_START_NULL_POINTER, "convert renderer failed", true),
         "convert renderer failed");
     if (audioRenderer->Start()) {
         return AUDIOSTREAM_SUCCESS;
     } else {
-        OHOS::AudioStandard::StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        OHOS::AudioStandard::StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             OHOS::AudioStandard::PLAY_START_ILLEGAL_STATE, "Start failed", true);
         return AUDIOSTREAM_ERROR_ILLEGAL_STATE;
     }
@@ -74,14 +74,14 @@ OH_AudioStream_Result OH_AudioRenderer_Pause(OH_AudioRenderer *renderer)
     AUDIO_INFO_LOG("in");
     OHOS::AudioStandard::OHAudioRenderer *audioRenderer = convertRenderer(renderer);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioRenderer != nullptr, AUDIOSTREAM_ERROR_INVALID_PARAM,
-        OHOS::AudioStandard::StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        OHOS::AudioStandard::StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             OHOS::AudioStandard::PLAY_PAUSE_NULL_POINTER, "convert renderer failed", true),
         "convert renderer failed");
 
     if (audioRenderer->Pause()) {
         return AUDIOSTREAM_SUCCESS;
     } else {
-        OHOS::AudioStandard::StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        OHOS::AudioStandard::StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             OHOS::AudioStandard::PLAY_PAUSE_ILLEGAL_STATE, "Pause failed", true);
         return AUDIOSTREAM_ERROR_ILLEGAL_STATE;
     }
@@ -92,7 +92,7 @@ OH_AudioStream_Result OH_AudioRenderer_Stop(OH_AudioRenderer *renderer)
     AUDIO_INFO_LOG("in");
     OHOS::AudioStandard::OHAudioRenderer *audioRenderer = convertRenderer(renderer);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioRenderer != nullptr, AUDIOSTREAM_ERROR_INVALID_PARAM,
-        OHOS::AudioStandard::StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        OHOS::AudioStandard::StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             OHOS::AudioStandard::PLAY_STOP_NULL_POINTER, "convert renderer failed", true),
         "convert renderer failed");
 
@@ -108,7 +108,7 @@ OH_AudioStream_Result OH_AudioRenderer_Flush(OH_AudioRenderer *renderer)
     AUDIO_INFO_LOG("in");
     OHOS::AudioStandard::OHAudioRenderer *audioRenderer = convertRenderer(renderer);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioRenderer != nullptr, AUDIOSTREAM_ERROR_INVALID_PARAM,
-        OHOS::AudioStandard::StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        OHOS::AudioStandard::StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             OHOS::AudioStandard::PLAY_FLUSH_NULL_POINTER, "convert renderer failed", true),
         "convert renderer failed");
 
@@ -124,7 +124,7 @@ OH_AudioStream_Result OH_AudioRenderer_Release(OH_AudioRenderer *renderer)
     AUDIO_INFO_LOG("in");
     OHOS::AudioStandard::OHAudioRenderer *audioRenderer = convertRenderer(renderer);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioRenderer != nullptr, AUDIOSTREAM_ERROR_INVALID_PARAM,
-        OHOS::AudioStandard::StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        OHOS::AudioStandard::StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             OHOS::AudioStandard::PLAY_RELEASE_NULL_POINTER, "convert renderer failed", true),
         "convert renderer failed");
 
@@ -141,7 +141,7 @@ OH_AudioStream_Result OH_AudioRenderer_Standby(OH_AudioRenderer *renderer, bool 
     AUDIO_INFO_LOG("in, on: %{public}d", static_cast<int>(on));
     OHOS::AudioStandard::OHAudioRenderer *audioRenderer = convertRenderer(renderer);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(audioRenderer != nullptr, AUDIOSTREAM_ERROR_INVALID_PARAM,
-        OHOS::AudioStandard::StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        OHOS::AudioStandard::StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             OHOS::AudioStandard::PLAY_STANDBY_NULL_POINTER, "convert renderer failed", true),
         "convert renderer failed");
 
@@ -149,7 +149,7 @@ OH_AudioStream_Result OH_AudioRenderer_Standby(OH_AudioRenderer *renderer, bool 
     if (result == OHOS::AudioStandard::SUCCESS) {
         return AUDIOSTREAM_SUCCESS;
     }
-    OHOS::AudioStandard::StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+    OHOS::AudioStandard::StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
         OHOS::AudioStandard::PLAY_STANDBY_ILLEGAL_STATE, "Standby failed", true);
     return AUDIOSTREAM_ERROR_ILLEGAL_STATE;
 }

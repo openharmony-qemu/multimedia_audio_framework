@@ -354,12 +354,12 @@ void AudioNdkTest::SelectDevice(DeviceRole deviceRole)
     int32_t ret = 0;
     if (deviceRole == OUTPUT_DEVICE) {
         sptr<AudioRendererFilter> filter = new AudioRendererFilter();
-        filter->uid = getuid();
+        filter->uid = getappuid();
         filter->rendererInfo.rendererFlags = STREAM_FLAG_FAST;
         ret = manager->SelectOutputDevice(filter, devices);
     } else {
         sptr<AudioCapturerFilter> filter = new AudioCapturerFilter();
-        filter->uid = getuid();
+        filter->uid = getappuid();
         filter->capturerInfo.sourceType = SOURCE_TYPE_MIC;
         filter->capturerInfo.capturerFlags = STREAM_FLAG_FAST;
         ret = manager->SelectInputDevice(filter, devices);

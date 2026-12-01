@@ -317,7 +317,7 @@ napi_value NapiAudioStreamMgr::IsStreamActive(napi_env env, napi_callback_info i
         CHECK_AND_RETURN_LOG(CheckAudioStreamManagerStatus(napiStreamMgr, context),
             "context object state is error.");
 
-        NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+        NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
             "isActive", context->volType);
 
         context->isActive = napiStreamMgr->audioStreamMngr_->IsStreamActive(
@@ -352,7 +352,7 @@ napi_value NapiAudioStreamMgr::IsStreamActiveSync(napi_env env, napi_callback_in
         NapiAudioError::ThrowErrorAndReturnDoNotUse(env, NAPI_ERR_INVALID_PARAM,
         "parameter verification failed: The param of volumeType must be enum AudioVolumeType"), "get volType failed");
 
-    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
         "isActiveSync", volType);
 
     CHECK_AND_RETURN_RET_LOG(napiStreamMgr != nullptr, result, "napiStreamMgr is nullptr");
@@ -395,7 +395,7 @@ napi_value NapiAudioStreamMgr::IsStreamActiveByStreamUsage(napi_env env, napi_ca
     CHECK_AND_RETURN_RET_LOG(napiStreamMgr->audioStreamMngr_ != nullptr, result,
         "audioStreamMngr_ is nullptr");
 
-    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getuid()),
+    NapiDfxUtils::SendVolumeApiInvokeEvent(static_cast<int32_t>(getappuid()),
         "isStreamActive", streamUsage);
 
     bool isActive = napiStreamMgr->audioStreamMngr_->

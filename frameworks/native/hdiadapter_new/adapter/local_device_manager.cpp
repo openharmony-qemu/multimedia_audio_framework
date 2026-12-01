@@ -616,7 +616,7 @@ void LocalDeviceManager::SaveSetParameter(const std::string &adapterName, const 
     const std::string &condition, const std::string &value)
 {
     // save set param
-    auto callerUid = IPCSkeleton::GetCallingUid();
+    auto callerUid = IPCSkeleton::GetCallingAppUid();
     AUDIO_INFO_LOG("save param when adapter is nullptr, callerUid is %{public}u", callerUid);
     std::lock_guard<std::mutex> lock(reSetParamsMtx_);
     reSetParams_.push_back({ adapterName, key, condition, value });

@@ -510,7 +510,7 @@ HWTEST(AudioRendererThirdUnitTest, Audio_Renderer_CheckUltrasonicPermission_001,
     EXPECT_TRUE(result);
 
     // Test with ultrasonic stream type and non-MSDP UID (should return false)
-    // Note: This is a static method, actual result depends on getuid()
+    // Note: This is a static method, actual result depends on getappuid()
     result = AudioRenderer::CheckUltrasonicPermission(STREAM_ULTRASONIC, STREAM_USAGE_ULTRASONIC);
     // Accept either result - removed loose assertion
     (void)result;

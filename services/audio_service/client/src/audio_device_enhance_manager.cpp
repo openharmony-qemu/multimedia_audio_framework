@@ -59,7 +59,7 @@ int32_t AudioDeviceEnhanceManager::SelectOutputDevice(const std::shared_ptr<Audi
     sptr<AudioRendererFilter> audioRendererFilter = new(std::nothrow) AudioRendererFilter();
     CHECK_AND_RETURN_RET_LOG(audioRendererFilter != nullptr, ERR_OPERATION_FAILED, "create renderer filter failed");
     CHECK_AND_RETURN_RET_LOG(AudioPolicyManager::GetInstance().IsEnhancedRoutingSupported(), SUCCESS, "not support");
-    int32_t uid = static_cast<int32_t>(getuid());
+    int32_t uid = static_cast<int32_t>(getappuid());
     audioRendererFilter->uid = uid;
     return AudioPolicyManager::GetInstance().SelectOutputDevice(audioRendererFilter, audioDeviceDescriptors,
         SELECT_STRATEGY_INDEPENDENT);
@@ -78,7 +78,7 @@ int32_t AudioDeviceEnhanceManager::SelectInputDevice(const std::shared_ptr<Audio
     sptr<AudioCapturerFilter> audioCapturerFilter = new(std::nothrow) AudioCapturerFilter();
     CHECK_AND_RETURN_RET_LOG(audioCapturerFilter != nullptr, ERR_OPERATION_FAILED, "create capturer filter failed");
     CHECK_AND_RETURN_RET_LOG(AudioPolicyManager::GetInstance().IsEnhancedRoutingSupported(), SUCCESS, "not support");
-    int32_t uid = static_cast<int32_t>(getuid());
+    int32_t uid = static_cast<int32_t>(getappuid());
     audioCapturerFilter->uid = uid;
     audioCapturerFilter->audioDeviceSelectMode = SELECT_STRATEGY_INDEPENDENT;
     return AudioPolicyManager::GetInstance().SelectInputDevice(audioCapturerFilter, audioDeviceDescriptors);

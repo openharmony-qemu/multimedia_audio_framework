@@ -152,7 +152,7 @@ int32_t AudioBundleManager::GetUidByBundleNameImpl(std::string bundleName, int32
 
 std::string AudioBundleManager::GetBundleNameImpl()
 {
-    std::string bundleName = GetBundleNameFromUid(IPCSkeleton::GetCallingUid());
+    std::string bundleName = GetBundleNameFromUid(IPCSkeleton::GetCallingAppUid());
     return bundleName;
 }
 
@@ -200,7 +200,7 @@ void AudioBundleManager::RemoveBundleNameByUidImpl(int32_t callingUid)
 
 AppExecFwk::BundleInfo AudioBundleManager::GetBundleInfoImpl()
 {
-    return GetBundleInfoFromUid(IPCSkeleton::GetCallingUid());
+    return GetBundleInfoFromUid(IPCSkeleton::GetCallingAppUid());
 }
 
 AppExecFwk::BundleInfo AudioBundleManager::GetBundleInfoFromUidImpl(int32_t callingUid)

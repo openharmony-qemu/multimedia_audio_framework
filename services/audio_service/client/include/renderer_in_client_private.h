@@ -655,7 +655,7 @@ private:
     std::mutex lastCallStartByUserTidMutex_;
     std::optional<pid_t> lastCallStartByUserTid_ = std::nullopt;
 
-    std::function<uid_t()> uidGetter_ = [] { return getuid(); };
+    std::function<uid_t()> uidGetter_ = [] { return getappuid(); };
 
     std::string bundleName = "";
 
