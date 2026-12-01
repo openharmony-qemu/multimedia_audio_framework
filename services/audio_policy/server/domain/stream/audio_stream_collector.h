@@ -168,7 +168,10 @@ private:
     void PostReclaimMemoryTask();
     void ReclaimMem(const std::string &reclaimContent);
     bool CheckAudioStateIdle();
+    void UpdateProcessKillState();
+    bool NotifyProcessKillState(bool critical);
     std::atomic_bool isActivatedMemReclaiTask_ = false;
+    std::atomic<int32_t> processKillState_ = -1; // -1: not notified, 0: killable, 1: not killable
     std::mutex clearMemoryMutex_;
     bool activatedReclaimMemory_ = false;
     AudioAbilityManager *audioAbilityMgr_;

@@ -27,10 +27,13 @@
 #include <string>
 #include <memory>
 #include <vector>
+#include <chrono>
 #include <sys/socket.h>
 #include <cerrno>
 #include <fstream>
 #include <algorithm>
+#include <dlfcn.h>
+#include <unistd.h>
 #include <gmock/gmock.h>
 using namespace std;
 using namespace std::chrono;
@@ -2459,6 +2462,162 @@ HWTEST_F(AudioStreamCollectorUnitTest, GetActiveStreams_MuteAndHide_002, TestSiz
     }
     EXPECT_TRUE(found);
     collector.audioRendererChangeInfos_.clear();
+}
+
+/**
+ * @tc.name  : Test UpdateProcessKillState with null handler.
+ * @tc.number: UpdateProcessKillState_NoHandler_001
+ * @tc.desc  : audioPolicyServerHandler_ is nullptr, UpdateProcessKillState returns early
+ *             without touching processKillState_ and without crashing.
+ */
+HWTEST_F(AudioStreamCollectorUnitTest, UpdateProcessKillState_NoHandler_001, TestSize.Level1)
+{
+    AudioStreamCollector collector;
+    // Constructor assigns the singleton handler; force the null path explicitly.
+    collector.audioPolicyServerHandler_ = nullptr;
+    collector.audioRendererChangeInfos_.clear();
+    collector.audioCapturerChangeInfos_.clear();
+    // Pre-set to the value a no-stream run would overwrite (0), so a non-early-return
+    // would change it; the null check must leave it untouched at 1.
+    collector.processKillState_.store(1);
+ 
+    collector.UpdateProcessKillState();
+ 
+    // Early return happens before any store, so the state stays untouched.
+    EXPECT_EQ(1, collector.processKillState_.load());
+}
+ 
+/**
+ * @tc.name  : Test UpdateProcessKillState without running streams.
+ * @tc.number: UpdateProcessKillState_NoStream_001
+ * @tc.desc  : Handler is valid and no renderer/capturer stream exists, the synchronous
+ *             store sets processKillState_ to 0 (killable). The store runs before the
+ *             asynchronous PostTask, so assert on the immediate stored value and do not
+ *             depend on the dlopen result inside the posted task.
+ */
+HWTEST_F(AudioStreamCollectorUnitTest, UpdateProcessKillState_NoStream_001, TestSize.Level1)
+{
+    // Use the singleton so the async task capturing "this" never dangles.
+    AudioStreamCollector &collector = AudioStreamCollector::GetAudioStreamCollector();
+    collector.audioPolicyServerHandler_ = std::make_shared<AudioPolicyServerHandler>();
+    ASSERT_NE(nullptr, collector.audioPolicyServerHandler_);
+    collector.audioRendererChangeInfos_.clear();
+    collector.audioCapturerChangeInfos_.clear();
+    // Pre-set to the opposite of the computed value so a no-op implementation cannot pass.
+    collector.processKillState_.store(1);
+ 
+    // The posted task only resets to -1 when the memmgr notify fails; branch on the
+    // library availability to keep the assertion deterministic.
+    void *handle = dlopen("libmemmgrclient.z.so", RTLD_NOW);
+    collector.UpdateProcessKillState();
+ 
+    int32_t state = collector.processKillState_.load();
+    if (handle != nullptr) {
+        // No stream -> killState = 0, stored synchronously and kept after notify success.
+        EXPECT_EQ(0, state);
+        dlclose(handle);
+    } else {
+        // Notify fails asynchronously -> reset to -1; the store still happened (never 1).
+        EXPECT_NE(1, state);
+        EXPECT_TRUE(state == 0 || state == -1);
+    }
+ 
+    collector.processKillState_.store(-1);
+}
+ 
+/**
+ * @tc.name  : Test UpdateProcessKillState with a running stream.
+ * @tc.number: UpdateProcessKillState_HasStream_001
+ * @tc.desc  : Handler is valid and a renderer stream exists, the synchronous store sets
+ *             processKillState_ to 1 (not killable). Assert on the immediate stored value
+ *             to avoid depending on the asynchronous dlopen result.
+ */
+HWTEST_F(AudioStreamCollectorUnitTest, UpdateProcessKillState_HasStream_001, TestSize.Level1)
+{
+    AudioStreamCollector &collector = AudioStreamCollector::GetAudioStreamCollector();
+    collector.audioPolicyServerHandler_ = std::make_shared<AudioPolicyServerHandler>();
+    ASSERT_NE(nullptr, collector.audioPolicyServerHandler_);
+    collector.audioRendererChangeInfos_.clear();
+    collector.audioCapturerChangeInfos_.clear();
+    auto rendererInfo = std::make_shared<AudioRendererChangeInfo>();
+    rendererInfo->clientUID = 1001;
+    rendererInfo->sessionId = 1;
+    collector.audioRendererChangeInfos_.push_back(rendererInfo);
+    // Pre-set to the opposite of the computed value so a no-op implementation cannot pass.
+    collector.processKillState_.store(0);
+ 
+    void *handle = dlopen("libmemmgrclient.z.so", RTLD_NOW);
+    collector.UpdateProcessKillState();
+ 
+    int32_t state = collector.processKillState_.load();
+    if (handle != nullptr) {
+        // Stream present -> killState = 1, stored synchronously and kept after notify success.
+        EXPECT_EQ(1, state);
+        dlclose(handle);
+    } else {
+        // Notify fails asynchronously -> reset to -1; the store still happened (never 0).
+        EXPECT_NE(0, state);
+        EXPECT_TRUE(state == 1 || state == -1);
+    }
+ 
+    collector.audioRendererChangeInfos_.clear();
+    collector.processKillState_.store(-1);
+}
+ 
+/**
+ * @tc.name  : Test UpdateProcessKillState de-duplicates identical state.
+ * @tc.number: UpdateProcessKillState_Dedup_001
+ * @tc.desc  : When the computed killState equals the current processKillState_, the method
+ *             returns early without storing or posting a task, so the state is preserved
+ *             across repeated calls.
+ */
+HWTEST_F(AudioStreamCollectorUnitTest, UpdateProcessKillState_Dedup_001, TestSize.Level1)
+{
+    AudioStreamCollector &collector = AudioStreamCollector::GetAudioStreamCollector();
+    collector.audioPolicyServerHandler_ = std::make_shared<AudioPolicyServerHandler>();
+    ASSERT_NE(nullptr, collector.audioPolicyServerHandler_);
+    collector.audioRendererChangeInfos_.clear();
+    collector.audioCapturerChangeInfos_.clear();
+    // Let async tasks posted by earlier cases settle so they cannot reset the shared state.
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    // Pre-set to the value that a no-stream call would compute (0) to hit the dedup path.
+    collector.processKillState_.store(0);
+ 
+    // Both calls compute killState = 0 == current state, so each returns early without
+    // posting a task; the state must remain 0 regardless of the memmgr availability.
+    collector.UpdateProcessKillState();
+    EXPECT_EQ(0, collector.processKillState_.load());
+ 
+    collector.UpdateProcessKillState();
+    EXPECT_EQ(0, collector.processKillState_.load());
+ 
+    collector.processKillState_.store(-1);
+}
+ 
+/**
+ * @tc.name  : Test NotifyProcessKillState with critical true and false.
+ * @tc.number: NotifyProcessKillState_001
+ * @tc.desc  : Both calls must not crash and must return a bool consistent with the memmgr
+ *             client library availability. Since both invocations use the same dlopen/dlsym
+ *             path, they return the same value; when dlopen fails both return false.
+ */
+HWTEST_F(AudioStreamCollectorUnitTest, NotifyProcessKillState_001, TestSize.Level1)
+{
+    AudioStreamCollector collector;
+    void *handle = dlopen("libmemmgrclient.z.so", RTLD_NOW);
+ 
+    bool criticalRet = collector.NotifyProcessKillState(true);
+    bool notCriticalRet = collector.NotifyProcessKillState(false);
+ 
+    // Same dependency availability for both calls -> identical result.
+    EXPECT_EQ(criticalRet, notCriticalRet);
+    if (handle == nullptr) {
+        // Library missing: the method must report failure for both branches.
+        EXPECT_FALSE(criticalRet);
+        EXPECT_FALSE(notCriticalRet);
+    } else {
+        dlclose(handle);
+    }
 }
 } // namespace AudioStandard
 } // namespace OHOS
