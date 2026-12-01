@@ -1441,5 +1441,133 @@ HWTEST_F(AudioCoreConfigManagerAiutTest, ArmUsbUltraFastHalCapability_001, TestS
     config.deviceInfoMap = std::move(savedDevices);
 }
 
+namespace {
+std::shared_ptr<AudioStreamDescriptor> MakeDescForImplicitConv(uint32_t routeFlag, bool isOutput,
+    DeviceType deviceType = DEVICE_TYPE_SPEAKER)
+{
+    auto desc = std::make_shared<AudioStreamDescriptor>();
+    desc->audioMode_ = isOutput ? AUDIO_MODE_PLAYBACK : AUDIO_MODE_RECORD;
+    desc->routeFlag_ = routeFlag;
+    auto device = std::make_shared<AudioDeviceDescriptor>();
+    device->deviceType_ = deviceType;
+    desc->newDeviceDescs_.push_back(device);
+    return desc;
+}
+} // namespace
+
+/** @tc.desc: SupportImplicitConversion returns false for null desc. */
+HWTEST_F(AudioCoreConfigManagerAiutTest, SupportImplicitConv_Null_001, TestSize.Level1)
+{
+    auto &manager = AudioCoreConfigManager::GetInstance();
+    std::shared_ptr<AudioStreamDescriptor> desc = nullptr;
+    EXPECT_FALSE(manager.SupportImplicitConversion(desc));
+}
+
+/** @tc.desc: SupportImplicitConversion returns true for arm usb fast playback. */
+HWTEST_F(AudioCoreConfigManagerAiutTest, SupportImplicitConv_ArmUsbFast_001, TestSize.Level1)
+{
+    auto &manager = AudioCoreConfigManager::GetInstance();
+    auto desc = MakeDescForImplicitConv(AUDIO_OUTPUT_FLAG_FAST, true, DEVICE_TYPE_USB_ARM_HEADSET);
+    EXPECT_TRUE(manager.SupportImplicitConversion(desc));
+}
+
+/** @tc.desc: SupportImplicitConversion returns true for arm usb ultra fast playback. */
+HWTEST_F(AudioCoreConfigManagerAiutTest, SupportImplicitConv_ArmUsbUltraFast_001, TestSize.Level1)
+{
+    auto &manager = AudioCoreConfigManager::GetInstance();
+    auto desc = MakeDescForImplicitConv(AUDIO_OUTPUT_FLAG_ULTRA_FAST, true, DEVICE_TYPE_USB_ARM_HEADSET);
+    EXPECT_TRUE(manager.SupportImplicitConversion(desc));
+}
+
+/** @tc.desc: SupportImplicitConversion falls through for fast playback on non-arm-usb device. */
+HWTEST_F(AudioCoreConfigManagerAiutTest, SupportImplicitConv_FastNonArmUsb_001, TestSize.Level1)
+{
+    auto &manager = AudioCoreConfigManager::GetInstance();
+    auto desc = MakeDescForImplicitConv(AUDIO_OUTPUT_FLAG_FAST, true, DEVICE_TYPE_SPEAKER);
+    EXPECT_FALSE(manager.SupportImplicitConversion(desc));
+}
+
+/** @tc.desc: SupportImplicitConversion falls through for fast recording on arm usb. */
+HWTEST_F(AudioCoreConfigManagerAiutTest, SupportImplicitConv_ArmUsbFastRecord_001, TestSize.Level1)
+{
+    auto &manager = AudioCoreConfigManager::GetInstance();
+    auto desc = MakeDescForImplicitConv(AUDIO_OUTPUT_FLAG_FAST, false, DEVICE_TYPE_USB_ARM_HEADSET);
+    EXPECT_FALSE(manager.SupportImplicitConversion(desc));
+}
+
+/** @tc.desc: SupportImplicitConversion returns true for AUDIO_OUTPUT_FLAG_NORMAL. */
+HWTEST_F(AudioCoreConfigManagerAiutTest, SupportImplicitConv_Normal_001, TestSize.Level1)
+{
+    auto &manager = AudioCoreConfigManager::GetInstance();
+    auto desc = MakeDescForImplicitConv(AUDIO_OUTPUT_FLAG_NORMAL, true);
+    EXPECT_TRUE(manager.SupportImplicitConversion(desc));
+}
+
+/** @tc.desc: SupportImplicitConversion returns true for AUDIO_INPUT_FLAG_NORMAL. */
+HWTEST_F(AudioCoreConfigManagerAiutTest, SupportImplicitConv_InputNormal_001, TestSize.Level1)
+{
+    auto &manager = AudioCoreConfigManager::GetInstance();
+    auto desc = MakeDescForImplicitConv(AUDIO_INPUT_FLAG_NORMAL, false);
+    EXPECT_TRUE(manager.SupportImplicitConversion(desc));
+}
+
+/** @tc.desc: SupportImplicitConversion returns true for AUDIO_OUTPUT_FLAG_LOWPOWER. */
+HWTEST_F(AudioCoreConfigManagerAiutTest, SupportImplicitConv_LowPower_001, TestSize.Level1)
+{
+    auto &manager = AudioCoreConfigManager::GetInstance();
+    auto desc = MakeDescForImplicitConv(AUDIO_OUTPUT_FLAG_LOWPOWER, true);
+    EXPECT_TRUE(manager.SupportImplicitConversion(desc));
+}
+
+/** @tc.desc: SupportImplicitConversion returns true for AUDIO_INPUT_FLAG_WAKEUP. */
+HWTEST_F(AudioCoreConfigManagerAiutTest, SupportImplicitConv_Wakeup_001, TestSize.Level1)
+{
+    auto &manager = AudioCoreConfigManager::GetInstance();
+    auto desc = MakeDescForImplicitConv(AUDIO_INPUT_FLAG_WAKEUP, false);
+    EXPECT_TRUE(manager.SupportImplicitConversion(desc));
+}
+
+/** @tc.desc: SupportImplicitConversion returns false for unsupported flag. */
+HWTEST_F(AudioCoreConfigManagerAiutTest, SupportImplicitConv_None_001, TestSize.Level1)
+{
+    auto &manager = AudioCoreConfigManager::GetInstance();
+    auto desc = MakeDescForImplicitConv(AUDIO_FLAG_NONE, true);
+    EXPECT_FALSE(manager.SupportImplicitConversion(desc));
+}
+
+/** @tc.desc: SupportImplicitConversion returns true for AUDIO_OUTPUT_FLAG_MULTICHANNEL. */
+HWTEST_F(AudioCoreConfigManagerAiutTest, SupportImplicitConv_Multichannel_001, TestSize.Level1)
+{
+    auto &manager = AudioCoreConfigManager::GetInstance();
+    auto desc = MakeDescForImplicitConv(AUDIO_OUTPUT_FLAG_MULTICHANNEL, true);
+    EXPECT_TRUE(manager.SupportImplicitConversion(desc));
+}
+
+/** @tc.desc: SupportImplicitConversion returns true for AUDIO_OUTPUT_FLAG_VOICE_CALL_ASSISTANT. */
+HWTEST_F(AudioCoreConfigManagerAiutTest, SupportImplicitConv_VoiceCallAssistant_001, TestSize.Level1)
+{
+    auto &manager = AudioCoreConfigManager::GetInstance();
+    auto desc = MakeDescForImplicitConv(AUDIO_OUTPUT_FLAG_VOICE_CALL_ASSISTANT, true);
+    EXPECT_TRUE(manager.SupportImplicitConversion(desc));
+}
+
+/** @tc.desc: SupportImplicitConversion returns true for DIRECT|HD flags. */
+HWTEST_F(AudioCoreConfigManagerAiutTest, SupportImplicitConv_DirectHd_001, TestSize.Level1)
+{
+    auto &manager = AudioCoreConfigManager::GetInstance();
+    auto desc = MakeDescForImplicitConv(AUDIO_OUTPUT_FLAG_DIRECT | AUDIO_OUTPUT_FLAG_HD, true);
+    EXPECT_TRUE(manager.SupportImplicitConversion(desc));
+}
+
+/** @tc.desc: SupportImplicitConversion falls through when newDeviceDescs is empty. */
+HWTEST_F(AudioCoreConfigManagerAiutTest, SupportImplicitConv_EmptyDevice_001, TestSize.Level1)
+{
+    auto &manager = AudioCoreConfigManager::GetInstance();
+    auto desc = std::make_shared<AudioStreamDescriptor>();
+    desc->audioMode_ = AUDIO_MODE_PLAYBACK;
+    desc->routeFlag_ = AUDIO_OUTPUT_FLAG_FAST;
+    EXPECT_FALSE(manager.SupportImplicitConversion(desc));
+}
+
 } // namespace AudioStandard
 } // namespace OHOS
