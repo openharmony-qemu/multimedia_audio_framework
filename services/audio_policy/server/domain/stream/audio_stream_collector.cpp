@@ -17,12 +17,14 @@
 #endif
 
 #include "audio_stream_collector.h"
+#include <unistd.h>
 
 #include "audio_client_tracker_callback_service.h"
 #include "audio_spatialization_service.h"
 #include "audio_volume_manager.h"
 
 #include "media_monitor_manager.h"
+#include "process_kill_state_notifier.h"
 #include "audio_zone_service.h"
 #include "parameters.h"
 #include <fstream>
@@ -42,6 +44,7 @@ constexpr uint32_t TIME_OF_RECLAIM_MEMORY_IN_MS = 280000; //4.66min
 constexpr uint32_t RECLAIM_DELAY_MS = 30000; //30sec
 constexpr const char *RECLAIM_FILE_STRING = "1";
 constexpr const char *RECLAIM_CONTENT_4 = "4";
+constexpr int32_t AUDIO_POLICY_SA_ID = 3009;
 
 const map<pair<ContentType, StreamUsage>, AudioStreamType> AudioStreamCollector::streamTypeMap_ =
     AudioStreamCollector::CreateStreamMap();
@@ -831,7 +834,39 @@ int32_t AudioStreamCollector::UpdateTracker(AudioMode &mode, AudioStreamChangeIn
     }
     WriterStreamChangeSysEvent(mode, streamChangeInfo);
     PostReclaimMemoryTask();
+    UpdateProcessKillState();
     return SUCCESS;
+}
+
+void AudioStreamCollector::UpdateProcessKillState()
+{
+#ifdef PHONE_STANDARD_LITE
+    CHECK_AND_RETURN(audioPolicyServerHandler_ != nullptr);
+    bool hasStream = !audioRendererChangeInfos_.empty() || !audioCapturerChangeInfos_.empty();
+    int32_t killState = hasStream ? 1 : 0;
+    if (killState == processKillState_.load()) {
+        return;
+    }
+    processKillState_.store(killState);
+    // Set the kill state in a separate task without delay: being killable does not mean being killed at once.
+    bool ret = audioPolicyServerHandler_->PostTask([this, hasStream, killState]() {
+        if (!NotifyProcessKillState(hasStream)) {
+            // Reset so that the state can be notified again when the memmgr service is ready.
+            int32_t expected = killState;
+            processKillState_.compare_exchange_strong(expected, -1);
+        }
+    }, "AudioProcessKillState");
+    if (!ret) {
+        AUDIO_ERR_LOG("post process kill state task failed");
+        processKillState_.store(-1);
+    }
+#endif
+}
+ 
+bool AudioStreamCollector::NotifyProcessKillState(bool critical)
+{
+    AUDIO_INFO_LOG("audio_server has stream: %{public}d", critical);
+    return Media::MediaMonitor::ProcessKillStateNotifier::NotifyProcessKillState(critical, AUDIO_POLICY_SA_ID);
 }
 
 void AudioStreamCollector::PostReclaimMemoryTask()
@@ -1117,6 +1152,7 @@ void AudioStreamCollector::RegisteredTrackerClientDied(int32_t uid, int32_t pid)
     RegisteredRendererTrackerClientDied(uid, pid);
     RegisteredCapturerTrackerClientDied(uid);
     PostReclaimMemoryTask();
+    UpdateProcessKillState();
 }
 
 bool AudioStreamCollector::GetAndCompareStreamType(StreamUsage targetUsage, AudioRendererInfo rendererInfo)

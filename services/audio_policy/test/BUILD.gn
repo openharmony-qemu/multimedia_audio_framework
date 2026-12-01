@@ -3099,6 +3099,10 @@ ohos_unittest("audio_stream_collector_unit_test") {
 
   use_exceptions = true
 
+  # Enable the audio_server process kill-state logic (UpdateProcessKillState /
+  # NotifyProcessKillState) so the unit tests exercise the real function body.
+  defines = [ "PHONE_STANDARD_LITE" ]
+
   cflags = [
     "-Wall",
     "-Werror",

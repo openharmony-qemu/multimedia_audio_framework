@@ -533,6 +533,10 @@ audio_ohos_library("audio_policy_service") {
     defines += [ "ACTIVATED_RECLAIM_MEMORY" ]
   }
 
+  if (defined(config_platform_type) && config_platform_type == "phone_standard_lite") {
+    defines += [ "PHONE_STANDARD_LITE" ]
+  }
+
   cflags = [ "-Os" ]
   cflags_cc = cflags
   subsystem_name = "multimedia"
