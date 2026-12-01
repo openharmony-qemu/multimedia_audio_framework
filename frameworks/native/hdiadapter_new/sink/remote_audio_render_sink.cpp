@@ -653,6 +653,9 @@ void RemoteAudioRenderSink::InitAudioSampleAttr(AudioSampleAttributes &param, Au
     }
 
     param.type = type;
+    if (attr_.routeFlag & AUDIO_OUTPUT_FLAG_VOIP) {
+        param.type = AUDIO_IN_COMMUNICATION;
+    }
 }
 
 void RemoteAudioRenderSink::InitDeviceDesc(AudioDeviceDescriptor &deviceDesc)

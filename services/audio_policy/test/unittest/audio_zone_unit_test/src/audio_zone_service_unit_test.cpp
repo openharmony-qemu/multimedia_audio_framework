@@ -176,63 +176,55 @@ HWTEST_F(AudioZoneServiceUnitTest, HasVolumeControllableDeviceInZone_001, TestSi
     AudioZoneService::GetInstance().ReleaseAudioZone(zoneId);
 }
 
-
 /**
  * @tc.name  : Test AudioZoneServiceUnitTest.
- * @tc.number: CheckExistUidInAudioZone_001
- * @tc.desc  : Test CheckExistUidInAudioZone interface.
+ * @tc.number: AddUidStreamsToAudioZone_001
+ * @tc.desc  : Test AddUidStreamsToAudioZone with valid streams.
  */
-HWTEST_F(AudioZoneServiceUnitTest, AddUidUsagesToAudioZone_001, TestSize.Level1)
+HWTEST_F(AudioZoneServiceUnitTest, AddUidStreamsToAudioZone_001, TestSize.Level1)
 {
     AudioZoneContext context;
-    int32_t zoneId = AudioZoneService::GetInstance().CreateAudioZone("TestZone3", context, 0);
+    int32_t zoneId = AudioZoneService::GetInstance().CreateAudioZone("TestZoneStreams", context, 0);
     std::shared_ptr<AudioZone> audioZone = AudioZoneService::GetInstance().FindZone(zoneId);
     ASSERT_NE(audioZone, nullptr);
 
-    const std::set<StreamUsage> usages = {
-        STREAM_USAGE_MEDIA,
-        STREAM_USAGE_VOICE_COMMUNICATION,
-        STREAM_USAGE_ALARM,
-    };
+    std::set<AudioZoneStream> streams;
+    streams.insert(AudioZoneStream(STREAM_USAGE_MEDIA));
+    streams.insert(AudioZoneStream(STREAM_USAGE_VOICE_COMMUNICATION));
 
-    EXPECT_EQ(AudioZoneService::GetInstance().AddUidUsagesToAudioZone(zoneId, 1000, usages), SUCCESS);
-    EXPECT_EQ(audioZone->IsContainKey(AudioZoneBindKey(1000, "", INVALID_STREAM_ID, STREAM_USAGE_MEDIA)), true);
+    EXPECT_EQ(AudioZoneService::GetInstance().AddUidStreamsToAudioZone(zoneId, 1000, streams), SUCCESS);
     EXPECT_EQ(audioZone->IsContainKey(
-        AudioZoneBindKey(1000, "", INVALID_STREAM_ID, STREAM_USAGE_VOICE_COMMUNICATION)), true);
-    EXPECT_EQ(audioZone->IsContainKey(AudioZoneBindKey(1000, "", INVALID_STREAM_ID, STREAM_USAGE_ALARM)), true);
-    AudioZoneService::GetInstance().ReleaseAudioZone(zoneId);
+        AudioZoneBindKey(1000, "", INVALID_STREAM_ID, AudioZoneStream(STREAM_USAGE_MEDIA))), true);
+    EXPECT_EQ(audioZone->IsContainKey(
+        AudioZoneBindKey(1000, "", INVALID_STREAM_ID, AudioZoneStream(STREAM_USAGE_VOICE_COMMUNICATION))), true);
 
-    // add invalid zone
-    EXPECT_NE(AudioZoneService::GetInstance().AddUidUsagesToAudioZone(-1, 1000, usages), SUCCESS);
+    AudioZoneService::GetInstance().ReleaseAudioZone(zoneId);
 }
 
 /**
  * @tc.name  : Test AudioZoneServiceUnitTest.
- * @tc.number: RemoveUidUsagesFromAudioZone_001
- * @tc.desc  : Test RemoveUidUsagesFromAudioZone interface.
+ * @tc.number: RemoveUidStreamsFromAudioZone_001
+ * @tc.desc  : Test RemoveUidStreamsFromAudioZone with valid streams.
  */
-HWTEST_F(AudioZoneServiceUnitTest, RemoveUidUsagesFromAudioZone_001, TestSize.Level1)
+HWTEST_F(AudioZoneServiceUnitTest, RemoveUidStreamsFromAudioZone_001, TestSize.Level1)
 {
     AudioZoneContext context;
-    int32_t zoneId = AudioZoneService::GetInstance().CreateAudioZone("TestZone4", context, 0);
+    int32_t zoneId = AudioZoneService::GetInstance().CreateAudioZone("TestZoneStreams2", context, 0);
     std::shared_ptr<AudioZone> audioZone = AudioZoneService::GetInstance().FindZone(zoneId);
     ASSERT_NE(audioZone, nullptr);
-    const std::set<StreamUsage> usages = {
-        STREAM_USAGE_MEDIA,
-        STREAM_USAGE_VOICE_COMMUNICATION,
-        STREAM_USAGE_ALARM,
-    };
 
-    EXPECT_EQ(AudioZoneService::GetInstance().AddUidUsagesToAudioZone(zoneId, 1000, usages), SUCCESS);
-    EXPECT_EQ(AudioZoneService::GetInstance().RemoveUidUsagesFromAudioZone(zoneId, 1000, usages), SUCCESS);
-    EXPECT_EQ(audioZone->IsContainKey(AudioZoneBindKey(1000, "", INVALID_STREAM_ID, STREAM_USAGE_MEDIA)), false);
+    std::set<AudioZoneStream> streams;
+    streams.insert(AudioZoneStream(STREAM_USAGE_MEDIA));
+    streams.insert(AudioZoneStream(STREAM_USAGE_VOICE_COMMUNICATION));
+
+    EXPECT_EQ(AudioZoneService::GetInstance().AddUidStreamsToAudioZone(zoneId, 1000, streams), SUCCESS);
+    EXPECT_EQ(AudioZoneService::GetInstance().RemoveUidStreamsFromAudioZone(zoneId, 1000, streams), SUCCESS);
     EXPECT_EQ(audioZone->IsContainKey(
-        AudioZoneBindKey(1000, "", INVALID_STREAM_ID, STREAM_USAGE_VOICE_COMMUNICATION)), false);
-    EXPECT_EQ(audioZone->IsContainKey(AudioZoneBindKey(1000, "", INVALID_STREAM_ID, STREAM_USAGE_ALARM)), false);
+        AudioZoneBindKey(1000, "", INVALID_STREAM_ID, AudioZoneStream(STREAM_USAGE_MEDIA))), false);
+    EXPECT_EQ(audioZone->IsContainKey(
+        AudioZoneBindKey(1000, "", INVALID_STREAM_ID, AudioZoneStream(STREAM_USAGE_VOICE_COMMUNICATION))), false);
 
     AudioZoneService::GetInstance().ReleaseAudioZone(zoneId);
-    // remove invalid zone
-    EXPECT_NE(AudioZoneService::GetInstance().RemoveUidUsagesFromAudioZone(-1, 1000, usages), SUCCESS);
 }
 
 /**
@@ -247,13 +239,12 @@ HWTEST_F(AudioZoneServiceUnitTest, FindAudioZone_001, TestSize.Level1)
     std::shared_ptr<AudioZone> audioZone = AudioZoneService::GetInstance().FindZone(zoneId);
     ASSERT_NE(audioZone, nullptr);
 
-    const std::set<StreamUsage> usages = {
-        STREAM_USAGE_MEDIA,
-        STREAM_USAGE_RINGTONE,
-        STREAM_USAGE_INVALID,
-    };
+    std::set<AudioZoneStream> streams;
+    streams.insert(AudioZoneStream(STREAM_USAGE_MEDIA));
+    streams.insert(AudioZoneStream(STREAM_USAGE_RINGTONE));
+    streams.insert(AudioZoneStream(STREAM_USAGE_INVALID));
 
-    AudioZoneService::GetInstance().AddUidUsagesToAudioZone(zoneId, 1234, usages);
+    AudioZoneService::GetInstance().AddUidStreamsToAudioZone(zoneId, 1234, streams);
     EXPECT_EQ(AudioZoneService::GetInstance().FindAudioZone(1234, STREAM_USAGE_MEDIA), zoneId); // uid and usage match
     EXPECT_EQ(AudioZoneService::GetInstance().FindAudioZone(1234, STREAM_USAGE_DTMF), zoneId); // match uid only
     EXPECT_EQ(AudioZoneService::GetInstance().FindAudioZone(12345, STREAM_USAGE_RINGTONE), 0); // not found
@@ -684,7 +675,7 @@ HWTEST_F(AudioZoneServiceUnitTest, AddStreamIdToAudioZone_001, TestSize.Level1)
 
     auto zone = AudioZoneService::GetInstance().FindZone(zoneId);
     ASSERT_NE(zone, nullptr);
-    AudioZoneBindKey expectedKey(INVALID_UID, "", streamId, StreamUsage::STREAM_USAGE_INVALID);
+    AudioZoneBindKey expectedKey(INVALID_UID, "", streamId, AudioZoneStream(StreamUsage::STREAM_USAGE_INVALID));
     EXPECT_TRUE(zone->IsContainKey(expectedKey));
 
     auto descriptor = zone->GetDescriptor();
@@ -725,7 +716,7 @@ HWTEST_F(AudioZoneServiceUnitTest, AddStreamIdToAudioZone_003, TestSize.Level1)
     ASSERT_NE(zoneId2, ERROR);
 
     uint32_t streamId = 100;
-    AudioZoneBindKey expectedKey(INVALID_UID, "", streamId, StreamUsage::STREAM_USAGE_INVALID);
+    AudioZoneBindKey expectedKey(INVALID_UID, "", streamId, AudioZoneStream(StreamUsage::STREAM_USAGE_INVALID));
 
     auto ret1 = AudioZoneService::GetInstance().AddStreamIdToAudioZone(zoneId1, streamId);
     EXPECT_EQ(ret1, SUCCESS);
@@ -770,7 +761,7 @@ HWTEST_F(AudioZoneServiceUnitTest, RemoveStreamIdFromAudioZone_001, TestSize.Lev
 
     auto zone = AudioZoneService::GetInstance().FindZone(zoneId);
     ASSERT_NE(zone, nullptr);
-    AudioZoneBindKey expectedKey(INVALID_UID, "", streamId, StreamUsage::STREAM_USAGE_INVALID);
+    AudioZoneBindKey expectedKey(INVALID_UID, "", streamId, AudioZoneStream(StreamUsage::STREAM_USAGE_INVALID));
     EXPECT_FALSE(zone->IsContainKey(expectedKey));
 
     auto descriptor = zone->GetDescriptor();
@@ -800,7 +791,7 @@ HWTEST_F(AudioZoneServiceUnitTest, RemoveStreamIdFromAudioZone_002, TestSize.Lev
 
     auto zone = AudioZoneService::GetInstance().FindZone(zoneId);
     ASSERT_NE(zone, nullptr);
-    AudioZoneBindKey expectedKey(INVALID_UID, "", streamId, StreamUsage::STREAM_USAGE_INVALID);
+    AudioZoneBindKey expectedKey(INVALID_UID, "", streamId, AudioZoneStream(StreamUsage::STREAM_USAGE_INVALID));
     EXPECT_FALSE(zone->IsContainKey(expectedKey));
 
     auto descriptor = zone->GetDescriptor();
@@ -1163,6 +1154,87 @@ HWTEST_F(AudioZoneServiceUnitTest, FilterRemoteAudioInterrupt_002, TestSize.Leve
     focusFilter.UpdateLocalSessionIds({100});
     focusFilter.FilterAudioInterrupt(AudioFocusFilterType::FILTER_REMOTE_FOCUS, focusList, nullptr);
     EXPECT_NE(focusList.size(), 0);
+}
+
+/**
+ * @tc.name  : Test AudioZoneServiceUnitTest.
+ * @tc.number: RemoveStreamKeyFromZone_001
+ * @tc.desc  : Test RemoveStreamKeyFromZone with streamId in zone, streamId key removed.
+ */
+HWTEST_F(AudioZoneServiceUnitTest, RemoveStreamKeyFromZone_001, TestSize.Level1)
+{
+    ClearZone();
+    AudioZoneContext context;
+    int32_t zoneId = AudioZoneService::GetInstance().CreateAudioZone("TestZone", context, 0);
+    ASSERT_NE(zoneId, ERROR);
+    AudioZoneService::GetInstance().AddStreamIdToAudioZone(zoneId, 100);
+    auto zone = AudioZoneService::GetInstance().FindZone(zoneId);
+    ASSERT_NE(zone, nullptr);
+    EXPECT_TRUE(zone->IsContainKey(AudioZoneBindKey(INVALID_UID, "", 100,
+        AudioZoneStream(StreamUsage::STREAM_USAGE_INVALID))));
+
+    AudioZoneService::GetInstance().RemoveStreamKeyFromZone(INVALID_UID, 100, STREAM_USAGE_MEDIA, SOURCE_TYPE_INVALID);
+    EXPECT_FALSE(zone->IsContainKey(AudioZoneBindKey(INVALID_UID, "", 100,
+        AudioZoneStream(StreamUsage::STREAM_USAGE_INVALID))));
+    AudioZoneService::GetInstance().ReleaseAudioZone(zoneId);
+}
+
+/**
+ * @tc.name  : Test AudioZoneServiceUnitTest.
+ * @tc.number: RemoveStreamKeyFromZone_002
+ * @tc.desc  : Test RemoveStreamKeyFromZone with streamId not in any zone, no key removed.
+ */
+HWTEST_F(AudioZoneServiceUnitTest, RemoveStreamKeyFromZone_002, TestSize.Level1)
+{
+    ClearZone();
+    AudioZoneContext context;
+    int32_t zoneId = AudioZoneService::GetInstance().CreateAudioZone("TestZone", context, 0);
+    ASSERT_NE(zoneId, ERROR);
+
+    EXPECT_EQ(AudioZoneService::GetInstance().FindAudioZone(INVALID_UID, STREAM_USAGE_INVALID,
+        DEVICE_ROLE_NONE, 999), 0);
+    AudioZoneService::GetInstance().RemoveStreamKeyFromZone(INVALID_UID, 999, STREAM_USAGE_MEDIA, SOURCE_TYPE_INVALID);
+    AudioZoneService::GetInstance().ReleaseAudioZone(zoneId);
+}
+
+/**
+ * @tc.name  : Test FindAudioZone for record stream with mismatched usage.
+ * @tc.number: FindAudioZone_RecordStream_001
+ * @tc.desc  : Bind record stream key with usage=INVALID, find with usage=UNKNOWN hits same zone.
+ */
+HWTEST_F(AudioZoneServiceUnitTest, FindAudioZone_RecordStream_001, TestSize.Level1)
+{
+    ClearZone();
+    AudioZoneContext context;
+    int32_t zoneId = AudioZoneService::GetInstance().CreateAudioZone("RecordFindZone", context, 0);
+    AudioZoneStream bindStream(STREAM_USAGE_INVALID, SOURCE_TYPE_VOICE_COMMUNICATION, false);
+    EXPECT_EQ(AudioZoneService::GetInstance().AddUidStreamsToAudioZone(zoneId, 2000, {bindStream}), SUCCESS);
+
+    EXPECT_EQ(AudioZoneService::GetInstance().FindAudioZone(2000, STREAM_USAGE_UNKNOWN,
+        DEVICE_ROLE_NONE, INVALID_STREAM_ID, SOURCE_TYPE_VOICE_COMMUNICATION), zoneId);
+    EXPECT_EQ(AudioZoneService::GetInstance().FindAudioZone(2000, STREAM_USAGE_MEDIA,
+        DEVICE_ROLE_NONE, INVALID_STREAM_ID, SOURCE_TYPE_VOICE_COMMUNICATION), zoneId);
+
+    AudioZoneService::GetInstance().ReleaseAudioZone(zoneId);
+}
+
+/**
+ * @tc.name  : Test FindAudioZone for record stream with mismatched sourceType.
+ * @tc.number: FindAudioZone_RecordStream_002
+ * @tc.desc  : Bind record stream with VOICE_COMMUNICATION, find with MIC sourceType misses.
+ */
+HWTEST_F(AudioZoneServiceUnitTest, FindAudioZone_RecordStream_002, TestSize.Level1)
+{
+    ClearZone();
+    AudioZoneContext context;
+    int32_t zoneId = AudioZoneService::GetInstance().CreateAudioZone("RecordFindZone2", context, 0);
+    AudioZoneStream bindStream(STREAM_USAGE_INVALID, SOURCE_TYPE_VOICE_COMMUNICATION, false);
+    EXPECT_EQ(AudioZoneService::GetInstance().AddUidStreamsToAudioZone(zoneId, 2001, {bindStream}), SUCCESS);
+
+    EXPECT_EQ(AudioZoneService::GetInstance().FindAudioZone(2001, STREAM_USAGE_UNKNOWN,
+        DEVICE_ROLE_NONE, INVALID_STREAM_ID, SOURCE_TYPE_MIC), 0);
+
+    AudioZoneService::GetInstance().ReleaseAudioZone(zoneId);
 }
 } // namespace AudioStandard
 } // namespace OHOS

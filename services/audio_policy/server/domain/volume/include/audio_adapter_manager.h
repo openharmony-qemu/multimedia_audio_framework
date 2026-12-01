@@ -22,6 +22,7 @@
 #include <cinttypes>
 
 #include "audio_adapter_manager_handler.h"
+#include "async_action_handler.h"
 #include "audio_service_adapter.h"
 #include "distributed_kv_data_manager.h"
 #include "iaudio_policy_interface.h"
@@ -46,6 +47,7 @@ namespace AudioStandard {
 using namespace OHOS::DistributedKv;
 
 class AudioOsAccountInfo;
+class SaveVolumeToDbAction;
 
 struct AppConfigVolume {
     int32_t defaultVolume;
@@ -421,6 +423,7 @@ public:
 
 private:
     friend class PolicyCallbackImpl;
+    friend class SaveVolumeToDbAction;
 
     static constexpr int32_t MAX_VOLUME_LEVEL = 15;
     static constexpr int32_t MIN_VOLUME_LEVEL = 0;
@@ -526,12 +529,15 @@ private:
     static void UpdateSinkArgs(const AudioModuleInfo &audioModuleInfo, std::string &args);
     static void ConvergeTo3daSink(const AudioModuleInfo &audioModuleInfo, std::string &deviceClass,
         std::string &idInfo);
+    void UpdateRemoteAttrRouteFlag(std::shared_ptr<AudioPipeInfo> pipeInfo, uint32_t &routeFlag);
     void UpdateVolumeForLowLatency(std::shared_ptr<AudioDeviceDescriptor> device, AudioVolumeType volumeType);
     bool IsDistributedVolumeType(AudioStreamType streamType);
     void GetHdiSourceTypeToAudioSourceAttr(IAudioSourceAttr &attr, int32_t sourceType) const;
     void UpdateSafeVolumeInner(std::shared_ptr<AudioDeviceDescriptor> &device);
     int32_t GetVolumeLevel(std::shared_ptr<AudioDeviceDescriptor> &device, AudioStreamType streamType);
     void SaveVolumeToDbAsync(std::shared_ptr<AudioDeviceDescriptor> desc,
+        AudioStreamType streamType, const VolumeScale &volume, int32_t zoneId = 0);
+    void SaveVolumeToDbInner(std::shared_ptr<AudioDeviceDescriptor> desc,
         AudioStreamType streamType, const VolumeScale &volume, int32_t zoneId = 0);
     int32_t FactoryResetAllDeviceVolumes();
     void FactoryResetVolumeDbConfig();
@@ -628,6 +634,7 @@ private:
     bool isSafeBoot_ = true;
     bool isVgsVolumeSupported_ = false;
     std::shared_ptr<AudioAdapterManagerHandler> handler_ = nullptr;
+    std::shared_ptr<AsyncActionHandler> asyncHandler_ = nullptr;
 
     std::shared_ptr<SingleKvStore> audioPolicyKvStore_;
     std::shared_ptr<AudioPolicyServerHandler> audioPolicyServerHandler_;

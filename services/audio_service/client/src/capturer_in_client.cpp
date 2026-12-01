@@ -224,11 +224,11 @@ int32_t CapturerInClientInner::UpdatePlaybackCaptureConfig(const AudioPlaybackCa
 #ifdef HAS_FEATURE_INNERCAPTURER
     AUDIO_INFO_LOG("client set %{public}s", ProcessConfig::DumpInnerCapConfig(config).c_str());
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ipcStream_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CONFIG_ILLEGAL_STATE, "IpcStream is already nullptr", true), "IpcStream is already nullptr");
     int32_t ret = ipcStream_->UpdatePlaybackCaptureConfig(config);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == SUCCESS, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CONFIG_OPERATION_FAILED, "UpdatePlaybackCaptureConfig failed", true), "failed: %{public}d", ret);
 
     filterConfig_ = config;
@@ -292,35 +292,35 @@ int32_t CapturerInClientInner::CheckForSetAudioStreamInfo(const AudioStreamParam
         CHECK_AND_CALL_FUNC_RETURN_RET_REPORT(
             IAudioStream::GetByteSizePerFrameWithEc(info, sizePerFrameInByte_) == SUCCESS, ERROR_INVALID_PARAM,
             HILOG_COMM_ERROR("[SetAudioStreamInfo]GetByteSizePerFrameWithEc failed with invalid params"),
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 RECORD_CONFIG_OPERATION_FAILED,
                 "[SetAudioStreamInfo]GetByteSizePerFrameWithEc failed with invalid params", true));
     } else if (IsDegradeVoiceRecognitionMicInEcRequest(capturerInfo_, info)) {
         CHECK_AND_CALL_FUNC_RETURN_RET_REPORT(IAudioStream::GetByteSizePerFrame(info, sizePerFrameInByte_) == SUCCESS,
             ERROR_INVALID_PARAM,
             HILOG_COMM_ERROR("[SetAudioStreamInfo]GetByteSizePerFrame failed with invalid params"),
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 RECORD_CONFIG_OPERATION_FAILED,
                 "[SetAudioStreamInfo]GetByteSizePerFrame failed with invalid params", true));
     } else if (IsVoiceRecognitionMicInEcRequest(capturerInfo_, info)) {
         CHECK_AND_CALL_FUNC_RETURN_RET_REPORT(IAudioStream::GetByteSizePerFrameWithMicInEc(info, sizePerFrameInByte_) ==
             SUCCESS, ERROR_INVALID_PARAM,
             HILOG_COMM_ERROR("[SetAudioStreamInfo]GetByteSizePerFrameWithMicInEc failed with invalid params"),
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 RECORD_CONFIG_OPERATION_FAILED,
                 "[SetAudioStreamInfo]GetByteSizePerFrameWithMicInEc failed with invalid params", true));
     } else if (IsCamcorderMicInRequest(capturerInfo_, info)) {
         CHECK_AND_CALL_FUNC_RETURN_RET_REPORT(IAudioStream::GetByteSizePerFrameWithMicIn(info, sizePerFrameInByte_) ==
             SUCCESS, ERROR_INVALID_PARAM,
             HILOG_COMM_ERROR("[SetAudioStreamInfo]GetByteSizePerFrameWithMicIn failed with invalid params"),
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 RECORD_CONFIG_OPERATION_FAILED,
                 "[SetAudioStreamInfo]GetByteSizePerFrameWithMicIn failed with invalid params", true));
     } else {
         CHECK_AND_CALL_FUNC_RETURN_RET_REPORT(IAudioStream::GetByteSizePerFrame(info, sizePerFrameInByte_) == SUCCESS,
             ERROR_INVALID_PARAM,
             HILOG_COMM_ERROR("[SetAudioStreamInfo]GetByteSizePerFrame failed with invalid params"),
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 RECORD_CONFIG_OPERATION_FAILED,
                 "[SetAudioStreamInfo]GetByteSizePerFrame failed with invalid params", true));
     }
@@ -338,14 +338,14 @@ int32_t CapturerInClientInner::SetAudioStreamInfo(const AudioStreamParams info,
          nullptr, nullptr, AUDIO_XCOLLIE_FLAG_LOG);
     int32_t initRet = CheckForSetAudioStreamInfo(info);
     CHECK_AND_CALL_FUNC_RETURN_RET(initRet == SUCCESS, initRet,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CALLBACK_ILLEGAL_STATE, "CheckForSetAudioStreamInfo failed", true));
     if (state_ != NEW) {
         AUDIO_INFO_LOG("State is %{public}d, not new, release existing stream and recreate.", state_.load());
         int32_t ret = DeinitIpcStream();
         CHECK_AND_CALL_FUNC_RETURN_RET_REPORT(ret == SUCCESS, ret,
             HILOG_COMM_ERROR("[SetAudioStreamInfo]release existing stream failed."),
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 RECORD_CONFIG_ILLEGAL_STATE, "[SetAudioStreamInfo]release existing stream failed.", true));
     }
 
@@ -354,7 +354,7 @@ int32_t CapturerInClientInner::SetAudioStreamInfo(const AudioStreamParams info,
     initRet = InitIpcStream(config);
     CHECK_AND_CALL_FUNC_RETURN_RET_REPORT(initRet == SUCCESS, initRet,
         HILOG_COMM_ERROR("[SetAudioStreamInfo]Init stream failed: %{public}d", initRet),
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CONFIG_ILLEGAL_STATE, "[SetAudioStreamInfo]Init stream failed", true));
     UpdateStreamState(PREPARED);
     logUtilsTag_ = "[" + std::to_string(sessionId_) + "]NormalCapturer";
@@ -388,7 +388,7 @@ const sptr<IStandardAudioService> CapturerInClientInner::GetAudioServerProxy()
 
         // register death recipent to restore proxy
         sptr<AudioServerDeathRecipient> asDeathRecipient =
-            new(std::nothrow) AudioServerDeathRecipient(getpid(), getuid());
+            new(std::nothrow) AudioServerDeathRecipient(getpid(), getappuid());
         if (asDeathRecipient != nullptr) {
             asDeathRecipient->SetNotifyCb([] (pid_t pid, pid_t uid) { AudioServerDied(pid, uid); });
             bool result = object->AddDeathRecipient(asDeathRecipient);
@@ -534,7 +534,7 @@ void CapturerInClientInner::SafeSendCallbackEvent(uint32_t eventCode, int64_t da
     std::lock_guard<std::mutex> lock(runnerMutex_);
     AUDIO_INFO_LOG("Send callback event, code: %{public}u, data: %{public}" PRId64 "", eventCode, data);
     CHECK_AND_CALL_FUNC_RETURN_LOG(callbackHandler_ != nullptr && runnerReleased_ == false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CALLBACK_ILLEGAL_STATE, "Runner is Released", true), "Runner is Released");
     callbackHandler_->SendCallbackEvent(eventCode, data);
 }
@@ -550,7 +550,7 @@ void CapturerInClientInner::InitCallbackHandler()
 int32_t CapturerInClientInner::DeinitIpcStream()
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ipcStream_ != nullptr, SUCCESS,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_RELEASE_ILLEGAL_STATE, "IpcStream is already nullptr", true), "IpcStream is already nullptr");
     ipcStream_->Release(false);
     // in plan:
@@ -619,11 +619,12 @@ const AudioProcessConfig CapturerInClientInner::ConstructConfig()
 int32_t CapturerInClientInner::InitSharedBuffer()
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ipcStream_ != nullptr, ERR_OPERATION_FAILED,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()), RECORD_CREATE_ILLEGAL_STATE,
-        "InitSharedBuffer failed, null ipcStream_", true), "InitSharedBuffer failed, null ipcStream_.");
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
+            RECORD_CREATE_ILLEGAL_STATE, "InitSharedBuffer failed, null ipcStream_", true),
+        "InitSharedBuffer failed, null ipcStream_.");
     int32_t ret = ipcStream_->ResolveBuffer(clientBuffer_);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == SUCCESS && clientBuffer_ != nullptr, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CREATE_OPERATION_FAILED, "ResolveBuffer failed", true), "ResolveBuffer failed:%{public}d", ret);
 
     uint32_t totalSizeInFrame = 0;
@@ -631,7 +632,7 @@ int32_t CapturerInClientInner::InitSharedBuffer()
     ret = clientBuffer_->GetSizeParameter(totalSizeInFrame, spanSizeInFrame_, byteSizePerFrame);
 
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == SUCCESS && byteSizePerFrame == sizePerFrameInByte_, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CREATE_INVALID_PARAM, "ResolveBuffer size mismatch", true), "ResolveBuffer failed:%{public}d", ret);
 
     clientSpanSizeInByte_ = spanSizeInFrame_ * byteSizePerFrame;
@@ -647,7 +648,7 @@ int32_t CapturerInClientInner::InitSharedBuffer()
 int32_t CapturerInClientInner::InitCacheBuffer(size_t targetSize)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(clientSpanSizeInByte_ != 0, ERR_OPERATION_FAILED,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CREATE_ILLEGAL_STATE, "clientSpanSizeInByte_ invalid", true), "clientSpanSizeInByte_ invalid");
 
     AUDIO_INFO_LOG("old size:%{public}zu, new size:%{public}zu", cacheSizeInByte_, targetSize);
@@ -684,7 +685,7 @@ int32_t CapturerInClientInner::InitIpcStream(const AudioPlaybackCaptureConfig &f
     sptr<IStandardAudioService> gasp = CapturerInClientInner::GetAudioServerProxy();
     CHECK_AND_CALL_FUNC_RETURN_RET_REPORT(gasp != nullptr, ERR_OPERATION_FAILED,
         HILOG_COMM_ERROR("[InitIpcStream]Create failed, can not get service."),
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CREATE_OPERATION_FAILED, "[InitIpcStream]Create failed, can not get service.", true));
     int32_t errorCode = 0;
     ipcProxy_ = nullptr;
@@ -695,38 +696,38 @@ int32_t CapturerInClientInner::InitIpcStream(const AudioPlaybackCaptureConfig &f
         gasp->CreateAudioProcess(config, errorCode, filterConfig, ipcProxy_);
     }
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(errorCode == SUCCESS, errorCode,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CREATE_OPERATION_FAILED, "create audio stream fail", true), "failed with create audio stream fail.");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ipcProxy_ != nullptr, ERR_OPERATION_FAILED,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CREATE_NULL_POINTER, "ipcProxy is null", true),
         "failed with null ipcProxy.");
     ipcStream_ = iface_cast<IIpcStream>(ipcProxy_);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ipcStream_ != nullptr, ERR_OPERATION_FAILED,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CREATE_NULL_POINTER, "iface_cast IIpcStream failed", true), "failed when iface_cast.");
 
     // in plan: old listener_ is destoried here, will server receive dieth notify?
     listener_ = sptr<IpcStreamListenerImpl>::MakeSptr(shared_from_this());
     int32_t ret = ipcStream_->RegisterStreamListener(listener_->AsObject());
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == SUCCESS, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CREATE_OPERATION_FAILED, "RegisterStreamListener failed", true),
         "RegisterStreamListener failed:%{public}d", ret);
 
     ret = InitSharedBuffer();
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == SUCCESS, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CREATE_OPERATION_FAILED, "InitSharedBuffer fail", true), "InitSharedBuffer failed:%{public}d", ret);
 
     ret = InitCacheBuffer(clientSpanSizeInByte_);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == SUCCESS, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CREATE_OPERATION_FAILED, "InitCacheBuffer failed", true), "InitCacheBuffer failed:%{public}d", ret);
 
     ret = ipcStream_->GetAudioSessionID(sessionId_);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == SUCCESS, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CREATE_OPERATION_FAILED, "GetAudioSessionID fail", true), "GetAudioSessionID fail:%{public}d", ret);
 
     InitDfxOperation();
@@ -737,7 +738,7 @@ int32_t CapturerInClientInner::InitIpcStream(const AudioPlaybackCaptureConfig &f
 int32_t CapturerInClientInner::GetAudioStreamInfo(AudioStreamParams &info)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(paramsIsSet_ == true, ERR_OPERATION_FAILED,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_QUERY_ILLEGAL_STATE, "Params is not set", true), "Params is not set");
     info = streamParams_;
     return SUCCESS;
@@ -746,7 +747,7 @@ int32_t CapturerInClientInner::GetAudioStreamInfo(AudioStreamParams &info)
 int32_t CapturerInClientInner::GetAudioSessionID(uint32_t &sessionID)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG((state_ != RELEASED) && (state_ != NEW), ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_QUERY_ILLEGAL_STATE, "State error", true), "State error %{public}d", state_.load());
     sessionID = sessionId_;
     return SUCCESS;
@@ -778,10 +779,10 @@ bool CapturerInClientInner::GetAudioTimeInner(
     Timestamp &timestamp, Timestamp::Timestampbase base, int64_t latency)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(paramsIsSet_ == true, false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_QUERY_ILLEGAL_STATE, "Params is not set", true), "Params is not set");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(state_ != STOPPED, false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_QUERY_ILLEGAL_STATE, "Invalid status", true), "Invalid status:%{public}d", state_.load());
     uint64_t currentReadPos = totalBytesRead_ / sizePerFrameInByte_;
     timestamp.framePosition = currentReadPos > static_cast<uint64_t>(INT64_MAX) ?
@@ -790,7 +791,7 @@ bool CapturerInClientInner::GetAudioTimeInner(
     uint64_t writePos = 0;
     int64_t handleTime = 0;
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(clientBuffer_ != nullptr, false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_QUERY_ILLEGAL_STATE, "invalid buffer status", true), "invalid buffer status");
     clientBuffer_->GetHandleInfo(writePos, handleTime);
     if (writePos == 0 || handleTime == 0) {
@@ -817,13 +818,13 @@ bool CapturerInClientInner::GetAudioTime(Timestamp &timestamp, Timestamp::Timest
 bool CapturerInClientInner::GetTimeStampInfo(Timestamp &timestamp, Timestamp::Timestampbase base)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(paramsIsSet_ == true, false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_QUERY_ILLEGAL_STATE, "Params is not set", true), "Params is not set");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(state_ != STOPPED, false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_QUERY_ILLEGAL_STATE, "Invalid status", true), "Invalid status:%{public}d", state_.load());
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(clientBuffer_ != nullptr, false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_QUERY_ILLEGAL_STATE, "invalid buffer status", true), "invalid buffer status");
 
     if (capturerInfo_.sourceType == SOURCE_TYPE_PLAYBACK_CAPTURE) {
@@ -834,7 +835,7 @@ bool CapturerInClientInner::GetTimeStampInfo(Timestamp &timestamp, Timestamp::Ti
     uint64_t writeTimeStamp = 0;
     clientBuffer_->GetTimeStampInfo(writePos, writeTimeStamp);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(writeTimeStamp != 0, false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_QUERY_ILLEGAL_STATE, "writeTimeStamp is zero", true), "writeTimeStamp is zero");
     AUDIO_DEBUG_LOG("pos:%{public}" PRIu64 " ts:%{public}" PRIu64, writePos, writeTimeStamp);
 
@@ -863,7 +864,7 @@ void CapturerInClientInner::SetSwitchInfoTimestamp(
 int32_t CapturerInClientInner::GetBufferSize(size_t &bufferSize)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(state_ != RELEASED, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_QUERY_ILLEGAL_STATE, "Capturer stream is released", true), "Capturer stream is released");
     bufferSize = clientSpanSizeInByte_;
     if (capturerMode_ == CAPTURE_MODE_CALLBACK) {
@@ -877,10 +878,10 @@ int32_t CapturerInClientInner::GetBufferSize(size_t &bufferSize)
 int32_t CapturerInClientInner::GetFrameCount(uint32_t &frameCount)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(state_ != RELEASED, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_QUERY_ILLEGAL_STATE, "Capturer stream is released", true), "Capturer stream is released");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(sizePerFrameInByte_ != 0, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_QUERY_ILLEGAL_STATE, "sizePerFrameInByte_ is 0", true), "sizePerFrameInByte_ is 0!");
     frameCount = spanSizeInFrame_;
     if (capturerMode_ == CAPTURE_MODE_CALLBACK) {
@@ -949,7 +950,7 @@ bool CapturerInClientInner::GetMute()
 int32_t CapturerInClientInner::SetMuteHint(bool mute)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ipcStream_ != nullptr, ERR_OPERATION_FAILED,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CONFIG_ILLEGAL_STATE, "ipcStream is null", true), "ipcStream is null");
     return ipcStream_->SetMuteHint(mute);
 }
@@ -1202,7 +1203,7 @@ int32_t CapturerInClientInner::SetCaptureMode(AudioCaptureMode captureMode)
     }
 
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(streamParams_.samplingRate != 0, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CONFIG_ILLEGAL_STATE, "invalid sample rate", true), "invalid sample rate");
 
     uint64_t bufferDurationInUs = spanSizeInFrame_ * AUDIO_US_PER_S / streamParams_.samplingRate;
@@ -1220,10 +1221,10 @@ AudioCaptureMode CapturerInClientInner::GetCaptureMode()
 int32_t CapturerInClientInner::SetCapturerReadCallback(const std::shared_ptr<AudioCapturerReadCallback> &callback)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(callback != nullptr, ERR_INVALID_PARAM,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CONFIG_INVALID_PARAM, "Invalid null callback", true), "Invalid null callback");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(capturerMode_ == CAPTURE_MODE_CALLBACK, ERR_INCORRECT_MODE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CONFIG_INVALID_OPERATION, "incorrect capturer mode", true), "incorrect capturer mode");
     std::lock_guard<std::mutex> lock(readCbMutex_);
     readCb_ = callback;
@@ -1373,7 +1374,7 @@ int32_t CapturerInClientInner::Clear()
     std::lock_guard<std::mutex> lock(cbBufferMutex_);
     int32_t ret = memset_s(cbBuffer_.get(), cbBufferSize_, 0, cbBufferSize_);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == EOK, ERR_OPERATION_FAILED,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_SEND_DATA_OPERATION_FAILED, "Clear buffer fail", true), "Clear buffer fail, ret %{public}d.", ret);
     return SUCCESS;
 }
@@ -1429,7 +1430,7 @@ int64_t CapturerInClientInner::GetFramesWritten()
 int64_t CapturerInClientInner::GetFramesRead()
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(sizePerFrameInByte_ != 0, INVALID_FRAME_SIZE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_QUERY_ILLEGAL_STATE, "sizePerFrameInByte_ is 0", true), "sizePerFrameInByte_ is 0!");
     uint64_t readFrameNumber = totalBytesRead_ / sizePerFrameInByte_;
     return readFrameNumber;
@@ -1480,18 +1481,18 @@ bool CapturerInClientInner::StartAudioStream(StateChangeCmdType cmdType, AudioSt
     std::unique_lock<std::mutex> statusLock(statusMutex_);
     SyncCapturerAttrFromSpan();
     if (state_ != PREPARED && state_ != STOPPED && state_ != PAUSED) {
-        SendAudioErrorEventAndProcessOther(static_cast<int32_t>(getuid()),
+        SendAudioErrorEventAndProcessOther(static_cast<int32_t>(getappuid()),
             RECORD_START_ILLEGAL_STATE, "Start failed Illegal state", true, state_);
         AUDIO_ERR_LOG("Start failed Illegal state: %{public}d", state_.load());
         return false;
     }
 
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ipcStream_ != nullptr, false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_START_ILLEGAL_STATE, "ipcStream is not inited", true), "ipcStream is not inited!");
     int32_t ret = ipcStream_->Start(readCb_ == nullptr);
     if (ret != SUCCESS) {
-        SendAudioErrorEventAndProcessOther(static_cast<int32_t>(getuid()),
+        SendAudioErrorEventAndProcessOther(static_cast<int32_t>(getappuid()),
             RECORD_START_OPERATION_FAILED, "Start call server failed", true, state_);
         AUDIO_ERR_LOG("Start call server failed: %{public}u", ret);
         return false;
@@ -1503,7 +1504,7 @@ bool CapturerInClientInner::StartAudioStream(StateChangeCmdType cmdType, AudioSt
     });
 
     if (notifiedOperation_ != START_STREAM || notifiedResult_ != SUCCESS) {
-        SendAudioErrorEventAndProcessOther(static_cast<int32_t>(getuid()),
+        SendAudioErrorEventAndProcessOther(static_cast<int32_t>(getappuid()),
             RECORD_START_OPERATION_FAILED, "Start failed", true, state_);
         AUDIO_ERR_LOG("Start failed: %{public}s Operation:%{public}d result:%{public}" PRId64".",
             (!stopWaiting ? "timeout" : "no timeout"), notifiedOperation_, notifiedResult_);
@@ -1556,7 +1557,7 @@ int32_t CapturerInClientInner::RequestUserPrivacyAuthority(uint32_t sessionId)
  
     std::unique_lock<std::mutex> lock(playbackCaptureStartCallbackMutex_);
     CHECK_AND_CALL_FUNC_RETURN_RET(playbackCaptureStartCallback_ != nullptr, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CALLBACK_ILLEGAL_STATE, "playbackCaptureStartCallback_ is nullptr", true));
     if (operation != USER_PRIVACY_AUTHORITY) {
         AUDIO_ERR_LOG("authorization failed: Operation:%{public}d result:%{public}" PRId64".",
@@ -1576,18 +1577,18 @@ bool CapturerInClientInner::PauseAudioStream(StateChangeCmdType cmdType)
     Trace trace("CapturerInClientInner::PauseAudioStream " + std::to_string(sessionId_));
     std::unique_lock<std::mutex> statusLock(statusMutex_);
     if (state_ != RUNNING) {
-        SendAudioErrorEventAndProcessOther(static_cast<int32_t>(getuid()),
+        SendAudioErrorEventAndProcessOther(static_cast<int32_t>(getappuid()),
             RECORD_PAUSE_ILLEGAL_STATE, "Pause State is not RUNNING", true, state_);
         AUDIO_ERR_LOG("Pause State is not RUNNING. Illegal state:%{public}u", state_.load());
         return false;
     }
 
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ipcStream_ != nullptr, false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_PAUSE_ILLEGAL_STATE, "ipcStream is not inited", true), "ipcStream is not inited!");
     int32_t ret = ipcStream_->Pause();
     if (ret != SUCCESS) {
-        SendAudioErrorEventAndProcessOther(static_cast<int32_t>(getuid()),
+        SendAudioErrorEventAndProcessOther(static_cast<int32_t>(getappuid()),
             RECORD_PAUSE_OPERATION_FAILED, "Pause call server failed", true, state_);
         AUDIO_ERR_LOG("Pause call server failed:%{public}u", ret);
         return false;
@@ -1598,7 +1599,7 @@ bool CapturerInClientInner::PauseAudioStream(StateChangeCmdType cmdType)
     });
 
     if (notifiedOperation_ != PAUSE_STREAM || notifiedResult_ != SUCCESS) {
-        SendAudioErrorEventAndProcessOther(static_cast<int32_t>(getuid()),
+        SendAudioErrorEventAndProcessOther(static_cast<int32_t>(getappuid()),
             RECORD_PAUSE_OPERATION_FAILED, "Pause failed", true, state_);
         AUDIO_ERR_LOG("Pause failed: %{public}s Operation:%{public}d result:%{public}" PRId64".",
             (!stopWaiting ? "timeout" : "no timeout"), notifiedOperation_, notifiedResult_);
@@ -1630,18 +1631,18 @@ bool CapturerInClientInner::StopAudioStream()
         return true;
     }
     if ((state_ != RUNNING) && (state_ != PAUSED)) {
-        SendAudioErrorEventAndProcessOther(static_cast<int32_t>(getuid()),
+        SendAudioErrorEventAndProcessOther(static_cast<int32_t>(getappuid()),
             RECORD_STOP_ILLEGAL_STATE, "Stop failed. Illegal state", true, state_);
         AUDIO_ERR_LOG("Stop failed. Illegal state:%{public}u", state_.load());
         return false;
     }
 
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ipcStream_ != nullptr, false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_STOP_ILLEGAL_STATE, "ipcStream is not inited", true), "ipcStream is not inited!");
     int32_t ret = ipcStream_->Stop();
     if (ret != SUCCESS) {
-        SendAudioErrorEventAndProcessOther(static_cast<int32_t>(getuid()),
+        SendAudioErrorEventAndProcessOther(static_cast<int32_t>(getappuid()),
             RECORD_STOP_OPERATION_FAILED, "Stop call server failed", true, state_);
         AUDIO_ERR_LOG("Stop call server failed:%{public}u", ret);
         return false;
@@ -1660,7 +1661,7 @@ bool CapturerInClientInner::StopAudioStream()
         });
 
     if (notifiedOperation_ != STOP_STREAM || notifiedResult_ != SUCCESS) {
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_STOP_OPERATION_FAILED, "Stop failed", true);
         AUDIO_ERR_LOG("Stop failed: %{public}s Operation:%{public}d result:%{public}" PRId64".",
             (!stopWaiting ? "timeout" : "no timeout"), notifiedOperation_, notifiedResult_);
@@ -1691,7 +1692,7 @@ bool CapturerInClientInner::ReleaseAudioStream(bool releaseRunner, bool isSwitch
         DumpFileUtil::CloseDumpFile(&dumpMetaDataFile_);
         dumpMetaDataFileName_.clear();
         if (!fromDestructor) {
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 RECORD_RELEASE_ILLEGAL_STATE, "Already release, do nothing", true);
         }
         AUDIO_WARNING_LOG("Already release, do nothing");
@@ -1704,7 +1705,7 @@ bool CapturerInClientInner::ReleaseAudioStream(bool releaseRunner, bool isSwitch
     if (ipcStream_ != nullptr) {
         ipcStream_->Release(isSwitchStream);
     } else {
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_RELEASE_ILLEGAL_STATE, "Release while ipcStream is null", true);
         AUDIO_WARNING_LOG("Release while ipcStream is null");
     }
@@ -1766,24 +1767,24 @@ bool CapturerInClientInner::FlushAudioStream()
     Trace trace("CapturerInClientInner::FlushAudioStream " + std::to_string(sessionId_));
     std::unique_lock<std::mutex> statusLock(statusMutex_);
     if ((state_ != RUNNING) && (state_ != PAUSED) && (state_ != STOPPED)) {
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_FLUSH_ILLEGAL_STATE, "Flush failed. Illegal state", true);
         AUDIO_ERR_LOG("Flush failed. Illegal state:%{public}u", state_.load());
         return false;
     }
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(FlushRingCache() == SUCCESS, false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_FLUSH_ILLEGAL_STATE, "Flush ringCache failed", true), "Flush ringCache failed");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(FlushCbBuffer() == SUCCESS, false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_FLUSH_ILLEGAL_STATE, "Flush cbBuffer failed", true), "Flush cbBuffer failed");
 
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ipcStream_ != nullptr, false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_FLUSH_ILLEGAL_STATE, "ipcStream is not inited", true), "ipcStream is not inited!");
     int32_t ret = ipcStream_->Flush();
     if (ret != SUCCESS) {
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_FLUSH_ILLEGAL_STATE, "Flush call server failed", true);
         AUDIO_ERR_LOG("Flush call server failed:%{public}u", ret);
         return false;
@@ -1794,7 +1795,7 @@ bool CapturerInClientInner::FlushAudioStream()
     });
 
     if (notifiedOperation_ != FLUSH_STREAM || notifiedResult_ != SUCCESS) {
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_FLUSH_ILLEGAL_STATE, "Flush failed", true);
         AUDIO_ERR_LOG("Flush failed: %{public}s Operation:%{public}d result:%{public}" PRId64".",
             (!stopWaiting ? "timeout" : "no timeout"), notifiedOperation_, notifiedResult_);
@@ -1820,7 +1821,7 @@ int32_t CapturerInClientInner::FlushCbBuffer()
         std::lock_guard<std::mutex> lock(cbBufferMutex_);
         int32_t ret = memset_s(cbBuffer_.get(), cbBufferSize_, 0, cbBufferSize_);
         CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ret == EOK, ERR_OPERATION_FAILED,
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 RECORD_FLUSH_ILLEGAL_STATE, "Clear buffer fail", true), "Clear buffer fail, ret %{public}d.", ret);
         AUDIO_INFO_LOG("Flush cbBuffer_ for sessionId:%{public}d uid:%{public}d, ret:%{public}d",
             sessionId_, clientUid_, ret);
@@ -1839,7 +1840,7 @@ void CapturerInClientInner::SetPreferredFrameSize(int32_t frameSize, bool isRecr
     AUDIO_INFO_LOG("NSetPreferredFrameSize to %{public}d", frameSize);
     int32_t sampleRate = clientConfig_.streamInfo.samplingRate;
     CHECK_AND_CALL_FUNC_RETURN(sampleRate != 0,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CONFIG_ILLEGAL_STATE, "sampleRate is 0", true));
     int32_t duration = frameSize * AUDIO_US_PER_SECOND / sampleRate * AUDIO_MS_PER_SECOND;
     InitCallbackBuffer(duration);
@@ -1937,7 +1938,7 @@ int32_t CapturerInClientInner::Read(uint8_t &buffer, size_t userSize, bool isBlo
     Trace trace("CapturerInClientInner::Read " + std::to_string(userSize));
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(userSize < MAX_CLIENT_READ_SIZE && userSize > 0,
         ERR_INVALID_PARAM,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_SEND_DATA_INVALID_PARAM, "invalid size", true), "invalid size %{public}zu", userSize);
 
     std::unique_lock<std::mutex> statusLock(statusMutex_); // status check
@@ -1959,7 +1960,7 @@ int32_t CapturerInClientInner::Read(uint8_t &buffer, size_t userSize, bool isBlo
     // if first call, call set thread priority. if thread tid change recall set thread priority
     if (needSetThreadPriority_) {
         CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ipcStream_ != nullptr, ERROR,
-            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+            StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
                 RECORD_SEND_DATA_ILLEGAL_STATE, "ipcStream_ is null", true), "ipcStream_ is null");
         ThreadPriorityConfig prioLevel = THREAD_PRIORITY_QOS_7;
         if (capturerInfo_.originalFlag == AUDIO_FLAG_ULTRA_FAST) {
@@ -1974,7 +1975,7 @@ int32_t CapturerInClientInner::Read(uint8_t &buffer, size_t userSize, bool isBlo
     size_t readSize = 0;
     int32_t res = HandleCapturerRead(readSize, userSize, buffer, isBlockingRead);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(res >= 0, ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_SEND_DATA_OPERATION_FAILED, "HandleCapturerRead err", true),
         "HandleCapturerRead err : %{public}d", res);
     BufferDesc tmpBuffer = {reinterpret_cast<uint8_t *>(&buffer), userSize, userSize};
@@ -2052,11 +2053,11 @@ int32_t CapturerInClientInner::RegisterRemoteDiedCallback(const std::shared_ptr<
         deathRecipient_ = sptr<RemoteDeathRecipient>::MakeSptr(callback);
     }
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ipcProxy_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CALLBACK_ILLEGAL_STATE, "ipcProxy_ is null", true), "ipcProxy_ is null!");
     bool result = ipcProxy_->AddDeathRecipient(deathRecipient_);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(result, ERR_OPERATION_FAILED,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CALLBACK_OPERATION_FAILED, "AddDeathRecipient failed", true), "AddDeathRecipient failed.");
     return SUCCESS;
 }
@@ -2065,12 +2066,12 @@ int32_t CapturerInClientInner::UnregisterRemoteDiedCallback()
 {
     std::lock_guard<std::mutex> lock(deathRecipientLock_);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(deathRecipient_ != nullptr && ipcProxy_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CALLBACK_ILLEGAL_STATE, "deathRecipient or ipcProxy_ is null", true),
         "deathRecipient or ipcProxy_ is null!");
     bool result = ipcProxy_->RemoveDeathRecipient(deathRecipient_);
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(result, ERR_OPERATION_FAILED,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CALLBACK_OPERATION_FAILED, "RemoveDeathRecipient failed", true),
         "RemoveDeathRecipient failed.");
     deathRecipient_ = nullptr;
@@ -2082,7 +2083,7 @@ void CapturerInClientInner::SetCapturerPositionCallback(int64_t markPosition, co
 {
     std::lock_guard<std::mutex> lock(markReachMutex_);
     CHECK_AND_CALL_FUNC_RETURN_LOG(callback != nullptr,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CONFIG_INVALID_PARAM, "CapturerPositionCallback is nullptr", true),
         "CapturerPositionCallback is nullptr");
     capturerPositionCallback_ = callback;
@@ -2103,7 +2104,7 @@ void CapturerInClientInner::SetCapturerPeriodPositionCallback(int64_t periodPosi
 {
     std::lock_guard<std::mutex> lock(periodReachMutex_);
     CHECK_AND_CALL_FUNC_RETURN_LOG(callback != nullptr,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CONFIG_INVALID_PARAM, "CapturerPeriodPositionCallback is nullptr", true),
         "CapturerPeriodPositionCallback is nullptr");
     capturerPeriodPositionCallback_ = callback;
@@ -2262,10 +2263,10 @@ bool CapturerInClientInner::GetSilentModeAndMixWithOthers()
 bool CapturerInClientInner::RestoreAudioStream(bool needStoreState)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(proxyObj_ != nullptr, false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CREATE_ILLEGAL_STATE, "proxyObj_ is null", true), "proxyObj_ is null");
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(state_ != NEW && state_ != INVALID && state_ != RELEASED, true,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CREATE_ILLEGAL_STATE, "state_ no need for restore", true),
         "state_ is %{public}d, no need for restore", state_.load());
     bool result = false;
@@ -2382,7 +2383,7 @@ void CapturerInClientInner::SetSwitchingStatus(bool isSwitching)
 void CapturerInClientInner::GetRestoreInfo(RestoreInfo &restoreInfo)
 {
     CHECK_AND_CALL_FUNC_RETURN_LOG(clientBuffer_ != nullptr,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_QUERY_ILLEGAL_STATE, "Client OHAudioBuffer is nullptr", true), "Client OHAudioBuffer is nullptr");
     clientBuffer_->GetRestoreInfo(restoreInfo);
     return;
@@ -2391,7 +2392,7 @@ void CapturerInClientInner::GetRestoreInfo(RestoreInfo &restoreInfo)
 void CapturerInClientInner::SetRestoreInfo(RestoreInfo &restoreInfo)
 {
     CHECK_AND_CALL_FUNC_RETURN_LOG(clientBuffer_ != nullptr,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CONFIG_ILLEGAL_STATE, "Client OHAudioBuffer is nullptr", true), "Client OHAudioBuffer is nullptr");
     clientBuffer_->SetRestoreInfo(restoreInfo);
     return;
@@ -2407,7 +2408,7 @@ RestoreStatus CapturerInClientInner::CheckRestoreStatus()
         return NEED_RESTORE_TO_NORMAL;
     }
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(clientBuffer_ != nullptr, RESTORE_ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_QUERY_ILLEGAL_STATE, "Client OHAudioBuffer is nullptr", true), "Client OHAudioBuffer is nullptr");
     return clientBuffer_->CheckRestoreStatus();
 }
@@ -2415,7 +2416,7 @@ RestoreStatus CapturerInClientInner::CheckRestoreStatus()
 RestoreStatus CapturerInClientInner::SetRestoreStatus(RestoreStatus restoreStatus)
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(clientBuffer_ != nullptr, RESTORE_ERROR,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CONFIG_ILLEGAL_STATE, "Client OHAudioBuffer is nullptr", true), "Client OHAudioBuffer is nullptr");
     return clientBuffer_->SetRestoreStatus(restoreStatus);
 }
@@ -2463,7 +2464,7 @@ void CapturerInClientInner::ResetCallbackLoopTid()
 bool CapturerInClientInner::GetStopFlag() const
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(clientBuffer_ != nullptr, false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_QUERY_ILLEGAL_STATE, "Client OHAudioBuffer is nullptr", true), "Client OHAudioBuffer is nullptr");
     return clientBuffer_->GetStopFlag();
 }
@@ -2471,7 +2472,7 @@ bool CapturerInClientInner::GetStopFlag() const
 int32_t CapturerInClientInner::SetRebuildFlag()
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ipcStream_ != nullptr, ERR_OPERATION_FAILED,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CONFIG_ILLEGAL_STATE, "ipcStream is not inited", true), "ipcStream is not inited!");
     return ipcStream_->SetRebuildFlag();
 }
@@ -2489,7 +2490,7 @@ bool CapturerInClientInner::IsRestoreNeeded()
         return true;
     }
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(clientBuffer_ != nullptr, false,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_QUERY_ILLEGAL_STATE, "buffer null", true), "buffer null");
 
     RestoreStatus restoreStatus = clientBuffer_->GetRestoreStatus();
@@ -2555,7 +2556,7 @@ int32_t CapturerInClientInner::SetInMainThreadState(bool isInMainThread)
     CHECK_AND_RETURN_RET_LOG(!JudgeFastStreamByCapturerAttr(), ERR_NOT_SUPPORTED,
         "%{public}s: not supported", logUtilsTag_.c_str());
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(ipcStream_ != nullptr, ERR_ILLEGAL_STATE,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             RECORD_CONFIG_ILLEGAL_STATE, "IpcStream is nullptr", true), "IpcStream is nullptr");
     return ipcStream_->SetInMainThreadState(isInMainThread);
 }

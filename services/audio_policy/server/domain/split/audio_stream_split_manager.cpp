@@ -236,7 +236,11 @@ int32_t AudioStreamSplitManager::CreateSplitZone(int32_t uid,
     }
     // A media split moves only media usages of the split UID into the split zone; a call
     // split moves only its call usages. Every other usage keeps the default route.
-    ret = zones.AddUidUsagesToAudioZone(zoneId, uid, GetSplitUsages(type), true);
+    std::set<AudioZoneStream> splitStreams;
+    for (const auto &usage : GetSplitUsages(type)) {
+        splitStreams.insert(AudioZoneStream(usage));
+    }
+    ret = zones.AddUidStreamsToAudioZone(zoneId, uid, splitStreams, true);
     if (ret == SUCCESS) {
         return SUCCESS;
     }
@@ -250,8 +254,11 @@ void AudioStreamSplitManager::RestoreSplitZoneBinding(int32_t uid, const AudioSt
 {
     auto &zones = AudioZoneService::GetInstance();
     if (previous.splitDevice != nullptr && previous.uid == uid) {
-        zones.AddUidUsagesToAudioZone(previous.zoneId, previous.uid,
-            GetSplitUsages(previous.splitType), true);
+        std::set<AudioZoneStream> prevSplitStreams;
+        for (const auto &usage : GetSplitUsages(previous.splitType)) {
+            prevSplitStreams.insert(AudioZoneStream(usage));
+        }
+        zones.AddUidStreamsToAudioZone(previous.zoneId, previous.uid, prevSplitStreams, true);
     }
     if (previous.splitDevice == nullptr || !previous.splitDevice->IsSameDeviceDesc(*device)) {
         zones.UnBindDeviceToAudioZone(zoneId, boundDevices, false);

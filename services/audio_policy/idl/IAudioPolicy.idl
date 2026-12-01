@@ -328,8 +328,6 @@ interface IAudioPolicy {
     void RestoreDistributedDeviceInfo();
     void SetSleVoiceStatusFlag([in] boolean isSleVoiceStatus);
     void GetVirtualCall([in] int uid, [out] boolean isVirtualCall);
-    void AddUidUsagesToAudioZone([in] int zoneId, [in] int uid, [in] Set<int> usages);
-    void RemoveUidUsagesFromAudioZone([in] int zoneId, [in] int uid, [in] Set<int> usages);
     void EnableMuteSuggestionWhenMixWithOthers([in] boolean enable);
     void SetAudioSessionCapturerMuteHint([in] boolean mute);
     void IsOtherMediaPlaying([out] boolean retIsExistence);
@@ -405,4 +403,6 @@ interface IAudioPolicy {
         [out] int splitCastUid);
     void GetSelfAppVolumePercentage([out] int volumePercentage);
     void DownloadAudioEffectFile([in] FileDescriptor fd, [in] long length, [in] int fileType);
+    void AddUidStreamsToAudioZone([in] int zoneId, [in] int uid, [in] Set<AudioZoneStream> streams);
+    void RemoveUidStreamsFromAudioZone([in] int zoneId, [in] int uid, [in] Set<AudioZoneStream> streams);
 }

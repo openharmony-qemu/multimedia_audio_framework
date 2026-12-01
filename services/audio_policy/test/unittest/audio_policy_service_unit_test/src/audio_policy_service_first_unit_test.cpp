@@ -682,17 +682,24 @@ HWTEST_F(AudioPolicyServiceUnitTest, ActivateNewDevice_001, TestSize.Level1)
     DeviceType deviceType = DEVICE_TYPE_NONE;
     bool isRemote = false;
     int32_t ret = SUCCESS;
+    AudioPin hdiPin = AUDIO_PIN_NONE;
 
     networkId = LOCAL_NETWORK_ID;
     deviceType = DEVICE_TYPE_MIC;
     isRemote = true;
-    ret = GetServerPtr()->audioPolicyService_.audioDeviceStatus_.ActivateNewDevice(networkId, deviceType, isRemote);
+    AudioDeviceDescriptor deviceDesc1(deviceType, INPUT_DEVICE);
+    hdiPin = AudioPin::AUDIO_PIN_IN_MIC;
+    ret = GetServerPtr()->audioPolicyService_.audioDeviceStatus_.ActivateNewDevice(networkId, deviceType, isRemote,
+        deviceDesc1, hdiPin);
     EXPECT_NE(SUCCESS, ret);
 
     networkId = REMOTE_NETWORK_ID;
     deviceType = DEVICE_TYPE_USB_HEADSET;
     isRemote = false;
-    ret = GetServerPtr()->audioPolicyService_.audioDeviceStatus_.ActivateNewDevice(networkId, deviceType, isRemote);
+    AudioDeviceDescriptor deviceDesc2(deviceType, OUTPUT_DEVICE);
+    hdiPin = AudioPin::AUDIO_PIN_OUT_SPEAKER;
+    ret = GetServerPtr()->audioPolicyService_.audioDeviceStatus_.ActivateNewDevice(networkId, deviceType, isRemote,
+        deviceDesc2, hdiPin);
     EXPECT_EQ(SUCCESS, ret);
 }
 

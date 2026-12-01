@@ -550,7 +550,7 @@ bool PermissionUtil::VerifyIsShell()
 
 bool PermissionUtil::VerifyIsAudio()
 {
-    int32_t callingUid = IPCSkeleton::GetCallingUid();
+    int32_t callingUid = IPCSkeleton::GetCallingAppUid();
     if (UID_AUDIO == callingUid) {
         return true;
     }
@@ -565,7 +565,7 @@ bool PermissionUtil::VerifyIsAudio()
 
 bool PermissionUtil::VerifyIsAudioBroker()
 {
-    int32_t callingUid = IPCSkeleton::GetCallingUid();
+    int32_t callingUid = IPCSkeleton::GetCallingAppUid();
     if (UID_AUDIO_BROKER == callingUid) {
         return true;
     }
@@ -617,7 +617,7 @@ bool PermissionUtil::VerifySelfPermission()
 
 bool PermissionUtil::VerifyBluetoothPermission()
 {
-    uid_t callingUid = static_cast<uid_t>(IPCSkeleton::GetCallingUid());
+    uid_t callingUid = static_cast<uid_t>(IPCSkeleton::GetCallingAppUid());
     if (callingUid == UID_MEDIA || callingUid == BOOTUP_MUSIC_UID) {
         // bootup use media kit
         return false;
@@ -671,7 +671,7 @@ bool PermissionUtil::VerifyGeneralPermission(const std::string &permissionName, 
 {
     AUDIO_DEBUG_LOG("Verify permission [%{public}s]", permissionName.c_str());
 
-    uid_t callingUid = static_cast<uid_t>(IPCSkeleton::GetCallingUid());
+    uid_t callingUid = static_cast<uid_t>(IPCSkeleton::GetCallingAppUid());
     if (callingUid == UID_AUDIO) {
         return true;
     }
@@ -753,7 +753,7 @@ bool PermissionUtil::VerifyCapturePrivatePlayback(uint32_t tokenId)
 bool PermissionUtil::CheckCallingUidPermission(const std::vector<uid_t> &allowedUids)
 {
     CHECK_AND_RETURN_RET_LOG(allowedUids.size() > 0, false, "allowedUids is empty");
-    auto callingUid = IPCSkeleton::GetCallingUid();
+    auto callingUid = IPCSkeleton::GetCallingAppUid();
     if (UID_AUDIO == callingUid) {
         return true;
     }

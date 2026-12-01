@@ -585,10 +585,15 @@ void AudioDeviceStatusTriggerDeviceInfoUpdatedCallbackFuzzTest(FuzzedDataProvide
 void AudioDeviceStatusActivateNewDeviceFuzzTest(FuzzedDataProvider& fdp)
 {
     AudioDeviceStatus& audioDeviceStatus = AudioDeviceStatus::GetInstance();
+    std::shared_ptr<AudioDeviceDescriptor> descriptor = ConsumeDeviceDescriptor(fdp);
+    if (descriptor == nullptr) {
+        return;
+    }
     std::string networkId = ConsumeString(fdp);
     DeviceType deviceType = static_cast<DeviceType>(fdp.ConsumeIntegral<int32_t>());
     bool isRemote = fdp.ConsumeBool();
-    audioDeviceStatus.ActivateNewDevice(networkId, deviceType, isRemote);
+    AudioPin hdiPin = static_cast<AudioPin>(fdp.ConsumeIntegral<int32_t>());
+    audioDeviceStatus.ActivateNewDevice(networkId, deviceType, isRemote, *descriptor, hdiPin);
     OnStop();
 }
 

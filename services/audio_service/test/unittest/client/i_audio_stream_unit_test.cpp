@@ -824,7 +824,7 @@ HWTEST(IAudioStreamNewUnitTest, GetPlaybackStream_DifferentUids_001, TestSize.Le
     params.channels = STEREO;
     params.encoding = ENCODING_PCM;
     
-    std::vector<int32_t> uids = {100, 1000, 10000, getuid()};
+    std::vector<int32_t> uids = {100, 1000, 10000, getappuid()};
     
     for (auto uid : uids) {
         auto stream = IAudioStream::GetPlaybackStream(IAudioStream::PA_STREAM, params, STREAM_MUSIC, uid);
@@ -846,7 +846,7 @@ HWTEST(IAudioStreamNewUnitTest, GetRecordStream_DifferentUids_001, TestSize.Leve
     params.channels = STEREO;
     params.encoding = ENCODING_PCM;
     
-    std::vector<int32_t> uids = {100, 1000, 10000, getuid()};
+    std::vector<int32_t> uids = {100, 1000, 10000, getappuid()};
     
     for (auto uid : uids) {
         auto stream = IAudioStream::GetRecordStream(IAudioStream::PA_STREAM, params, STREAM_MUSIC, uid);

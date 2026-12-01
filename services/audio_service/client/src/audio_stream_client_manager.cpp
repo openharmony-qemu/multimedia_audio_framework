@@ -85,7 +85,7 @@ int32_t AudioStreamClientManager::RegisterRendererDataTransferCallback(const Dat
 
         // register death recipent to restore proxy
         sptr<AudioServerDeathRecipient> asDeathRecipient =
-            new(std::nothrow) AudioServerDeathRecipient(getpid(), getuid());
+            new(std::nothrow) AudioServerDeathRecipient(getpid(), getappuid());
         if (asDeathRecipient != nullptr) {
             asDeathRecipient->SetNotifyCb([] (pid_t pid, pid_t uid) {
                 AudioServerDied(pid, uid);

@@ -103,7 +103,7 @@ int32_t AudioServer::SetOutputDeviceSink(int32_t deviceType, const std::string &
 
 int32_t AudioServer::UpdateSpatializationState(const AudioSpatializationState& spatializationState)
 {
-    int32_t callingUid = IPCSkeleton::GetCallingUid();
+    int32_t callingUid = IPCSkeleton::GetCallingAppUid();
     CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifyIsAudio(), ERR_NOT_SUPPORTED, "refused for %{public}d", callingUid);
 
     int32_t engineFlag = GetEngineFlag();
@@ -122,7 +122,7 @@ int32_t AudioServer::UpdateSpatializationState(const AudioSpatializationState& s
 int32_t AudioServer::UpdateDeviceSpatialEnabled(const std::string &address,
     const AudioSpatializationState &state)
 {
-    int32_t callingUid = IPCSkeleton::GetCallingUid();
+    int32_t callingUid = IPCSkeleton::GetCallingAppUid();
     CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifyIsAudio(), ERR_NOT_SUPPORTED, "refused for %{public}d", callingUid);
     CHECK_AND_RETURN_RET_LOG(!address.empty(), ERR_INVALID_PARAM, "address is empty");
 
@@ -135,7 +135,7 @@ int32_t AudioServer::UpdateDeviceSpatialEnabled(const std::string &address,
 
 int32_t AudioServer::RemoveDeviceSpatialEnabled(const std::string &address)
 {
-    int32_t callingUid = IPCSkeleton::GetCallingUid();
+    int32_t callingUid = IPCSkeleton::GetCallingAppUid();
     CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifyIsAudio(), ERR_NOT_SUPPORTED, "refused for %{public}d",
         callingUid);
     CHECK_AND_RETURN_RET_LOG(!address.empty(), ERR_INVALID_PARAM, "address is empty");
@@ -149,7 +149,7 @@ int32_t AudioServer::RemoveDeviceSpatialEnabled(const std::string &address)
 
 int32_t AudioServer::ClearDeviceSpatialEnabled()
 {
-    int32_t callingUid = IPCSkeleton::GetCallingUid();
+    int32_t callingUid = IPCSkeleton::GetCallingAppUid();
     CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifyIsAudio(), ERR_NOT_SUPPORTED, "refused for %{public}d", callingUid);
 
     int32_t engineFlag = GetEngineFlag();
@@ -161,7 +161,7 @@ int32_t AudioServer::ClearDeviceSpatialEnabled()
 
 int32_t AudioServer::UpdateSpatialDeviceType(int32_t spatialDeviceType)
 {
-    int32_t callingUid = IPCSkeleton::GetCallingUid();
+    int32_t callingUid = IPCSkeleton::GetCallingAppUid();
     CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifyIsAudio(), ERR_NOT_SUPPORTED, "refused for %{public}d", callingUid);
 
     int32_t engineFlag = GetEngineFlag();
@@ -181,7 +181,7 @@ int32_t AudioServer::UpdateSpatialDeviceType(int32_t spatialDeviceType)
 // LCOV_EXCL_START
 int32_t AudioServer::SetSpatializationSceneType(int32_t spatializationSceneType)
 {
-    int32_t callingUid = IPCSkeleton::GetCallingUid();
+    int32_t callingUid = IPCSkeleton::GetCallingAppUid();
     CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifyIsAudio(), ERR_NOT_SUPPORTED, "refused for %{public}d", callingUid);
 
     int32_t engineFlag = GetEngineFlag();
@@ -208,7 +208,7 @@ int32_t AudioServer::GetEffectLatency(const std::string &sessionId, uint32_t &la
 // LCOV_EXCL_START
 int32_t AudioServer::GetEffectOffloadEnabled(bool &isEffectOffloadEnabled)
 {
-    int32_t callingUid = IPCSkeleton::GetCallingUid();
+    int32_t callingUid = IPCSkeleton::GetCallingAppUid();
     CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifyIsAudio(), ERR_NOT_SUPPORTED, "refused for %{public}d", callingUid);
 
     AudioEffectChainManager *audioEffectChainManager = AudioEffectChainManager::GetInstance();
@@ -219,7 +219,7 @@ int32_t AudioServer::GetEffectOffloadEnabled(bool &isEffectOffloadEnabled)
 
 int32_t AudioServer::LoadHdiEffectModel()
 {
-    int32_t callingUid = IPCSkeleton::GetCallingUid();
+    int32_t callingUid = IPCSkeleton::GetCallingAppUid();
     CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifyIsAudio(), ERR_PERMISSION_DENIED,
         "load hdi effect model refused for %{public}d", callingUid);
 
@@ -240,7 +240,7 @@ int32_t AudioServer::SetAudioEffectProperty(const AudioEffectPropertyArray &prop
     size_t size = propertyArray.property.size();
     CHECK_AND_RETURN_RET_LOG(size > 0 && size <= AUDIO_EFFECT_COUNT_UPPER_LIMIT,
         ERROR_INVALID_PARAM, "audio enhance property array size invalid");
-    int32_t callingUid = IPCSkeleton::GetCallingUid();
+    int32_t callingUid = IPCSkeleton::GetCallingAppUid();
     CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifyIsAudio(), ERR_PERMISSION_DENIED,
                              "SetA udio Effect Property refused for %{public}d", callingUid);
     AudioEffectPropertyArray effectPropertyArray = {};
@@ -266,7 +266,7 @@ int32_t AudioServer::SetAudioEffectProperty(const AudioEffectPropertyArray &prop
 
 int32_t AudioServer::GetAudioEffectProperty(AudioEffectPropertyArray &propertyArray, int32_t deviceType)
 {
-    int32_t callingUid = IPCSkeleton::GetCallingUid();
+    int32_t callingUid = IPCSkeleton::GetCallingAppUid();
     CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifyIsAudio(), ERR_PERMISSION_DENIED,
         "get audio effect property refused for %{public}d", callingUid);
     AudioEffectPropertyArray effectPropertyArray = {};
@@ -331,7 +331,7 @@ int32_t AudioServer::GetAudioEnhancePropertyArray(AudioEffectPropertyArray &prop
 // LCOV_EXCL_START
 int32_t AudioServer::UpdateEffectBtOffloadSupported(bool isSupported)
 {
-    int32_t callingUid = IPCSkeleton::GetCallingUid();
+    int32_t callingUid = IPCSkeleton::GetCallingAppUid();
     CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifyIsAudio(), ERR_PERMISSION_DENIED,
         "refused for %{public}d", callingUid);
 
@@ -348,7 +348,7 @@ int32_t AudioServer::UpdateEffectBtOffloadSupported(bool isSupported)
 
 int32_t AudioServer::SetRotationToEffect(const uint32_t rotate)
 {
-    int32_t callingUid = IPCSkeleton::GetCallingUid();
+    int32_t callingUid = IPCSkeleton::GetCallingAppUid();
     CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifyIsAudio(), ERR_PERMISSION_DENIED,
         "set rotation to effect refused for %{public}d", callingUid);
 
@@ -390,7 +390,7 @@ int32_t AudioServer::LoadAudioEffectLibraries(const std::vector<Library> &librar
         (effects.size() >= 0) && (effects.size() <= AUDIO_EFFECT_COUNT_UPPER_LIMIT), AUDIO_ERR,
         "LOAD_AUDIO_EFFECT_LIBRARIES read data failed");
     CHECK_AND_RETURN_RET(libraries.size() > 0, SUCCESS);
-    int32_t callingUid = IPCSkeleton::GetCallingUid();
+    int32_t callingUid = IPCSkeleton::GetCallingAppUid();
     CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifyIsAudio(), ERR_PERMISSION_DENIED,
         "LoadAudioEffectLibraries refused for %{public}d", callingUid);
     hasEffectsLoaded = audioEffectServer_->LoadAudioEffects(libraries, effects, successEffectList);
@@ -404,7 +404,7 @@ int32_t AudioServer::LoadAudioEffectLibraries(const std::vector<Library> &librar
 
 int32_t AudioServer::NotifyAccountsChanged()
 {
-    int32_t callingUid = IPCSkeleton::GetCallingUid();
+    int32_t callingUid = IPCSkeleton::GetCallingAppUid();
     CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifyIsAudio(), ERR_PERMISSION_DENIED,
         "refused for %{public}d", callingUid);
 
@@ -421,7 +421,7 @@ int32_t AudioServer::NotifyAccountsChanged()
 
 int32_t AudioServer::NotifySettingsDataReady()
 {
-    int32_t callingUid = IPCSkeleton::GetCallingUid();
+    int32_t callingUid = IPCSkeleton::GetCallingAppUid();
     CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifyIsAudio(), ERR_PERMISSION_DENIED,
         "refused for %{public}d", callingUid);
     int32_t engineFlag = GetEngineFlag();
@@ -437,7 +437,7 @@ int32_t AudioServer::NotifySettingsDataReady()
 
 int32_t AudioServer::IsAcousticEchoCancelerSupported(int32_t sourceType,  bool &isSupported)
 {
-    int32_t callingUid = IPCSkeleton::GetCallingUid();
+    int32_t callingUid = IPCSkeleton::GetCallingAppUid();
     CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifyIsAudio(), ERR_PERMISSION_DENIED,
         "IsAcousticEchoCancelerSupported refused for %{public}d", callingUid);
     int32_t engineFlag = GetEngineFlag();
@@ -452,7 +452,7 @@ int32_t AudioServer::IsAcousticEchoCancelerSupported(int32_t sourceType,  bool &
 
 int32_t AudioServer::SetKaraokeParameters(int32_t deviceType, int32_t paramType, int32_t value, bool &ret)
 {
-    int32_t callingUid = IPCSkeleton::GetCallingUid();
+    int32_t callingUid = IPCSkeleton::GetCallingAppUid();
     CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifyIsAudio(), ERR_PERMISSION_DENIED,
         "SetKaraokeParameters refused for %{public}d", callingUid);
     if (static_cast<KaraokeParamType>(paramType) == KARAOKE_PARAM_EQ_MODE) {
@@ -478,7 +478,7 @@ int32_t AudioServer::SetKaraokeParameters(int32_t deviceType, int32_t paramType,
 int32_t AudioServer::IsAudioLoopbackSupported(int32_t mode, int32_t deviceType, bool &isSupported)
 {
     isSupported = false;
-    int32_t callingUid = IPCSkeleton::GetCallingUid();
+    int32_t callingUid = IPCSkeleton::GetCallingAppUid();
     CHECK_AND_RETURN_RET_LOG(PermissionUtil::VerifyIsAudio(), ERR_PERMISSION_DENIED,
         "IsAudioLoopbackSupported refused for %{public}d", callingUid);
 #ifdef SUPPORT_LOW_LATENCY

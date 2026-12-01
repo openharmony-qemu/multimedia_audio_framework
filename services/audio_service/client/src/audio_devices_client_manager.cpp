@@ -223,7 +223,7 @@ std::vector<std::shared_ptr<AudioDeviceDescriptor>> AudioDevicesClientManager::G
 int32_t AudioDevicesClientManager::SetDeviceActive(DeviceType deviceType, bool flag, const int32_t clientUid) const
 {
     CHECK_AND_CALL_FUNC_RETURN_RET_LOG(IsActiveDeviceType(deviceType), ERR_NOT_SUPPORTED,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             ERR_PLAY_DEVICE_SWITCH_INVALID_PARAM, "SetDeviceActive device not supported", true),
         "SetDeviceActive device=%{public}d not supported", deviceType);
 
@@ -231,7 +231,7 @@ int32_t AudioDevicesClientManager::SetDeviceActive(DeviceType deviceType, bool f
     int32_t ret = AudioPolicyManager::GetInstance().SetDeviceActive(
         static_cast<InternalDeviceType>(deviceType), flag, clientUid);
     CHECK_AND_CALL_FUNC_RETURN_RET(ret == SUCCESS, ret,
-        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getuid()),
+        StreamDfxManager::GetInstance().SendAudioErrorEvent(static_cast<int32_t>(getappuid()),
             ERR_PLAY_DEVICE_SWITCH_OPERATION_FAILED, "SetDeviceActive failed", true));
     return ret;
 }

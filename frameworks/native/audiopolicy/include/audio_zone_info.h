@@ -188,9 +188,17 @@ struct AudioZoneStream : public Parcelable {
     StreamUsage streamUsage = STREAM_USAGE_INVALID;
     SourceType sourceType = SOURCE_TYPE_INVALID;
     bool isPlay = true;
+
+    AudioZoneStream() = default;
+    AudioZoneStream(StreamUsage usage, SourceType sourceType = SOURCE_TYPE_INVALID, bool isPlay = true)
+        : streamUsage(usage), sourceType(sourceType), isPlay(isPlay) {}
+    explicit AudioZoneStream(SourceType type)
+        : streamUsage(STREAM_USAGE_INVALID), sourceType(type), isPlay(false) {}
+
     bool operator==(const AudioZoneStream &value) const
     {
-        return streamUsage == value.streamUsage && sourceType == value.sourceType && isPlay == value.isPlay;
+        return isPlay == value.isPlay &&
+            (isPlay ? streamUsage == value.streamUsage : sourceType == value.sourceType);
     }
 
     bool operator<(const AudioZoneStream &value) const

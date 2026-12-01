@@ -59,11 +59,6 @@ PausedStreamTimeoutMonitor::PausedStreamTimeoutMonitor(int32_t zoneId, uint32_t 
     std::weak_ptr<AudioInterruptService> service)
     : zoneId_(zoneId), streamId_(streamId), service_(std::move(service)) {}
 
-PausedStreamTimeoutMonitor::~PausedStreamTimeoutMonitor()
-{
-    StopMonitor();
-}
-
 void PausedStreamTimeoutMonitor::OnTimeOut()
 {
     auto service = service_.lock();
@@ -942,11 +937,6 @@ int32_t AudioInterruptService::StartVoipStreamByUid(const int32_t appUid)
 DeactivateInterruptTimeoutMonitor::DeactivateInterruptTimeoutMonitor(uint32_t streamId,
     std::weak_ptr<AudioInterruptService> service)
     : streamId_(streamId), service_(std::move(service)) {}
-
-DeactivateInterruptTimeoutMonitor::~DeactivateInterruptTimeoutMonitor()
-{
-    StopMonitor();
-}
 
 void DeactivateInterruptTimeoutMonitor::OnTimeOut()
 {

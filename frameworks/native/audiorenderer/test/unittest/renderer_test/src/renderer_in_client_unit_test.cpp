@@ -344,7 +344,7 @@ public:
  */
 HWTEST(RendererInClientInnerUnitTest, CallClientHandle_001, TestSize.Level1)
 {
-    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getuid());
+    auto renderer = std::make_shared<RendererInClientInner>(AudioStreamType::STREAM_DEFAULT, getappuid());
 
     ASSERT_TRUE(renderer != nullptr);
 

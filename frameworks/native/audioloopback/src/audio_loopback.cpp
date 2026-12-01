@@ -131,7 +131,7 @@ AudioLoopbackPrivate::AudioLoopbackPrivate(AudioLoopbackMode mode, const AppInfo
     }
 
     if (appInfo_.appUid < 0) {
-        appInfo_.appUid = static_cast<int32_t>(getuid());
+        appInfo_.appUid = static_cast<int32_t>(getappuid());
     }
     mode_ = mode;
     karaokeParams_[KaraokeParamType::KARAOKE_PARAM_ENABLE] = 0;
@@ -480,7 +480,7 @@ void AudioLoopbackPrivate::ReportUsingDuration(uint64_t usingDuration)
     std::shared_ptr<Media::MediaMonitor::EventBean> bean = std::make_shared<Media::MediaMonitor::EventBean>(
         Media::MediaMonitor::AUDIO, Media::MediaMonitor::EventId::KARAOKE_FEATURE_UTILIZATION,
         Media::MediaMonitor::EventType::FREQUENCY_AGGREGATION_EVENT);
-    bean->Add("UID", static_cast<int32_t>(getuid()));
+    bean->Add("UID", static_cast<int32_t>(getappuid()));
     bean->Add("TYPE", (isGlobal_ ? 1 : 0));
     bean->Add("DEVICE_TYPE", static_cast<int32_t>(activeOutputDevice_));
     bean->Add("FEATURE", 0);

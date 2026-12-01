@@ -439,6 +439,9 @@ AudioCategory RemoteAudioCaptureSource::GetAudioCategory(AudioScene audioScene)
 void RemoteAudioCaptureSource::InitAudioSampleAttr(struct AudioSampleAttributes &param)
 {
     param.type = AUDIO_IN_MEDIA;
+    if (attr_.routeFlag & AUDIO_INPUT_FLAG_VOIP) {
+        param.type = AUDIO_IN_COMMUNICATION;
+    }
     param.period = DEEP_BUFFER_CAPTURE_PERIOD_SIZE;
     param.streamId = static_cast<int32_t>(GenerateUniqueID(AUDIO_HDI_CAPTURE_ID_BASE, HDI_CAPTURE_OFFSET_REMOTE));
     param.isSignedData = true;

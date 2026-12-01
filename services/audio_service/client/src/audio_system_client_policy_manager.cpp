@@ -334,7 +334,7 @@ int32_t AudioSystemClientPolicyManager::UnsetAvailableDeviceChangeCallback(Audio
 int32_t AudioSystemClientPolicyManager::SetCallDeviceActive(DeviceType deviceType, bool flag,
     std::string &address, int32_t clientUid) const
 {
-    int32_t uid = clientUid == -1 ? getuid() : clientUid;
+    int32_t uid = clientUid == -1 ? getappuid() : clientUid;
     return AudioPolicyManager::GetInstance().SetCallDeviceActive(static_cast<InternalDeviceType>(deviceType),
         flag, address, uid);
 }
@@ -465,7 +465,7 @@ int32_t AudioSystemClientPolicyManager::SetAudioScene(const AudioScene &scene)
 AudioScene AudioSystemClientPolicyManager::GetAudioScene() const
 {
     auto audioScene = AudioPolicyManager::GetInstance().GetAudioScene();
-    std::string bundleName = AppBundleManager::GetBundleNameFromUid(static_cast<int32_t>(getuid()));
+    std::string bundleName = AppBundleManager::GetBundleNameFromUid(static_cast<int32_t>(getappuid()));
     if (bundleName == BUNDLE_NAME_SCENE_BOARD) {
         audioScene = AudioPolicyManager::GetInstance().GetAudioSceneFromAllZones();
     }

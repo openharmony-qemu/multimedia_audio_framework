@@ -460,8 +460,11 @@ HWTEST_F(HpaeOutputClusterTest, SetKeepActiveOnSilence_NullSinkOutputNode, TestS
 
     auto outputCluster = std::make_shared<HpaeOutputCluster>(nodeInfo);
     ASSERT_NE(outputCluster, nullptr);
+    auto sinkOutputNode = outputCluster->hpaeSinkOutputNode_;
+    ASSERT_NE(sinkOutputNode, nullptr);
     outputCluster->hpaeSinkOutputNode_ = nullptr;
     outputCluster->SetKeepActiveOnSilence(true);
+    outputCluster->hpaeSinkOutputNode_ = sinkOutputNode;
     SUCCEED();
 }
 }  // namespace HPAE

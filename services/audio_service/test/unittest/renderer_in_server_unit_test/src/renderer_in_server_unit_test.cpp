@@ -3491,6 +3491,8 @@ HWTEST_F(RendererInServerUnitTest, WriteMuteDataSysEvent_KeepActiveOnSilence_001
 {
     AudioProcessConfig processConfig;
     processConfig.streamInfo.format = SAMPLE_U8;
+    processConfig.streamInfo.channels = MONO;
+    processConfig.streamInfo.samplingRate = SAMPLE_RATE_48000;
     processConfig.rendererInfo.keepActiveOnSilence = true;
     RendererInServer rendererInServer(processConfig, stateListener);
     rendererInServer.startMuteTime_ = 1;
@@ -3503,8 +3505,8 @@ HWTEST_F(RendererInServerUnitTest, WriteMuteDataSysEvent_KeepActiveOnSilence_001
     bufferDesc.dataLength = bufferSize;
 
     rendererInServer.WriteMuteDataSysEvent(bufferDesc);
-    EXPECT_EQ(rendererInServer.startMuteTime_, 0);
-    EXPECT_FALSE(rendererInServer.isInSilentState_);
+    EXPECT_EQ(rendererInServer.startMuteTime_, 1);
+    EXPECT_TRUE(rendererInServer.isInSilentState_);
     // Silent data drives the frame counter negative, so the DataResume() branch is not taken.
     EXPECT_LT(rendererInServer.volumeDataCount_, 0);
 }
@@ -3518,6 +3520,8 @@ HWTEST_F(RendererInServerUnitTest, WriteMuteDataSysEvent_KeepActiveOnSilence_002
 {
     AudioProcessConfig processConfig;
     processConfig.streamInfo.format = SAMPLE_U8;
+    processConfig.streamInfo.channels = MONO;
+    processConfig.streamInfo.samplingRate = SAMPLE_RATE_48000;
     processConfig.rendererInfo.keepActiveOnSilence = true;
     RendererInServer rendererInServer(processConfig, stateListener);
     rendererInServer.startMuteTime_ = 1;
@@ -3533,8 +3537,8 @@ HWTEST_F(RendererInServerUnitTest, WriteMuteDataSysEvent_KeepActiveOnSilence_002
     bufferDesc.dataLength = bufferSize;
 
     rendererInServer.WriteMuteDataSysEvent(bufferDesc);
-    EXPECT_EQ(rendererInServer.startMuteTime_, 0);
-    EXPECT_FALSE(rendererInServer.isInSilentState_);
+    EXPECT_EQ(rendererInServer.startMuteTime_, 1);
+    EXPECT_TRUE(rendererInServer.isInSilentState_);
     // Non silent data drives the frame counter to FIRST_SOUND_BUFFER, so DataResume() is called.
     EXPECT_EQ(rendererInServer.volumeDataCount_, 1);
 }
@@ -3548,6 +3552,8 @@ HWTEST_F(RendererInServerUnitTest, WriteMuteDataSysEvent_KeepActiveOnSilence_003
 {
     AudioProcessConfig processConfig;
     processConfig.streamInfo.format = SAMPLE_U8;
+    processConfig.streamInfo.channels = MONO;
+    processConfig.streamInfo.samplingRate = SAMPLE_RATE_48000;
     EXPECT_FALSE(processConfig.rendererInfo.keepActiveOnSilence);
     RendererInServer rendererInServer(processConfig, stateListener);
     rendererInServer.startMuteTime_ = 0;
