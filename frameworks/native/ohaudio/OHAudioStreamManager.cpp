@@ -158,9 +158,9 @@ OH_AudioCommon_Result OH_AudioStreamManager_IsUltraFastPlaybackSupported(
         (AudioChannelLayout)streamInfo->channelLayout
     };
     bool isSupported = false;
-    int32_t ret = ohAudioStreamManager->IsUltraFastPlaybackSupported(audioStreamInfo, streamUsage, isSupported);
+    ohAudioStreamManager->IsUltraFastPlaybackSupported(audioStreamInfo, streamUsage, isSupported);
     *supported = isSupported;
-    return ret == SUCCESS ? AUDIOCOMMON_RESULT_SUCCESS : AUDIOCOMMON_RESULT_ERROR_SERVICE_DIED;
+    return AUDIOCOMMON_RESULT_SUCCESS;
 }
 
 bool OH_AudioStreamManager_IsFastRecordingSupported(
