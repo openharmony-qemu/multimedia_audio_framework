@@ -2356,8 +2356,9 @@ int32_t AudioPolicyServer::GetExcludedDevices(int32_t audioDevUsageIn,
 
     device = eventEntry_->GetExcludedDevices(audioDevUsage);
 
+    bool hasBTPermission = PermissionUtil::VerifyBluetoothPermission();
     int32_t apiVersion = CheckAndGetApiVersion(device, hasSystemPermission);
-    AudioDeviceDescriptor::ClientInfo clientInfo { apiVersion };
+    AudioDeviceDescriptor::ClientInfo clientInfo { hasBTPermission, hasSystemPermission, apiVersion };
     for (auto &desc : device) {
         CHECK_AND_RETURN_RET_LOG(desc, ERR_MEMORY_ALLOC_FAILED, "nullptr");
         clientInfo.isSupportedDevice_ = audioPolicyUtils_.IsSupportedDevice(AudioBundleManager::GetBundleName(),
@@ -2409,8 +2410,9 @@ int32_t AudioPolicyServer::GetDevices(int32_t deviceFlagIn,
     audioPolicyService_.SyncInputDeviceScoId(deviceDescs);
     AudioDeviceDescriptor::MapInputDeviceType(deviceDescs);
 
+    bool hasBTPermission = PermissionUtil::VerifyBluetoothPermission();
     int32_t apiVersion = CheckAndGetApiVersion(deviceDescs, hasSystemPermission);
-    AudioDeviceDescriptor::ClientInfo clientInfo { apiVersion };
+    AudioDeviceDescriptor::ClientInfo clientInfo { hasBTPermission, hasSystemPermission, apiVersion };
     for (auto &desc : deviceDescs) {
         CHECK_AND_RETURN_RET_LOG(desc, ERR_MEMORY_ALLOC_FAILED, "nullptr");
         clientInfo.isSupportedDevice_ = audioPolicyUtils_.IsSupportedDevice(AudioBundleManager::GetBundleName(),
@@ -2424,7 +2426,6 @@ int32_t AudioPolicyServer::GetDevices(int32_t deviceFlagIn,
         }
     }
 
-    bool hasBTPermission = PermissionUtil::VerifyBluetoothPermission();
     if (!hasBTPermission) {
         audioPolicyService_.UpdateDescWhenNoBTPermission(deviceDescs);
     }
@@ -2468,8 +2469,9 @@ int32_t AudioPolicyServer::GetOutputDevice(const sptr<AudioRendererFilter> &audi
         static_cast<uint32_t>(audioRendererFilter->streamId), deviceDescs);
     AudioPolicyUtils::GetInstance().FilterDevicesByTokenId(deviceDescs);
 
+    bool hasBTPermission = PermissionUtil::VerifyBluetoothPermission();
     int32_t apiVersion = CheckAndGetApiVersion(deviceDescs, hasSystemPermission);
-    AudioDeviceDescriptor::ClientInfo clientInfo { apiVersion };
+    AudioDeviceDescriptor::ClientInfo clientInfo { hasBTPermission, hasSystemPermission, apiVersion };
     for (auto &desc : deviceDescs) {
         CHECK_AND_RETURN_RET_LOG(desc, ERR_MEMORY_ALLOC_FAILED, "nullptr");
         clientInfo.isSupportedDevice_ = audioPolicyUtils_.IsSupportedDevice(AudioBundleManager::GetBundleName(),
@@ -2497,8 +2499,9 @@ int32_t AudioPolicyServer::GetInputDevice(const sptr<AudioCapturerFilter> &audio
     audioPolicyService_.SyncInputDeviceScoId(deviceDescs);
     AudioDeviceDescriptor::MapInputDeviceType(deviceDescs);
 
+    bool hasBTPermission = PermissionUtil::VerifyBluetoothPermission();
     int32_t apiVersion = CheckAndGetApiVersion(deviceDescs, hasSystemPermission);
-    AudioDeviceDescriptor::ClientInfo clientInfo { apiVersion };
+    AudioDeviceDescriptor::ClientInfo clientInfo { hasBTPermission, hasSystemPermission, apiVersion };
     for (auto &desc : deviceDescs) {
         CHECK_AND_RETURN_RET_LOG(desc, ERR_MEMORY_ALLOC_FAILED, "nullptr");
         clientInfo.isSupportedDevice_ = audioPolicyUtils_.IsSupportedDevice(AudioBundleManager::GetBundleName(),
@@ -2546,7 +2549,7 @@ int32_t AudioPolicyServer::GetPreferredOutputDeviceDescriptors(const AudioRender
 
     bool hasSystemPermission = PermissionUtil::VerifySystemPermission();
     int32_t apiVersion = CheckAndGetApiVersion(deviceDescs, hasSystemPermission);
-    AudioDeviceDescriptor::ClientInfo clientInfo { apiVersion };
+    AudioDeviceDescriptor::ClientInfo clientInfo { hasBTPermission, hasSystemPermission, apiVersion };
     for (auto &desc : deviceDescs) {
         CHECK_AND_RETURN_RET_LOG(desc, ERR_MEMORY_ALLOC_FAILED, "nullptr");
         clientInfo.isSupportedDevice_ = audioPolicyUtils_.IsSupportedDevice(AudioBundleManager::GetBundleName(),
@@ -2575,7 +2578,7 @@ int32_t AudioPolicyServer::SanitizeAndSetClientInfo(std::vector<std::shared_ptr<
     CHECK_AND_RETURN_RET(!isInterCall, SUCCESS);
     bool hasSystemPermission = PermissionUtil::VerifySystemPermission();
     int32_t apiVersion = CheckAndGetApiVersion(deviceDescs, hasSystemPermission);
-    AudioDeviceDescriptor::ClientInfo clientInfo { apiVersion };
+    AudioDeviceDescriptor::ClientInfo clientInfo { hasBTPermission, hasSystemPermission, apiVersion };
     for (auto &desc : deviceDescs) {
         CHECK_AND_RETURN_RET_LOG(desc, ERR_MEMORY_ALLOC_FAILED, "nullptr");
         clientInfo.isSupportedDevice_ = audioPolicyUtils_.IsSupportedDevice(AudioBundleManager::GetBundleName(),
@@ -2609,7 +2612,7 @@ int32_t AudioPolicyServer::GetPreferredInputDeviceDescriptors(const AudioCapture
     }
     bool hasSystemPermission = PermissionUtil::VerifySystemPermission();
     int32_t apiVersion = CheckAndGetApiVersion(deviceDescs, hasSystemPermission);
-    AudioDeviceDescriptor::ClientInfo clientInfo { apiVersion };
+    AudioDeviceDescriptor::ClientInfo clientInfo { hasBTPermission, hasSystemPermission, apiVersion };
     for (auto &desc : deviceDescs) {
         CHECK_AND_RETURN_RET_LOG(desc, ERR_MEMORY_ALLOC_FAILED, "nullptr");
         clientInfo.isSupportedDevice_ = audioPolicyUtils_.IsSupportedDevice(AudioBundleManager::GetBundleName(),
@@ -4712,7 +4715,16 @@ int32_t AudioPolicyServer::GetSelectedInputDevice(std::shared_ptr<AudioDeviceDes
 {
     auto callerUid = IPCSkeleton::GetCallingAppUid();
     audioDeviceDescriptor = eventEntry_->GetSelectedInputDeviceByUid(callerUid);
+    CHECK_AND_RETURN_RET_LOG(audioDeviceDescriptor != nullptr, SUCCESS, "audioDeviceDescriptor is nullptr");
     audioPolicyUtils_.UpdateDisplayName(audioDeviceDescriptor);
+    bool hasBTPermission = PermissionUtil::VerifyBluetoothPermission();
+    bool hasSystemPermission = PermissionUtil::VerifySystemPermission();
+    std::vector<std::shared_ptr<AudioDeviceDescriptor>> deviceDescs = { audioDeviceDescriptor };
+    int32_t apiVersion = CheckAndGetApiVersion(deviceDescs, hasSystemPermission);
+    AudioDeviceDescriptor::ClientInfo clientInfo { hasBTPermission, hasSystemPermission, apiVersion };
+    clientInfo.isSupportedDevice_ = audioPolicyUtils_.IsSupportedDevice(AudioBundleManager::GetBundleName(),
+        audioDeviceDescriptor->deviceType_, hasSystemPermission);
+    audioDeviceDescriptor->SetClientInfo(clientInfo);
     return SUCCESS;
 }
 
@@ -4787,23 +4799,14 @@ int32_t AudioPolicyServer::GetAvailableDevices(int32_t usageIn,
         }
     }
 
-    std::vector<std::shared_ptr<AudioDeviceDescriptor>> deviceDevices = {};
+    bool hasBTPermission = PermissionUtil::VerifyBluetoothPermission();
+    if (!hasBTPermission) {
+        audioPolicyService_.UpdateDescWhenNoBTPermission(descs);
+    }
+
+    int32_t apiVersion = CheckAndGetApiVersion(descs, hasSystemPermission);
+    AudioDeviceDescriptor::ClientInfo clientInfo { hasBTPermission, hasSystemPermission, apiVersion };
     for (auto &desc : descs) {
-        deviceDevices.push_back(std::make_shared<AudioDeviceDescriptor>(*desc));
-    }
-
-    if (!PermissionUtil::VerifyBluetoothPermission()) {
-        audioPolicyService_.UpdateDescWhenNoBTPermission(deviceDevices);
-        descs.clear();
-        for (auto &dec : deviceDevices) {
-            CHECK_AND_CONTINUE(dec != nullptr);
-            descs.push_back(make_shared<AudioDeviceDescriptor>(*dec));
-        }
-    }
-
-    int32_t apiVersion = CheckAndGetApiVersion(deviceDevices, hasSystemPermission);
-    AudioDeviceDescriptor::ClientInfo clientInfo { apiVersion };
-    for (auto &desc : deviceDevices) {
         CHECK_AND_RETURN_RET_LOG(desc, ERR_MEMORY_ALLOC_FAILED, "nullptr");
         clientInfo.isSupportedDevice_ = audioPolicyUtils_.IsSupportedDevice(AudioBundleManager::GetBundleName(),
             desc->deviceType_, hasSystemPermission);
@@ -5302,12 +5305,7 @@ int32_t AudioPolicyServer::RegisterPolicyCallbackClient(const sptr<IRemoteObject
     callback->hasSystemPermission_ = hasSysPermission;
     callback->isSystemService_ = isSystemService;
     callback->apiVersion_ = GetApiTargetVersion();
-    callback->needDeclaredDevices_ = AudioPolicyUtils::needDeclaredDevices;
-    for (DeviceType deviceType : AudioPolicyUtils::needDeclaredDevices) {
-        if (audioPolicyUtils_.IsSupportedDevice(AudioBundleManager::GetBundleName(), deviceType, hasSysPermission)) {
-                callback->alreadyDeclaredDevicesByApp_.insert(deviceType);
-            }
-    }
+    callback->bundleName_ = AudioBundleManager::GetBundleName();
     if (audioPolicyServerHandler_ != nullptr) {
         audioPolicyServerHandler_->AddAudioPolicyClientProxyMap(clientPid, callback);
     }
@@ -6698,10 +6696,18 @@ int32_t AudioPolicyServer::GetLoopbackSupportedDevicePairs(
     }
 
     bool hasSystemPermission = PermissionUtil::VerifySystemPermission();
-    AudioDeviceDescriptor::ClientInfo clientInfo { GetApiTargetVersion() };
+    bool hasBTPermission = PermissionUtil::VerifyBluetoothPermission();
+    AudioDeviceDescriptor::ClientInfo clientInfo { hasBTPermission, hasSystemPermission, GetApiTargetVersion() };
     std::string bundleName = AudioBundleManager::GetBundleName();
     // no nearlink_in
     for (auto &desc : outputDevices) {
+        CHECK_AND_CONTINUE(desc != nullptr);
+        clientInfo.isSupportedDevice_ = audioPolicyUtils_.IsSupportedDevice(bundleName, desc->deviceType_,
+            hasSystemPermission);
+        desc->descriptorType_ = AudioDeviceDescriptor::AUDIO_DEVICE_DESCRIPTOR;
+        desc->SetClientInfo(clientInfo);
+    }
+    for (auto &desc : inputDevices) {
         CHECK_AND_CONTINUE(desc != nullptr);
         clientInfo.isSupportedDevice_ = audioPolicyUtils_.IsSupportedDevice(bundleName, desc->deviceType_,
             hasSystemPermission);

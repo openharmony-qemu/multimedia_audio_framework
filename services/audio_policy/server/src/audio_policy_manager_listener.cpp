@@ -18,6 +18,7 @@
 
 #include "audio_policy_manager_listener.h"
 #include "audio_policy_log.h"
+#include "audio_policy_utils.h"
 
 namespace OHOS {
 namespace AudioStandard {
@@ -43,6 +44,13 @@ void AudioPolicyManagerListenerCallback::OnAvailableDeviceChange(const AudioDevi
     const DeviceChangeAction &deviceChangeAction)
 {
     CHECK_AND_RETURN_LOG(listener_ != nullptr, "listener_ is nullptr");
+    AudioDeviceDescriptor::ClientInfo clientInfo { hasBTPermission_, hasSystemPermission_, apiVersion_ };
+    for (auto &deviceDesc : deviceChangeAction.deviceDescriptors) {
+        CHECK_AND_CONTINUE_LOG(deviceDesc != nullptr, "deviceDesc is nullptr.");
+        clientInfo.isSupportedDevice_ = AudioPolicyUtils::GetInstance().IsSupportedDevice(
+            bundleName_, deviceDesc->deviceType_, hasSystemPermission_);
+        deviceDesc->SetClientInfo(clientInfo);
+    }
     listener_->OnAvailableDeviceChange(usage, deviceChangeAction);
 }
 

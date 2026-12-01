@@ -42,6 +42,8 @@
 
 #include "audio_server_proxy.h"
 #include "audio_policy_utils.h"
+#include "audio_bundle_manager.h"
+#include "app_mgr_client.h"
 #include "audio_policy_global_parser.h"
 #include "audio_background_manager.h"
 #include "audio_core_service.h"
@@ -75,6 +77,7 @@ const std::string LIVE_EFFECT_ON = "NRON";
 const int32_t INVALID_VALUE = -1;
 static const std::unordered_set<std::string> ANRCategories = {"AINR", "PNR"};
 static constexpr int32_t MEDIA_SERVICE_UID = 1013;
+static constexpr int32_t API_VERSION_REMAINDER = 1000;
 
 AudioPolicyService::~AudioPolicyService()
 {
@@ -406,11 +409,21 @@ int32_t AudioPolicyService::SetAvailableDeviceChangeCallback(const int32_t clien
     sptr<IStandardAudioPolicyManagerListener> callback = iface_cast<IStandardAudioPolicyManagerListener>(object);
 
     if (callback != nullptr) {
+        bool hasSystemPermission = PermissionUtil::VerifySystemPermission();
         auto cb = std::make_shared<AudioPolicyManagerListenerCallback>(callback);
         CHECK_AND_RETURN_RET_LOG(cb != nullptr, SUCCESS, "AudioPolicyManagerListenerCallback create failed");
         cb->hasBTPermission_ = hasBTPermission;
-        cb->isSystemService_ = PermissionUtil::VerifySystemPermission() &&
+        cb->hasSystemPermission_ = hasSystemPermission;
+        cb->isSystemService_ = hasSystemPermission &&
             !PermissionUtil::VerifyIsSystemAppWithoutRoot();
+
+        int32_t uid = 0;
+        std::string bundleName = "";
+        AppExecFwk::AppMgrClient appMgrClient;
+        appMgrClient.GetBundleNameByPid(clientId, bundleName, uid);
+        cb->bundleName_ = bundleName;
+        AppExecFwk::BundleInfo bundleInfo = AudioBundleManager::GetBundleInfoFromUid(uid);
+        cb->apiVersion_ = bundleInfo.applicationInfo.apiTargetVersion % API_VERSION_REMAINDER;
 
         if (audioPolicyServerHandler_ != nullptr) {
             audioPolicyServerHandler_->AddAvailableDeviceChangeMap(clientId, usage, cb);
