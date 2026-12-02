@@ -1780,11 +1780,9 @@ void AudioPolicyServerHandler::HandleAudioSessionDeviceChangeEvent(const AppExec
             auto streamUsage = audioSessionService.GetAudioSessionStreamUsage(it->first);
             rendererInfo.streamUsage = (streamUsage <= STREAM_USAGE_UNKNOWN || streamUsage > STREAM_USAGE_MAX) ?
                 STREAM_USAGE_MUSIC : streamUsage;
-            int32_t uid = INVALID_UID;
-            {
-                std::lock_guard<std::mutex> lock(handleMapMutex_);
-                uid = pidUidMap_.count(it->first) > 0 ? pidUidMap_[it->first] : INVALID_UID;
-            }
+            std::unique_lock<std::mutex> lock(handleMapMutex_);
+            auto uid = pidUidMap_.count(it->first) > 0 ? pidUidMap_[it->first] : INVALID_UID;
+            lock.unlock();
             deviceChangedEvent.devices = AudioCoreService::GetCoreService()->GetPreferredOutputDeviceDescInner(
                 rendererInfo, LOCAL_NETWORK_ID, uid);
 
@@ -1838,11 +1836,9 @@ void AudioPolicyServerHandler::HandleAudioSessionInputDeviceChangeEvent(const Ap
             CurrentInputDeviceChangedEvent deviceChangedEvent;
             AudioCapturerInfo capturerInfo;
             capturerInfo.sourceType = SourceType::SOURCE_TYPE_MIC;
-            int32_t uid = INVALID_UID;
-            {
-                std::lock_guard<std::mutex> lock(handleMapMutex_);
-                uid = pidUidMap_[it->first];
-            }
+            std::unique_lock<std::mutex> lock(handleMapMutex_);
+            auto uid = pidUidMap_[it->first];
+            lock.unlock();
             deviceChangedEvent.devices = AudioCoreService::GetCoreService()->GetEventEntry()->
                 GetPreferredInputDeviceDescriptors(capturerInfo, uid);
 
