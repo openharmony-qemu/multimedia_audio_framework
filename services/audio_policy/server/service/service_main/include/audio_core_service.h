@@ -1021,7 +1021,6 @@ private:
     std::map<uint32_t, uid_t> sessionIdMap_;
     std::mutex sessionIdMutex_;
 
-    std::unordered_map<std::string, DeviceType> spatialDeviceMap_;
     static bool isBtListenerRegistered;
     static bool isBtCrashed;
     static constexpr int32_t MIN_SERVICE_COUNT = 2;

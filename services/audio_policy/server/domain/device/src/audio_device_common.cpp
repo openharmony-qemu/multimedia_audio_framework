@@ -174,6 +174,7 @@ void AudioDeviceCommon::OnPreferredOutputDeviceUpdated(const AudioDeviceDescript
         audioPolicyServerHandler_->SendAudioSessionDeviceChange(reason);
     }
     if (deviceDescriptor.deviceType_ != DEVICE_TYPE_BLUETOOTH_SCO) {
+        std::lock_guard<std::mutex> lock(spatialDeviceMapMutex_);
         spatialDeviceMap_.insert(make_pair(deviceDescriptor.macAddress_, deviceDescriptor.deviceType_));
     }
 
@@ -770,6 +771,7 @@ bool AudioDeviceCommon::HasLowLatencyCapability(DeviceType deviceType, bool isRe
 
 DeviceType AudioDeviceCommon::GetSpatialDeviceType(const std::string& macAddress)
 {
+    std::lock_guard<std::mutex> lock(spatialDeviceMapMutex_);
     auto it = spatialDeviceMap_.find(macAddress);
     DeviceType spatialDevice;
     if (it != spatialDeviceMap_.end()) {
