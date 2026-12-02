@@ -723,14 +723,14 @@ bool AudioPolicyManager::IsFastPlaybackSupported(AudioStreamInfo &streamInfo, St
     return support;
 }
 
-bool AudioPolicyManager::IsUltraFastPlaybackSupported(AudioStreamInfo &streamInfo, StreamUsage usage)
+int32_t AudioPolicyManager::IsUltraFastPlaybackSupported(AudioStreamInfo &streamInfo, StreamUsage usage,
+    bool &supported)
 {
     const sptr<IAudioPolicy> gsp = GetAudioPolicyManagerProxy();
-    CHECK_AND_RETURN_RET(gsp != nullptr, false);
+    CHECK_AND_RETURN_RET(gsp != nullptr, ERR_OPERATION_FAILED);
 
-    bool support = false;
-    gsp->IsUltraFastPlaybackSupported(streamInfo, static_cast<int32_t>(usage), support);
-    return support;
+    supported = false;
+    return gsp->IsUltraFastPlaybackSupported(streamInfo, static_cast<int32_t>(usage), supported);
 }
 
 bool AudioPolicyManager::IsDeviceSupportUltraFast()
@@ -753,13 +753,14 @@ bool AudioPolicyManager::IsFastRecordingSupported(AudioStreamInfo &streamInfo, S
     return support;
 }
 
-bool AudioPolicyManager::IsUltraFastRecordingSupported(AudioStreamInfo &streamInfo, SourceType source)
+int32_t AudioPolicyManager::IsUltraFastRecordingSupported(AudioStreamInfo &streamInfo, SourceType source,
+    bool &supported)
 {
     const sptr<IAudioPolicy> proxy = GetAudioPolicyManagerProxy();
-    CHECK_AND_RETURN_RET(proxy != nullptr, false);
-    bool supported = false;
-    return proxy->IsUltraFastRecordingSupported(streamInfo, static_cast<int32_t>(source), supported) == SUCCESS &&
-        supported;
+    CHECK_AND_RETURN_RET(proxy != nullptr, ERR_OPERATION_FAILED);
+
+    supported = false;
+    return proxy->IsUltraFastRecordingSupported(streamInfo, static_cast<int32_t>(source), supported);
 }
 
 bool AudioPolicyManager::IsUltraFastRecordingPlatformSupported()

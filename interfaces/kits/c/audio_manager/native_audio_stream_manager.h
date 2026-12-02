@@ -123,17 +123,27 @@ bool OH_AudioStreamManager_IsFastPlaybackSupported(
     OH_AudioStreamManager *streamManager, OH_AudioStreamInfo *streamInfo, OH_AudioStream_Usage usage);
 
 /**
- * @brief Checks whether the ultra fast playback is supported.
- *
- * @param streamManager The {@link OH_AudioStreamManager} handle
- *     returned by {@link OH_AudioManager_GetAudioStreamManager}.
- * @param streamInfo The pointer to {@link OH_AudioStreamInfo}, indicates the audio stream info.
- * @param usage The {@link OH_AudioStream_Usage}, indicates the audio stream usage.
- * @return Returns <b>true</b> if the ultra fast playback is supported; returns <b>false</b> otherwise.
+ * @brief This API is used to query whether the current device supports ultra-low latency playback in
+ * specific audio stream information and application scenarios.
+ * @param streamManager [in] Handle of the audio stream manager. Obtain the handle through
+ * {@link OH_AudioManager_GetAudioStreamManager}.
+ * @param streamInfo [in] Pointer to audio stream information.
+ * @param usage [in] Audio stream usage scenario.
+ * @param supported [out] Indicates the variable indicating whether the ultra-low latency playback result is
+ * supported. Only if the function returns {@link AUDIOCOMMON_RESULT_SUCCESS}: This parameter is valid.
+ * The value true indicates that this parameter is supported, and the value false indicates that this parameter
+ * is not supported.
+ * @return<ul>
+ * <li>{@link AUDIOCOMMON_RESULT_SUCCESS}: The query is successful. </li>
+ * <li>{@link AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM}: streamManager, streamInfo, supported parameter null pointer
+ * or usage parameter is invalid. </li>
+ * <li>{@link AUDIOCOMMON_RESULT_ERROR_SERVICE_DIED}: The audio service process exits unexpectedly. </li>
+ * </ul>
  * @since 26.1.0
  */
-bool OH_AudioStreamManager_IsUltraFastPlaybackSupported(OH_AudioStreamManager *streamManager,
-    OH_AudioStreamInfo *streamInfo, OH_AudioStream_Usage usage);
+OH_AudioCommon_Result OH_AudioStreamManager_IsUltraFastPlaybackSupported(
+    OH_AudioStreamManager *streamManager, OH_AudioStreamInfo *streamInfo, OH_AudioStream_Usage usage,
+    bool *supported);
 
 /**
  * @brief Return if fast recording is supported for the specific audio stream info and source type
@@ -150,20 +160,26 @@ bool OH_AudioStreamManager_IsFastRecordingSupported(
     OH_AudioStreamManager *streamManager, OH_AudioStreamInfo *streamInfo, OH_AudioStream_SourceType source);
 
 /**
- * @brief Queries independent 2.5 ms recording support for the current input device.
- * @param streamManager Handle returned by OH_AudioManager_GetAudioStreamManager.
- * @param streamInfo Non-null PCM client stream information matched against the configured ultra-fast input profile.
- * Mono follows the existing fast-input stereo-layout matching rule. USB ARM source parameters follow the device profile.
- * @param source Recording source used to select the current input device.
- * @return true if the device is supported; otherwise false.
- * Device support follows the XML device-to-pipe association and AUDIO_INPUT_FLAG_ULTRA_FAST configuration,
- * independently of adapter, pipe and device names or whether the caller is a system or third-party app.
- * This query does not check permissions, available stream slots or whether Generate will succeed.
- * @syscap SystemCapability.Multimedia.Audio.StreamManager
+ * @brief This API is used to query whether the current device supports ultra-low latency recording in
+ * specific audio stream information and application scenarios.
+ * @param streamManager [in] Handle of the audio stream manager. Obtain the handle through
+ * {@link OH_AudioManager_GetAudioStreamManager}.
+ * @param streamInfo [in] Pointer to audio stream information.
+ * @param source [in] Audio stream usage scenario.
+ * @param supported [out] Indicates whether to receive the result of ultra-low-latency recording. Only if the
+ * function returns {@link AUDIOCOMMON_RESULT_SUCCESS}: This parameter is valid. The value true indicates that
+ * this parameter is supported, and the value false indicates that this parameter is not supported.
+ * @return<ul>
+ * <li>{@link AUDIOCOMMON_RESULT_SUCCESS}: The query is successful. </li>
+ * <li>{@link AUDIOCOMMON_RESULT_ERROR_INVALID_PARAM}: streamManager, streamInfo, supported parameter null pointer
+ * or source parameter is invalid. </li>
+ * <li>{@link AUDIOCOMMON_RESULT_ERROR_SERVICE_DIED}: The audio service process exits unexpectedly. </li>
+ * </ul>
  * @since 26.1.0
  */
-bool OH_AudioStreamManager_IsUltraFastRecordingSupported(
-    OH_AudioStreamManager *streamManager, OH_AudioStreamInfo *streamInfo, OH_AudioStream_SourceType source);
+OH_AudioCommon_Result OH_AudioStreamManager_IsUltraFastRecordingSupported(
+    OH_AudioStreamManager *streamManager, OH_AudioStreamInfo *streamInfo, OH_AudioStream_SourceType source,
+    bool *supported);
 
 /**
  * @brief Return if the system recording supports intelligent noise reduction for current device.

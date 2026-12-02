@@ -40,9 +40,9 @@ public:
 
     bool IsAcousticEchoCancelerSupported(SourceType sourceType);
     bool IsFastPlaybackSupported(AudioStreamInfo &streamInfo, StreamUsage usage);
-    bool IsUltraFastPlaybackSupported(AudioStreamInfo &streamInfo, StreamUsage usage);
+    int32_t IsUltraFastPlaybackSupported(AudioStreamInfo &streamInfo, StreamUsage usage, bool &supported);
     bool IsFastRecordingSupported(AudioStreamInfo &streamInfo, SourceType source);
-    bool IsUltraFastRecordingSupported(AudioStreamInfo &streamInfo, SourceType source);
+    int32_t IsUltraFastRecordingSupported(AudioStreamInfo &streamInfo, SourceType source, bool &supported);
     bool IsMultichannelPlaybackSupported(AudioStreamInfo &streamInfo, StreamUsage streamUsage);
     bool IsDirectPlaybackSupported(AudioStreamInfo &streamInfo, StreamUsage streamUsage);
     bool IsOffloadPlaybackSupported(AudioStreamInfo &streamInfo, StreamUsage streamUsage);
