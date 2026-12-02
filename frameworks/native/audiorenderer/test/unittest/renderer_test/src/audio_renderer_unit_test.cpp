@@ -4483,5 +4483,110 @@ HWTEST(AudioRendererUnitTest, AudioRenderer_Standby_StartDuringStandby_001, Test
     EXPECT_EQ(true, isRestarted);
     audioRenderer->Release();
 }
+
+/**
+ * @tc.name  : DecideStreamClass_UltraFast_001
+ * @tc.type  : FUNC
+ * @tc.number: DecideStreamClass_UltraFast_001
+ * @tc.desc  : Test DecideStreamClassAndUpdateRendererInfo with AUDIO_OUTPUT_FLAG_ULTRA_FAST.
+ *             streamClass should be FAST_STREAM, rendererFlags should be AUDIO_FLAG_TRUE_ULTRA_FAST,
+ *             pipeType should be PIPE_TYPE_OUT_ULTRA_FAST.
+ */
+HWTEST(AudioRendererUnitTest, DecideStreamClass_UltraFast_001, TestSize.Level1)
+{
+    AppInfo appInfo = {};
+    auto audioRendererPrivate =
+        std::make_shared<AudioRendererPrivate>(AudioStreamType::STREAM_MEDIA, appInfo);
+    ASSERT_NE(nullptr, audioRendererPrivate);
+ 
+    uint32_t flag = AUDIO_OUTPUT_FLAG_ULTRA_FAST;
+    auto streamClass = audioRendererPrivate->DecideStreamClassAndUpdateRendererInfo(flag);
+    EXPECT_EQ(streamClass, IAudioStream::StreamClass::FAST_STREAM);
+    EXPECT_EQ(audioRendererPrivate->rendererInfo_.rendererFlags, AUDIO_FLAG_TRUE_ULTRA_FAST);
+    EXPECT_EQ(audioRendererPrivate->rendererInfo_.pipeType, PIPE_TYPE_OUT_ULTRA_FAST);
+}
+ 
+/**
+ * @tc.name  : DecideStreamClass_UltraFast_OriginalFlag_001
+ * @tc.type  : FUNC
+ * @tc.number: DecideStreamClass_UltraFast_OriginalFlag_001
+ * @tc.desc  : Test DecideStreamClassAndUpdateRendererInfo with AUDIO_OUTPUT_FLAG_ULTRA_FAST.
+ *             originalFlag should be AUDIO_FLAG_TRUE_ULTRA_FAST.
+ */
+HWTEST(AudioRendererUnitTest, DecideStreamClass_UltraFast_OriginalFlag_001, TestSize.Level1)
+{
+    AppInfo appInfo = {};
+    auto audioRendererPrivate =
+        std::make_shared<AudioRendererPrivate>(AudioStreamType::STREAM_MEDIA, appInfo);
+    ASSERT_NE(nullptr, audioRendererPrivate);
+ 
+    uint32_t flag = AUDIO_OUTPUT_FLAG_ULTRA_FAST;
+    audioRendererPrivate->DecideStreamClassAndUpdateRendererInfo(flag);
+    EXPECT_EQ(audioRendererPrivate->rendererInfo_.originalFlag, AUDIO_FLAG_TRUE_ULTRA_FAST);
+}
+ 
+/**
+ * @tc.name  : DecideStreamClassExt_LowPower_001
+ * @tc.type  : FUNC
+ * @tc.number: DecideStreamClassExt_LowPower_001
+ * @tc.desc  : Test DecideStreamClassAndUpdateRendererInfo with AUDIO_OUTPUT_FLAG_LOWPOWER (Ext path).
+ *             streamClass should be PA_STREAM, pipeType should be PIPE_TYPE_OUT_OFFLOAD.
+ */
+HWTEST(AudioRendererUnitTest, DecideStreamClassExt_LowPower_001, TestSize.Level1)
+{
+    AppInfo appInfo = {};
+    auto audioRendererPrivate =
+        std::make_shared<AudioRendererPrivate>(AudioStreamType::STREAM_MEDIA, appInfo);
+    ASSERT_NE(nullptr, audioRendererPrivate);
+ 
+    uint32_t flag = AUDIO_OUTPUT_FLAG_LOWPOWER;
+    auto streamClass = audioRendererPrivate->DecideStreamClassAndUpdateRendererInfo(flag);
+    EXPECT_EQ(streamClass, IAudioStream::StreamClass::PA_STREAM);
+    EXPECT_EQ(audioRendererPrivate->rendererInfo_.rendererFlags, AUDIO_FLAG_NORMAL);
+    EXPECT_EQ(audioRendererPrivate->rendererInfo_.pipeType, PIPE_TYPE_OUT_OFFLOAD);
+}
+ 
+/**
+ * @tc.name  : DecideStreamClassExt_Interphone_001
+ * @tc.type  : FUNC
+ * @tc.number: DecideStreamClassExt_Interphone_001
+ * @tc.desc  : Test DecideStreamClassAndUpdateRendererInfo with AUDIO_OUTPUT_FLAG_INTERPHONE (Ext path).
+ *             streamClass should be PA_STREAM, rendererFlags should be AUDIO_FLAG_INTERPHONE_VOIP.
+ */
+HWTEST(AudioRendererUnitTest, DecideStreamClassExt_Interphone_001, TestSize.Level1)
+{
+    AppInfo appInfo = {};
+    auto audioRendererPrivate =
+        std::make_shared<AudioRendererPrivate>(AudioStreamType::STREAM_MEDIA, appInfo);
+    ASSERT_NE(nullptr, audioRendererPrivate);
+ 
+    uint32_t flag = AUDIO_OUTPUT_FLAG_INTERPHONE;
+    auto streamClass = audioRendererPrivate->DecideStreamClassAndUpdateRendererInfo(flag);
+    EXPECT_EQ(streamClass, IAudioStream::StreamClass::PA_STREAM);
+    EXPECT_EQ(audioRendererPrivate->rendererInfo_.rendererFlags, AUDIO_FLAG_INTERPHONE_VOIP);
+    EXPECT_EQ(audioRendererPrivate->rendererInfo_.pipeType, PIPE_TYPE_OUT_INTERPHONE);
+}
+ 
+/**
+ * @tc.name  : DecideStreamClassExt_Normal_001
+ * @tc.type  : FUNC
+ * @tc.number: DecideStreamClassExt_Normal_001
+ * @tc.desc  : Test DecideStreamClassAndUpdateRendererInfo with flag=0 (Ext path default).
+ *             streamClass should be PA_STREAM, rendererFlags should be AUDIO_FLAG_NORMAL,
+ *             pipeType should be PIPE_TYPE_OUT_NORMAL.
+ */
+HWTEST(AudioRendererUnitTest, DecideStreamClassExt_Normal_001, TestSize.Level1)
+{
+    AppInfo appInfo = {};
+    auto audioRendererPrivate =
+        std::make_shared<AudioRendererPrivate>(AudioStreamType::STREAM_MEDIA, appInfo);
+    ASSERT_NE(nullptr, audioRendererPrivate);
+ 
+    uint32_t flag = 0;
+    auto streamClass = audioRendererPrivate->DecideStreamClassAndUpdateRendererInfo(flag);
+    EXPECT_EQ(streamClass, IAudioStream::StreamClass::PA_STREAM);
+    EXPECT_EQ(audioRendererPrivate->rendererInfo_.rendererFlags, AUDIO_FLAG_NORMAL);
+    EXPECT_EQ(audioRendererPrivate->rendererInfo_.pipeType, PIPE_TYPE_OUT_NORMAL);
+}
 } // namespace AudioStandard
 } // namespace OHOS

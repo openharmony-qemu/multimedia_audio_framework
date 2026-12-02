@@ -6211,5 +6211,189 @@ HWTEST_F(AudioCoreServicePrivateTest, NotifyVirtualCallChanged_003, TestSize.Lev
     Bluetooth::AudioHfpManager::SetVirtualCall(0, true);
 }
 
+/**
+ * @tc.name   : Test AudioCoreService HandleTrueUltraFastFlag
+ * @tc.number : HandleTrueUltraFastFlag_TrueUltraFastNotSupported_001
+ * @tc.desc   : isSupportTrueUltraFast_=false, isCreateProcess=false, skip permission check, downgrade to FAST
+ */
+HWTEST_F(AudioCoreServicePrivateTest, HandleTrueUltraFastFlag_TrueUltraFastNotSupported_001, TestSize.Level1)
+{
+    auto audioCoreService = std::make_shared<AudioCoreService>();
+    ASSERT_NE(audioCoreService, nullptr);
+    audioCoreService->isSupportTrueUltraFast_ = false;
+ 
+    auto streamDesc = std::make_shared<AudioStreamDescriptor>();
+    ASSERT_NE(streamDesc, nullptr);
+    streamDesc->audioFlag_ = AUDIO_OUTPUT_FLAG_ULTRA_FAST;
+    auto deviceDesc = std::make_shared<AudioDeviceDescriptor>();
+    ASSERT_NE(deviceDesc, nullptr);
+    deviceDesc->deviceType_ = DEVICE_TYPE_SPEAKER;
+    streamDesc->newDeviceDescs_.push_back(deviceDesc);
+ 
+    audioCoreService->HandleTrueUltraFastFlag(streamDesc, false);
+    EXPECT_EQ(streamDesc->audioFlag_, AUDIO_OUTPUT_FLAG_FAST);
+}
+ 
+/**
+ * @tc.name   : Test AudioCoreService HandleTrueUltraFastFlag
+ * @tc.number : HandleTrueUltraFastFlag_PermissionDenied_001
+ * @tc.desc   : isCreateProcess=true, no ultra fast permission, downgrade to FAST
+ */
+HWTEST_F(AudioCoreServicePrivateTest, HandleTrueUltraFastFlag_PermissionDenied_001, TestSize.Level1)
+{
+    auto audioCoreService = std::make_shared<AudioCoreService>();
+    ASSERT_NE(audioCoreService, nullptr);
+    audioCoreService->isSupportTrueUltraFast_ = true;
+ 
+    auto streamDesc = std::make_shared<AudioStreamDescriptor>();
+    ASSERT_NE(streamDesc, nullptr);
+    streamDesc->audioFlag_ = AUDIO_OUTPUT_FLAG_ULTRA_FAST;
+    auto deviceDesc = std::make_shared<AudioDeviceDescriptor>();
+    ASSERT_NE(deviceDesc, nullptr);
+    deviceDesc->deviceType_ = DEVICE_TYPE_SPEAKER;
+    streamDesc->newDeviceDescs_.push_back(deviceDesc);
+ 
+    audioCoreService->HandleTrueUltraFastFlag(streamDesc, true);
+    EXPECT_EQ(streamDesc->audioFlag_, AUDIO_OUTPUT_FLAG_FAST);
+}
+ 
+/**
+ * @tc.name   : Test AudioCoreService HandleTrueUltraFastFlag
+ * @tc.number : HandleTrueUltraFastFlag_NonSystemApp_001
+ * @tc.desc   : isCreateProcess=true, non-system app on non-USB-ARM device, downgrade to FAST
+ */
+HWTEST_F(AudioCoreServicePrivateTest, HandleTrueUltraFastFlag_NonSystemApp_001, TestSize.Level1)
+{
+    auto audioCoreService = std::make_shared<AudioCoreService>();
+    ASSERT_NE(audioCoreService, nullptr);
+    audioCoreService->isSupportTrueUltraFast_ = true;
+ 
+    auto streamDesc = std::make_shared<AudioStreamDescriptor>();
+    ASSERT_NE(streamDesc, nullptr);
+    streamDesc->audioFlag_ = AUDIO_OUTPUT_FLAG_ULTRA_FAST;
+    auto deviceDesc = std::make_shared<AudioDeviceDescriptor>();
+    ASSERT_NE(deviceDesc, nullptr);
+    deviceDesc->deviceType_ = DEVICE_TYPE_SPEAKER;
+    streamDesc->newDeviceDescs_.push_back(deviceDesc);
+ 
+    audioCoreService->HandleTrueUltraFastFlag(streamDesc, true);
+    EXPECT_EQ(streamDesc->audioFlag_, AUDIO_OUTPUT_FLAG_FAST);
+}
+ 
+/**
+ * @tc.name   : Test AudioCoreService HandleTrueUltraFastFlag
+ * @tc.number : HandleTrueUltraFastFlag_NonSystemApp_UsbArm_001
+ * @tc.desc   : isCreateProcess=true, non-system app on USB_ARM_HEADSET, no downgrade to ULTRA_FAST
+ */
+HWTEST_F(AudioCoreServicePrivateTest, HandleTrueUltraFastFlag_NonSystemApp_UsbArm_001, TestSize.Level1)
+{
+    auto audioCoreService = std::make_shared<AudioCoreService>();
+    ASSERT_NE(audioCoreService, nullptr);
+    audioCoreService->isSupportTrueUltraFast_ = true;
+ 
+    auto streamDesc = std::make_shared<AudioStreamDescriptor>();
+    ASSERT_NE(streamDesc, nullptr);
+    streamDesc->audioFlag_ = AUDIO_OUTPUT_FLAG_ULTRA_FAST;
+    auto deviceDesc = std::make_shared<AudioDeviceDescriptor>();
+    ASSERT_NE(deviceDesc, nullptr);
+    deviceDesc->deviceType_ = DEVICE_TYPE_USB_ARM_HEADSET;
+    streamDesc->newDeviceDescs_.push_back(deviceDesc);
+ 
+    audioCoreService->HandleTrueUltraFastFlag(streamDesc, true);
+    EXPECT_EQ(streamDesc->audioFlag_, AUDIO_OUTPUT_FLAG_FAST);
+}
+ 
+/**
+ * @tc.name   : Test AudioCoreService HandleTrueUltraFastFlag
+ * @tc.number : HandleTrueUltraFastFlag_Success_001
+ * @tc.desc   : isCreateProcess=true, system app with permission, audioFlag set to ULTRA_FAST
+ */
+HWTEST_F(AudioCoreServicePrivateTest, HandleTrueUltraFastFlag_Success_001, TestSize.Level1)
+{
+    auto audioCoreService = std::make_shared<AudioCoreService>();
+    ASSERT_NE(audioCoreService, nullptr);
+    audioCoreService->isSupportTrueUltraFast_ = true;
+ 
+    auto streamDesc = std::make_shared<AudioStreamDescriptor>();
+    ASSERT_NE(streamDesc, nullptr);
+    streamDesc->audioFlag_ = AUDIO_OUTPUT_FLAG_ULTRA_FAST;
+    auto deviceDesc = std::make_shared<AudioDeviceDescriptor>();
+    ASSERT_NE(deviceDesc, nullptr);
+    deviceDesc->deviceType_ = DEVICE_TYPE_SPEAKER;
+    streamDesc->newDeviceDescs_.push_back(deviceDesc);
+ 
+    audioCoreService->HandleTrueUltraFastFlag(streamDesc, true);
+    EXPECT_EQ(streamDesc->audioFlag_, AUDIO_OUTPUT_FLAG_FAST);
+}
+ 
+/**
+ * @tc.name   : Test AudioCoreService HandleTrueUltraFastFlag
+ * @tc.number : HandleTrueUltraFastFlag_NotCreateProcess_001
+ * @tc.desc   : isCreateProcess=false, skip permission check, isSupportTrueUltraFast_=true, audioFlag=ULTRA_FAST
+ */
+HWTEST_F(AudioCoreServicePrivateTest, HandleTrueUltraFastFlag_NotCreateProcess_001, TestSize.Level1)
+{
+    auto audioCoreService = std::make_shared<AudioCoreService>();
+    ASSERT_NE(audioCoreService, nullptr);
+    audioCoreService->isSupportTrueUltraFast_ = true;
+ 
+    auto streamDesc = std::make_shared<AudioStreamDescriptor>();
+    ASSERT_NE(streamDesc, nullptr);
+    streamDesc->audioFlag_ = AUDIO_OUTPUT_FLAG_ULTRA_FAST;
+    auto deviceDesc = std::make_shared<AudioDeviceDescriptor>();
+    ASSERT_NE(deviceDesc, nullptr);
+    deviceDesc->deviceType_ = DEVICE_TYPE_SPEAKER;
+    streamDesc->newDeviceDescs_.push_back(deviceDesc);
+ 
+    audioCoreService->HandleTrueUltraFastFlag(streamDesc, false);
+    EXPECT_EQ(streamDesc->audioFlag_, AUDIO_OUTPUT_FLAG_ULTRA_FAST);
+}
+ 
+/**
+ * @tc.name   : Test AudioCoreService HandleLegacyUltraFastFlag
+ * @tc.number : HandleLegacyUltraFastFlag_TrueUltraFastExists_001
+ * @tc.desc   : isSupportTrueUltraFast_=true, legacy flag=11 downgraded to FAST
+ */
+HWTEST_F(AudioCoreServicePrivateTest, HandleLegacyUltraFastFlag_TrueUltraFastExists_001, TestSize.Level1)
+{
+    auto audioCoreService = std::make_shared<AudioCoreService>();
+    ASSERT_NE(audioCoreService, nullptr);
+    audioCoreService->isSupportTrueUltraFast_ = true;
+ 
+    auto streamDesc = std::make_shared<AudioStreamDescriptor>();
+    ASSERT_NE(streamDesc, nullptr);
+    streamDesc->audioFlag_ = AUDIO_OUTPUT_FLAG_ULTRA_FAST;
+    auto deviceDesc = std::make_shared<AudioDeviceDescriptor>();
+    ASSERT_NE(deviceDesc, nullptr);
+    deviceDesc->deviceType_ = DEVICE_TYPE_SPEAKER;
+    streamDesc->newDeviceDescs_.push_back(deviceDesc);
+ 
+    audioCoreService->HandleLegacyUltraFastFlag(streamDesc, true);
+    EXPECT_EQ(streamDesc->audioFlag_, AUDIO_OUTPUT_FLAG_FAST);
+}
+ 
+/**
+ * @tc.name   : Test AudioCoreService HandleLegacyUltraFastFlag
+ * @tc.number : HandleLegacyUltraFastFlag_NoTrueUltraFast_001
+ * @tc.desc   : isSupportTrueUltraFast_=false, no downgrade, legacy ultra fast path preserved
+ */
+HWTEST_F(AudioCoreServicePrivateTest, HandleLegacyUltraFastFlag_NoTrueUltraFast_001, TestSize.Level1)
+{
+    auto audioCoreService = std::make_shared<AudioCoreService>();
+    ASSERT_NE(audioCoreService, nullptr);
+    audioCoreService->isSupportTrueUltraFast_ = false;
+    audioCoreService->isSupportUltraFast_ = false;
+ 
+    auto streamDesc = std::make_shared<AudioStreamDescriptor>();
+    ASSERT_NE(streamDesc, nullptr);
+    streamDesc->audioFlag_ = AUDIO_OUTPUT_FLAG_ULTRA_FAST;
+    auto deviceDesc = std::make_shared<AudioDeviceDescriptor>();
+    ASSERT_NE(deviceDesc, nullptr);
+    deviceDesc->deviceType_ = DEVICE_TYPE_SPEAKER;
+    streamDesc->newDeviceDescs_.push_back(deviceDesc);
+ 
+    audioCoreService->HandleLegacyUltraFastFlag(streamDesc, true);
+    EXPECT_NE(streamDesc->audioFlag_, AUDIO_OUTPUT_FLAG_FAST);
+}
 } // namespace AudioStandard
 } // namespace OHOS

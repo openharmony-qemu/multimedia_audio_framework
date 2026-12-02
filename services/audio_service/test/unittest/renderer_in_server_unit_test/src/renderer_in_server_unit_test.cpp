@@ -4573,5 +4573,83 @@ HWTEST_F(RendererInServerUnitTest, RendererInServer_CreateServerBuffer_Static_00
     EXPECT_NE(rendererInServer->staticBufferProvider_, nullptr);
     EXPECT_NE(rendererInServer->staticBufferProcessor_, nullptr);
 }
+
+/**
+ * @tc.name  : GetFastStatusFromRendererFlags_Normal_001
+ * @tc.type  : FUNC
+ * @tc.number: GetFastStatusFromRendererFlags_Normal_001
+ * @tc.desc  : Test GetFastStatusFromRendererFlags with AUDIO_FLAG_NORMAL, AUDIO_FLAG_TRUE_ULTRA_FAST,
+ *             and AUDIO_FLAG_MMAP. Should return FASTSTATUS_NORMAL, FASTSTATUS_ULTRA_FAST,
+ *             and FASTSTATUS_FAST respectively.
+ */
+HWTEST_F(RendererInServerUnitTest, GetFastStatusFromRendererFlags_Normal_001, TestSize.Level1)
+{
+    AudioStreamInfo testStreamInfo(SAMPLE_RATE_48000, ENCODING_PCM, SAMPLE_S16LE, MONO,
+        AudioChannelLayout::CH_LAYOUT_MONO);
+    InitAudioProcessConfig(testStreamInfo);
+    rendererInServer = std::make_shared<RendererInServer>(processConfig, streamListener);
+    ASSERT_NE(nullptr, rendererInServer);
+ 
+    EXPECT_EQ(rendererInServer->GetFastStatusFromRendererFlags(AUDIO_FLAG_NORMAL), FASTSTATUS_NORMAL);
+    EXPECT_EQ(rendererInServer->GetFastStatusFromRendererFlags(AUDIO_FLAG_TRUE_ULTRA_FAST),
+        FASTSTATUS_ULTRA_FAST);
+    EXPECT_EQ(rendererInServer->GetFastStatusFromRendererFlags(AUDIO_FLAG_MMAP), FASTSTATUS_FAST);
+}
+ 
+/**
+ * @tc.name  : GetFastStatusFromRendererFlags_TrueUltraFast_001
+ * @tc.type  : FUNC
+ * @tc.number: GetFastStatusFromRendererFlags_TrueUltraFast_001
+ * @tc.desc  : Test GetFastStatusFromRendererFlags with AUDIO_FLAG_TRUE_ULTRA_FAST.
+ *             Should return FASTSTATUS_ULTRA_FAST.
+ */
+HWTEST_F(RendererInServerUnitTest, GetFastStatusFromRendererFlags_TrueUltraFast_001, TestSize.Level1)
+{
+    AudioStreamInfo testStreamInfo(SAMPLE_RATE_48000, ENCODING_PCM, SAMPLE_S16LE, MONO,
+        AudioChannelLayout::CH_LAYOUT_MONO);
+    InitAudioProcessConfig(testStreamInfo);
+    rendererInServer = std::make_shared<RendererInServer>(processConfig, streamListener);
+    ASSERT_NE(nullptr, rendererInServer);
+ 
+    EXPECT_EQ(rendererInServer->GetFastStatusFromRendererFlags(AUDIO_FLAG_TRUE_ULTRA_FAST),
+        FASTSTATUS_ULTRA_FAST);
+}
+ 
+/**
+ * @tc.name  : GetFastStatusFromRendererFlags_Fast_001
+ * @tc.type  : FUNC
+ * @tc.number: GetFastStatusFromRendererFlags_Fast_001
+ * @tc.desc  : Test GetFastStatusFromRendererFlags with AUDIO_FLAG_MMAP.
+ *             Should return FASTSTATUS_FAST.
+ */
+HWTEST_F(RendererInServerUnitTest, GetFastStatusFromRendererFlags_Fast_001, TestSize.Level1)
+{
+    AudioStreamInfo testStreamInfo(SAMPLE_RATE_48000, ENCODING_PCM, SAMPLE_S16LE, MONO,
+        AudioChannelLayout::CH_LAYOUT_MONO);
+    InitAudioProcessConfig(testStreamInfo);
+    rendererInServer = std::make_shared<RendererInServer>(processConfig, streamListener);
+    ASSERT_NE(nullptr, rendererInServer);
+ 
+    EXPECT_EQ(rendererInServer->GetFastStatusFromRendererFlags(AUDIO_FLAG_MMAP), FASTSTATUS_FAST);
+}
+ 
+/**
+ * @tc.name  : GetRendererFlagsByRoute_UltraFast_001
+ * @tc.type  : FUNC
+ * @tc.number: GetRendererFlagsByRoute_UltraFast_001
+ * @tc.desc  : Test GetRendererFlagsByRoute with AUDIO_OUTPUT_FLAG_ULTRA_FAST.
+ *             Should return AUDIO_FLAG_TRUE_ULTRA_FAST.
+ */
+HWTEST_F(RendererInServerUnitTest, GetRendererFlagsByRoute_UltraFast_001, TestSize.Level1)
+{
+    AudioStreamInfo testStreamInfo(SAMPLE_RATE_48000, ENCODING_PCM, SAMPLE_S16LE, MONO,
+        AudioChannelLayout::CH_LAYOUT_MONO);
+    InitAudioProcessConfig(testStreamInfo);
+    rendererInServer = std::make_shared<RendererInServer>(processConfig, streamListener);
+    ASSERT_NE(nullptr, rendererInServer);
+ 
+    EXPECT_EQ(rendererInServer->GetRendererFlagsByRoute(AUDIO_OUTPUT_FLAG_ULTRA_FAST),
+        AUDIO_FLAG_TRUE_ULTRA_FAST);
+}
 } // namespace AudioStandard
 } // namespace OHOS

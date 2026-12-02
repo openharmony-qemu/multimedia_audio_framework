@@ -4657,6 +4657,7 @@ ohos_unittest("audio_pipe_selector_unit_test") {
     "./unittest/audio_pipe_selector_unit_test/include",
     "../../../services/audio_policy/services/pipe/include",
     "../../../frameworks/native/audiodefinitions/include",
+    "../../../test/unittest/common/include",
   ]
 
   use_exceptions = true

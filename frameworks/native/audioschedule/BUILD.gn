@@ -99,6 +99,7 @@ ohos_unittest("audioschedule_unit_test") {
     "googletest:gtest",
     "hilog:libhilog",
     "init:libbegetutil",
+    "ipc:ipc_single",
   ]
 
   part_name = "audio_framework"
