@@ -1109,8 +1109,7 @@ bool AudioPolicyServerHandler::IsForceGetZoneDevice(int32_t uid)
 void AudioPolicyServerHandler::ValidatePreferredOutputDeviceCallback(int32_t clientPid,
     StreamUsage streamUsage, std::vector<std::shared_ptr<AudioDeviceDescriptor>> &deviceDescs)
 {
-    auto uidIt = pidUidMap_.find(clientPid);
-    CHECK_AND_RETURN(uidIt != pidUidMap_.end() && IsForceGetZoneDevice(uidIt->second));
+    CHECK_AND_RETURN(IsForceGetZoneDevice(pidUidMap_[clientPid]));
     auto desc = AudioActiveDevice::GetInstance().GetDeviceForVolume(
         VolumeUtils::GetVolumeTypeFromStreamUsage(streamUsage));
     CHECK_AND_RETURN_LOG(desc != nullptr, "get device for volume is nullptr");

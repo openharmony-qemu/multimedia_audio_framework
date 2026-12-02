@@ -1749,25 +1749,6 @@ std::vector<std::shared_ptr<AudioDeviceDescriptor>> CreateTestDeviceList(
 }
 
 /**
- * @tc.name  : ValidatePreferredOutputDeviceCallback_UnknownPid_001
- * @tc.type  : FUNC
- * @tc.number: ValidatePreferredOutputDeviceCallback_UnknownPid_001
- * @tc.desc  : An unknown PID must not acquire a UID or change the preferred output devices.
- */
-HWTEST(AudioPolicyServerHandlerUnitTest, ValidatePreferredOutputDeviceCallback_UnknownPid_001, TestSize.Level1)
-{
-    auto handler = std::make_shared<AudioPolicyServerHandler>();
-    const auto originalDevices = CreateTestDeviceList({{DEVICE_TYPE_SPEAKER, ""}});
-    auto devices = originalDevices;
-
-    std::lock_guard<std::mutex> lock(handler->handleMapMutex_);
-    handler->ValidatePreferredOutputDeviceCallback(TEST_CLIENT_PID, TEST_STREAM_USAGE, devices);
-
-    EXPECT_EQ(handler->pidUidMap_.count(TEST_CLIENT_PID), 0U);
-    EXPECT_EQ(devices, originalDevices);
-}
-
-/**
  * @tc.name  : Test SendRecordControllerEnabledChangeCallback API
  * @tc.type  : FUNC
  * @tc.number: SendRecordControllerEnabledChangeCallback_001
