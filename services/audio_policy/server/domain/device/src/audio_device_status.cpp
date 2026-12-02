@@ -857,7 +857,9 @@ void AudioDeviceStatus::OnDeviceConfigurationChanged(DeviceType deviceType, cons
         }
         audioA2dpDevice_.SetA2dpDeviceStreamInfo(macAddress, streamInfo);
         ReloadA2dpOffloadOnDeviceChanged(deviceType, macAddress, deviceName, streamInfo);
-        AudioCoreService::GetCoreService()->HandleA2dpSuspendWhenLoad(macAddress);
+#ifndef MULTI_USER_ZONE
+        AudioCoreService::GetCoreService()->HandleA2dpSuspendWhenLoad();
+#endif
     } else if (audioA2dpDevice_.CheckA2dpDeviceExist(macAddress)) {
         AUDIO_DEBUG_LOG("Audio configuration update, macAddress:[%{public}s], streamInfo.sampleRate: %{public}d",
             GetEncryptAddr(macAddress).c_str(), streamInfo.samplingRate);
@@ -1500,8 +1502,9 @@ void AudioDeviceStatus::UpdateDeviceList(AudioDeviceDescriptor &updatedDesc,  bo
         if (updatedDesc.deviceCategory_ == BT_WATCH) {
             AudioSelectInterfaceService::GetInstance().SetBlockFirstOverrode(false);
         }
-        AudioCoreService::GetCoreService()->EraseA2dpSuspendState(updatedDesc.macAddress_);
+#ifndef MULTI_USER_ZONE
         CheckForA2dpSuspend(updatedDesc);
+#endif
         // fix pop, fetch device before unload module
         if (IsOutputDevice(updatedDesc.deviceType_, updatedDesc.deviceRole_)) {
             AudioCoreService::GetCoreService()->FetchOutputDeviceAndRoute("UpdateDeviceList", reason);
@@ -1574,7 +1577,9 @@ void AudioDeviceStatus::OnDeviceInfoUpdated(AudioDeviceDescriptor &desc, const D
     bool isManagerUpdated = audioDeviceManager_.UpdateDevicesListInfo(audioDescriptor, command, reason);
     bool isStatusUpdated = isZoneUpdated || isManagerUpdated;
     NotifyStreamSplitDeviceInfoUpdated(desc, command);
+#ifndef MULTI_USER_ZONE
     CheckForA2dpSuspend(desc);
+#endif
     if (isStatusUpdated) {
         OnPreferredStateUpdated(desc, command, reason);
     }
@@ -1594,12 +1599,16 @@ void AudioDeviceStatus::OnDeviceInfoUpdated(AudioDeviceDescriptor &desc, const D
     if (portNeedClose != "" && oldPaIndex == GetPaIndexByPortName(portNeedClose)) {
         audioIOHandleMap_.ClosePortAndEraseIOHandle(portNeedClose);
     }
-    if (audioA2dpOffloadManager_) {
-        audioA2dpOffloadManager_->UpdateA2dpOffloadFlagForAllStream();
-    }
+    CheckA2dpOffloadAndUpdateFlag();
     AudioCoreService::GetCoreService()->ReloadSourceForDeviceChange(
         audioRouterSelectStrategy_.Get1stCurrentInputDevice(),
         audioRouterSelectStrategy_.Get1stCurrentOutputDevice(), "OnDeviceInfoUpdated");
+}
+
+void AudioDeviceStatus::CheckA2dpOffloadAndUpdateFlag()
+{
+    CHECK_AND_RETURN(audioA2dpOffloadManager_ != nullptr);
+    audioA2dpOffloadManager_->UpdateA2dpOffloadFlagForAllStream();
 }
 
 void AudioDeviceStatus::UpdateChangeReasonForCollaboration(AudioDeviceDescriptor &desc,
@@ -1631,9 +1640,9 @@ void AudioDeviceStatus::CheckForA2dpSuspend(AudioDeviceDescriptor &desc)
         return;
     }
     if (audioDeviceManager_.GetScoState()) {
-        AudioServerProxy::GetInstance().SuspendRenderSinkProxy("a2dp", desc.macAddress_);
+        AudioServerProxy::GetInstance().SuspendRenderSinkProxy("a2dp");
     } else {
-        AudioServerProxy::GetInstance().RestoreRenderSinkProxy("a2dp", desc.macAddress_);
+        AudioServerProxy::GetInstance().RestoreRenderSinkProxy("a2dp");
     }
 }
 

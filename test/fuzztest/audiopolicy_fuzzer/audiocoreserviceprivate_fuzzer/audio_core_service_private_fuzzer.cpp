@@ -988,8 +988,7 @@ void HandleA2dpSuspendWhenFetchFuzzTest()
         return;
     }
     audioCoreService->HandleA2dpSuspendWhenFetch(reason, audioDeviceDescriptor, streamDescs);
-    std::string macAddress = "00:00:00:00:00:00";
-    audioCoreService->HandleA2dpSuspend(macAddress);
+    audioCoreService->HandleA2dpSuspend();
     audioCoreService->UpdateActiveDeviceAndVolumeBeforeMoveSession(streamDescs, reason);
     audioCoreService->FetchRendererPipesAndExecute(streamDescs, reason);
     audioCoreService->CheckRingAndVoipScene(reason);

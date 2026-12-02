@@ -1450,33 +1450,25 @@ int32_t AudioServer::SetAuxiliarySinkEnable(bool isEnabled)
     return HPAE::IHpaeManager::GetHpaeManager().SetAuxiliarySinkEnable(isEnabled);
 }
 
-int32_t AudioServer::SuspendRenderSink(const std::string &sinkName, const std::string &macAddress)
+int32_t AudioServer::SuspendRenderSink(const std::string &sinkName)
 {
     if (!PermissionUtil::VerifyIsAudio()) {
         AUDIO_ERR_LOG("not audio calling!");
         return ERR_OPERATION_FAILED;
     }
-    std::string info = HDI_ID_INFO_DEFAULT;
-#ifdef MULTI_USER_ZONE
-    info = macAddress;
-#endif
-    uint32_t id = HdiAdapterManager::GetInstance().GetRenderIdByDeviceClass(sinkName, info);
+    uint32_t id = HdiAdapterManager::GetInstance().GetRenderIdByDeviceClass(sinkName.c_str());
     std::shared_ptr<IAudioRenderSink> sink = HdiAdapterManager::GetInstance().GetRenderSink(id);
     CHECK_AND_RETURN_RET_LOG(sink != nullptr, ERROR, "get sink fail, sinkName: %{public}s", sinkName.c_str());
     return sink->SuspendRenderSink();
 }
 
-int32_t AudioServer::RestoreRenderSink(const std::string &sinkName, const std::string &macAddress)
+int32_t AudioServer::RestoreRenderSink(const std::string &sinkName)
 {
     if (!PermissionUtil::VerifyIsAudio()) {
         AUDIO_ERR_LOG("not audio calling!");
         return ERR_OPERATION_FAILED;
     }
-    std::string info = HDI_ID_INFO_DEFAULT;
-#ifdef MULTI_USER_ZONE
-    info = macAddress;
-#endif
-    uint32_t id = HdiAdapterManager::GetInstance().GetRenderIdByDeviceClass(sinkName, info);
+    uint32_t id = HdiAdapterManager::GetInstance().GetRenderIdByDeviceClass(sinkName.c_str());
     std::shared_ptr<IAudioRenderSink> sink = HdiAdapterManager::GetInstance().GetRenderSink(id);
     CHECK_AND_RETURN_RET_LOG(sink != nullptr, ERROR, "get sink fail, sinkName: %{public}s", sinkName.c_str());
     return sink->RestoreRenderSink();

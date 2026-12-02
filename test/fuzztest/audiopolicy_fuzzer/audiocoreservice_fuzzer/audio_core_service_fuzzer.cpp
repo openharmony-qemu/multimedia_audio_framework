@@ -536,14 +536,12 @@ void AudioCoreServiceConfigDistributedRoutingRoleFuzzTest(FuzzedDataProvider& fd
 
 void AudioCoreServiceHandleA2dpSuspendWhenLoadFuzzTest(FuzzedDataProvider& fdp)
 {
-    std::string macAddress = fdp.ConsumeRandomLengthString();
-    audioCoreService->HandleA2dpSuspendWhenLoad(macAddress);
+    audioCoreService->HandleA2dpSuspendWhenLoad();
 }
 
 void AudioCoreServiceHandleA2dpRestoreFuzzTest(FuzzedDataProvider& fdp)
 {
-    std::string macAddress = fdp.ConsumeRandomLengthString();
-    audioCoreService->HandleA2dpRestore(macAddress);
+    audioCoreService->HandleA2dpRestore();
 }
 
 void AudioCoreServiceCaptureConcurrentCheckFuzzTest(FuzzedDataProvider& fdp)

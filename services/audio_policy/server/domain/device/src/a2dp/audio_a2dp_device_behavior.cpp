@@ -141,7 +141,9 @@ int32_t AudioA2dpDeviceBehavior::SwitchActiveA2dpDevice(std::shared_ptr<AudioDev
     CHECK_AND_RETURN_RET_LOG(result == SUCCESS, ERR_OPERATION_FAILED, "LoadA2dpModule failed %{public}d", result);
     auto coreService = AudioCoreService::GetCoreService();
     CHECK_AND_RETURN_RET_LOG(coreService != nullptr, ERR_NULL_POINTER, "coreService is nullptr");
-    coreService->HandleA2dpSuspendWhenLoad(deviceDesc->macAddress_);
+#ifndef MULTI_USER_ZONE
+    coreService->HandleA2dpSuspendWhenLoad();
+#endif
 #endif
     return result;
 }

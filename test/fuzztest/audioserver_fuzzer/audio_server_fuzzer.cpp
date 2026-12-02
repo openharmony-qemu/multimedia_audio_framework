@@ -1264,18 +1264,16 @@ void AudioServerSuspendRenderSinkFuzzTest()
 {
     FuzzedDataProvider provider(RAW_DATA, g_dataSize);
     std::string sinkName = provider.ConsumeRandomLengthString(MAX_BUNDLE_NAME_LENGTH);
-    std::string macAddress = provider.ConsumeRandomLengthString(MAX_BUNDLE_NAME_LENGTH);
     sptr<AudioServer> audioServerPtr = sptr<AudioServer>::MakeSptr(SYSTEM_ABILITY_ID, RUN_ON_CREATE);
-    audioServerPtr->SuspendRenderSink(sinkName, macAddress);
+    audioServerPtr->SuspendRenderSink(sinkName);
 }
 
 void AudioServerRestoreRenderSinkFuzzTest()
 {
     FuzzedDataProvider provider(RAW_DATA, g_dataSize);
     std::string sinkName = provider.ConsumeRandomLengthString(MAX_BUNDLE_NAME_LENGTH);
-    std::string macAddress = provider.ConsumeRandomLengthString(MAX_BUNDLE_NAME_LENGTH);
     sptr<AudioServer> audioServerPtr = sptr<AudioServer>::MakeSptr(SYSTEM_ABILITY_ID, RUN_ON_CREATE);
-    audioServerPtr->RestoreRenderSink(sinkName, macAddress);
+    audioServerPtr->RestoreRenderSink(sinkName);
 }
 
 void AudioServerSetAudioParameterFuzzTest()
