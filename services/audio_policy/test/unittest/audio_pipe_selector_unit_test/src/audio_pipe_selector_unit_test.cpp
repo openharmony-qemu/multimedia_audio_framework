@@ -137,6 +137,472 @@ HWTEST_F(AudioPipeSelectorUnitTest, GetPipeType_001, TestSize.Level1)
 }
 
 /**
+ * @tc.name: MatchFastArmusbPipe_004
+ * @tc.desc: Test MatchFastArmusbPipe with null streamDesc returns early.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AudioPipeSelectorUnitTest, MatchFastArmusbPipe_004, TestSize.Level1)
+{
+    auto audioPipeSelector = AudioPipeSelector::GetPipeSelector();
+    std::shared_ptr<AudioStreamDescriptor> streamDesc = nullptr;
+    auto pipeInfo = MakeTestPipe(PIPE_ROLE_OUTPUT, "usb", AUDIO_OUTPUT_FLAG_FAST);
+    pipeInfo->name_ = "fast_usb_arm_output";
+    pipeInfo->moduleInfo_.macAddress = "old_addr";
+    audioPipeSelector->MatchFastArmusbPipe(pipeInfo, streamDesc);
+    EXPECT_EQ(pipeInfo->moduleInfo_.macAddress, "old_addr");
+}
+
+/**
+ * @tc.name: MatchFastArmusbPipe_005
+ * @tc.desc: Test MatchFastArmusbPipe with empty newDeviceDescs returns early.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AudioPipeSelectorUnitTest, MatchFastArmusbPipe_005, TestSize.Level1)
+{
+    auto audioPipeSelector = AudioPipeSelector::GetPipeSelector();
+    auto streamDesc = std::make_shared<AudioStreamDescriptor>();
+    streamDesc->newDeviceDescs_ = {};
+    auto pipeInfo = MakeTestPipe(PIPE_ROLE_OUTPUT, "usb", AUDIO_OUTPUT_FLAG_FAST);
+    pipeInfo->name_ = "fast_usb_arm_output";
+    pipeInfo->moduleInfo_.macAddress = "old_addr";
+    audioPipeSelector->MatchFastArmusbPipe(pipeInfo, streamDesc);
+    EXPECT_EQ(pipeInfo->moduleInfo_.macAddress, "old_addr");
+}
+
+/**
+ * @tc.name: MatchFastArmusbPipe_006
+ * @tc.desc: Test MatchFastArmusbPipe with null pipeInfo returns early.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AudioPipeSelectorUnitTest, MatchFastArmusbPipe_006, TestSize.Level1)
+{
+    auto audioPipeSelector = AudioPipeSelector::GetPipeSelector();
+    auto streamDesc = std::make_shared<AudioStreamDescriptor>();
+    auto deviceDesc = std::make_shared<AudioDeviceDescriptor>();
+    deviceDesc->macAddress_ = "new_addr";
+    streamDesc->newDeviceDescs_.push_back(deviceDesc);
+    std::shared_ptr<AudioPipeInfo> pipeInfo = nullptr;
+    audioPipeSelector->MatchFastArmusbPipe(pipeInfo, streamDesc);
+    EXPECT_EQ(streamDesc->newDeviceDescs_.front()->macAddress_, "new_addr");
+}
+
+/**
+ * @tc.name: GetArmUsbNormalPipeRate_001
+ * @tc.desc: Test GetArmUsbNormalPipeRate finds matching usb_arm_output pipe rate.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AudioPipeSelectorUnitTest, GetArmUsbNormalPipeRate_001, TestSize.Level1)
+{
+    auto pipeManager = AudioPipeManager::GetPipeManager();
+    auto pipe = std::make_shared<AudioPipeInfo>();
+    pipe->name_ = "usb_arm_output";
+    pipe->moduleInfo_.macAddress = "rate_test_addr_001";
+    pipe->moduleInfo_.rate = "48000";
+    pipeManager->AddAudioPipeInfo(pipe);
+
+    auto audioPipeSelector = AudioPipeSelector::GetPipeSelector();
+    uint32_t rate = audioPipeSelector->GetArmUsbNormalPipeRate("rate_test_addr_001");
+    EXPECT_EQ(rate, 48000u);
+
+    pipeManager->RemoveAudioPipeInfo(pipe);
+}
+
+/**
+ * @tc.name: GetArmUsbNormalPipeRate_002
+ * @tc.desc: Test GetArmUsbNormalPipeRate returns 0 when no matching pipe found.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AudioPipeSelectorUnitTest, GetArmUsbNormalPipeRate_002, TestSize.Level1)
+{
+    auto audioPipeSelector = AudioPipeSelector::GetPipeSelector();
+    uint32_t rate = audioPipeSelector->GetArmUsbNormalPipeRate("nonexistent_addr_002");
+    EXPECT_EQ(rate, 0u);
+}
+
+/**
+ * @tc.name: GetArmUsbNormalPipeRate_003
+ * @tc.desc: Test GetArmUsbNormalPipeRate returns 0 when pipe rate is invalid (0).
+ * @tc.type: FUNC
+ */
+HWTEST_F(AudioPipeSelectorUnitTest, GetArmUsbNormalPipeRate_003, TestSize.Level1)
+{
+    auto pipeManager = AudioPipeManager::GetPipeManager();
+    auto pipe = std::make_shared<AudioPipeInfo>();
+    pipe->name_ = "usb_arm_output";
+    pipe->moduleInfo_.macAddress = "rate_test_addr_003";
+    pipe->moduleInfo_.rate = "0";
+    pipeManager->AddAudioPipeInfo(pipe);
+
+    auto audioPipeSelector = AudioPipeSelector::GetPipeSelector();
+    uint32_t rate = audioPipeSelector->GetArmUsbNormalPipeRate("rate_test_addr_003");
+    EXPECT_EQ(rate, 0u);
+
+    pipeManager->RemoveAudioPipeInfo(pipe);
+}
+
+/**
+ * @tc.name: GetArmUsbNormalPipeRate_004
+ * @tc.desc: Test GetArmUsbNormalPipeRate skips pipes with empty rate.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AudioPipeSelectorUnitTest, GetArmUsbNormalPipeRate_004, TestSize.Level1)
+{
+    auto pipeManager = AudioPipeManager::GetPipeManager();
+    auto pipe = std::make_shared<AudioPipeInfo>();
+    pipe->name_ = "usb_arm_output";
+    pipe->moduleInfo_.macAddress = "rate_test_addr_004";
+    pipe->moduleInfo_.rate = "";
+    pipeManager->AddAudioPipeInfo(pipe);
+
+    auto audioPipeSelector = AudioPipeSelector::GetPipeSelector();
+    uint32_t rate = audioPipeSelector->GetArmUsbNormalPipeRate("rate_test_addr_004");
+    EXPECT_EQ(rate, 0u);
+
+    pipeManager->RemoveAudioPipeInfo(pipe);
+}
+
+/**
+ * @tc.name: GetArmUsbNormalPipeRate_005
+ * @tc.desc: Test GetArmUsbNormalPipeRate skips pipes with wrong name.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AudioPipeSelectorUnitTest, GetArmUsbNormalPipeRate_005, TestSize.Level1)
+{
+    auto pipeManager = AudioPipeManager::GetPipeManager();
+    auto pipe = std::make_shared<AudioPipeInfo>();
+    pipe->name_ = "primary_output";
+    pipe->moduleInfo_.macAddress = "rate_test_addr_005";
+    pipe->moduleInfo_.rate = "48000";
+    pipeManager->AddAudioPipeInfo(pipe);
+
+    auto audioPipeSelector = AudioPipeSelector::GetPipeSelector();
+    uint32_t rate = audioPipeSelector->GetArmUsbNormalPipeRate("rate_test_addr_005");
+    EXPECT_EQ(rate, 0u);
+
+    pipeManager->RemoveAudioPipeInfo(pipe);
+}
+
+/**
+ * @tc.name: MatchArmUsbFormatPipe_001
+ * @tc.desc: Test MatchArmUsbFormatPipe when format matches does not reload.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AudioPipeSelectorUnitTest, MatchArmUsbFormatPipe_001, TestSize.Level1)
+{
+    auto audioPipeSelector = AudioPipeSelector::GetPipeSelector();
+    auto streamDesc = MakePlaybackStream(200001, STREAM_USAGE_MEDIA, DEVICE_TYPE_USB_ARM_HEADSET);
+    auto streamPropInfo = std::make_shared<PipeStreamPropInfo>();
+    streamPropInfo->format_ = SAMPLE_S16LE;
+    streamPropInfo->sampleRate_ = SAMPLE_RATE_48000;
+    streamPropInfo->channels_ = STEREO;
+    streamPropInfo->channelLayout_ = CH_LAYOUT_STEREO;
+    auto pipeInfo = MakeTestPipe(PIPE_ROLE_OUTPUT, "usb", AUDIO_OUTPUT_FLAG_NORMAL);
+    pipeInfo->name_ = "usb_arm_output";
+    pipeInfo->moduleInfo_.rate = "48000";
+    pipeInfo->moduleInfo_.format = "s16le";
+    pipeInfo->moduleInfo_.channels = "2";
+    pipeInfo->moduleInfo_.channelLayout = std::to_string(CH_LAYOUT_STEREO);
+    audioPipeSelector->MatchArmUsbFormatPipe(streamPropInfo, pipeInfo, streamDesc);
+    EXPECT_NE(pipeInfo->pipeAction_, PIPE_ACTION_RELOAD);
+}
+
+/**
+ * @tc.name: MatchArmUsbFormatPipe_002
+ * @tc.desc: Test MatchArmUsbFormatPipe voip scene with 48k pipe rate does not reload.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AudioPipeSelectorUnitTest, MatchArmUsbFormatPipe_002, TestSize.Level1)
+{
+    auto audioPipeSelector = AudioPipeSelector::GetPipeSelector();
+    auto streamDesc = std::make_shared<AudioStreamDescriptor>();
+    streamDesc->audioMode_ = AUDIO_MODE_PLAYBACK;
+    streamDesc->routeFlag_ = AUDIO_OUTPUT_FLAG_VOIP;
+    auto deviceDesc = std::make_shared<AudioDeviceDescriptor>();
+    deviceDesc->deviceType_ = DEVICE_TYPE_USB_ARM_HEADSET;
+    DeviceStreamInfo deviceStreamInfo;
+    deviceStreamInfo.samplingRate.insert(SAMPLE_RATE_48000);
+    deviceStreamInfo.format = SAMPLE_S16LE;
+    deviceStreamInfo.channelLayout = {CH_LAYOUT_STEREO};
+    deviceDesc->audioStreamInfo_ = {deviceStreamInfo};
+    streamDesc->newDeviceDescs_ = {deviceDesc};
+
+    auto streamPropInfo = std::make_shared<PipeStreamPropInfo>();
+    streamPropInfo->format_ = SAMPLE_S24LE;
+    streamPropInfo->sampleRate_ = SAMPLE_RATE_48000;
+    streamPropInfo->channels_ = STEREO;
+    streamPropInfo->channelLayout_ = CH_LAYOUT_STEREO;
+
+    auto pipeInfo = MakeTestPipe(PIPE_ROLE_OUTPUT, "usb", AUDIO_OUTPUT_FLAG_VOIP);
+    pipeInfo->name_ = "usb_arm_output";
+    pipeInfo->moduleInfo_.rate = "48000";
+    pipeInfo->moduleInfo_.format = "s16le";
+    pipeInfo->moduleInfo_.channels = "2";
+    pipeInfo->moduleInfo_.channelLayout = std::to_string(CH_LAYOUT_STEREO);
+
+    audioPipeSelector->MatchArmUsbFormatPipe(streamPropInfo, pipeInfo, streamDesc);
+    EXPECT_NE(pipeInfo->pipeAction_, PIPE_ACTION_RELOAD);
+}
+
+/**
+ * @tc.name: MatchArmUsbFormatPipe_003
+ * @tc.desc: Test MatchArmUsbFormatPipe voip scene with non-48k pipe rate triggers reload.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AudioPipeSelectorUnitTest, MatchArmUsbFormatPipe_003, TestSize.Level1)
+{
+    auto audioPipeSelector = AudioPipeSelector::GetPipeSelector();
+    auto streamDesc = std::make_shared<AudioStreamDescriptor>();
+    streamDesc->audioMode_ = AUDIO_MODE_PLAYBACK;
+    streamDesc->routeFlag_ = AUDIO_OUTPUT_FLAG_VOIP;
+    auto deviceDesc = std::make_shared<AudioDeviceDescriptor>();
+    deviceDesc->deviceType_ = DEVICE_TYPE_USB_ARM_HEADSET;
+    DeviceStreamInfo deviceStreamInfo;
+    deviceStreamInfo.samplingRate.insert(SAMPLE_RATE_48000);
+    deviceStreamInfo.format = SAMPLE_S16LE;
+    deviceStreamInfo.channelLayout = {CH_LAYOUT_STEREO};
+    deviceDesc->audioStreamInfo_ = {deviceStreamInfo};
+    streamDesc->newDeviceDescs_ = {deviceDesc};
+
+    auto streamPropInfo = std::make_shared<PipeStreamPropInfo>();
+    streamPropInfo->format_ = SAMPLE_S24LE;
+    streamPropInfo->sampleRate_ = SAMPLE_RATE_48000;
+    streamPropInfo->channels_ = STEREO;
+    streamPropInfo->channelLayout_ = CH_LAYOUT_STEREO;
+
+    auto pipeInfo = MakeTestPipe(PIPE_ROLE_OUTPUT, "usb", AUDIO_OUTPUT_FLAG_VOIP);
+    pipeInfo->name_ = "usb_arm_output";
+    pipeInfo->moduleInfo_.rate = "44100";
+    pipeInfo->moduleInfo_.format = "s16le";
+    pipeInfo->moduleInfo_.channels = "2";
+    pipeInfo->moduleInfo_.channelLayout = std::to_string(CH_LAYOUT_STEREO);
+
+    audioPipeSelector->MatchArmUsbFormatPipe(streamPropInfo, pipeInfo, streamDesc);
+    EXPECT_EQ(pipeInfo->pipeAction_, PIPE_ACTION_RELOAD);
+}
+
+/**
+ * @tc.name: MatchArmUsbFormatPipe_004
+ * @tc.desc: Test MatchArmUsbFormatPipe normal scene with high stream rate triggers reload.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AudioPipeSelectorUnitTest, MatchArmUsbFormatPipe_004, TestSize.Level1)
+{
+    auto audioPipeSelector = AudioPipeSelector::GetPipeSelector();
+    auto streamDesc = MakePlaybackStream(200004, STREAM_USAGE_MEDIA, DEVICE_TYPE_USB_ARM_HEADSET);
+    auto streamPropInfo = std::make_shared<PipeStreamPropInfo>();
+    streamPropInfo->format_ = SAMPLE_S16LE;
+    streamPropInfo->sampleRate_ = SAMPLE_RATE_96000;
+    streamPropInfo->channels_ = STEREO;
+    streamPropInfo->channelLayout_ = CH_LAYOUT_STEREO;
+
+    auto pipeInfo = MakeTestPipe(PIPE_ROLE_OUTPUT, "usb", AUDIO_OUTPUT_FLAG_NORMAL);
+    pipeInfo->name_ = "usb_arm_output";
+    pipeInfo->moduleInfo_.rate = "48000";
+    pipeInfo->moduleInfo_.format = "s24le";
+    pipeInfo->moduleInfo_.channels = "2";
+    pipeInfo->moduleInfo_.channelLayout = std::to_string(CH_LAYOUT_STEREO);
+
+    audioPipeSelector->MatchArmUsbFormatPipe(streamPropInfo, pipeInfo, streamDesc);
+    EXPECT_EQ(pipeInfo->pipeAction_, PIPE_ACTION_RELOAD);
+}
+
+/**
+ * @tc.name: MatchArmUsbFormatPipe_005
+ * @tc.desc: Test MatchArmUsbFormatPipe with fast_usb_arm_output pipe is not excluded.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AudioPipeSelectorUnitTest, MatchArmUsbFormatPipe_005, TestSize.Level1)
+{
+    auto audioPipeSelector = AudioPipeSelector::GetPipeSelector();
+    auto streamDesc = MakePlaybackStream(200005, STREAM_USAGE_MEDIA, DEVICE_TYPE_USB_ARM_HEADSET);
+    auto streamPropInfo = std::make_shared<PipeStreamPropInfo>();
+    streamPropInfo->format_ = SAMPLE_S16LE;
+    streamPropInfo->sampleRate_ = SAMPLE_RATE_96000;
+    streamPropInfo->channels_ = STEREO;
+    streamPropInfo->channelLayout_ = CH_LAYOUT_STEREO;
+
+    auto pipeInfo = MakeTestPipe(PIPE_ROLE_OUTPUT, "usb", AUDIO_OUTPUT_FLAG_FAST);
+    pipeInfo->name_ = "fast_usb_arm_output";
+    pipeInfo->moduleInfo_.rate = "48000";
+    pipeInfo->moduleInfo_.format = "s24le";
+    pipeInfo->moduleInfo_.channels = "2";
+    pipeInfo->moduleInfo_.channelLayout = std::to_string(CH_LAYOUT_STEREO);
+
+    audioPipeSelector->MatchArmUsbFormatPipe(streamPropInfo, pipeInfo, streamDesc);
+    EXPECT_EQ(pipeInfo->pipeAction_, PIPE_ACTION_RELOAD);
+}
+
+/**
+ * @tc.name: MatchArmUsbFormatPipe_006
+ * @tc.desc: Test MatchArmUsbFormatPipe normal scene with low stream rate does not reload.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AudioPipeSelectorUnitTest, MatchArmUsbFormatPipe_006, TestSize.Level1)
+{
+    auto audioPipeSelector = AudioPipeSelector::GetPipeSelector();
+    auto streamDesc = MakePlaybackStream(200006, STREAM_USAGE_MEDIA, DEVICE_TYPE_USB_ARM_HEADSET);
+    auto streamPropInfo = std::make_shared<PipeStreamPropInfo>();
+    streamPropInfo->format_ = SAMPLE_S16LE;
+    streamPropInfo->sampleRate_ = SAMPLE_RATE_48000;
+    streamPropInfo->channels_ = STEREO;
+    streamPropInfo->channelLayout_ = CH_LAYOUT_STEREO;
+
+    auto pipeInfo = MakeTestPipe(PIPE_ROLE_OUTPUT, "usb", AUDIO_OUTPUT_FLAG_NORMAL);
+    pipeInfo->name_ = "usb_arm_output";
+    pipeInfo->moduleInfo_.rate = "48000";
+    pipeInfo->moduleInfo_.format = "s24le";
+    pipeInfo->moduleInfo_.channels = "2";
+    pipeInfo->moduleInfo_.channelLayout = std::to_string(CH_LAYOUT_STEREO);
+
+    audioPipeSelector->MatchArmUsbFormatPipe(streamPropInfo, pipeInfo, streamDesc);
+    EXPECT_NE(pipeInfo->pipeAction_, PIPE_ACTION_RELOAD);
+}
+
+/**
+ * @tc.name: SyncArmUsbSiblingFastPipe_001
+ * @tc.desc: Test SyncArmUsbSiblingFastPipe syncs fast pipe rate from normal pipe.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AudioPipeSelectorUnitTest, SyncArmUsbSiblingFastPipe_001, TestSize.Level1)
+{
+    auto audioPipeSelector = AudioPipeSelector::GetPipeSelector();
+    auto streamDesc = MakePlaybackStream(200007, STREAM_USAGE_MEDIA, DEVICE_TYPE_USB_ARM_HEADSET);
+    streamDesc->routeFlag_ = AUDIO_OUTPUT_FLAG_NORMAL;
+    streamDesc->newDeviceDescs_.front()->macAddress_ = "sync_addr_001";
+    auto streamPropInfo = std::make_shared<PipeStreamPropInfo>();
+    streamPropInfo->sampleRate_ = SAMPLE_RATE_96000;
+
+    auto normalPipe = MakeTestPipe(PIPE_ROLE_OUTPUT, "usb", AUDIO_OUTPUT_FLAG_NORMAL);
+    normalPipe->name_ = "usb_arm_output";
+    normalPipe->moduleInfo_.macAddress = "sync_addr_001";
+    normalPipe->moduleInfo_.rate = "48000";
+
+    auto fastPipe = MakeTestPipe(PIPE_ROLE_OUTPUT, "usb", AUDIO_OUTPUT_FLAG_FAST);
+    fastPipe->name_ = "fast_usb_arm_output";
+    fastPipe->moduleInfo_.macAddress = "sync_addr_001";
+    fastPipe->moduleInfo_.rate = "96000";
+
+    std::vector<std::shared_ptr<AudioPipeInfo>> pipeInfos = {normalPipe, fastPipe};
+    audioPipeSelector->SyncArmUsbSiblingFastPipe(streamDesc, streamPropInfo, pipeInfos);
+    EXPECT_EQ(fastPipe->moduleInfo_.rate, "48000");
+    EXPECT_EQ(fastPipe->pipeAction_, PIPE_ACTION_RELOAD);
+}
+
+/**
+ * @tc.name: SyncArmUsbSiblingFastPipe_002
+ * @tc.desc: Test SyncArmUsbSiblingFastPipe falls back to streamPropInfo rate when no normal pipe.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AudioPipeSelectorUnitTest, SyncArmUsbSiblingFastPipe_002, TestSize.Level1)
+{
+    auto audioPipeSelector = AudioPipeSelector::GetPipeSelector();
+    auto streamDesc = MakePlaybackStream(200008, STREAM_USAGE_MEDIA, DEVICE_TYPE_USB_ARM_HEADSET);
+    streamDesc->routeFlag_ = AUDIO_OUTPUT_FLAG_NORMAL;
+    streamDesc->newDeviceDescs_.front()->macAddress_ = "sync_addr_002";
+    auto streamPropInfo = std::make_shared<PipeStreamPropInfo>();
+    streamPropInfo->sampleRate_ = SAMPLE_RATE_48000;
+
+    auto fastPipe = MakeTestPipe(PIPE_ROLE_OUTPUT, "usb", AUDIO_OUTPUT_FLAG_FAST);
+    fastPipe->name_ = "fast_usb_arm_output";
+    fastPipe->moduleInfo_.macAddress = "sync_addr_002";
+    fastPipe->moduleInfo_.rate = "96000";
+
+    std::vector<std::shared_ptr<AudioPipeInfo>> pipeInfos = {fastPipe};
+    audioPipeSelector->SyncArmUsbSiblingFastPipe(streamDesc, streamPropInfo, pipeInfos);
+    EXPECT_EQ(fastPipe->moduleInfo_.rate, "48000");
+    EXPECT_EQ(fastPipe->pipeAction_, PIPE_ACTION_RELOAD);
+}
+
+/**
+ * @tc.name: SyncArmUsbSiblingFastPipe_003
+ * @tc.desc: Test SyncArmUsbSiblingFastPipe does not reload when rate already matches.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AudioPipeSelectorUnitTest, SyncArmUsbSiblingFastPipe_003, TestSize.Level1)
+{
+    auto audioPipeSelector = AudioPipeSelector::GetPipeSelector();
+    auto streamDesc = MakePlaybackStream(200009, STREAM_USAGE_MEDIA, DEVICE_TYPE_USB_ARM_HEADSET);
+    streamDesc->routeFlag_ = AUDIO_OUTPUT_FLAG_NORMAL;
+    streamDesc->newDeviceDescs_.front()->macAddress_ = "sync_addr_003";
+    auto streamPropInfo = std::make_shared<PipeStreamPropInfo>();
+    streamPropInfo->sampleRate_ = SAMPLE_RATE_48000;
+
+    auto normalPipe = MakeTestPipe(PIPE_ROLE_OUTPUT, "usb", AUDIO_OUTPUT_FLAG_NORMAL);
+    normalPipe->name_ = "usb_arm_output";
+    normalPipe->moduleInfo_.macAddress = "sync_addr_003";
+    normalPipe->moduleInfo_.rate = "48000";
+
+    auto fastPipe = MakeTestPipe(PIPE_ROLE_OUTPUT, "usb", AUDIO_OUTPUT_FLAG_FAST);
+    fastPipe->name_ = "fast_usb_arm_output";
+    fastPipe->moduleInfo_.macAddress = "sync_addr_003";
+    fastPipe->moduleInfo_.rate = "48000";
+
+    std::vector<std::shared_ptr<AudioPipeInfo>> pipeInfos = {normalPipe, fastPipe};
+    audioPipeSelector->SyncArmUsbSiblingFastPipe(streamDesc, streamPropInfo, pipeInfos);
+    EXPECT_NE(fastPipe->pipeAction_, PIPE_ACTION_RELOAD);
+}
+
+/**
+ * @tc.name: SyncArmUsbSiblingFastPipe_004
+ * @tc.desc: Test SyncArmUsbSiblingFastPipe returns early for playback fast stream.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AudioPipeSelectorUnitTest, SyncArmUsbSiblingFastPipe_004, TestSize.Level1)
+{
+    auto audioPipeSelector = AudioPipeSelector::GetPipeSelector();
+    auto streamDesc = MakePlaybackStream(200010, STREAM_USAGE_MEDIA, DEVICE_TYPE_USB_ARM_HEADSET);
+    streamDesc->routeFlag_ = AUDIO_OUTPUT_FLAG_FAST;
+    streamDesc->newDeviceDescs_.front()->macAddress_ = "sync_addr_004";
+    auto streamPropInfo = std::make_shared<PipeStreamPropInfo>();
+    streamPropInfo->sampleRate_ = SAMPLE_RATE_48000;
+
+    auto fastPipe = MakeTestPipe(PIPE_ROLE_OUTPUT, "usb", AUDIO_OUTPUT_FLAG_FAST);
+    fastPipe->name_ = "fast_usb_arm_output";
+    fastPipe->moduleInfo_.macAddress = "sync_addr_004";
+    fastPipe->moduleInfo_.rate = "96000";
+
+    std::vector<std::shared_ptr<AudioPipeInfo>> pipeInfos = {fastPipe};
+    audioPipeSelector->SyncArmUsbSiblingFastPipe(streamDesc, streamPropInfo, pipeInfos);
+    EXPECT_EQ(fastPipe->moduleInfo_.rate, "96000");
+    EXPECT_NE(fastPipe->pipeAction_, PIPE_ACTION_RELOAD);
+}
+
+/**
+ * @tc.name: UpdateDeviceStreamInfo_ArmUsbFast_001
+ * @tc.desc: Test UpdateDeviceStreamInfo aligns fast arm usb rate to normal pipe rate.
+ * @tc.type: FUNC
+ */
+HWTEST_F(AudioPipeSelectorUnitTest, UpdateDeviceStreamInfo_ArmUsbFast_001, TestSize.Level1)
+{
+    auto pipeManager = AudioPipeManager::GetPipeManager();
+    auto normalPipe = std::make_shared<AudioPipeInfo>();
+    normalPipe->name_ = "usb_arm_output";
+    normalPipe->moduleInfo_.macAddress = "fast_align_addr_001";
+    normalPipe->moduleInfo_.rate = "48000";
+    pipeManager->AddAudioPipeInfo(normalPipe);
+
+    auto audioPipeSelector = AudioPipeSelector::GetPipeSelector();
+    auto streamDesc = std::make_shared<AudioStreamDescriptor>();
+    streamDesc->audioMode_ = AUDIO_MODE_PLAYBACK;
+    streamDesc->routeFlag_ = AUDIO_OUTPUT_FLAG_FAST;
+    auto deviceDesc = std::make_shared<AudioDeviceDescriptor>();
+    deviceDesc->deviceType_ = DEVICE_TYPE_USB_ARM_HEADSET;
+    deviceDesc->macAddress_ = "fast_align_addr_001";
+    DeviceStreamInfo deviceStreamInfo;
+    deviceStreamInfo.samplingRate.insert(SAMPLE_RATE_96000);
+    deviceStreamInfo.format = SAMPLE_S16LE;
+    deviceStreamInfo.channelLayout = {CH_LAYOUT_STEREO};
+    deviceDesc->audioStreamInfo_ = {deviceStreamInfo};
+    streamDesc->newDeviceDescs_ = {deviceDesc};
+
+    auto streamPropInfo = std::make_shared<PipeStreamPropInfo>();
+    audioPipeSelector->UpdateDeviceStreamInfo(streamDesc, streamPropInfo);
+    EXPECT_EQ(streamPropInfo->sampleRate_, 48000u);
+
+    pipeManager->RemoveAudioPipeInfo(normalPipe);
+}
+
+/**
  * @tc.name: GetPipeType_002
  * @tc.desc: Test GetPipeType when audioMode is AUDIO_MODE_PLAYBACK and flag contains AUDIO_OUTPUT_FLAG_FAST.
  * @tc.type: FUNC
@@ -1986,8 +2452,7 @@ HWTEST_F(AudioPipeSelectorUnitTest, MatchFastArmusbPipe_001, TestSize.Level1)
     auto pipeInfo = MakeTestPipe(PIPE_ROLE_OUTPUT, "primary", AUDIO_OUTPUT_FLAG_FAST);
     pipeInfo->name_ = "primary_output";
     pipeInfo->moduleInfo_.macAddress = "old_addr";
-    auto streamPropInfo = std::make_shared<PipeStreamPropInfo>();
-    audioPipeSelector->MatchFastArmusbPipe(pipeInfo, streamPropInfo, streamDesc);
+    audioPipeSelector->MatchFastArmusbPipe(pipeInfo, streamDesc);
     EXPECT_EQ(pipeInfo->moduleInfo_.macAddress, "old_addr");
 }
 
@@ -2009,11 +2474,10 @@ HWTEST_F(AudioPipeSelectorUnitTest, MatchFastArmusbPipe_002, TestSize.Level1)
     deviceDesc->macAddress_ = "same_addr";
     streamDesc->newDeviceDescs_.push_back(deviceDesc);
 
-    auto streamPropInfo = std::make_shared<PipeStreamPropInfo>();
-    streamPropInfo->sampleRate_ = 8000;
-    audioPipeSelector->MatchFastArmusbPipe(pipeInfo, streamPropInfo, streamDesc);
+    audioPipeSelector->MatchFastArmusbPipe(pipeInfo, streamDesc);
     EXPECT_EQ(pipeInfo->moduleInfo_.macAddress, "same_addr");
     EXPECT_EQ(pipeInfo->moduleInfo_.rate, "8000");
+    EXPECT_NE(pipeInfo->pipeAction_, PIPE_ACTION_RELOAD);
 }
 
 /**
@@ -2038,10 +2502,10 @@ HWTEST_F(AudioPipeSelectorUnitTest, MatchFastArmusbPipe_003, TestSize.Level1)
     deviceDesc->audioStreamInfo_.push_back(deviceStreamInfo);
     streamDesc->newDeviceDescs_.push_back(deviceDesc);
 
-    auto streamPropInfo = std::make_shared<PipeStreamPropInfo>();
-    audioPipeSelector->MatchFastArmusbPipe(pipeInfo, streamPropInfo, streamDesc);
+    audioPipeSelector->MatchFastArmusbPipe(pipeInfo, streamDesc);
     EXPECT_EQ(pipeInfo->moduleInfo_.macAddress, "new_addr");
     EXPECT_EQ(pipeInfo->moduleInfo_.rate, "96000");
+    EXPECT_EQ(pipeInfo->pipeAction_, PIPE_ACTION_RELOAD);
 }
 
 #ifdef MULTI_BUS_ENABLE

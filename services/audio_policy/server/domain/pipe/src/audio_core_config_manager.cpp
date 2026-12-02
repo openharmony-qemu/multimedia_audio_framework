@@ -1084,7 +1084,7 @@ void AudioCoreConfigManager::GetStreamPropInfo(std::shared_ptr<AudioStreamDescri
     bool matchState = MatchStreamPropInfo(info, pipeIt->second, temp, newDeviceDesc->networkId_);
     CHECK_AND_RETURN(!matchState);
 
-    if (SupportImplicitConversion(desc->routeFlag_, desc->IsPlayback())) {
+    if (SupportImplicitConversion(desc)) {
         info = pipeIt->second->streamPropInfos_.front();
         return;
     }
@@ -1352,8 +1352,17 @@ std::shared_ptr<PipeStreamPropInfo> AudioCoreConfigManager::GetStreamPropInfoFro
     return nullptr;
 }
 
-bool AudioCoreConfigManager::SupportImplicitConversion(uint32_t routeFlag, bool isOutput)
+bool AudioCoreConfigManager::SupportImplicitConversion(std::shared_ptr<AudioStreamDescriptor> &desc)
 {
+    CHECK_AND_RETURN_RET_LOG(desc != nullptr, false, "desc is nullptr");
+    uint32_t routeFlag = desc->routeFlag_;
+    bool isOutput = desc->IsPlayback();
+    // arm device fast router support implicit conversion
+    if (isOutput && ((routeFlag & AUDIO_OUTPUT_FLAG_FAST) || (routeFlag & AUDIO_OUTPUT_FLAG_ULTRA_FAST)) &&
+        desc->GetMainNewDeviceType() == DEVICE_TYPE_USB_ARM_HEADSET) {
+        AUDIO_INFO_LOG("Arm usb fast playback support, sessionId:%{public}d", desc->GetSessionId());
+        return true;
+    }
     if (isOutput) {
         if ((routeFlag & AUDIO_OUTPUT_FLAG_NORMAL) ||
             ((routeFlag & AUDIO_OUTPUT_FLAG_DIRECT) && (routeFlag & AUDIO_OUTPUT_FLAG_HD)) ||
