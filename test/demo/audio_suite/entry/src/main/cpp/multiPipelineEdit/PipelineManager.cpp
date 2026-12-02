@@ -3,6 +3,7 @@
  */
 #include "PipelineManager.h"
 #include <hilog/log.h>
+#include "../utils/Utils.h"
 
 static const int GLOBAL_RESMGR = 0xFF00;
 static const char *TAG = "[AudioEditTestApp_pipelineManager_cpp]";
@@ -20,6 +21,10 @@ PipelineManager::PipelineManager(std::string pipelineId,
 
 PipelineManager::~PipelineManager()
 {
+    FreeBuffer(&firstAudioBuffer);
+    FreeBuffer(&secondAudioBuffer);
+    FreeBuffer(&playAudioBuffer);
+    FreeBuffer(&inputBuffer);
 }
 
 MultiUserData::MultiUserData(std::string pipelineId, std::string inputId) : pipelineId(pipelineId), inputId(inputId)

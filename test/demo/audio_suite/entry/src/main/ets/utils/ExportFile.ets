@@ -74,21 +74,6 @@ export function writeString(dv: DataView, offset: number, str: string) {
     }
 }
 
-export function concatArrayBuffer(wavHeaderBuffer: ArrayBuffer, pcmBuffer: ArrayBuffer) {
-    const viewWavHeader = new Uint8Array(wavHeaderBuffer);
-    const viewPcm = new Uint8Array(pcmBuffer);
-
-    // Create a new ArrayBuffer with a size equal to the sum of the two raw buffers.
-    const resultBuffer = new ArrayBuffer(viewWavHeader.byteLength + viewPcm.byteLength);
-    const resultView = new Uint8Array(resultBuffer);
-
-    // Copy the data from two views into a new view
-    resultView.set(viewWavHeader);
-    resultView.set(viewPcm, viewWavHeader.length);
-
-    return resultBuffer;
-}
-
 export function writeWavFileHeader(pcmBuffer: ArrayBuffer, sampleRate: number, channels: number, bitsPerSample: number, sampleFormat?: number): ArrayBuffer {
     Logger.info(TAG,
         `writeWavFileHeader sampleRate : ${sampleRate} --- channels : ${channels} --- bitsPerSample : ${bitsPerSample} --- sampleFormat : ${sampleFormat}`);
@@ -133,6 +118,7 @@ export function writeWavFileHeader(pcmBuffer: ArrayBuffer, sampleRate: number, c
     // Data block size
     dv.setUint32(40, pcmBuffer.byteLength, true);
 
-    let resultBuffer = concatArrayBuffer(header, pcmBuffer);
-    return resultBuffer;
+    // Only return the 44-byte header. The caller writes the header and the PCM data
+    // to the file separately, avoiding a full copy of the (potentially tens of MB) PCM buffer.
+    return header;
 }

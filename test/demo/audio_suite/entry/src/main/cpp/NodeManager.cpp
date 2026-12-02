@@ -105,7 +105,13 @@ OH_AudioSuite_Result NodeManager::removeNode(const std::string &nodeId)
         result = OH_AudioSuiteEngine_DestroyNode(node.physicalNode);
     } else {
         result = disconnect(node.preNodeIds[0], node.id);
+        if (result != OH_AudioSuite_Result::AUDIOSUITE_SUCCESS) {
+            return result;
+        }
         result = disconnect(node.id, node.nextNodeId);
+        if (result != OH_AudioSuite_Result::AUDIOSUITE_SUCCESS) {
+            return result;
+        }
         result = connect(node.preNodeIds[0], node.nextNodeId);
         if (result != OH_AudioSuite_Result::AUDIOSUITE_SUCCESS) {
             return result;

@@ -185,6 +185,11 @@ OH_AudioSuite_Result GetRenderFrameOutput(char *&firData, size_t frameSize, size
                          static_cast<int>(result));
             break;
         }
+        if (writeSize <= 0) {
+            OH_LOG_Print(LOG_APP, LOG_WARN, GLOBAL_RESMGR, MULTI_PIPELINE_TAG,
+                         "audioEditTest OH_audioSuiteEngine_RenderFrame empty output, exit render loop");
+            break;
+        }
         // Save the obtained buffer value each time
         std::copy(static_cast<const char*>(audioData),
             static_cast<const char*>(audioData) + writeSize,
@@ -519,6 +524,17 @@ napi_value DestroyMultiPipeline(napi_env env, napi_callback_info info)
     OH_LOG_Print(LOG_APP, LOG_INFO, GLOBAL_RESMGR, MULTI_PIPELINE_TAG, "audioEditTest AudioEditDestory start");
     OH_AudioSuite_Result result = OH_AudioSuite_Result::AUDIOSUITE_SUCCESS;
     for (const auto &pair : pipelineIdToPipelineManagerMap) {
+        // Align with user doc: stop pipeline before destroying it (offline path never stops it)
+        OH_AudioSuite_PipelineState pipelineState;
+        OH_AudioSuite_Result stateResult =
+            OH_AudioSuiteEngine_GetPipelineState(pair.second->audioSuitePipeline, &pipelineState);
+        if (stateResult == OH_AudioSuite_Result::AUDIOSUITE_SUCCESS
+            && pipelineState == OH_AudioSuite_PipelineState::AUDIOSUITE_PIPELINE_RUNNING) {
+            OH_AudioSuite_Result stopResult = OH_AudioSuiteEngine_StopPipeline(pair.second->audioSuitePipeline);
+            OH_LOG_Print(LOG_APP, LOG_INFO, GLOBAL_RESMGR, MULTI_PIPELINE_TAG,
+                         "audioEditTest OH_audioSuiteEngine_StopPipeline before destroy result: %{public}d",
+                         static_cast<int>(stopResult));
+        }
         result = OH_AudioSuiteEngine_DestroyPipeline(pair.second->audioSuitePipeline);
         OH_LOG_Print(LOG_APP, LOG_INFO, GLOBAL_RESMGR, MULTI_PIPELINE_TAG,
                      "audioEditTest OH_audioSuiteEngine_DestroyPipeline result: %{public}d, pipeline:%{public}p",
@@ -528,6 +544,7 @@ napi_value DestroyMultiPipeline(napi_env env, napi_callback_info info)
         }
     }
     g_initedPipelineNum = 0;
+    g_threadPipelineManager = nullptr;
     pipelineIdToPipelineManagerMap.clear();
     OH_LOG_Print(LOG_APP, LOG_INFO, GLOBAL_RESMGR, MULTI_PIPELINE_TAG, "audioEditTest clear all map of multi pipeline");
 
@@ -546,6 +563,7 @@ napi_value DestroyMultiPipeline(napi_env env, napi_callback_info info)
             OH_LOG_Print(LOG_APP, LOG_ERROR, GLOBAL_RESMGR, MULTI_PIPELINE_TAG, "Failed to close file");
         }
     }
+    g_activedFileArray.clear();
     napi_create_int64(env, static_cast<int>(result), &napiValue);
     return napiValue;
 }
@@ -1226,7 +1244,7 @@ OH_AudioSuite_Result MultiOneRenDerFrame(int32_t audioDataSize, int32_t *writeSi
     OH_LOG_Print(LOG_APP, LOG_INFO, GLOBAL_RESMGR, MULTI_PIPELINE_TAG, "audioEditTest OneRenDerFrame start");
     OH_AudioSuitePipeline *audioSuitePipeline = g_threadPipelineManager->audioSuitePipeline;
     bool &finishedFlag = g_threadPipelineManager->renderFrameFinishFlag;
-    char *playAudioBuffer = g_threadPipelineManager->playAudioBuffer;
+    char *&playAudioBuffer = g_threadPipelineManager->playAudioBuffer;
     MultiProcessPipeline(audioSuitePipeline);
     if (audioDataSize <= CONSTANT_0) {
         OH_LOG_Print(LOG_APP, LOG_ERROR, GLOBAL_RESMGR, MULTI_PIPELINE_TAG,
@@ -1245,11 +1263,25 @@ OH_AudioSuite_Result MultiOneRenDerFrame(int32_t audioDataSize, int32_t *writeSi
                  "audioEditTest OH_AudioSuiteEngine_RenderFrame audioDataSize: %{public}d,writeSize:%{public}d "
                  "g_play_finishedFlag : %{public}s, result: %{public}d",
                  audioDataSize, *writeSize, (finishedFlag ? "true" : "false"), static_cast<int>(result));
-    if (result != OH_AudioSuite_Result::AUDIOSUITE_SUCCESS) {
-        OH_LOG_Print(LOG_APP, LOG_INFO, GLOBAL_RESMGR, MULTI_PIPELINE_TAG,
-                     "audioEditTest OH_audioSuiteEngine_RenderFrame result is %{public}d", static_cast<int>(result));
+    if (result != OH_AudioSuite_Result::AUDIOSUITE_SUCCESS || *writeSize <= CONSTANT_0) {
+        OH_LOG_Print(LOG_APP, LOG_ERROR, GLOBAL_RESMGR, MULTI_PIPELINE_TAG,
+                     "audioEditTest OH_AudioSuiteEngine_RenderFrame failed or empty output, result: %{public}d, "
+                     "writeSize: %{public}d, stop rendering",
+                     static_cast<int>(result), *writeSize);
+        finishedFlag = true;
+        free(audioData);
+        audioData = nullptr;
+        return result;
     }
+    FreeBuffer(&playAudioBuffer);
     playAudioBuffer = (char *)malloc(*writeSize);
+    if (playAudioBuffer == nullptr) {
+        OH_LOG_Print(LOG_APP, LOG_ERROR, GLOBAL_RESMGR, MULTI_PIPELINE_TAG,
+                     "audioEditTest playAudioBuffer malloc failed");
+        free(audioData);
+        audioData = nullptr;
+        return OH_AudioSuite_Result::AUDIOSUITE_ERROR_SYSTEM;
+    }
     std::copy(audioData, audioData + *writeSize, playAudioBuffer);
     OH_LOG_Print(LOG_APP, LOG_INFO, GLOBAL_RESMGR, MULTI_PIPELINE_TAG,
                  "audioEditTest OH_AudioSuiteEngine_RenderFrame writeSize: %{public}d, g_play_finishedFlag: %{public}s",
