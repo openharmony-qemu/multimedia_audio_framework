@@ -1748,13 +1748,11 @@ void AudioPolicyServerHandler::HandleAudioSessionDeviceChangeEvent(const AppExec
     CHECK_AND_RETURN_LOG(eventContextObj != nullptr, "EventContextObj get nullptr");
     std::unordered_map<int32_t, std::shared_ptr<AudioPolicyClientHolder>> audioPolicyClientProxyAPSCbsMap;
     std::unordered_map<int32_t, std::unordered_map<CallbackChange, bool>> clientCallbacksMap;
-    std::unordered_map<int32_t, int32_t> pidUidMap;
 
     {
         std::lock_guard<std::mutex> lock(handleMapMutex_);
         audioPolicyClientProxyAPSCbsMap = audioPolicyClientProxyAPSCbsMap_;
         clientCallbacksMap = clientCallbacksMap_;
-        pidUidMap = pidUidMap_;
     }
 
     for (auto it = audioPolicyClientProxyAPSCbsMap.begin(); it != audioPolicyClientProxyAPSCbsMap.end(); ++it) {
@@ -1782,8 +1780,11 @@ void AudioPolicyServerHandler::HandleAudioSessionDeviceChangeEvent(const AppExec
             auto streamUsage = audioSessionService.GetAudioSessionStreamUsage(it->first);
             rendererInfo.streamUsage = (streamUsage <= STREAM_USAGE_UNKNOWN || streamUsage > STREAM_USAGE_MAX) ?
                 STREAM_USAGE_MUSIC : streamUsage;
-            auto uidIt = pidUidMap.find(it->first);
-            auto uid = uidIt != pidUidMap.end() ? uidIt->second : INVALID_UID;
+            int32_t uid = INVALID_UID;
+            {
+                std::lock_guard<std::mutex> lock(handleMapMutex_);
+                uid = pidUidMap_.count(it->first) > 0 ? pidUidMap_[it->first] : INVALID_UID;
+            }
             deviceChangedEvent.devices = AudioCoreService::GetCoreService()->GetPreferredOutputDeviceDescInner(
                 rendererInfo, LOCAL_NETWORK_ID, uid);
 
@@ -1807,13 +1808,11 @@ void AudioPolicyServerHandler::HandleAudioSessionInputDeviceChangeEvent(const Ap
     CHECK_AND_RETURN_LOG(eventContextObj != nullptr, "EventContextObj get nullptr");
     std::unordered_map<int32_t, std::shared_ptr<AudioPolicyClientHolder>> audioPolicyClientProxyAPSCbsMap;
     std::unordered_map<int32_t, std::unordered_map<CallbackChange, bool>> clientCallbacksMap;
-    std::unordered_map<int32_t, int32_t> pidUidMap;
 
     {
         std::lock_guard<std::mutex> lock(handleMapMutex_);
         audioPolicyClientProxyAPSCbsMap = audioPolicyClientProxyAPSCbsMap_;
         clientCallbacksMap = clientCallbacksMap_;
-        pidUidMap = pidUidMap_;
     }
 
     for (auto it = audioPolicyClientProxyAPSCbsMap.begin(); it != audioPolicyClientProxyAPSCbsMap.end(); ++it) {
@@ -1837,12 +1836,15 @@ void AudioPolicyServerHandler::HandleAudioSessionInputDeviceChangeEvent(const Ap
             }
 
             CurrentInputDeviceChangedEvent deviceChangedEvent;
-            auto uidIt = pidUidMap.find(it->first);
-            CHECK_AND_CONTINUE(uidIt != pidUidMap.end());
             AudioCapturerInfo capturerInfo;
             capturerInfo.sourceType = SourceType::SOURCE_TYPE_MIC;
+            int32_t uid = INVALID_UID;
+            {
+                std::lock_guard<std::mutex> lock(handleMapMutex_);
+                uid = pidUidMap_[it->first];
+            }
             deviceChangedEvent.devices = AudioCoreService::GetCoreService()->GetEventEntry()->
-                GetPreferredInputDeviceDescriptors(capturerInfo, uidIt->second);
+                GetPreferredInputDeviceDescriptors(capturerInfo, uid);
 
             CHECK_AND_CONTINUE_LOG((deviceChangedEvent.devices.size() > 0) &&
                 (deviceChangedEvent.devices[0] != nullptr), "get invalid preferred output devices list");
